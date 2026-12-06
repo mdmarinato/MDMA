@@ -1,7 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>MDMA FM-1 Backup</title>
 <style>body{font:1rem system-ui;max-width:42rem;margin:8vh auto;padding:1rem;background:#171b20;color:#f0f2ed}button,select,input{font:inherit;margin:.3rem;padding:.5rem}label{display:block;margin:1rem 0}output{display:block;margin:1rem 0}</style>
 <h1>MDMA FM-1 Backup</h1>
-<p>Connect the FM-1 via USB. Open this page in Chrome or Edge and allow MIDI and SysEx access. Restoring replaces the cities on the device. Stop playback before restoring.</p>
+<p>Connect the FM-1 by USB. Select <strong>Connect MIDI</strong>, allow SysEx access and choose the FM-1 in both MIDI lists.</p>
+<p><strong>Download cities as JSON</strong> captures the current city setup, including unsaved edits. To restore, stop playback and choose a backup file.</p>
+<p>A restore overwrites the main city save, including city settings and pattern edits. Generated cities absent from the backup are removed. The separate POINT save is kept.</p>
 <button id="connect">Connect MIDI</button><label>MIDI input <select id="input"></select></label><label>MIDI output <select id="output"></select></label>
 <button id="save" disabled>Download cities as JSON</button><label>Backup file <input id="file" type="file" accept=".json"></label><button id="load" disabled>Restore cities to FM-1</button><output id="message" role="status"></output>
 <script>
@@ -11,8 +13,9 @@ function ports(select,items){
   select.replaceChildren(...[...items].map(port=>new Option(port.name,port.id,false,/FM.?1/i.test(port.name))));
 }
 el('connect').onclick=async()=>{
+ if(!navigator.requestMIDIAccess){el('message').textContent='Open this file in a browser that supports Web MIDI with SysEx.';return;}
  try{midi=await navigator.requestMIDIAccess({sysex:true});ports(el('input'),midi.inputs.values());ports(el('output'),midi.outputs.values());
- const ok=midi.inputs.size && midi.outputs.size;el('save').disabled=el('load').disabled=!ok;el('message').textContent=ok?'Select the FM-1 MIDI ports.':'No MIDI ports found.';}
+ const ok=midi.inputs.size && midi.outputs.size;el('save').disabled=el('load').disabled=!ok;el('message').textContent=ok?'Choose the FM-1 as both MIDI input and output.':'No MIDI input and output pair found. Connect the FM-1 by USB and select Connect MIDI again.';}
  catch(e){el('message').textContent=e.message;}
 };
 function command(op,...payload){
@@ -21,7 +24,7 @@ function command(op,...payload){
    const done=()=>{clearTimeout(timer);input.removeEventListener('midimessage',receive)};
    const receive=({data})=>{
      if(data.length<11 || data[0]!==240 || !prefix.every((b,i)=>data[i+1]===b)||data[6]!==op)return;
-     done();data[7]===1?reject(Error('The device rejected the operation. Check the file, playback state and SAVE status.')):resolve(data);
+     done();data[7]===1?reject(Error('The FM-1 rejected the transfer. Stop playback and wait for any save to finish before trying again. If the error continues, check that the backup came from a compatible MDMA version.')):resolve(data);
    };
    const timer=setTimeout(()=>{done();reject(Error('The FM-1 did not respond. Check the MIDI ports and firmware version.'));},3000);
    input.addEventListener('midimessage',receive);
@@ -38,7 +41,7 @@ async function transfer(restore){
   const obj=JSON.parse(await f.text());if(obj.format!=='mdma-native-mgr6')throw Error('Unsupported backup format.');
   const bytes=Uint8Array.from(atob(obj.data),s=>s.charCodeAt(0));
   if(bytes.length!==obj.bytes || crc32(bytes)!==obj.crc32)throw Error('The backup file is damaged.');
-  if(!confirm('Replace all cities on the FM-1 with the cities in this file?'))return;
+  if(!confirm('Overwrite the main city save with this backup? Current city settings and pattern edits will be replaced. Generated cities missing from the backup will be removed.'))return;
   await command(3);
   for(let i=0;i<bytes.length;i+=64) await command(4,i&127,i>>7,...Array.from(bytes.slice(i,i+64)).flatMap(b=>[b&127,b>>7]));
   await command(5,...digits(obj.crc32));
@@ -54,7 +57,7 @@ async function transfer(restore){
   const url=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='MDMA-cities.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- el('message').textContent=restore?'Cities restored.':'Backup downloaded.';
+ el('message').textContent=restore?'Backup restored and saved to the FM-1.':'Backup downloaded.';
  }catch(e){el('message').textContent=e.message}finally{el('connect').disabled=el('save').disabled=el('load').disabled=false}
 }
 el('save').onclick=()=>transfer(false);el('load').onclick=()=>transfer(true);
