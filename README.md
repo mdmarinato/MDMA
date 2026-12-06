@@ -23,4 +23,4 @@ Ask setup and performance questions in [Discussions](https://github.com/mdmarina
 
 MDMA is independent community firmware for the FM-1. The project has no affiliation with or endorsement from M-VAVE.
 
-MDMA builds on Dinghy and is distributed under the GNU General Public License v3.0. [Dinghy credits](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md) · [MDMA license](LICENSE)
+MDMA modifications copyright © 2024 mdmarinato. MDMA builds on Dinghy and is distributed under the GNU General Public License version 3 only. See the Dinghy credits for upstream components and their license notices. [Dinghy credits](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md) · [MDMA license](LICENSE)

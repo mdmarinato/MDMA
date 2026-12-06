@@ -54,7 +54,7 @@ int main(void){
     panel_defaults();groove_publish();
     page=PAGE_HOME;selected_layer=1;qa_ready_mask=63;
 
-    /* Switch and revisit scenes via the keyboard and the same encoder as HOME. */
+    /* Switch drum scenes with the black keys and verify that layer variations survive a round trip. */
     assert(city_ghost_grid[0]);
     panel_key(3);assert(layer_variation[0][1]==0);
     enc[ENC_ALGORITHM]=3;panel_scan_knobs();
@@ -101,7 +101,7 @@ int main(void){
     /* ARP has no function. */
     press(BTN_ARP);assert(qa_ready_mask==63 && selected_layer==1);
 
-    /* EDIT: OCT+/- walk the layers in HOME list order and never touch the BPM. */
+    /* In EDIT, OCT buttons select layers in LIST order and leave the tempo unchanged. */
     page=PAGE_EDIT;selected_layer=1;
     const unsigned bpm=groove_edits[active_city].bpm;
     press(BTN_OCT_UP);assert(selected_layer==4);
@@ -149,14 +149,14 @@ int main(void){
     assert(first==3 && largest==10);
     fm1_ms+=3000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==previous);
 
-    /* SAVE: ALGORITHM switches ALL CITIES / CURRENT CITY on the main row, the action on the points. */
+    /* In SAVE, ALGORITHM changes the scope on the main row and selects the action on the POINT row. */
     page=PAGE_SAVE;save_row=save_kind=save_action=0;save_current_city=false;
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(save_current_city && !save_action);
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(!save_current_city);
     save_row=SAVE_POINT;save_kind=RETURN_POINT_KIND;point_available[RETURN_POINT_KIND]=point_present[RETURN_POINT_KIND]=true;enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(!save_current_city && save_action==1);
     save_row=save_kind=save_action=0;page=PAGE_HOME;
 
-    /* SEQ: editing a held step that is off switches it on. */
+    /* Editing a held drum step turns it on if it was off. */
     page=PAGE_SEQ;seq_layer=0;
     {
         const unsigned slot=seq_current_slot(),lane=1;
@@ -169,14 +169,14 @@ int main(void){
         enc[ENC_KNOB1]=2;panel_scan_knobs();
         assert((g->hit[lane]^drum_edit_mask(active_city,lane,slot))&(1u<<step));
         assert(shape_index(step_key(active_city,slot,lane,step))>=0);
-        /* a second edit does not toggle it back off */
+        /* A second edit leaves the step on. */
         enc[ENC_KNOB1]=1;panel_scan_knobs();
         assert((g->hit[lane]^drum_edit_mask(active_city,lane,slot))&(1u<<step));
         panel_seq();
         held_seq_step=16;
     }
 
-    /* Calibration page shows the audio load readout. */
+    /* MIXER calibration displays the audio load and resets the peak on entry. */
     page=PAGE_MIX;mix_calibration=true;mdma_audio_max_ticks=240u*900u;panel_dirty=true;panel_render();
     press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_REC);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
 

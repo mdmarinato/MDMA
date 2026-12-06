@@ -8,7 +8,7 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 
 | Control | Action |
 | --- | --- |
-| Black keys 1–4, from the left | Select INTRO, GROOVE, TENSION or PEAK for the current city. |
+| Black keys 1–4, from the left | Select INTRO, GROOVE, TENSION or PEAK for the current city’s drum scene. |
 | Black keys 5–10 | Toggle DRUMS, BASS, AMB, PLUCK, LEAD and SPARKS, in that order. In LIST, MAP and MIXER, the key also selects that layer. In EDIT and SEQ, the layer you are editing stays selected. |
 | Black key 11 | Silence the active layers. Press again to recall that combination. Layers with VOL at zero stay silent. |
 | White keys | Play the selected layer in the city's scale. In SCL they select the root note. In the drum sequencer they edit steps. |
