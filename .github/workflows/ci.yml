@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
-      - name: Install table generator dependency
+      - name: Install Pillow for table generation
         run: sudo apt-get update && sudo apt-get install -y python3-pil
       - name: Prepare patched Dinghy
         run: ./firmware/prepare-dinghy.sh "$RUNNER_TEMP/dinghy"
@@ -38,5 +38,5 @@ jobs:
           persist-credentials: false
       - name: Check local references
         run: python3 .github/check-references.py
-      - name: Verify published package copy
+      - name: Verify the firmware package checksum
         run: sha256sum -c downloads/v0.5.7/SHA256SUMS

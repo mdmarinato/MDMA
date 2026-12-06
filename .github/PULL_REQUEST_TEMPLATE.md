@@ -4,4 +4,4 @@ What does this change for players or developers?
 
 ## Verification
 
-Describe the build, tests or hardware checks you ran. For control changes, include the buttons, knobs and starting view used.
+For each check, say whether you ran it on the build computer, in an emulator or on a physical FM-1. For control changes, include the starting view and the exact buttons or knobs used.

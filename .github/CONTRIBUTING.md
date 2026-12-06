@@ -1,7 +1,16 @@
 # Contributing to MDMA
 
-Start with the [controls guide](../docs/controls.md) for current behavior and the [build guide](../docs/build.md) to rebuild the published firmware package.
+## Report a problem or suggest a feature
 
-For a bug, open an issue with your firmware version and the shortest sequence of controls that reproduces it. For a new performance feature, describe what the player should hear or see and how they would reach it on the FM-1.
+Use [Discussions](https://github.com/mdmarinato/MDMA/discussions) for questions about installation, controls and live performance. For unexpected behavior, [open a firmware bug report](https://github.com/mdmarinato/MDMA/issues/new?template=bug_report.md) with your firmware version, starting view and the shortest steps to reproduce the issue.
 
-For a patch, branch from `main`, keep the change focused and open a pull request describing your checks. Run the host suite in the build guide for firmware changes. List the commands or controls you used and say whether each check ran on the build computer, in the emulator or on a physical FM-1.
+For a [feature request](https://github.com/mdmarinato/MDMA/issues/new?template=feature_request.md), describe what you want to hear, see or control on the FM-1.
+
+## Submit a change
+
+1. Branch from `main` and keep the pull request focused on one change.
+2. Use the [controls guide](../docs/controls.md) to check current behavior and update it if a control or workflow changes.
+3. For firmware changes, follow the [build guide](../docs/build.md) to prepare Dinghy and run the host tests. In the pull request, list the commands or controls you used and identify the test environment for each result.
+4. When contributing work from another project, identify the source, license and any required notices.
+
+See the [MDMA license](../LICENSE) and the [project credits](../README.md#attribution-and-use).

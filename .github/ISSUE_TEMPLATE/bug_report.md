@@ -7,11 +7,11 @@ labels: bug
 
 ## Setup
 
-Firmware version, device or emulator, and clock source:
+Include the MDMA version and whether the issue occurred on a physical FM-1 or in an emulator. For timing issues, include the clock source.
 
 ## Steps to reproduce
 
-Include the starting city, scene, active layers and controls used.
+List the starting view, city, drum scene and active layers. Include the buttons or knobs needed to reproduce the issue.
 
 ## Expected and actual behavior
 

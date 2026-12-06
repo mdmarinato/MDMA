@@ -83,7 +83,7 @@ int main(void)
     save_probe_boot();
     assert(point_present[1] && !point_present[2] && point_present[3] && point_present[4]);
 
-    /* Four separated frequency regions at the real layer-mixer rate. */
+    /* Check the gain in each EQ band at the layer mixer’s sample rate. */
     const double hz[]={35,360,1200,4500};
     for(unsigned band=0;band<4;++band){
         uint32_t controls=0x09090909u+(6u<<(8*band));

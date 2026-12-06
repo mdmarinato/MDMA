@@ -226,7 +226,7 @@ int main(void){
     crc[0]^=1;backup_command(5,0,crc,5);assert(!answer[7] && city_swing[active_city]==12);
     service();backup_command(6,0,0,0);assert(!answer[7]);
     puts("USB backup export, block transfer, CRC rejection and persistent import passed");
-    /* SAVE CURRENT CITY: only the active city is replaced in the stored main record. */
+    /* Saving the current city replaces its data in the main save and preserves the other cities. */
     {
         const unsigned c=active_city, o=c?0u:1u;
         uint8_t stored[GROOVE_RECORD];uint32_t n;
