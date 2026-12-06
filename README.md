@@ -13,3 +13,9 @@ Download the [city backup tool](https://raw.githubusercontent.com/mdmarinato/MDM
 ## Support and contributions
 
 Ask setup and performance questions in [Discussions](https://github.com/mdmarinato/MDMA/discussions). To report unexpected firmware behavior, [open a bug report](https://github.com/mdmarinato/MDMA/issues/new?template=bug_report.md). See the [contribution guide](.github/CONTRIBUTING.md) for development and testing conventions.
+
+## Attribution and use
+
+MDMA is independent community firmware for the FM-1. The project has no affiliation with or endorsement from M-VAVE.
+
+MDMA builds on Dinghy and is distributed under the GNU General Public License v3.0. [Dinghy credits](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md) · [MDMA license](LICENSE)
