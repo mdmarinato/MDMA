@@ -9,15 +9,23 @@ static void finish_write(void)
     assert(!mdma_store_pending(&groove_store));
 }
 
-static void confirm_action(unsigned row,unsigned target)
+static void confirm_save_action(unsigned row)
 {
     page=PAGE_SAVE;save_row=SAVE_MAIN;save_confirm=false;
     enc[ENC_SELECT]=row;panel_scan_knobs();
-    if(row==SAVE_RESET_CITY)reset_target=target;
     press(BTN_OCT_UP);
     assert(save_confirm);
     if(panel_buttons(1u<<BTN_OCT_UP,0))save_probe_poll(true);
     finish_write();
+}
+
+static void confirm_reset(bool all)
+{
+    press(BTN_GLO);
+    enc[ENC_SELECT]=GLO_RESET-(int)global_row;panel_scan_knobs();
+    if(reset_all_cities!=all){enc[ENC_ALGORITHM]=1;panel_scan_knobs();}
+    press(BTN_OCT_UP);assert(global_confirmation==GLO_RESET+1);
+    press(BTN_OCT_UP);assert(page==PAGE_HOME && !global_confirmation);
 }
 
 int main(void)
@@ -62,14 +70,16 @@ int main(void)
         save_probe_poll(true);finish_write();assert(point_present[k]);
     }
     save_probe_boot();assert(point_restore(2));
-    confirm_action(SAVE_RESET_CITY,city);
+    page=PAGE_HOME;confirm_reset(false);
     assert(city_count==city+1 && city_recipe[city]==recipe && panel_eq[city][0][0]==EQ_FLAT);
     assert(panel_eq[0][0][0]==2 && point_present[1]);
     assert(point_restore(2) && panel_eq[city][0][0]==0);
-    confirm_action(SAVE_RESET_CITY,city_count);
+    confirm_reset(true);
+    assert(city_count==FACTORY_COUNT && panel_eq[0][0][0]==EQ_FLAT);
+    confirm_save_action(SAVE_MAIN);
     save_probe_boot();
-    assert(city_count==city+1 && city_recipe[city]==recipe && panel_eq[0][0][0]==EQ_FLAT);
-    confirm_action(SAVE_DELETE_POINT,0);
+    assert(city_count==FACTORY_COUNT && panel_eq[0][0][0]==EQ_FLAT);
+    confirm_save_action(SAVE_DELETE_POINT);
     save_probe_boot();
     assert(point_present[1] && !point_present[2] && point_present[3] && point_present[4]);
 
