@@ -8,12 +8,12 @@ MDMA is performance firmware with six sound layers and a 16-step drum sequencer.
 
 ## Back up and restore cities
 
-1. Save the [city backup tool](https://raw.githubusercontent.com/mdmarinato/MDMA/main/docs/backup.html) as `backup.html`. Open it in your preferred browser with Web MIDI and SysEx support.
+1. Save the [city backup tool](https://raw.githubusercontent.com/mdmarinato/MDMA/main/docs/backup.html) as `backup.html`. Open it in your preferred browser (like Chrome or Firefox). The browser must allow Web MIDI and SysEx access for the local file.
 2. Connect the FM-1 by USB. Select **Connect MIDI**, allow SysEx access and choose the FM-1 in both MIDI lists.
 3. To back up, select **Download cities as JSON**. The file captures the current city setup, including edits you have yet to save.
 4. To restore, stop playback, choose the JSON file, select **Restore cities to FM-1** and confirm. Wait for the tool to confirm the restore.
 
-**A restore overwrites the FM-1’s main city save with the full setup in the backup.** It restores settings and pattern edits for the factory cities and removes any generated cities created since the backup that are absent from the file. The separate **POINT** save is kept. Export a fresh backup first if you want to keep the current setup.
+**Restoring a backup replaces the FM-1’s main city save with the contents of the JSON file.** This overwrites city settings and pattern edits and removes any generated cities absent from the file. The separate **POINT** save stays intact. To keep your current setup, download a fresh backup before restoring.
 
 ## Support and contributions
 
