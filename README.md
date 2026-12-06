@@ -1,6 +1,6 @@
 # MDMA for M-VAVE FM-1
 
-MDMA is performance firmware with six sound layers and a 16-step drum sequencer. A city groups its own settings and patterns into four scenes you can switch between while playing.
+MDMA is performance firmware with six sound layers and a 16-step drum sequencer. Each city has its own settings and patterns, including four drum scenes you can switch between while playing.
 
 **[Download mdma-0.5.7.fwsc](https://github.com/mdmarinato/MDMA/raw/refs/tags/v0.5.7/downloads/v0.5.7/mdma-0.5.7.fwsc)**
 
