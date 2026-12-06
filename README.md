@@ -1,6 +1,6 @@
 # MDMA for M-VAVE FM-1
 
-Performance firmware with six layers, four scenes per city and a 16-step drum sequencer. **0.5.7** is the current release. It identifies itself over USB as **MDMA FM-1** and reports `FM-1_63620001` to the updater.
+MDMA is performance firmware with six sound layers and a 16-step drum sequencer. A city groups its own settings and patterns into four scenes you can switch between while playing.
 
 **[Download mdma-0.5.7.fwsc](https://github.com/mdmarinato/MDMA/raw/refs/tags/v0.5.7/downloads/v0.5.7/mdma-0.5.7.fwsc)**
 
@@ -8,7 +8,12 @@ Performance firmware with six layers, four scenes per city and a 16-step drum se
 
 ## Back up and restore cities
 
-Download the [city backup tool](https://raw.githubusercontent.com/mdmarinato/MDMA/main/docs/backup.html) as `backup.html` and open it in Chrome or Edge. Connect the FM-1 over USB, select **Connect MIDI**, allow SysEx access and choose the FM-1 input and output. Select **Download cities as JSON** to save a copy. To restore, stop playback and select the JSON file. Restoring replaces the cities on the device.
+1. Save the [city backup tool](https://raw.githubusercontent.com/mdmarinato/MDMA/main/docs/backup.html) as `backup.html`. Open it in your preferred browser with Web MIDI and SysEx support.
+2. Connect the FM-1 by USB. Select **Connect MIDI**, allow SysEx access and choose the FM-1 in both MIDI lists.
+3. To back up, select **Download cities as JSON**. The file captures the current city setup, including edits you have yet to save.
+4. To restore, stop playback, choose the JSON file, select **Restore cities to FM-1** and confirm. Wait for the tool to confirm the restore.
+
+**A restore overwrites the FM-1’s main city save with the full setup in the backup.** It restores settings and pattern edits for the factory cities and removes any generated cities created since the backup that are absent from the file. The separate **POINT** save is kept. Export a fresh backup first if you want to keep the current setup.
 
 ## Support and contributions
 

@@ -29,7 +29,7 @@ From the same patched Dinghy checkout, run the host tests for patterns, synthesi
 "$PKG/firmware/tests/run-all.sh"
 ```
 
-To include the historical LCD and audio checks, fetch the fixture tag and pass the emulator distribution directory containing `jit.js` and `fm1_web.wasm`.
+The optional LCD and audio tests run the archived 0.5.6-alpha firmware in an emulator. Fetch its tag and pass the directory that contains the emulator’s `jit.js` and `fm1_web.wasm` files.
 
 ```sh
 git -C "$PKG" fetch origin tag v0.5.6-alpha
