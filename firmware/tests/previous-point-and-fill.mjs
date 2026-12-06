@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [webDir, firmware, captureDir] = process.argv.slice(2);
-assert(webDir && firmware, 'Usage: node previous-point-and-fill.mjs WEB_DIR PREVIOUS.fwsc CURRENT.fwsc');
+const [webDir, firmware, currentFirmware] = process.argv.slice(2);
+assert(webDir && firmware && currentFirmware, 'Usage: node previous-point-and-fill.mjs WEB_DIR PREVIOUS.fwsc CURRENT.fwsc');
 const { jitImports } = await import(pathToFileURL(resolve(webDir, 'jit.js')));
 let x;
 const { instance } = await WebAssembly.instantiate(
@@ -55,41 +55,12 @@ function area(left, top, width, height) {
     pixels[(top + Math.floor(i / width)) * 240 + left + (i % width)]);
 }
 
-function pixel(x, y) {
-  return lcd()[y * 240 + x];
-}
-
-function capture(name) {
-  if (!captureDir) return;
-  mkdirSync(captureDir, {recursive:true});
-  const rgb = Buffer.alloc(240 * 240 * 3);
-  lcd().forEach((p, i) => {
-    rgb[i * 3] = (p >> 11) * 255 / 31;
-    rgb[i * 3 + 1] = ((p >> 5) & 63) * 255 / 63;
-    rgb[i * 3 + 2] = (p & 31) * 255 / 31;
-  });
-  writeFileSync(resolve(captureDir, `native-${name}.ppm`),
-    Buffer.concat([Buffer.from('P6\n240 240\n255\n'), rgb]));
-}
-
 function turn(encoder, delta, seconds = 0.4) {
   x.fm1_enc(encoder, delta);
   level(seconds);
 }
 
-function shortEdit(settle=true) {
-  x.fm1_key(6, 1);
-  level(0.05);
-  x.fm1_key(6, 0);
-  level(settle ? 0.4 : 0.10);
-}
-
 const box = (top, height) => area(8, top, 224, height);
-const sceneRows = () => box(61, 130);
-const mixer = () => box(211, 24);
-const headerCity = () => area(8, 22, 60, 13);
-
-
 level(2);tap(9);turn(0,2);tap(1);tap(1);level(2);
 const address=0xf6000, ss=4096;
 const records=Buffer.alloc(2*(ss+4));
@@ -99,7 +70,7 @@ for(let i=0;i<2;i++){
   records.set(new Uint8Array(x.memory.buffer,x.fm1_flash()+address+i*ss,ss),off+4);
 }
 assert(records.includes(Buffer.from('MGR6')),'old POINT 2 missing');
-bytes=readFileSync(process.argv[4]);boot();
+bytes=readFileSync(currentFirmware);boot();
 assert.equal(x.fm1_flash_restore(copy(records),records.length),0);
 level(2);tap(9);turn(0,1);turn(1,1);tap(1);tap(1);
 turn(0,1);tap(1);tap(1);level(1);

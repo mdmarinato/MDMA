@@ -10,7 +10,7 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 | --- | --- |
 | Black keys 1–4, from the left | Select INTRO, GROOVE, TENSION or PEAK for the current city. |
 | Black keys 5–10 | Toggle DRUMS, BASS, AMB, PLUCK, LEAD and SPARKS, in that order. On stage, the key also selects that layer. In EDIT and SEQ, you can toggle its sound while continuing to edit the same layer. |
-| Black key 11 | Silence the active layers. Press again to recall that combination. If only DRUMS was on, only DRUMS returns. Layers with VOL at zero stay silent. |
+| Black key 11 | Silence the active layers. Press again to recall that combination. Layers with VOL at zero stay silent. |
 | White keys | Play the selected layer in the city's scale. In SCL they select the root note. In the drum sequencer they edit steps. |
 | PLAY/STOP | Toggle DRUMS and BASS together. If only DRUMS is on, pressing it turns DRUMS off and BASS on. |
 | PRESETS | Choose a city. During playback the change is queued. In GLO and SAVE the selection takes effect immediately. |
@@ -83,4 +83,4 @@ Press SAVE. Turn SELECT to choose a row and PRESETS to choose the city. Check th
 | POINT | Store a copy of the city in the single return point. When occupied, use ALGORITHM to choose SAVE or LOAD. |
 | DELETE POINT | Clear the return point. The main device save is stored separately. |
 
-**Try this at rehearsal.** Save the city to POINT before experimenting. If you like the changes, use SAVE TO DEVICE. To recall the earlier copy, choose POINT → LOAD.
+Save the city to POINT before experimenting. If you like the changes, use SAVE TO DEVICE. To recall the earlier copy, choose POINT → LOAD.
