@@ -4,6 +4,8 @@ package=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 ref="$package/stable-v0.5.html"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/controls"
+"$tmp/controls"
 node "$package/tests/pattern-reference.cjs" "$ref" firmware/src
 cc -O2 -std=c11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-integration.c" -o "$tmp/integration"
 "$tmp/integration"

@@ -4,7 +4,11 @@ Performance firmware with six layers, four scenes per city and a 16-step drum se
 
 **[Download mdma-0.5.7.fwsc](https://github.com/mdmarinato/MDMA/raw/refs/tags/v0.5.7/downloads/v0.5.7/mdma-0.5.7.fwsc)**
 
-[Controls guide](docs/controls.md) · [City backup tool](docs/backup.html) · [Build and test](docs/build.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7)
+[Controls guide](docs/controls.md) · [Build and test](docs/build.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7)
+
+## Back up and restore cities
+
+Download the [city backup tool](https://raw.githubusercontent.com/mdmarinato/MDMA/main/docs/backup.html) as `backup.html` and open it in Chrome or Edge. Connect the FM-1 over USB, select **Connect MIDI**, allow SysEx access and choose the FM-1 input and output. Select **Download cities as JSON** to save a copy. To restore, stop playback and select the JSON file. Restoring replaces the cities on the device.
 
 ## Support and contributions
 
