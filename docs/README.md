@@ -1,0 +1,7 @@
+# MDMA documentation
+
+- [Install and verify](install.md) covers downloads, checksum verification and recovery status.
+- [Controls](controls.md) covers stage views, synthesis, sequencing, city saves and MIDI.
+- [Build and test](build.md) covers the pinned Dinghy setup, the firmware build and the host suite.
+- [City backup and restore](../README.md#back-up-and-restore-cities) explains how to use the offline backup tool.
+- [Contributing](../.github/CONTRIBUTING.md) explains which checks to include in a pull request.

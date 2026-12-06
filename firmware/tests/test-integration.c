@@ -142,7 +142,7 @@ int main(void){
     assert(groove_sounding);
     save_probe_poll(true);service();assert(!erases&&!strcmp(shown,"STOPPING FOR SAVE"));
     for(unsigned i=0;i<1500;i++) {memset(audio,0,sizeof audio);groove_audio(audio,128,false);}
-    service();assert(erases==1&&!strcmp(shown,"GROOVE SAVED"));
+    service();assert(erases==1&&!strcmp(shown,"SAVED"));
     city_select(1, false);groove_edits[1].bpm=118;groove_edits[1].tone=77;panel_fx[1][0][FX_DLY]=100;panel_fx[1][0][FX_REV]=88;panel_mix[1][3][MIX_FLT]=98;panel_kick[1][5]=0x4001;
     layer_variation[1][3]=7;layer_origin[1][3]=2;
     panel_drum[1][4][7]=0x8004;city_tonic[1]=11;city_major[1]=1;city_swing[1]=22;
@@ -237,7 +237,7 @@ int main(void){
         groove_edits[o].bpm=old_other==170?171:170;groove_edits[c].bpm=111;
         groove_sounding=groove_enabled=qa_running=0;
         save_kind=0;save_current_city=true;
-        save_probe_poll(true);service();assert(!strcmp(shown,"GROOVE SAVED"));
+        save_probe_poll(true);service();assert(!strcmp(shown,"SAVED"));
         assert(mdma_store_load(&groove_store,0,stored,sizeof stored,&n)&&n==GROOVE_RECORD);
         assert(stored[8+c*GROOVE_CITY_BYTES]==111 && stored[8+o*GROOVE_CITY_BYTES]==old_other);
         assert(!memcmp(other_row,stored+8+o*GROOVE_CITY_BYTES,sizeof other_row));

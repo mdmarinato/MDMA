@@ -65,12 +65,14 @@ int main(void){
     memset(layer_variation[0],0,sizeof layer_variation[0]);
     assert(groove_decode(saved,sizeof saved,true));
     panel_key(3);assert(layer_variation[0][1]==3 && layer_variation[0][3]==2);
-    page=PAGE_HOME;press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_EDIT && edit_row==4);
-    press(BTN_REC);release(BTN_REC);assert(city_ghost_grid[0]);
-    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();assert(!city_ghost_grid[0]);
-    enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(city_ghost_grid[0]);
-    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();assert(!city_ghost_grid[0]);
-    panel_key(1);assert(!city_ghost_grid[0]);
+    page=PAGE_HOME;press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_EDIT && edit_row==0);
+    panel_select_layer(3);
+    enc[ENC_SELECT]=3;panel_scan_knobs();assert(edit_row==3);
+    const uint32_t lead_edit_before=city_lead_home[0];
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(city_lead_home[0]==(lead_edit_before ^ (1u << (24u+LEAD_EDIT_RATE))));
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(city_lead_home[0]==lead_edit_before);
+    assert(city_ghost_grid[0]);
     page=PAGE_HOME;selected_layer=1;
     for(unsigned scene=0;scene<4;++scene){
         int previous=-1;bool up=false,down=false;
@@ -125,36 +127,33 @@ int main(void){
     page=PAGE_HOME;press(BTN_LFO);assert(listen_mask==2u);page=PAGE_FX;panel_buttons(0,0);assert(listen_mask==63u);
     release(BTN_LFO);
 
-    /* Knob feel: 1 step per click when slow, gain only after a sustained fast spin, no coasting. */
-    page=PAGE_HOME;selected_layer=0;panel_mix[active_city][0][MIX_PAN]=20;panel_publish();
-    fm1_ms=10000;panel_scan_knobs();
-    for(unsigned i=0;i<10;++i){fm1_ms+=60;enc[ENC_KNOB2]=1;panel_scan_knobs();}
-    assert(panel_mix[active_city][0][MIX_PAN]==30);
-    fm1_ms+=2000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==30);
-    fm1_ms+=60;enc[ENC_KNOB2]=-1;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==29);
-    fm1_ms+=60;enc[ENC_KNOB2]=1;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==30);
-    /* a 30 clicks/s turn is a normal turn: still 1 step per click */
-    fm1_ms+=1000;panel_mix[active_city][0][MIX_PAN]=0;
-    for(unsigned i=0;i<20;++i){fm1_ms+=33;enc[ENC_KNOB2]=1;panel_scan_knobs();}
+    /* MIX: finer at low speed, capped acceleration, no coasting. */
+    page=PAGE_HOME;knob_bank=BANK_MIX;selected_layer=0;
+    panel_mix[active_city][0][MIX_PAN]=20;panel_publish();
+    fm1_ms=10000;enc[ENC_KNOB2]=1;panel_scan_knobs();
+    assert(panel_mix[active_city][0][MIX_PAN]==23);
+    fm1_ms+=2000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==23);
+    fm1_ms+=60;enc[ENC_KNOB2]=-1;panel_scan_knobs();
     assert(panel_mix[active_city][0][MIX_PAN]==20);
-    /* a 200 clicks/s spin ramps up smoothly to no more than 5 steps per click */
+
     fm1_ms+=1000;panel_mix[active_city][0][MIX_PAN]=0;
     unsigned previous=0,largest=0,first=0;
-    for(unsigned i=0;i<30;++i){
+    for(unsigned i=0;i<12;++i){
         fm1_ms+=5;enc[ENC_KNOB2]=1;panel_scan_knobs();
-        const unsigned now=panel_mix[active_city][0][MIX_PAN],step=now-previous;previous=now;
+        const unsigned now=panel_mix[active_city][0][MIX_PAN],step=now-previous;
+        previous=now;
         if(!i)first=step;
         if(step>largest)largest=step;
-        assert(step<=5);
+        assert(step<=10);
     }
-    assert(first==1 && largest==5);
+    assert(first==3 && largest==10);
     fm1_ms+=3000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==previous);
 
     /* SAVE: ALGORITHM switches ALL CITIES / CURRENT CITY on the main row, the action on the points. */
     page=PAGE_SAVE;save_row=save_kind=save_action=0;save_current_city=false;
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(save_current_city && !save_action);
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(!save_current_city);
-    save_row=SAVE_POINT;save_kind=RETURN_POINT_KIND;point_available[2]=point_present[2]=true;enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(!save_current_city && save_action==1);
+    save_row=SAVE_POINT;save_kind=RETURN_POINT_KIND;point_available[RETURN_POINT_KIND]=point_present[RETURN_POINT_KIND]=true;enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(!save_current_city && save_action==1);
     save_row=save_kind=save_action=0;page=PAGE_HOME;
 
     /* SEQ: editing a held step that is off switches it on. */
