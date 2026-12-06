@@ -9,8 +9,8 @@ For a [feature request](https://github.com/mdmarinato/MDMA/issues/new?template=f
 ## Submit a change
 
 1. Branch from `main` and keep the pull request focused on one change.
-2. Use the [controls guide](../docs/controls.md) to check current behavior and update it if a control or workflow changes.
-3. For firmware changes, follow the [build guide](../docs/build.md) to prepare Dinghy and run the host tests. In the pull request, list the commands or controls you used and identify the test environment for each result.
+2. Use the [controls guide](https://github.com/mdmarinato/MDMA/blob/main/docs/controls.md) to check current behavior and update it if a control or workflow changes.
+3. For firmware changes, follow the [build guide](https://github.com/mdmarinato/MDMA/blob/main/docs/build.md) to prepare Dinghy and run the host tests. In the pull request, list the commands or controls you used and identify the test environment for each result.
 4. When contributing work from another project, identify the source, license and any required notices.
 
-See the [MDMA license](../LICENSE) and the [project credits](../README.md#attribution-and-use).
+See the [MDMA license](https://github.com/mdmarinato/MDMA/blob/main/LICENSE) and the [project credits](https://github.com/mdmarinato/MDMA/blob/main/README.md#attribution-and-use).
