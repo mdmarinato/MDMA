@@ -1,26 +1,23 @@
 # MDMA for M-VAVE FM-1
 
-MDMA is performance firmware with six sound layers and a 16-step drum sequencer. Each city has its own settings and patterns, including four drum scenes you can switch between while playing.
+MDMA is performance firmware for the FM-1 with six sound layers and a 16-step drum sequencer. Each city stores its own settings and four drum scenes for live switching.
 
-**[Download mdma-0.5.7.fwsc](https://github.com/mdmarinato/MDMA/raw/refs/tags/v0.5.7/downloads/v0.5.7/mdma-0.5.7.fwsc)**
+**[Download MDMA 0.5.7](https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/mdma-0.5.7.fwsc)**
 
-[Install and verify](docs/install.md) · [Controls guide](docs/controls.md) · [Documentation](docs/README.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7)
+[Install and verify](docs/install.md) · [Controls](docs/controls.md) · [Build from source](docs/build.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7)
 
 ## Back up and restore cities
 
-1. Save the [city backup tool](https://raw.githubusercontent.com/mdmarinato/MDMA/main/docs/backup.html) as `backup.html`. Open it in your preferred browser (like Chrome or Firefox). The browser must allow Web MIDI and SysEx access for the local file.
-2. Connect the FM-1 by USB. Select **Connect MIDI**, allow SysEx access and choose the FM-1 in both MIDI lists.
-3. To back up, select **Download cities as JSON**. The file captures the current city setup, including edits you have yet to save.
-4. To restore, stop playback, choose the JSON file, select **Restore cities to FM-1** and confirm. Wait for the tool to confirm the restore.
+1. Save and open the [city backup tool](https://raw.githubusercontent.com/mdmarinato/MDMA/main/docs/backup.html) as `backup.html` in a browser with Web MIDI and SysEx support.
+2. Connect the FM-1 by USB. Click **Connect MIDI**, allow SysEx access and select the FM-1 for input and output.
+3. Click **Download cities as JSON** to save the current setup, including unsaved edits. To restore, stop playback, choose the JSON file, click **Restore cities to FM-1**, and wait for confirmation.
 
-**Restoring a backup replaces the FM-1’s main city save with the contents of the JSON file.** This overwrites city settings and pattern edits and removes any generated cities absent from the file. The separate **POINT** save stays intact. To keep your current setup, download a fresh backup before restoring.
+**Restoring replaces the main city save and removes generated cities absent from the backup.** Download a fresh backup to keep your current edits. **POINT** uses a separate save.
 
-## Support and contributions
+## Support
 
-Ask setup and performance questions in [Discussions](https://github.com/mdmarinato/MDMA/discussions). To report unexpected firmware behavior, [open a bug report](https://github.com/mdmarinato/MDMA/issues/new?template=bug_report.md). See the [contribution guide](.github/CONTRIBUTING.md) for development and testing conventions.
+[Discussions](https://github.com/mdmarinato/MDMA/discussions) · [Report a bug](https://github.com/mdmarinato/MDMA/issues/new?template=bug_report.md) · [Contributing](.github/CONTRIBUTING.md) · [Documentation](docs/README.md)
 
 ## Attribution and use
 
-MDMA is independent community firmware for the FM-1. The project has no affiliation with or endorsement from M-VAVE.
-
-MDMA modifications by mdmarinato. MDMA builds on Dinghy and is distributed under the GNU General Public License version 3 only. See the Dinghy credits for upstream components and their license notices. [Dinghy credits](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md) · [MDMA license](LICENSE)
+MDMA is independent community firmware by mdmarinato, based on Dinghy and distributed under GPL-3.0-only. [License](LICENSE) · [Dinghy credits and third-party notices](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md)
