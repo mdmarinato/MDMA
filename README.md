@@ -20,4 +20,4 @@ MDMA is a performance firmware for the FM-1 with six sound layers and a 16-step 
 
 ## Attribution and use
 
-MDMA is independent community firmware by mdmarinato, based on Dinghy and distributed under GPL-3.0-only. [License](LICENSE) · [Dinghy credits and third-party notices](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md)
+MDMA is an independent community firmware by mdmarinato, based on Dinghy and distributed under GPL-3.0-only. [License](LICENSE) · [Dinghy credits and third-party notices](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md)
