@@ -1,0 +1,37 @@
+name: Verify and attach firmware checksum
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published firmware release tag
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the published firmware and attach its checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          firmware="mdma-${RELEASE_TAG#v}.fwsc"
+          mkdir verified-release
+          gh release download "$RELEASE_TAG" --pattern "$firmware" --dir verified-release
+          (
+            cd verified-release
+            awk -v filename="$firmware" '$2 == "downloads/" tag "/" filename {print $1 "  " filename}' \
+              tag="$RELEASE_TAG" "../downloads/$RELEASE_TAG/SHA256SUMS" > SHA256SUMS
+            test "$(wc -l < SHA256SUMS)" -eq 1
+            sha256sum -c SHA256SUMS
+          )
+          gh release upload "$RELEASE_TAG" verified-release/SHA256SUMS
