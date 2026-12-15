@@ -1,0 +1,29 @@
+name: Firmware download
+on:
+  schedule:
+    - cron: '37 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Compare public files with the recorded checksums
+        run: |
+          mkdir -p "$RUNNER_TEMP/assets"
+          curl -fsSL --retry 3 --max-time 45 'https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/SHA256SUMS' -o "$RUNNER_TEMP/manifest"
+          sed "s|  downloads/v0.5.7/|  |" downloads/v0.5.7/SHA256SUMS | diff - "$RUNNER_TEMP/manifest"
+          cd "$RUNNER_TEMP/assets"
+          for file in mdma-0.5.7.fwsc; do
+            curl -fsSL --retry 3 --max-time 45 "https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/$file" -o "$file"
+          done
+          sha256sum -c "$RUNNER_TEMP/manifest"
