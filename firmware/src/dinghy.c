@@ -179,13 +179,14 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
     if (!qa_source || src != qa_source || qa_save_pending) return;
     if (st == 0xFAu) {
         qa_ticks = 0;
-        qa_clock_count = 0;
+        qa_clock_count = qa_beat_count = 0;
         ++qa_start_serial;
         qa_last_clock = fm1_ms;
         qa_clock_seen = true;
         qa_running = 1;
         groove_enabled = qa_ready_mask;
     } else if (st == 0xFBu) {
+        qa_beat_count = 0;
         qa_last_clock = fm1_ms;
         qa_clock_seen = true;
         qa_running = 1;

@@ -26,7 +26,7 @@ index dbd8b68..3c310b9 100644
          fm1_audio_ack_half();
 +        const uint32_t elapsed = fm1_ticks() - started;
 +        ++audio_timing.blocks;
-+        if(elapsed>HALF_FRAMES*24000000ull/44100u)++audio_timing.overruns;
++        if(elapsed>HALF_FRAMES*544u)++audio_timing.overruns;
 +        if (elapsed > mdma_audio_max_ticks) mdma_audio_max_ticks = elapsed;
      }
      in_audio = 0;

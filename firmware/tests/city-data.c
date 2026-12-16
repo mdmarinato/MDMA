@@ -9,6 +9,10 @@ int main(int argc,char **argv)
     panel_defaults();
     if(argc>1){
         assert(fread(record,1,sizeof record,stdin)==sizeof record && getchar()==EOF);
+        if(!strcmp(argv[1],"--reject")){
+            assert(!groove_decode(record,sizeof record,false));
+            return 0;
+        }
         assert(groove_decode(record,sizeof record,true));
         groove_encode(record);
         fwrite(record,1,sizeof record,stdout);

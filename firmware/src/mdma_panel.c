@@ -285,7 +285,7 @@ static void panel_adjust_global(int32_t direction)
     switch (global_row) {
     case GLO_RELEASE: tempo_manual[active_city] ^= (unsigned)direction & 1u; break;
     case GLO_SWING:
-        city_swing[active_city] = groove_adjust(city_swing[active_city], direction, 0, 20);
+        city_swing[active_city] = groove_adjust(city_swing[active_city], direction, 0, 40);
         groove_publish();
         break;
     case GLO_BASS: city_bass_alien[active_city] ^= (unsigned)direction & 1u; break;
@@ -410,12 +410,14 @@ static int32_t panel_knob_motion(unsigned knob,int32_t motion,bool editing)
     }
     knob_previous_ms[knob]=fm1_ms;knob_sign[knob]=sign;
     knob_total[knob]+=magnitude;if(magnitude>knob_peak[knob])knob_peak[knob]=magnitude;
-    if(knob_speed[knob]>KNOB_FAST_START)
-        gain+=(KNOB_MAX_Q8-KNOB_BASE_Q8)*(int32_t)((knob_speed[knob]<KNOB_FAST_FULL?knob_speed[knob]:KNOB_FAST_FULL)-KNOB_FAST_START)/(KNOB_FAST_FULL-KNOB_FAST_START);
-    if(editing)gain=256+(gain-256)/3;
-    else if(knob_bank!=BANK_EQ){
-        gain=3*256;
-        if(knob_speed[knob]>10)gain+=((int)(knob_speed[knob]>80?80:knob_speed[knob])-10)*7*256/70;
+    /* EQ is always one dB per click. A slow turn can reach every value,
+     * including center pan. Only a sustained turn accelerates. */
+    if(!editing && knob_bank==BANK_EQ)return detents;
+    const unsigned start=editing?KNOB_FAST_START:10u,full=editing?KNOB_FAST_FULL:80u;
+    if(knob_speed[knob]>start){
+        const unsigned speed=knob_speed[knob]<full?knob_speed[knob]:full;
+        const unsigned range=editing?(KNOB_MAX_Q8-KNOB_BASE_Q8)/3u:9u*256u;
+        gain+=(speed-start)*range/(full-start);
     }
     const int32_t accumulated=knob_frac[knob]+detents*gain;
     int32_t step=accumulated/256;
@@ -518,7 +520,7 @@ static void panel_scan_knobs(void)
         }
     }
     unsigned context=(knob_bank<<16)+page+(selected_layer<<4)+(active_city<<8);
-    if(context!=knob_context){memset(knob_frac,0,sizeof knob_frac);memset(knob_speed,0,sizeof knob_speed);knob_context=context;}
+    if(context!=knob_context){memset(knob_sign,0,sizeof knob_sign);memset(knob_frac,0,sizeof knob_frac);memset(knob_speed,0,sizeof knob_speed);knob_context=context;}
     for(unsigned knob=0;knob<4;knob++){
         int32_t motion=fm1_enc_take(ENC_KNOB1+knob);
         if(!motion)continue;
@@ -606,7 +608,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     }
     if(page==PAGE_MIX){
         if(b&(1u<<BTN_REC)){
-            mix_calibration=!mix_calibration;
+            mix_calibration=!mix_calibration;knob_context=~0u;
             if(mix_calibration){memset(knob_peak,0,sizeof knob_peak);memset(knob_total,0,sizeof knob_total);mdma_audio_max_ticks=0;}
             panel_show();
         }
@@ -708,7 +710,6 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         panel_show();
     }
     if (b & (1u << BTN_PLAY)) panel_set_layers(qa_ready_mask ^ (GROOVE_DRUMS | GROOVE_BASS));
-    /* ARP has no function for now, like ENV outside the hold gestures. */
     if (b & ((1u << BTN_SEL) | (1u << BTN_PLAY)))
         panel_show();
     GrooveEdit *edit = &groove_edits[active_city];

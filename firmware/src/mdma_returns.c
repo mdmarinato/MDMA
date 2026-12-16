@@ -5,7 +5,6 @@ static int16_t room_lines[2*ROOM_SAMPLES+12*23] __attribute__((section(".pool"))
 static unsigned room_index[2][12], delay_index;
 static int32_t room_damp[2][8];
 static VoiceFilter return_lp[2];
-static volatile bool audio_lite;
 static int32_t room_gain=32768;
 static int32_t comp_envelope[3];
 static int32_t comp_gain(unsigned kind,int32_t l,int32_t r)

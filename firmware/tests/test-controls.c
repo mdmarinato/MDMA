@@ -11,7 +11,7 @@ int main(void){
  press(BTN_OCT_DOWN);assert(selected_layer!=3);
  assert(SAVE_ROWS==3);
  page=PAGE_HOME;knob_bank=BANK_FX;fm1_ms+=1000;
- assert(panel_knob_motion(0,1,false)==3);
+ assert(panel_knob_motion(0,1,false)==1);
  for(unsigned i=0;i<20;i++){fm1_ms+=8;panel_knob_motion(0,1,false);}
  assert(panel_knob_motion(0,1,false)==10);
  return 0;

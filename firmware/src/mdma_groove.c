@@ -303,7 +303,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                     }
                 }
                 memset(drum_shape,0,sizeof drum_shape);
-                if(!voice_bank[0] && melody_random()<60293 && !drum_muted(1) && (!audio_lite || drum_live<6)){
+                if(!voice_bank[0] && melody_random()<60293 && !drum_muted(1) && !audio_lite){
                     drum_source=1; /* The auxiliary shaker belongs to HAT. */
                     static const unsigned shaker[]={65,46,98,52};
                     drum_start(2,7200,0,110,45,65,shaker[groove_step&3],melody_random()*265u/65536u,0,4,0);
@@ -476,9 +476,13 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
 #ifdef MDMA_PANEL_LCD
     static uint32_t quiet_frames;
     const uint32_t used=fm1_ticks()-render_started;
-    const uint32_t budget=n*FM1_TICKS_PER_US*10000u/441u;
+    /* The FM-1 DAC advances one frame per 544 timer ticks at 24 MHz.
+     * Preserve full-rate drums until the first load guard is insufficient. */
+    const uint32_t budget=n*544u;
+    if(used>budget*82u/100u)drum_rate(2);
     if(used>budget*3u/4u){audio_lite=true;quiet_frames=0;}
-    else if(audio_lite && (quiet_frames+=n)>=44100u*8u){audio_lite=false;quiet_frames=0;}
+    else if(audio_lite && used>budget*3u/5u)quiet_frames=0;
+    else if(audio_lite && (quiet_frames+=n)>=44100u*8u){audio_lite=false;quiet_frames=0;drum_rate(1);}
 #endif
     if(emitted)++audio_activity_serial;
     city_ghost_time_q12[audio_lead_city] = (uint32_t)(ghost_time_q24 >> 12);

@@ -28,11 +28,11 @@ for mode in alien offset sync band linear; do node "$package/tests/lead-referenc
 cc -O1 -std=gnu11 -fsanitize=undefined,address -fno-sanitize-recover -Ifirmware/src "$package/tests/test-eq.c" -lm -o "$tmp/eq"
 "$tmp/eq"
 if [ "$#" -gt 0 ]; then
-  read -r checksum filename < "$package/candidate.sha256"
+  read -r checksum filename < "$package/release.sha256"
   fw="${2:-$PWD/build/$filename}"
-  test -s "$fw" || { echo "Build the candidate first or provide the firmware path." >&2; exit 1; }
+  test -s "$fw" || { echo "Build the release first or provide the firmware path." >&2; exit 1; }
   node "$package/tests/test-lcd.mjs" "$1" "$fw"
-  for mode in dry eq roll; do
+  for mode in dry eq roll stress; do
     node "$package/tests/audio-budget.mjs" "$1" "$fw" 100 "$mode"
   done
   node "$package/tests/previous-point-and-fill.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"

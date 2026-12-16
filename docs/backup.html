@@ -20,7 +20,7 @@ button,.file{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:de
 #grid button:hover{border-color:white}output{display:block;min-height:2.6rem;margin:.8rem 0;color:#ffe761}#restore{color:#ffadbf}
 h2{font-size:1.2rem;margin:0 0 .7rem}#summary{font-variant-numeric:tabular-nums}
 </style>
-<header><small>M-VAVE FM-1 &nbsp; / &nbsp; 0.6.0</small><h1><span>MDMA</span> City Designer</h1></header>
+<header><small>M-VAVE FM-1 &nbsp; / &nbsp; 0.6.2</small><h1><span>MDMA</span> City Designer</h1></header>
 <main>
 <fieldset id="work">
 <div class="row">
@@ -103,6 +103,28 @@ function crc32(bytes){
 function encode(b){
   return {format:'mdma-native-mgr6',bytes:b.length,crc32:crc32(b),data:btoa(String.fromCharCode(...b))};
 }
+// MGR6 stores 16 shared six-byte records after the eight city slots.
+// Keep the ranges aligned with groove_decode in mdma_save_probe.c.
+function stepCount(b){
+  const keys=new Set();
+  for(let i=8+8*496;i<b.length;i+=6){
+    const key=b[i]+256*b[i+1], index=(key&32767)-1, offset=index%3072;
+    const values=Array.from(b.slice(i+2,i+6),v=>v<128?v:v-256);
+    const small=v=>Math.abs(v)<=10;
+    let valid=values.every(small);
+    if(key&32768){
+      if(offset<128)valid=values.every(v=>(v>=-2 && v<=0)||(v>=24 && v<=96));
+      else if(offset<896){
+        const [chance,condition,roll,tone]=values;
+        valid=chance>=-100 && chance<=0 && condition>=0 && condition<=3 && roll>=0 && roll<=3 && small(tone);
+      }else if(offset>=1408)valid=false;
+    }
+    if(!valid || (key && (index<0 || index>=b[5]*3072 || keys.has(key))))
+      throw Error('Invalid or duplicate step record.');
+    if(key)keys.add(key);
+  }
+  return keys.size;
+}
 function decode(obj){
   if(obj.format!=='mdma-native-mgr6'||obj.bytes!==4072||typeof obj.data!=='string')throw Error('Expected a native MGR6 backup.');
   const b=unpack(obj.data);
@@ -116,6 +138,7 @@ function decode(obj){
       throw Error('Invalid city settings.');
     seen.add(bank);
   }
+  stepCount(b);
   return b;
 }
 // Browser controls
@@ -135,7 +158,7 @@ function draw(){
   el('bpm').value=r[0];el('swing').value=r[113];
   el('root').selectedIndex=r[111];el('mode').selectedIndex=r[112];
   el('scene').selectedIndex=r[1];el('variation').selectedIndex=r[99]&7;
-  el('summary').textContent=bytes[5]+' of 8 cities · Drums from '+nameOf(bytes,r[105]&15)+' · 16 steps';
+  el('summary').textContent=bytes[5]+' of 8 cities · Drums from '+nameOf(bytes,r[105]&15)+' · '+stepCount(bytes)+' of 16 shared edit records';
   el('grid').replaceChildren(...lanes.map((name,lane)=>{
     const line=document.createElement('div');
     line.style.setProperty('--ink',colors[lane]);line.textContent=name;

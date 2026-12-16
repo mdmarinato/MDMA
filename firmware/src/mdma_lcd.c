@@ -169,6 +169,8 @@ static void panel_footer(int y, bool right)
 static void panel_cards(void)
 {
     const bool fx = knob_bank==BANK_FX;
+    static const char *const bank[]={"MIX","FX","EQ"};
+    panel_text(232,page==PAGE_HOME?204:51,1,layer_ink[selected_layer],ALIGN_RIGHT,bank[knob_bank]);
     const uint8_t *values = fx ? panel_fx[active_city][selected_layer] : panel_mix[active_city][selected_layer];
     const char *const *names = fx ? fx_label : mix_label;
     const uint16_t colour = layer_ink[selected_layer];
@@ -200,10 +202,10 @@ static void panel_cards(void)
         const bool off = (fx || i == MIX_VOL) && values[i] == 0;
         cv_rect(x, 211, 54, 24, PANEL_ROW);
         panel_box(x, 211, 54, 24, off ? PANEL_DIM : colour);
-        char label[8] = {0};
-        memcpy(label, names[i], 3);
-        if (off) memcpy(label + 3, " OFF", 5);
-        panel_text(x + 27, 222, 1, off ? PANEL_OFF : colour, ALIGN_CENTER, label);
+        char value[5];
+        panel_uint(value,values[i]);
+        panel_text(x+5,222,1,off?PANEL_OFF:colour,ALIGN_LEFT,names[i]);
+        panel_text(x+49,222,1,C_WHITE,ALIGN_RIGHT,off?"OFF":value);
         if (off) continue;
         const int start = fx || i == MIX_VOL ? 0 : 22;
         const int end = (44 * values[i] + 63) / 127;
@@ -279,7 +281,7 @@ static void panel_home(void)
         cv_rect(171, y + 7, visible_levels[layer], 6, colour);
     }
     panel_footer(204, false);
-    panel_text(231,204,1,PANEL_OFF,ALIGN_RIGHT,prisma?"PRISMA":"CLASSIC");
+    panel_text(198,204,1,PANEL_OFF,ALIGN_RIGHT,prisma?"PRISMA":"CLASSIC");
     panel_cards();
 }
 
@@ -525,8 +527,10 @@ static void panel_edit(void)
         if(layer==3 && i==LEAD_EDIT_RATE && city_ghost_grid[active_city] && !(packed&(1u<<(24+i))))mode="GRID";
         const unsigned value=(unsigned)(lead_edit_detent(packed,i)+20)*127u/40u;
         panel_row(y, 32, selected, colour);
-        if(prisma)prisma_word(14,y+12,label,1,selected?colour:C_WHITE);
-        else panel_text(14, y + 20, 1, selected ? colour : C_WHITE, ALIGN_LEFT, label);
+        const char key[]={'K',(char)('1'+i),0};
+        panel_text(12,y+20,1,colour,ALIGN_LEFT,key);
+        if(prisma)prisma_word(30,y+12,label,1,selected?colour:C_WHITE);
+        else panel_text(30, y + 20, 1, selected ? colour : C_WHITE, ALIGN_LEFT, label);
         panel_text(190, y + 20, 1, selected ? colour : PANEL_OFF, ALIGN_RIGHT, mode);
         panel_dial(216, y + 16, value, colour);
     }
@@ -546,7 +550,7 @@ static void panel_global(void)
         "GENERATE RANDOM CITY","DELETE CURRENT CITY","FACTORY RESET","CLOCK"};
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
     const uint16_t colour = panel_city_colour(active_city);
-    panel_header("GLOBAL STTNGS", colour);
+    panel_header("GLOBAL", colour);
     if (global_confirmation) {
         const bool notice = global_confirmation <= GLO_DIALOG_FACTORY;
         const char *prompt = global_confirmation == GLO_DIALOG_LIMIT ? "8 CITIES MAX" :
@@ -555,8 +559,7 @@ static void panel_global(void)
             global_confirmation == GLO_DELETE + 1u ? "DELETE CURRENT CITY?" :
             reset_all_cities ? "RESET ALL CITIES?" : "RESET CURRENT CITY?";
         panel_row(82, 104, true, colour);
-        if(!save_kind && save_row==SAVE_MAIN)
-            panel_text(120,102,1,C_WHITE,ALIGN_CENTER,restore_pending?"USB RESTORE":save_current_city?panel_city_name(active_city):"ALL CITY SLOTS");
+        if(!notice)panel_text(120,102,1,C_WHITE,ALIGN_CENTER,"GLOBAL");
         panel_text(120, 124, 1, colour, ALIGN_CENTER, prompt);
         if (global_confirmation == GLO_DELETE + 1u)
             panel_text(120, 144, 1, C_WHITE, ALIGN_CENTER, panel_city_name(active_city));
@@ -580,6 +583,8 @@ static void panel_global(void)
         panel_text(24, y + 14, 1, selected ? colour : C_WHITE, ALIGN_LEFT, names[i]);
         panel_text(226, y + 14, 1, selected ? colour : PANEL_OFF, ALIGN_RIGHT, values[i]);
     }
+    const bool action=global_row==GLO_CREATE || global_row==GLO_DELETE || global_row==GLO_RESET;
+    panel_text(120,237,1,PANEL_OFF,ALIGN_CENTER,action?"SELECT ROW    OCT+ REVIEW":"SELECT ROW    ALGORITHM CHANGE");
 }
 
 static void panel_save(void)
@@ -654,7 +659,7 @@ static void panel_mix_page(void)
         char *tail=panel_uint(load+10,mdma_audio_max_ticks/FM1_TICKS_PER_US);
         memcpy(tail," US",4);
         panel_text(12,210,1,C_WHITE,ALIGN_LEFT,load);
-        panel_text(12,222,1,audio_lite?layer_ink[1]:PANEL_OFF,ALIGN_LEFT,audio_lite?"LOAD GUARD: REVERB OFF":"LOAD GUARD: OFF");
+        panel_text(12,222,1,audio_lite?layer_ink[1]:PANEL_OFF,ALIGN_LEFT,drum_stride==2?"LOAD GUARD: DRUMS 22K":audio_lite?"LOAD GUARD: REVERB OFF":"LOAD GUARD: OFF");
         panel_text(12,234,1,PANEL_OFF,ALIGN_LEFT,"REC: BACK");return;
     }
     static const char *const tags[]={"DRM","BSS","PLK","LED","AMB","SPK"};
@@ -722,8 +727,11 @@ static void panel_performance(void)
     panel_footer(49,false);
     panel_text(230,49,1,ink,ALIGN_RIGHT,"11 ARP");
     for(unsigned i=0;i<4;i++){
-        cv_rect(8+56*i,56,53,20,PANEL_ROW);
-        panel_text(34+56*i,69,1,C_WHITE,ALIGN_CENTER,values[i]);
+        static const char *const labels[]={"DIR","RATE","OCTAVE","GATE"};
+        if(prisma)soft_rect(8+56*i,54,53,27,PANEL_ROW);
+        else cv_rect(8+56*i,54,53,27,PANEL_ROW);
+        panel_text(34+56*i,65,1,ink,ALIGN_CENTER,labels[i]);
+        panel_text(34+56*i,77,1,C_WHITE,ALIGN_CENTER,values[i]);
     }
     panel_text(8,91,1,PANEL_OFF,ALIGN_LEFT,"1-4 ADD SCENE   9 CLEAR   10 RUN");
     for(unsigned i=0;i<8;i++){
@@ -737,7 +745,13 @@ static void panel_performance(void)
     }
     panel_text(8,134,1,C_WHITE,ALIGN_LEFT,chain_run?"CHAIN ON":"CHAIN OFF");
     panel_text(230,134,1,ink,ALIGN_RIGHT,fill);
-    panel_text(8,153,1,PANEL_OFF,ALIGN_LEFT,"5/6 STORE A/B     7/8 RECALL");
+    panel_text(8,153,1,PANEL_OFF,ALIGN_LEFT,"5/6 STORE   7/8 RECALL");
+    for(unsigned i=0;i<2;i++){
+        const char tag[]={(char)('A'+i),0};
+        int x=182+26*i;
+        cv_rect(x,141,22,16,snapshots[i].ready?ink:PANEL_DIM);
+        panel_text(x+11,153,1,snapshots[i].ready?C_BLACK:C_WHITE,ALIGN_CENTER,tag);
+    }
     panel_text(8,174,1,C_WHITE,ALIGN_LEFT,learn_armed?"MOVE MIDI CC":"SEL TO LEARN CC");
     panel_text(172,174,1,ink,ALIGN_RIGHT,learn_target<4?mix_label[learn_target]:fx_label[learn_target-4]);
     char cc[8];*panel_uint(cc,learned_cc[learn_target]?learned_cc[learn_target]-1:0)=0;

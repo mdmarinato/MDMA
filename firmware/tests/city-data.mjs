@@ -33,4 +33,19 @@ for(let bank=3;bank<8;bank++){api.addCity(bytes,bank);verify()}
 assert.throws(()=>api.addCity(bytes,8));
 assert.deepEqual(api.decode(api.encode(bytes)),bytes);
 assert.throws(()=>api.decode({...api.encode(bytes),crc32:0}));
+// Check both decoders with a valid CRC, including the last slot.
+const start=8+8*496;
+bytes.set([1,128,24,96,254,255,129,128,156,3,3,246,129,131,10,246,0,0],start);
+bytes.set([0,96,10,246,0,0],bytes.length-6);
+verify();
+assert.deepEqual(api.decode(api.encode(bytes)),bytes);
+for(const bad of [
+  [1,128,23], [129,128,155], [129,128,0,4], [129,131,11],
+  [129,133], [0,128], [1,96], [1,128,60,0,0,0,1,128]
+]){
+  const broken=bytes.slice();
+  broken.set(bad,start);
+  assert.throws(()=>api.decode(api.encode(broken)),/step record/);
+  execFileSync(executable,['--reject'],{input:broken});
+}
 console.log('City Designer data, pattern edits, JSON, capacity and firmware round trips passed.');

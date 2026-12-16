@@ -29,7 +29,7 @@ int main(void)
     }
     assert(qa_ticks==5&&qa_external_bpm==125);
     qa_midi(1,0xFC,0,0);assert(!qa_running&&!groove_enabled);
-    qa_midi(1,0xFB,0,0);assert(qa_running&&groove_enabled==63&&qa_ticks==5);
+    assert(qa_beat_count);fm1_ms+=2000;qa_midi(1,0xFB,0,0);assert(!qa_beat_count);assert(qa_running&&groove_enabled==63&&qa_ticks==5);
     qa_save_pending=true;
     qa_midi(1,0xFA,0,0);assert(qa_ticks==5);
     puts("MIDI: isolated source, clock/6, BPM, START/STOP/CONTINUE, CC7 passed");

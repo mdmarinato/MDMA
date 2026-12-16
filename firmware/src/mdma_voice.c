@@ -75,11 +75,13 @@ static unsigned hit_count;
 static void hit_start(bool spark,unsigned inc,unsigned length,unsigned velocity,unsigned pan,unsigned profile)
 {
     HitVoice *pool=spark?sparks_pool:plucks;
-    const unsigned count=spark?6:8;
+    /* Let existing tails decay when entering load guard. Reuse the oldest
+     * of two voices for subsequent strikes. */
+    const unsigned count=audio_lite?2u:spark?6u:8u;
     unsigned idx=0;
     for(unsigned i=0;i<count;++i){
         if(!pool[i].len){idx=i;break;}
-        if(!spark && pool[i].age>pool[idx].age) idx=i;
+        if(pool[i].age>pool[idx].age) idx=i;
     }
     HitVoice *v=&pool[idx];
     if(!v->len) ++hit_count;
@@ -101,7 +103,7 @@ static int32_t hit_sample(HitVoice *v,bool spark,unsigned frame)
     unsigned age=v->age>>8, len=v->len;
     if(age>len+(spark?1323u:2205u)){v->len=0;--hit_count;return 0;}
     const unsigned u=age>=len?65536u:age*65536u/len;
-    if(!(frame&3u) || !v->f.b0){
+    if(!(frame&(audio_lite?15u:3u)) || !v->f.b0){
         const unsigned hz=spark?(v->inc/97392u)*(65536u+4u*voice_scale((mode&8)?65536u-u:u,voice_gain[l][3]))/65536u:
             voice_exp(v->cutLog-(int32_t)(((int64_t)(v->cutLog-voice_log(260))*u)>>16)-16*65536);
         voice_filter_set(&v->f,(mode&1)?2:0,4u*voice_scale(hz,voice_gain[l][0]),

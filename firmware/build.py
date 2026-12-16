@@ -30,11 +30,11 @@ SDK_FILES = {
 }
 
 
-def candidate():
-    entry = (FIRMWARE / "candidate.sha256").read_text().strip()
+def release():
+    entry = (FIRMWARE / "release.sha256").read_text().strip()
     match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d\.\d\.\d)\.fwsc", entry)
     if not match:
-        raise SystemExit("Expected one SHA-256 and mdma-X.Y.Z.fwsc in firmware/candidate.sha256")
+        raise SystemExit("Expected one SHA-256 and mdma-X.Y.Z.fwsc in firmware/release.sha256")
     return match.groups()
 
 
@@ -117,7 +117,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["doctor", "build", "test", "verify", "emulator"])
     mode = parser.parse_args().mode
-    expected, version = candidate()
+    expected, version = release()
     check_tools(mode)
     if mode == "doctor":
         with tempfile.TemporaryDirectory() as temp:
@@ -147,7 +147,7 @@ def main():
             package = source / "build" / f"mdma-{version}.fwsc"
             actual = digest(package)
             if mode == "verify" and actual != expected:
-                raise SystemExit(f"Candidate mismatch. Expected {expected}, built {actual}.")
+                raise SystemExit(f"Release mismatch. Expected {expected}, built {actual}.")
             if mode == "emulator":
                 tests.extend([Path(os.environ["EMU_DIR"]).resolve(), package])
         if mode != "build":

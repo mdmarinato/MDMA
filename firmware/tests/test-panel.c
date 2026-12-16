@@ -131,8 +131,8 @@ int main(void){
     page=PAGE_HOME;knob_bank=BANK_MIX;selected_layer=0;
     panel_mix[active_city][0][MIX_PAN]=20;panel_publish();
     fm1_ms=10000;enc[ENC_KNOB2]=1;panel_scan_knobs();
-    assert(panel_mix[active_city][0][MIX_PAN]==23);
-    fm1_ms+=2000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==23);
+    assert(panel_mix[active_city][0][MIX_PAN]==21);
+    fm1_ms+=2000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==21);
     fm1_ms+=60;enc[ENC_KNOB2]=-1;panel_scan_knobs();
     assert(panel_mix[active_city][0][MIX_PAN]==20);
 
@@ -146,8 +146,28 @@ int main(void){
         if(step>largest)largest=step;
         assert(step<=10);
     }
-    assert(first==3 && largest==10);
+    assert(first==1 && largest==10);
     fm1_ms+=3000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==previous);
+
+    /* No acceleration leaks across knobs, directions or banks. */
+    assert(panel_knob_motion(0,1,false)==1);
+    assert(panel_knob_motion(1,-1,false)==-1);
+    fm1_ms+=300;
+    for(unsigned bank=0;bank<=BANK_EQ;bank++){
+        knob_bank=bank;panel_scan_knobs();
+        for(unsigned k=0;k<4;++k){
+            assert(panel_knob_motion(k,1,false)==1);
+            for(unsigned i=0;i<15;++i){
+                fm1_ms+=4;
+                int step=panel_knob_motion(k,1,false);
+                assert(step>=1 && step<=(bank==BANK_EQ?1:10));
+            }
+        }
+    }
+    knob_bank=BANK_MIX;
+    global_row=GLO_SWING;
+    panel_adjust_global(50);assert(city_swing[active_city]==40);
+    panel_adjust_global(-50);assert(!city_swing[active_city]);
 
     /* In SAVE, ALGORITHM changes the scope on the main row and selects the action on the POINT row. */
     page=PAGE_SAVE;save_row=save_kind=save_action=0;save_current_city=false;
@@ -180,16 +200,19 @@ int main(void){
     page=PAGE_MIX;mix_calibration=true;mdma_audio_max_ticks=240u*900u;panel_dirty=true;panel_render();
     press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_REC);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
 
-    /* 256 stereo frames give about 5805 us at 44.1 kHz. */
+    /* 256 stereo frames give 5802.67 us at 544 ticks per frame. */
     int32_t block[512]={0};
     simulated_ticks_per_read=4500u*FM1_TICKS_PER_US;
     groove_audio(block,256,false);
-    assert(audio_lite);
+    assert(audio_lite && drum_stride==1);
+    simulated_ticks_per_read=5000u*FM1_TICKS_PER_US;
+    groove_audio(block,256,false);
+    assert(audio_lite && drum_stride==2);
     simulated_ticks_per_read=100u*FM1_TICKS_PER_US;
     for(unsigned i=0;i<1378u;++i)groove_audio(block,256,false);
     assert(audio_lite);
     groove_audio(block,256,false);
-    assert(!audio_lite);
+    assert(!audio_lite && drum_stride==1);
 
     /* Exercise both synth targets on the audio path at real sequencer steps. */
     active_city=0;panel_reset_city(0);qa_source=1;qa_running=1;
