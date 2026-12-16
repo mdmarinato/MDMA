@@ -86,11 +86,11 @@ int main(void){
     return_lp[0].z1=return_lp[0].z2=0;
     delay_index=0;mix_delay_send=4000;mix_room_send=0;
     int32_t dry[2]={0},result[2]={0};
-    master_mix(0,15033,dry,dry,dry,result);
+    master_mix(0,8268,dry,dry,dry,result);
     assert(delay_line[0]==4000);
     mix_delay_send=0;
-    for(unsigned i=1;i<=15033;i++)master_mix(0,15033,dry,dry,dry,result);
-    assert(delay_line[15033]>0);
+    for(unsigned i=1;i<=8268;i++)master_mix(0,8268,dry,dry,dry,result);
+    assert(delay_line[8268]>0);
     groove_edits[0].scene=1;
     groove_publish();
     for(unsigned layer=1;layer<=GROOVE_SPARKS;layer<<=1) {

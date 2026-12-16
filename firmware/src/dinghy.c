@@ -39,6 +39,12 @@ static void lead_cutoff_turn(int32_t detents)
 
 static void app_audio(int32_t *out, uint32_t n)
 {
+#ifdef MDMA_PANEL_LCD
+    /* The platform already zeroed this buffer. Never skip a note release,
+     * transport event, load recovery or a delay/reverb tail. */
+    if (!voice.gate && !groove_enabled && !groove_sounding && !key_pending &&
+        !qa_source && !tail_frames && !audio_lite && !groove_remaining) return;
+#endif
     lead_hand_pitch = (uint32_t)(((uint64_t)voice.inc * bend_q16) >> 16);
 #ifndef MDMA_PANEL_LCD
     lead_hand_brightness = (lead_cutoff_position - LEAD_CUTOFF_DEFAULT) * 1024;
@@ -247,7 +253,13 @@ static void midi_in(void)
 }
 static void app_idle(void)
 {
-    if (idle_ok) midi_in();
+    if (idle_ok) {
+        midi_in();
+#ifdef MDMA_PANEL_LCD
+        /* DMA is independent. Keep reading MIDI during a large transfer. */
+        if (!fm1_lcd_done()) fm1_delay_us(20);
+#endif
+    }
 }
 
 #ifdef MDMA_PANEL_LCD
@@ -301,6 +313,9 @@ static void app_main(void)
 #endif
 
     for (;;) {
+#ifdef MDMA_PANEL_LCD
+        const uint32_t poll_started=fm1_ticks();
+#endif
         uint32_t keys, down, up, rel, b, lit = 0, out_ch = set.ch ? set.ch - 1u : 0u;
         int32_t oct = (int8_t)set.oct;
 #ifndef MDMA_PANEL_LCD
@@ -338,7 +353,7 @@ static void app_main(void)
         down = keys & ~prev;
         up = prev & ~keys;
         prev = keys;
-        for (k = 0; k < 27u; k++) {                 /* (a key stops the note it started: the octave may change meanwhile) */
+        for (k = 0; (down || up) && k < 27u; k++) { /* (a key stops the note it started: the octave may change meanwhile) */
 #if BOARD_SMK37
             uint32_t vel = fm1_in.key_vel[SMK_KEY_F3 + k];   /* the SMK's keys feel the velocity */
 #else
@@ -531,5 +546,11 @@ static void app_main(void)
             /* Probe: native SAVE flash writes are deferred. */
             dirty = 0;
         }
+#ifdef MDMA_PANEL_LCD
+        /* Keys are scanned every 100 us in the timer ISR. Poll the panel
+         * once per millisecond, with interrupts enabled, and never add a
+         * delay after a long redraw. TIMER4 is also the emulator idle clock. */
+        while ((uint32_t)(fm1_ticks()-poll_started)<1000u*FM1_TICKS_PER_US) {}
+#endif
     }
 }

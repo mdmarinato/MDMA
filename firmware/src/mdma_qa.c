@@ -73,12 +73,13 @@ static unsigned drum_stride=1;
 static uint32_t stage_mix[LAYER_COUNT], stage_fx[LAYER_COUNT];
 static volatile unsigned listen_mask=63;
 static uint32_t heard_mix[6],heard_fx[6];
-static bool slew_ready;
+static bool slew_ready, mixer_moving;
 static int8_t drum_lock[4];
 static void mixer_slew(void)
 {
     static uint32_t state[6][8],previous[6][2];
     static bool moving[6];
+    mixer_moving=false;
     for(unsigned l=0;l<6;++l){
         uint32_t target[]={stage_enabled?stage_mix[l]:mix_controls[l],stage_enabled?stage_fx[l]:fx_controls[l]};
         if(!l && (groove_enabled&1u)){
@@ -97,7 +98,7 @@ static void mixer_slew(void)
             unsigned shift=(k&3u)*8u, goal=((target[k>>2]>>shift)&127u)<<12;
             int diff=(int)goal-(int)state[l][k];
             if(!slew_ready || (diff<32 && diff> -32))state[l][k]=goal;
-            else {state[l][k]+=diff*977/32768;moving[l]=true;}
+            else {state[l][k]+=diff*977/32768;mixer_moving=moving[l]=true;}
             result[k>>2]|=((state[l][k]+2048u)>>12)<<shift;
         }
         heard_mix[l]=result[0];heard_fx[l]=result[1];
@@ -151,16 +152,15 @@ static const int eq_gain[16]={1453,1631,1830,2053,2303,2584,2900,3254,3651,4096,
 static int32_t eq_state[LAYER_COUNT][2][3];
 static int32_t layer_eq(unsigned layer,unsigned channel,int32_t input,uint32_t controls)
 {
-    const int coefficients[]={2740,10548,24576};
+
     int32_t *state=eq_state[layer][channel];
-    int32_t lower=0;
-    int64_t sum=0;
-    for(unsigned band=0;band<3;++band){
-        state[band]+=(int32_t)(((int64_t)(input-state[band])*coefficients[band])>>15);
-        sum+=(int64_t)(state[band]-lower)*eq_gain[(controls>>(8*band))&15];
-        lower=state[band];
-    }
-    sum+=(int64_t)(input-lower)*eq_gain[(controls>>24)&15];
+    state[0]+=(int32_t)(((int64_t)(input-state[0])*2740)>>15);
+    state[1]+=(int32_t)(((int64_t)(input-state[1])*10548)>>15);
+    state[2]+=(int32_t)(((int64_t)(input-state[2])*24576)>>15);
+    int64_t sum=(int64_t)state[0]*eq_gain[controls&15]
+        +(int64_t)(state[1]-state[0])*eq_gain[(controls>>8)&15]
+        +(int64_t)(state[2]-state[1])*eq_gain[(controls>>16)&15]
+        +(int64_t)(input-state[2])*eq_gain[(controls>>24)&15];
     return (int32_t)(sum>>12);
 }
 
@@ -238,6 +238,9 @@ static void qa_effects(LayerEffects *fx, uint32_t effects, int32_t *left, int32_
         int32_t *channels[]={left,right};
         for(unsigned c=0;c<(right?2u:1u);c++){
             int32_t x=*channels[c];
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
             for(unsigned i=0;i<4u;i++){
                 const int32_t y=fx->phase_state[c][i]+(int32_t)(((int64_t)x*fx->phase_coeff)>>15);
                 fx->phase_state[c][i]=x-(int32_t)(((int64_t)y*fx->phase_coeff)>>15);

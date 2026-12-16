@@ -29,7 +29,7 @@ static void voice_filter_set(VoiceFilter *f,unsigned type,unsigned hz,unsigned i
     f->b1=type==2?0:type==1?-2*f->b0:2*f->b0;
     f->b2=type==2?-f->b0:f->b0;
 }
-static int32_t voice_filter(VoiceFilter *f,int32_t x)
+static inline __attribute__((always_inline)) int32_t voice_filter(VoiceFilter *f,int32_t x)
 {
     const int32_t in=x*256;
     const int32_t y=lead_biquad_multiply(in,f->b0)+f->z1;

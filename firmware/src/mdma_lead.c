@@ -44,7 +44,7 @@ static int32_t lead_edit_detent(uint32_t packed, unsigned parameter)
     return code >= 32 ? code - 64 : code;
 }
 
-static int32_t lead_sin(uint32_t phase)
+static inline __attribute__((always_inline)) int32_t lead_sin(uint32_t phase)
 {
     const unsigned index = phase >> 24;
     const unsigned fraction = (phase >> 16) & 255u;
@@ -218,7 +218,7 @@ static void lead_voice_coefficients(LeadVoice *v, unsigned profile)
         lead_biquad_multiply(one - alpha, reciprocal)};
 }
 
-static int32_t lead_saw(uint32_t phase, uint32_t increment)
+static inline __attribute__((always_inline)) int32_t lead_saw(uint32_t phase, uint32_t increment)
 {
     int32_t signal = (int32_t)(phase >> 16) - 32768;
     const uint32_t distance = phase < increment ? phase : 0u - phase;
@@ -271,6 +271,9 @@ static int32_t lead_voice_run(LeadVoice *v, unsigned profile, int32_t gain, unsi
     v->increment[1] = pitch;
     v->increment[2] = pitch + (uint32_t)(((uint64_t)pitch * 16993u) >> 22);
     int32_t sum = 0;
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
     for (unsigned oscillator = 0; oscillator < 3; ++oscillator) {
         v->phase[oscillator] += v->increment[oscillator];
         sum += lead_saw(v->phase[oscillator], v->increment[oscillator]);
@@ -305,12 +308,12 @@ static int32_t lead_render(bool automatic, bool manual, unsigned profile, unsign
             lead_hand.update = 0;
         }
     }
-    const int32_t ghost = lead_voice_run(&lead_ghost, profile, target, ghost_grid?lead_glide_ghost*6u:lead_glide_ghost, 121733,
+    const int32_t ghost = !target && !lead_ghost.gain ? 0 : lead_voice_run(&lead_ghost, profile, target, ghost_grid?lead_glide_ghost*6u:lead_glide_ghost, 121733,
                                          automatic ? 60868 : 48695, ghost_grid?2205u:13230u);
     const bool hand_on = manual && lead_hand_pitch;
     lead_hand_previous_gate = hand_on;
     lead_hand_previous_pitch = lead_hand_pitch;
-    const int32_t hand = lead_voice_run(&lead_hand, profile, hand_on ? 9227469 : 0,
+    const int32_t hand = !hand_on && !lead_hand.gain ? 0 : lead_voice_run(&lead_hand, profile, hand_on ? 9227469 : 0,
                                         lead_glide_hand, 304305, hand_on ? 405721 : 54105, 3087u);
     return ghost + hand;
 }

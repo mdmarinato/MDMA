@@ -17,16 +17,30 @@ static void acid_note(unsigned inc,unsigned base,unsigned top,unsigned decay,uns
     acid.base=base;acid.top=top;acid.cut_log=voice_log(base)-voice_log(top);
     acid.env_age=0;acid.env_len=decay>750?decay:750;
     acid.res100=res;acid.gate_len=duration/4;
-    if(fresh){acid.gain=0;acid.attack=attack/4;acid.target_gain=level;}
+    /* A retrigger may arrive before the previous note has faded. Continue
+     * from its current level, including when the new accent is softer. */
+    if(fresh){
+        acid.attack=attack/4;
+        acid.target_gain=level;
+        if(!acid.attack)acid.gain=level;
+    }
     acid.release=acid.held?882:331;
 }
 static unsigned acid_tick,duck_left,synth_duck_left;
+static unsigned bass_duck,synth_duck;
+/* The kick is scheduled ~3 ms ahead. Ease into ducking over that attack
+ * instead of cutting a sustained waveform at an arbitrary phase. */
+static unsigned duck_attack(unsigned current,unsigned target)
+{
+    return target>current ? current+((target-current+7u)>>3) : target;
+}
 static int32_t acid_render(bool enabled)
 {
     if(!enabled && !acid.gain)return 0;
     if(!enabled){acid.held=false;acid.gate_len=0;acid.attack=0;}
     if(acid.attack && enabled){
-        acid.gain+=(acid.target_gain-acid.gain)/acid.attack;
+        int32_t delta=(int32_t)acid.target_gain-(int32_t)acid.gain;
+        acid.gain=(unsigned)((int32_t)acid.gain+delta/(int32_t)acid.attack);
         --acid.attack;
     }else if(!(enabled&&acid.held)&&!acid.gate_len){
         unsigned loss=acid.gain/(acid.release?acid.release:1323);
@@ -53,7 +67,12 @@ static int32_t acid_render(bool enabled)
         cut*=4;
         const unsigned q=voice_inv_q(acid.res100,voice_gain[1][1],mode&2,mode&1);
         voice_filter_set(&acid.first,(mode&1)?2:0,(unsigned)cut,q);
-        voice_filter_set(&acid.second,0,(unsigned)cut,voice_inv_q(acid.res100,voice_gain[1][1],mode&2,false));
+        if(mode&1)voice_filter_set(&acid.second,0,(unsigned)cut,voice_inv_q(acid.res100,voice_gain[1][1],mode&2,false));
+        else {
+            /* Matched low-pass stages share coefficients, never history. */
+            acid.second.a1=acid.first.a1;acid.second.a2=acid.first.a2;
+            acid.second.b0=acid.first.b0;acid.second.b1=acid.first.b1;acid.second.b2=acid.first.b2;
+        }
         if(!acid.hp.b0)voice_filter_set(&acid.hp,1,440,32768);
     }
     if(age<acid.env_len)acid.env_age+=((voice_mode[1]&8)?110729624u:67108864u)/voice_gain[1][3];
@@ -64,6 +83,6 @@ static int32_t acid_render(bool enabled)
     x=signed_tanh(qa_clip16(x)*11/10)*32768/26231;
     x=voice_filter(&acid.hp,x)+lead_sin(bass_sub_phase)*3/10;
     unsigned gain=acid.gain>>9;
-    if(duck_left)gain=gain*(32768u-duck_left*25559u/9702u)>>15;
+    if(bass_duck)gain=gain*(32768u-bass_duck*25559u/9702u)>>15;
     return (int32_t)(((int64_t)x*gain*city_timbres[voice_bank[1]].acidLvl)>>31);
 }

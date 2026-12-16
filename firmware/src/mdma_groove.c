@@ -235,6 +235,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     if (!(enabled & 1u)) fill_queued = fill_active = false;
     if (!(enabled & 2u) || !bass_alien_active) bass_gate_frames = 0;
 
+    /* Control targets can change at a block boundary, a stage update or a
+     * drum lock. Once a ramp settles, skip the intervening six-strip scans. */
+    bool refresh_mix=true;
     bool emitted=false;
     static unsigned stage_clock, elapsed;
     static bool was_stage;
@@ -285,6 +288,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             if (enabled & 1u) {
                 const unsigned slot = current_scene + 4u * drum_variation;
                 step_locks(pattern_city,slot,groove_step);
+                refresh_mix=true;
                 const unsigned span=step_frames*(unsigned)(100+((groove_step&1u)?-1:1)*(int)(harmonic_controls>>8))/100u;
                 for (unsigned lane = 0; lane < 6; ++lane) {
                     uint16_t hits = drums->hit[lane] ^ live_mask(pattern_city, lane, slot);
@@ -407,8 +411,12 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             const unsigned step=(16u*groove_bar+groove_step-1u)&31u;
             const uint32_t phase=(step<<27)+(uint32_t)(((elapsed<step_frames?elapsed:step_frames)*32768u/step_frames)<<12);
             stage_update(phase,enabled);
+            refresh_mix=true;
         }
-        if(!(stage_clock&15u))mixer_slew();
+        if(!(stage_clock&15u) && (refresh_mix || mixer_moving)){
+            mixer_slew();
+            refresh_mix=false;
+        }
         was_stage=stage_enabled;
         ++stage_clock;
         if(elapsed<step_frames) ++elapsed;
@@ -416,7 +424,19 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         int32_t drums=drum_sample_run();
         if(duck_left)--duck_left;
         const int32_t drum_sample=drums*(int32_t)drum_vol/100;
-        const int32_t lead=lead_render((enabled&GROOVE_LEAD)!=0 && !lead_step_rest,manual,lead_profile,harmonic_controls);
+        int32_t lead=0;
+        if((enabled&GROOVE_LEAD) || manual || lead_hand.gain || lead_ghost.gain)
+            lead=lead_render((enabled&GROOVE_LEAD)!=0 && !lead_step_rest,manual,lead_profile,harmonic_controls);
+        else if(!(stage_clock&31u)){
+            /* Keep the Ghost and knob smoothing alive at control rate. */
+            lead_edit_frames=0;
+            lead_update_edits();
+            if(ghost_frames<=32u){
+                lead_ghost_advance(GHOST_CONTROL_FRAMES,lead_profile,harmonic_controls);
+                ghost_frames+=GHOST_CONTROL_FRAMES;
+            }
+            ghost_frames-=32u;
+        }
         static int32_t drum_sum,lead_sum,room_sum,delay_sum,mixed[2],slope[2],drum_gain[2];
         static int32_t dry_base,dry_step;
         drum_sum+=drum_sample;lead_sum+=lead;
@@ -430,13 +450,15 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             mix_room_send=room_sum*drum_vol_ctrl/(4*127);
             mix_delay_send=delay_sum*drum_vol_ctrl/(4*127);
             qa_layer(0,drum_low,drum_low,&db[0],&db[1]);
+            bass_duck=duck_attack(bass_duck,duck_left);
+            synth_duck=duck_attack(synth_duck,synth_duck_left);
             int32_t bass_sample=acid_render(((enabled&2u)&&!bass_step_rest)||manual_bass_inc)*(int32_t)bass_vol/100;
             if(bass_sample||acid.gain)qa_layer(1,bass_sample,bass_sample,&bb[0],&bb[1]);
             if(lead_sum)qa_layer(3,lead_sum/4,lead_sum/4,&sb[0],&sb[1]);
             if((enabled&(GROOVE_PLUCK|GROOVE_AMB|GROOVE_SPARKS)) || melody_sounding())
                 melody_sample(enabled,&sb[0],&sb[1]);
-            if(synth_duck_left){
-                const int gain=32768-(int)synth_duck_left*13107/11025;
+            if(synth_duck){
+                const int gain=32768-(int)synth_duck*13107/11025;
                 for(unsigned c=0;c<2;++c)sb[c]=sb[c]*gain>>15;
             }
             master_mix(playing_city,3u*step_frames/4u,db,bb,sb,next_out);
@@ -462,7 +484,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         if(mix_break && break_volume)--break_volume;
         if(!mix_break && break_volume<353)++break_volume;
         for(unsigned c=0;c<2;++c){
-            int32_t value=result[c]*(int32_t)break_volume/353;
+            int32_t value=break_volume==353?result[c]:result[c]*(int32_t)break_volume/353;
             emitted|=value>3 || value< -3;
             out[i*2+c]+=value;
         }
