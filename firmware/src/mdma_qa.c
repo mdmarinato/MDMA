@@ -150,7 +150,7 @@ static void qa_effects(LayerEffects *fx, uint32_t effects, int32_t *left, int32_
  * four components sum to the input sample exactly. */
 static const int eq_gain[16]={1453,1631,1830,2053,2303,2584,2900,3254,3651,4096,4596,5157,5786,6492,7284,8173};
 static int32_t eq_state[LAYER_COUNT][2][3];
-static int32_t layer_eq(unsigned layer,unsigned channel,int32_t input,uint32_t controls)
+static inline __attribute__((always_inline)) int32_t layer_eq(unsigned layer,unsigned channel,int32_t input,uint32_t controls)
 {
 
     int32_t *state=eq_state[layer][channel];
@@ -164,7 +164,7 @@ static int32_t layer_eq(unsigned layer,unsigned channel,int32_t input,uint32_t c
     return (int32_t)(sum>>12);
 }
 
-static void qa_layer(unsigned layer, int32_t l, int32_t r, int32_t *left, int32_t *right)
+static inline __attribute__((always_inline)) void qa_layer(unsigned layer, int32_t l, int32_t r, int32_t *left, int32_t *right)
 {
     const uint32_t values=slew_ready?heard_mix[layer]:mix_controls[layer];
     const unsigned vol=values&127u, pan=(values>>8)&127u, filter=(values>>16)&127u, res=values>>24;
@@ -181,11 +181,11 @@ static void qa_layer(unsigned layer, int32_t l, int32_t r, int32_t *left, int32_
     l=l*(int32_t)vol/127;
     r=stereo?r*(int32_t)vol/127:l;
     const uint32_t effects = slew_ready?heard_fx[layer]:fx_controls[layer];
-    if ((effects || layer_effects[layer].phase_active) && ((groove_enabled & (1u<<layer)) || l || r || layer_effects[layer].phase_active))
+    if ((effects || layer_effects[layer].phase_active) && (l || r || layer_effects[layer].phase_active || (groove_enabled & (1u<<layer))))
         qa_effects(&layer_effects[layer],effects,&l,stereo?&r:0);
     if(!stereo)r=l;
     static const int base_r[]={0,14,25,30,35,23},base_d[]={0,20,45,20,0,0};
-    const int32_t mono=layer==5?(l+r)*181/256:(l+r)/2;
+    const int32_t mono=stereo?(l+r)*181/256:l;
     mix_room_send+=mono*(base_r[layer]*127+65*(int32_t)(effects&127))/12700;
     mix_delay_send+=mono*(base_d[layer]*127+65*(int32_t)(effects>>8&127))/12700;
     if(pan>64){

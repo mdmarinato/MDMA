@@ -45,8 +45,41 @@ static void backup_command(unsigned op,unsigned at,const uint8_t *data,unsigned 
 }
 static void boot(void){groove_save_ready=false;active_city=0;lead_cutoff_position=14;save_probe_boot();}
 static void service(void){for(unsigned i=0;i<32;i++)save_probe_poll(false);}
+/* Start from a silent mixer so an early echo cannot hide in another voice. */
+static void test_returns(void)
+{
+    enum { rate=44100/4, tap=rate*3/4 }; /* Dotted eighth at 60 BPM. */
+    int32_t dry[2]={0};
+    assert(DELAY_CAP>tap);
+    for(unsigned frame=0;frame<=2*tap;++frame){
+        int32_t out[2]={0};
+        mix_delay_send=frame==0?4000:0;
+        master_mix(0,tap,dry,dry,dry,out);
+        if(frame<tap)assert(!out[0] && !out[1]);
+        if(frame==tap || frame==2*tap)assert(out[0]>0 && out[1]>0);
+    }
+    /* A new send restarts the tail even when all dry voices have stopped. */
+    bool left=false,right=false;
+    for(unsigned frame=0;frame<=12*rate;++frame){
+        int32_t out[2]={0};
+        mix_room_send=frame==0?16000:0;
+        master_mix(0,tap,dry,dry,dry,out);
+        if(frame>300 && frame<tap/2){
+            left|=out[0]!=0;
+            right|=out[1]!=0;
+        }
+    }
+    assert(left && right && !tail_frames);
+    unsigned stopped=delay_index;
+    int32_t out[2]={0};
+    master_mix(0,tap,dry,dry,dry,out);
+    assert(delay_index==stopped && !out[0] && !out[1]);
+    puts("60 BPM delay onset, feedback, stereo room tail and idle mixer passed");
+}
+
 int main(void){
     panel_defaults();
+    test_returns();
     uint8_t legacy[GROOVE_LEGACY]={ 'M','G','R','1',0,1,0,0,132,0,0,80,80,50,14,132,0,0,80,80,50,14 };
     assert(groove_decode(legacy,sizeof legacy,true)&&panel_fx[0][0][FX_DLY]==127);
     uint8_t v2[GROOVE_V2]={ 'M','G','R','2',1,0,0,0,132,0,0,80,80,50,14,132,0,4,80,80,50,14 };
@@ -82,15 +115,6 @@ int main(void){
     qa_source=qa_running=groove_enabled=0;
     for(unsigned i=0;i<1500;i++){memset(stereo,0,sizeof stereo);groove_audio(stereo,128,false);}
     assert(!groove_sounding);
-    memset(delay_line,0,sizeof delay_line);
-    return_lp[0].z1=return_lp[0].z2=0;
-    delay_index=0;mix_delay_send=4000;mix_room_send=0;
-    int32_t dry[2]={0},result[2]={0};
-    master_mix(0,8268,dry,dry,dry,result);
-    assert(delay_line[0]==4000);
-    mix_delay_send=0;
-    for(unsigned i=1;i<=8268;i++)master_mix(0,8268,dry,dry,dry,result);
-    assert(delay_line[8268]>0);
     groove_edits[0].scene=1;
     groove_publish();
     for(unsigned layer=1;layer<=GROOVE_SPARKS;layer<<=1) {

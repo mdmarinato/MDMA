@@ -85,9 +85,8 @@ static void melody_sample(unsigned enabled, int32_t *left, int32_t *right)
     for(unsigned i=0;i<6;++i) if(sparks_pool[i].len){
         HitVoice *v=&sparks_pool[i];
         const int32_t x=hit_sample(v,true,hit_frame);
-        uint32_t phase=v->pan*8454660u;
-        sl+=x*lead_sin(phase+0x40000000u)>>15;
-        sr+=x*lead_sin(phase)>>15;
+        sl+=x*v->pan_l>>15;
+        sr+=x*v->pan_r>>15;
     }
 
 

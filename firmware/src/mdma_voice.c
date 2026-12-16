@@ -67,7 +67,8 @@ static unsigned voice_inv_q(unsigned q100,unsigned gain,bool soft,bool band)
 typedef struct {
     uint32_t phase[2],inc,age,len;
     int32_t peak,cutLog,gainLog;
-    unsigned pan,bright,q100;
+    int32_t pan_l,pan_r;
+    unsigned bright,q100;
     VoiceFilter f,hp;
 } HitVoice;
 static HitVoice plucks[8], sparks_pool[6];
@@ -85,7 +86,7 @@ static void hit_start(bool spark,unsigned inc,unsigned length,unsigned velocity,
     }
     HitVoice *v=&pool[idx];
     if(!v->len) ++hit_count;
-    *v=(HitVoice){.inc=inc,.len=length,.pan=pan};
+    *v=(HitVoice){.inc=inc,.len=length};
     const CityTimbre *t=&city_timbres[profile];
     v->q100=voice_scale(100,spark?t->spkQ:t->plQ);
     v->bright=spark?t->spkBr:t->plBr;
@@ -93,6 +94,10 @@ static void hit_start(bool spark,unsigned inc,unsigned length,unsigned velocity,
     v->gainLog=voice_log(33)-voice_log((unsigned)v->peak);
     v->cutLog=voice_log(voice_scale(700+velocity*18/10,v->bright));
     if(spark){
+        /* Pan is fixed for the life of this hit. */
+        const uint32_t phase=pan*8454660u;
+        v->pan_l=lead_sin(phase+0x40000000u);
+        v->pan_r=lead_sin(phase);
         stage_spark_side=-stage_spark_side;
         stage_spark_len=stage_spark_remaining=length;
     }
