@@ -47,9 +47,13 @@ Press ARP to open or leave performance controls. Select a layer with PRESETS. Bl
 | ALGORITHM and REC | Set a fill length of 1–16 steps and queue or cancel a fill. Enable DRUMS first. |
 | SELECT and SEL | Choose a MIDI target and arm learning. Move one controller. Press ENV to clear the selected assignment. |
 
+A highlighted A or B indicates a stored snapshot. The four cards show direction, rate, octave span and gate.
+
 ARP settings, the chain, fill length, learned CCs and A/B snapshots last for the session. Recalling a snapshot changes actual mixer values, which can be saved. Use POINT for a persistent return point.
 
 ## MIDI
+
+MIDI Continue preserves the position and starts a new tempo measurement so the pause does not affect BPM. Start resets the position.
 
 Channels 1–6 control DRUMS, BASS, PLUCK, LEAD, AMB and SPARKS in that order. The same mapping applies to USB and TRS. Explicit melodic steps and ARP send notes on the matching channel.
 

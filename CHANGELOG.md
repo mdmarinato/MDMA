@@ -2,14 +2,17 @@
 
 [Install and verify](docs/install.md) · [Roadmap](docs/roadmap.md)
 
-## 0.6.0 · candidate
+## 0.6.2 · pre-release
 
 - Added per-lane drum mutes, solo, programmable steps, ARP, scene chains, A/B snapshots and MIDI learn.
 - Added Prisma and updated Classic with shared controls, playback indicators and verified save feedback.
 - Added the offline City Designer and fixed partial-save isolation and USB restore verification.
-- Moved firmware modules and table generators into dedicated directories. Emulator tests now exercise the candidate package.
+- Moved firmware modules and table generators into dedicated directories. Emulator tests now exercise the new package.
+- Added single-unit MIX and FX adjustments, fixed EQ increments, bank labels, knob numbers, ARP status and GLOBAL prompts.
+- Removed duplicate mono processing and added two load thresholds. The new stress test combines six layers, EQ, rolls, FX and a held tempo sweep.
+- Matched the 0–40% swing range across the FM-1 and City Designer. Fixed tempo measurement on MIDI Continue and added cross-checks for malformed edit records.
 
-[Candidate notes](docs/release-0.6.0.md) · [Controls](docs/controls.md) · [Native screens](docs/skins.md)
+[Release notes](docs/release-0.6.2.md) · [Controls](docs/controls.md) · [Native screens](docs/skins.md)
 
 ## 0.5.7
 

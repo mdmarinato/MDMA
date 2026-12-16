@@ -2,7 +2,7 @@
 
 Press **REC in LIST** to switch skins while playing. The FM-1 starts in Prisma. Both skins use the same buttons, knobs, MIDI mapping and sound engine. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC still opens encoder calibration.
 
-These are native 240 × 240 captures from the FM-1 emulator running the 0.6.0 candidate. The playheads move independently between captures.
+These are native 240 × 240 captures from the FM-1 emulator running MDMA 0.6.2. The playheads move independently between captures.
 
 | Prisma | Classic |
 | --- | --- |
@@ -12,8 +12,12 @@ These are native 240 × 240 captures from the FM-1 emulator running the 0.6.0 ca
 
 Prisma uses a hand-drawn seven-column display alphabet, three waveform traces and rounded step markers. Classic keeps its rectangular steps and the original compact text. An X marks each muted lane in either view. Outlined hits show the steps that will return when the mute is lifted.
 
+| MIXER | EDIT | GLOBAL |
+| --- | --- | --- |
+| ![Mixer strips and active bank](screens/mixer.png) | ![Four labeled knob rows](screens/edit.png) | ![Global settings and navigation](screens/glo.png) |
+
 The scene title follows playback. A small arrow shows the next change. MIXER uses segmented meters and an exclamation mark when the measured layer reaches full scale. In EDIT, a turn shows the previous and current value on a 0–127 scale. SAVE identifies the scope before confirmation and reports the verification result.
 
-[Controls](controls.md) · [Candidate notes](release-0.6.0.md) · [Documentation](README.md)
+[Controls](controls.md) · [Release notes](release-0.6.2.md) · [Documentation](README.md)
 
 MDMA by [mdmarinato](https://github.com/mdmarinato)

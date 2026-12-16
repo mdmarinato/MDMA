@@ -5,21 +5,15 @@
 
 Play six sound layers and a 16-step drum sequencer on the M-VAVE FM-1. Each city stores its own settings and four drum scenes for live switching.
 
-**[Play MDMA 0.5.7 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fmain%2Fdownloads%2Fv0.5.7%2Fmdma-0.5.7.fwsc&name=MDMA%200.5.7&mhz=100)**
+**[Play MDMA 0.6.2 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fv0.6.2%2Fdownloads%2Fv0.6.2%2Fmdma-0.6.2.fwsc&name=MDMA%200.6.2&mhz=100)** · [Download 0.6.2](https://github.com/mdmarinato/MDMA/releases/tag/v0.6.2) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.6.2/MDMA-City-Designer-0.6.2.html)
 
-Start the emulator to enable audio. The latest stable package is preselected. No hardware or manual file upload is required.
+Press **Start** in the emulator, then **PLAY/STOP** on the FM-1 to hear DRUMS and BASS. Tap the second black key for GROOVE. The firmware loads directly at 100 MHz.
 
-**[Open Firmware Hub](https://thefirmwarehub.com/firmware/mdma)** · **[Download MDMA 0.5.7](https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/mdma-0.5.7.fwsc)**
+**0.6.2 is a pre-release.** Physical FM-1 testing is pending. [Back up your cities](docs/backup.md) before installing. For the previous version, use [0.5.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7) and its [controls](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md).
 
-[Install and verify](docs/install.md) · [Stable controls](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md) · [Build and test](docs/build.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7)
+[Install and verify](docs/install.md) · [Controls](docs/controls.md) · [Live performance](docs/performance.md) · [Firmware Hub](https://thefirmwarehub.com/firmware/mdma)
 
-## 0.6.0 candidate
-
-[Roadmap](docs/roadmap.md) · [Build instructions](docs/build.md)
-
-Run `make doctor` and then `make verify` on Linux to compile and verify `build/mdma-0.6.0.fwsc`.
-
-[Candidate notes](docs/release-0.6.0.md) · [Performance controls](docs/performance.md) · [Compare skins](docs/skins.md) · [City Designer](docs/backup.md)
+## Play live
 
 | Prisma | Classic |
 | --- | --- |
@@ -27,23 +21,13 @@ Run `make doctor` and then `make verify` on Linux to compile and verify `build/m
 
 In **SEQ → DRUMS**, black keys 5–10 mute individual lanes. Hold **LFO** and tap a lane to isolate it. Release LFO and add any other lanes. Black key 11 restores all six. **REC** on LIST switches skins without changing the performance.
 
-## Quick start for the stable release
-
-1. [Back up your cities](docs/backup.md) if you already use MDMA.
-2. [Verify the firmware and install it](docs/install.md) on the FM-1.
-3. Open the [stable controls guide](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md) to switch layers and drum scenes.
-
 <a name="back-up-and-restore-cities"></a>
 
-[City backup and restore](docs/backup.md) · [Recovery](docs/install.md#recovery)
+[City backup and restore](docs/backup.md) · [Compare skins](docs/skins.md) · [Recovery](docs/install.md#recovery)
 
-Restoring a backup replaces the main city save. POINT uses a separate save.
+## Project
 
-## Verify and contribute
-
-[Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Contributing](.github/CONTRIBUTING.md)
-
-[Release files](downloads/v0.5.7/README.md) · [Checksums](downloads/v0.5.7/SHA256SUMS)
+[Release notes](docs/release-0.6.2.md) · [Build and test](docs/build.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md)
 
 ## Support
 

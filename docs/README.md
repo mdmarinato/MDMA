@@ -1,6 +1,6 @@
 # MDMA documentation
 
-- [0.6.0 candidate](release-0.6.0.md) summarizes changes and remaining hardware checks.
+- [0.6.2 pre-release](release-0.6.2.md) summarizes changes, measurements, design references and remaining hardware checks.
 - [Prisma and Classic](skins.md) compares the two skins at native resolution.
 - [Live performance](performance.md) maps drum mutes, step rules, arp, snapshots, chains and MIDI.
 - [Install and verify](install.md) covers downloads, checksum verification and recovery status.

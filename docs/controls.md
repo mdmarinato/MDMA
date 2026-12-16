@@ -1,4 +1,4 @@
-# FM-1 controls · MDMA 0.6.0 candidate
+# FM-1 controls · MDMA 0.6.2
 
 [Live performance](performance.md) · [Prisma and Classic](skins.md) · [MIDI](performance.md#midi) · [Backups](backup.md)
 
@@ -33,7 +33,9 @@ On stage, press FX to cycle through the three knob banks in the current view. HO
 | FX | REV · reverb | DLY · delay | PHS · phaser | SAT · saturation |
 | EQ | LO · lows | LO-MID · low mids | HI-MID · high mids | HI · highs |
 
-Turn slowly for finer MIX and FX adjustments or quickly to cover more of the range. EQ moves in 1 dB steps from −9 to +6 dB. To check the low end of BASS, hold LFO as you adjust LO, then release to hear it with the drums.
+In MIX and FX, a slow click moves one unit. Fast turns build up to ten units per click. Reversing direction or changing banks resets acceleration. EQ moves in 1 dB steps from −9 to +6 dB. To check the low end of BASS, hold LFO as you adjust LO, then release to hear it with the drums.
+
+**Check audio load.** Press REC in MIXER to reset the peak timer and read AUDIO MAX in microseconds. LOAD GUARD shows OFF, REVERB OFF or DRUMS 22K. The last state includes the reverb reduction. Reduce dense rolls or effects to let full processing return. Press REC again to leave calibration. [What changes under load](release-0.6.2.md#audio-under-load)
 
 ## EDIT · tone controls
 
@@ -70,7 +72,7 @@ Press GLO to open or close the page. Turn SELECT to choose a row. For settings, 
 | Row | Setting |
 | --- | --- |
 | BPM RELEASE | AUTO returns to the starting tempo when you release OCT after a sweep. MANUAL keeps the tempo reached. |
-| SWING EVERYTHING | Set the city's swing. |
+| SWING EVERYTHING | Set the city's swing from 0 to 40%. |
 | BASS MODE / LEAD MODE | Switch the corresponding layer between HOLD and ALIEN. |
 | GENERATE RANDOM CITY | Create a city. The device holds up to eight cities, including the three factory cities. |
 | DELETE CURRENT CITY | Delete the selected generated city. The factory cities Búzios, Rio and Ibiza are protected. |
