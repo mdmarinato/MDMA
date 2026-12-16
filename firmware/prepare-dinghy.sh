@@ -18,8 +18,8 @@ cd "$1"
 git fetch --quiet --depth=1 https://github.com/zvenson/dinghy.git "$revision"
 git checkout --quiet --detach FETCH_HEAD
 git apply "$package/patches/dinghy.patch"
-cp "$package"/src/* firmware/src/
-cp "$package"/tools/* tools/
+cp "$package"/src/*.c "$package"/src/*.h firmware/src/
+cp "$package"/tools/*.py "$package"/tools/*.cjs tools/
 node tools/mdma_patterns.cjs "$package/stable-v0.5.html"
 python3 tools/mdma_lead_tables.py
 python3 tools/mdma_mix_tables.py

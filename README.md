@@ -5,11 +5,19 @@
 
 Play six sound layers and a 16-step drum sequencer on the M-VAVE FM-1. Each city stores its own settings and four drum scenes for live switching.
 
+**[Play MDMA 0.5.7 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fmain%2Fdownloads%2Fv0.5.7%2Fmdma-0.5.7.fwsc&name=MDMA%200.5.7&mhz=100)**
+
+Start the emulator to enable audio. The latest stable package is preselected. No hardware or manual file upload is required.
+
 **[Open Firmware Hub](https://thefirmwarehub.com/firmware/mdma)** · **[Download MDMA 0.5.7](https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/mdma-0.5.7.fwsc)**
 
 [Install and verify](docs/install.md) · [Stable controls](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md) · [Build and test](docs/build.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7)
 
 ## 0.6.0 candidate
+
+[Roadmap](docs/roadmap.md) · [Build instructions](docs/build.md)
+
+Run `make doctor` and then `make verify` on Linux to compile and verify `build/mdma-0.6.0.fwsc`.
 
 [Candidate notes](docs/release-0.6.0.md) · [Performance controls](docs/performance.md) · [Compare skins](docs/skins.md) · [City Designer](docs/backup.md)
 

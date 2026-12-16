@@ -28,7 +28,8 @@ for mode in alien offset sync band linear; do node "$package/tests/lead-referenc
 cc -O1 -std=gnu11 -fsanitize=undefined,address -fno-sanitize-recover -Ifirmware/src "$package/tests/test-eq.c" -lm -o "$tmp/eq"
 "$tmp/eq"
 if [ "$#" -gt 0 ]; then
-  fw="${2:-$PWD/build/mdma-0.6.0.fwsc}"
+  read -r checksum filename < "$package/candidate.sha256"
+  fw="${2:-$PWD/build/$filename}"
   test -s "$fw" || { echo "Build the candidate first or provide the firmware path." >&2; exit 1; }
   node "$package/tests/test-lcd.mjs" "$1" "$fw"
   for mode in dry eq roll; do

@@ -2,7 +2,29 @@
 
 Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d08155602aaa0b505e`, the JieLi Linux 20260730.1 compiler and [AC79NN SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) commit `d179b4484759423312073f5fbb232501aa491047`. The repackaged compiler archive has SHA-256 `d3fc3be92cfc07ccb0ac682b3b2e41e4d14593426067e6c3c6e908db2f90c0e0`. [Compiler mirror](https://github.com/DimmKirr/setup-fm1-toolchain/releases/tag/toolchain-20260730.1)
 
-## Prepare the source
+## Build from the repository root
+
+On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar and xz. Run these commands from the MDMA checkout.
+
+```sh
+make doctor
+make verify
+(cd build && sha256sum -c SHA256SUMS)
+```
+
+| Command | Result |
+| --- | --- |
+| `make doctor` | Checks local tools, sanitizer support and any existing managed downloads without network access. |
+| `make build` | Compiles the working tree for FM-1 and writes the package and its SHA-256 to `build/`. Use this while changing firmware. |
+| `make test` | Runs host tests without the JieLi compiler or SDK. |
+| `make verify` | Compares the compiled package with [the candidate fingerprint](../firmware/candidate.sha256) and runs host tests before copying output. |
+| `make emulator EMU_DIR=/path/to/web/dist` | Compiles the working tree, runs host tests and checks the new package in the FM-1 emulator. |
+
+Every build or test uses a fresh temporary checkout of the pinned Dinghy commit. GitHub access is required. The first firmware build downloads the compiler archive and three SDK files into `$XDG_CACHE_HOME/mdma` or `~/.cache/mdma`. The [build script](../firmware/build.py) checks their SHA-256 digests before use. To use existing installations, set `JIELI_TOOLCHAIN` and `AC79_SDK` to their root directories. You are responsible for the provenance of a supplied compiler.
+
+After a failure the previous successful package may still be in `build/`. Check the command exit status. If a cached file fails verification, remove that specific file and retry. Investigate any candidate mismatch before updating the reference digest.
+
+## Manual build for debugging
 
 Install Git, Node.js 22, Python 3 with Pillow, and a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer. From the MDMA repository root, run the preparation script to fetch the pinned Dinghy revision, apply the small platform patch, copy the MDMA sources and tools and generate the tables. Choose a new directory for Dinghy.
 

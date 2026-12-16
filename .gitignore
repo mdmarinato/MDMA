@@ -1,0 +1,5 @@
+# Local FM-1 packages and generated files
+/build/
+__pycache__/
+*.py[cod]
+.venv/
