@@ -78,7 +78,7 @@ static void hit_start(bool spark,unsigned inc,unsigned length,unsigned velocity,
     HitVoice *pool=spark?sparks_pool:plucks;
     /* Let existing tails decay when entering load guard. Reuse the oldest
      * of two voices for subsequent strikes. */
-    const unsigned count=audio_lite?2u:spark?6u:8u;
+    const unsigned count=compact_fx?1u:audio_lite?2u:spark?6u:8u;
     unsigned idx=0;
     for(unsigned i=0;i<count;++i){
         if(!pool[i].len){idx=i;break;}

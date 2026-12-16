@@ -11,6 +11,9 @@ node "$package/tests/city-data.mjs" "$tmp/cities"
 node "$package/tests/pattern-reference.cjs" "$ref" firmware/src
 cc -O2 -std=c11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-integration.c" -o "$tmp/integration"
 "$tmp/integration"
+cc -O2 -std=gnu11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-tour.c" -lm -o "$tmp/tour"
+"$tmp/tour"
+"$tmp/tour" guard
 cc -O1 -std=gnu11 -fsanitize=undefined,address -fno-sanitize-recover -Ifirmware/src "$package/tests/test-panel.c" -lm -o "$tmp/panel"
 "$tmp/panel"
 cc -O2 -std=gnu11 -Ifirmware/src "$package/tests/test-skins.c" -lm -o "$tmp/skins"
@@ -40,5 +43,6 @@ if [ "$#" -gt 0 ]; then
   for mode in dry eq roll stress; do
     node "$package/tests/audio-budget.mjs" "$1" "$fw" 100 "$mode"
   done
+  node "$package/tests/compare-audio.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"
   node "$package/tests/previous-point-and-fill.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"
 fi

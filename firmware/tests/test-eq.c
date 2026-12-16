@@ -83,15 +83,34 @@ int main(void)
     save_probe_boot();
     assert(point_present[1] && !point_present[2] && point_present[3] && point_present[4]);
 
+    /* Evaluate every four-band setting against the unfactored expression.
+     * Alternate signs and stereo channels to exercise negative coefficients. */
+    for(unsigned code=0;code<65536;++code){
+        uint32_t controls=0;
+        for(unsigned k=0;k<4;++k)controls|=((code>>(4*k))&15u)<<(8*k);
+        EqWeights w=eq_weights(controls);
+        int sample=(int)((code*40503u)&65535u)-32768;
+        unsigned ch=(code>>1)&1;
+        int y=layer_eq(5,ch,sample,&w);
+        const int32_t *v=eq_state[5][ch];
+        int64_t expected=(int64_t)v[0]*eq_gain[code&15]
+           +(int64_t)(v[1]-v[0])*eq_gain[code>>4&15]
+           +(int64_t)(v[2]-v[1])*eq_gain[code>>8&15]
+           +(int64_t)(sample-v[2])*eq_gain[code>>12];
+        assert(y==(expected>>12));
+    }
+    puts("All 65536 EQ settings matched the original four-band sum");
+
     /* Check the gain in each EQ band at the layer mixer’s sample rate. */
     const double hz[]={35,360,1200,4500};
     for(unsigned band=0;band<4;++band){
         uint32_t controls=0x09090909u+(6u<<(8*band));
+        EqWeights weights=eq_weights(controls);
         double input_energy=0,output_energy=0;
         memset(eq_state,0,sizeof eq_state);
         for(unsigned t=0;t<11025;++t){
             int sample=(int)(8000*sin(2*3.141592653589793*hz[band]*t/11025));
-            int y=layer_eq(0,0,sample,controls);
+            int y=layer_eq(0,0,sample,&weights);
             if(t>500){input_energy+=(double)sample*sample;output_energy+=(double)y*y;}
         }
         assert(output_energy>1.2*input_energy);

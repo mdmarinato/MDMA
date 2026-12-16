@@ -74,6 +74,24 @@ static void test_returns(void)
     int32_t out[2]={0};
     master_mix(0,tap,dry,dry,dry,out);
     assert(delay_index==stopped && !out[0] && !out[1]);
+    /* An old room impulse must not replay when the load guard recovers. */
+    room_lines[0]=12000;
+    mix_room_send=2000;
+    audio_lite=true;
+    for(unsigned i=0;i<8000;++i){
+        int32_t muted[2]={0};
+        master_mix(0,tap,dry,dry,dry,muted);
+    }
+    assert(!room_gain && !room_clear);
+    for(unsigned i=0;i<2*ROOM_SAMPLES;++i)assert(room_lines[i]==0);
+    mix_room_send=0;
+    audio_lite=false;
+    for(unsigned i=0;i<512;++i){
+        int32_t silence[2]={0};
+        master_mix(0,tap,dry,dry,dry,silence);
+        assert(silence[0]>=-2 && silence[0]<=2 && silence[1]>=-2 && silence[1]<=2);
+    }
+    assert(room_gain==32768);
     puts("60 BPM delay onset, feedback, stereo room tail and idle mixer passed");
 }
 

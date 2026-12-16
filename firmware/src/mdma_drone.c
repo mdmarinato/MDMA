@@ -11,6 +11,11 @@ static int32_t drone_run(unsigned which,bool enabled,uint32_t target)
     const unsigned mode=voice_mode[4];
     const bool hand=which==3, root=which==0||hand;
     if(!enabled && !d->fade)return 0;
+    if(compact_fx && !hand && which!=0){
+        d->fade=d->fade>262144u?d->fade-262144u:0;
+        if(!d->fade)return 0;
+        enabled=false;
+    }
     unsigned samples=enabled?(hand?2205:132300):(hand?11025:110250);
     samples=voice_scale(samples,voice_gain[4][3]);
     if(mode&8) samples=samples*42/100;

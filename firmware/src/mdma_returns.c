@@ -10,6 +10,7 @@ static unsigned room_index[2][12], delay_index, tail_frames;
 static int32_t room_damp[2][8];
 static VoiceFilter return_lp[2];
 static int32_t room_gain=32768;
+static unsigned room_clear;
 static int32_t comp_envelope[3];
 static int32_t comp_gain(unsigned kind,int32_t l,int32_t r)
 {
@@ -79,14 +80,25 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
     const int32_t wet=voice_filter(&return_lp[0],delay_line[rd]);
     delay_line[delay_index]=qa_clip16(mix_delay_send+(int32_t)((int64_t)wet*p->dlFb>>16));
     if(++delay_index==DELAY_CAP)delay_index=0;
-    int32_t room_in=voice_filter(&return_lp[1],mix_room_send)*6/100;
+    int32_t room_in=room_gain || !audio_lite ? voice_filter(&return_lp[1],mix_room_send)*6/100 : 0;
     static unsigned dynamics_clock;
     static int32_t gains[3]={32768,32768,32768};
     const bool update=!(dynamics_clock++&1u);
     if(update)gains[0]=comp_gain(0,synth[0],synth[1]);
     int32_t dyn=gains[0];
-    if(audio_lite && room_gain>0)room_gain-=64;
+    /* Once muted, retire old echoes gradually. A full memset of the delay
+     * bank in one audio interrupt would consume the remaining budget. */
+    if(audio_lite && room_gain>0){
+        room_gain-=64;
+        if(!room_gain){
+            room_clear=2*ROOM_SAMPLES;
+            memset(room_damp,0,sizeof room_damp);
+            return_lp[1].z1=return_lp[1].z2=0;
+        }
+    }
+    if(room_clear)room_lines[--room_clear]=0;
     if(!audio_lite && room_gain<32768)room_gain+=64;
+    const int32_t delay_return=(int32_t)((int64_t)wet*p->dlLvl>>16);
     int32_t pair[2];
     for(unsigned c=0;c<2;++c){
         int32_t rv=room_gain?(int32_t)((int64_t)room_run(c,room_in)*p->rvLvl*6>>16):0;
@@ -94,7 +106,7 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
         /* Divide the signed Q15 product by 8192 then 5, rounding toward
          * zero as before. Avoid the 64-bit division helper per channel. */
         int32_t pad=(int32_t)(((int64_t)synth[c]*dyn)/8192)/5;
-        int32_t dry=drums[c]+(bass[c]+(int32_t)((int64_t)wet*p->dlLvl>>16)+rv+pad)*7/10;
+        int32_t dry=drums[c]+(bass[c]+delay_return+rv+pad)*7/10;
         /* DC blocker with a 27 Hz corner at 44.1 kHz. */
         static int32_t dc[2];
         dc[c]+=(dry*256-dc[c])>>6;

@@ -383,3 +383,36 @@ for(const skin of ['prisma','classic']){
   assert.notDeepEqual(box(3,19),header,'REC did not switch skins');
 }
 console.log('Prisma and Classic passed live skin changes, mute, solo, custom subsets and restore all.');
+
+// Use the same menu tour and compare the readouts across display skins.
+const readings = new Map();
+for (const skin of ['prisma', 'classic']) {
+  boot(); level(1.8);
+  if (skin==='classic') tap(13);
+  const shot = name => capture(skin+'-'+name);
+  const reading = (name,left,top,width,height) => {
+    const pixels = area(left,top,width,height);
+    // Compare the white glyphs, independent of each skin's background.
+    const glyphs = Uint8Array.from(pixels, p=>p===0xffff?1:0);
+    assert(glyphs.some(Boolean),name+' is empty');
+    if(skin==='prisma')readings.set(name,glyphs);
+    else assert.deepEqual(glyphs,readings.get(name),name+' differs across skins');
+  };
+  shot('home');tap(2);shot('fx');
+  reading('FX off',35,215,18,9);
+  tap(2);shot('eq');reading('EQ gain',16,226,38,7);
+  tap(2);tap(8);shot('map');
+  tap(8);shot('mixer');tap(13);turn(2,4);shot('calibration');tap(13);tap(8);
+  shortEdit();shot('edit');
+  for(let k=0;k<4;k++)reading('K'+(k+1),188,61+38*k,38,16);
+  const before = area(188,61,38,16);
+  turn(2,3);level(1.5);
+  assert.notDeepEqual(before,area(188,61,38,16),'EDIT value disappeared or failed to change');
+  reading('Edited K1',188,61,38,16);
+  shortEdit();tap(3);shot('scale');tap(3);
+  tap(7);shot('global');tap(7);
+  tap(9);shot('save');tap(1);shot('confirm');tap(0);tap(8);
+  tap(11);shot('sequence');turn(5,1);shot('melody');tap(11);
+  tap(10);shot('performance');
+}
+console.log('Both display skins passed the menu tour and persistent value checks.');
