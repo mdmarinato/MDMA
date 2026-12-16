@@ -7,13 +7,23 @@ Play six sound layers and a 16-step drum sequencer on the M-VAVE FM-1. Each city
 
 **[Open Firmware Hub](https://thefirmwarehub.com/firmware/mdma)** · **[Download MDMA 0.5.7](https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/mdma-0.5.7.fwsc)**
 
-[Install and verify](docs/install.md) · [Controls](docs/controls.md) · [Build and test](docs/build.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7)
+[Install and verify](docs/install.md) · [Stable controls](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md) · [Build and test](docs/build.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7)
 
-## Quick start
+## 0.6.0 candidate
+
+[Candidate notes](docs/release-0.6.0.md) · [Performance controls](docs/performance.md) · [Compare skins](docs/skins.md) · [City Designer](docs/backup.md)
+
+| Prisma | Classic |
+| --- | --- |
+| ![Prisma drum sequencer](docs/screens/prisma-drums.png) | ![Classic drum sequencer](docs/screens/classic-drums.png) |
+
+In **SEQ → DRUMS**, black keys 5–10 mute individual lanes. Hold **LFO** and tap a lane to isolate it. Release LFO and add any other lanes. Black key 11 restores all six. **REC** on LIST switches skins without changing the performance.
+
+## Quick start for the stable release
 
 1. [Back up your cities](docs/backup.md) if you already use MDMA.
 2. [Verify the firmware and install it](docs/install.md) on the FM-1.
-3. Open the [controls guide](docs/controls.md) to switch layers and drum scenes.
+3. Open the [stable controls guide](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md) to switch layers and drum scenes.
 
 <a name="back-up-and-restore-cities"></a>
 

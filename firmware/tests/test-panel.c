@@ -98,8 +98,8 @@ int main(void){
     assert(groove_decode(saved,sizeof saved,true));
     assert(melody_value(0,1,3,0)==48 && melody_value(0,1,3,15)==STEP_TIE);
     selected_layer=1;
-    /* ARP has no function. */
-    press(BTN_ARP);assert(qa_ready_mask==63 && selected_layer==1);
+    /* Opening ARP leaves the mixer untouched. */
+    press(BTN_ARP);assert(page==PAGE_PERF && qa_ready_mask==63 && selected_layer==1);
 
     /* In EDIT, OCT buttons select layers in LIST order and leave the tempo unchanged. */
     page=PAGE_EDIT;selected_layer=1;
@@ -222,6 +222,29 @@ int main(void){
         assert((melody_midi_event[1]&127u)==(tick==3?0:72));
     }
     puts("BASS and LEAD match across 128 steps in four scenes, including MIDI notes, rests and sustain");
+    /* All six drum lanes can be combined without writing a single pattern byte. */
+    static const unsigned mute_keys[]={10,13,15,17,20,22};
+    page=PAGE_SEQ;seq_layer=0;
+    groove_encode(saved);
+    for(unsigned mask=0;mask<64;mask++){
+        panel_key(25);
+        memset(drum_pool,0,sizeof drum_pool);drum_live=0;
+        for(unsigned lane=0;lane<6;lane++){
+            if(mask&(1u<<lane))panel_key(mute_keys[lane]);
+            unsigned before=drum_live;
+            drum_hit(lane,0,132,900);
+            assert((drum_live==before)==!!(mask&(1u<<lane)));
+        }
+        assert(drum_mutes==mask);
+        for(unsigned i=0;i<drum_live;i++)assert(!drum_muted(drum_pool[active_drums[i]].lane));
+    }
+    press(BTN_LFO);panel_key(17);release(BTN_LFO);assert(drum_mutes==55);
+    panel_key(22);assert(drum_mutes==23);
+    drum_hit(5,0,706,900);assert(drum_live);
+    panel_key(22);drum_mute_tails();drum_sample_run();assert(!drum_live);
+    panel_key(25);assert(!drum_mutes);
+    uint8_t after[GROOVE_RECORD];groove_encode(after);assert(!memcmp(saved,after,sizeof after));
+    puts("64 drum mute combinations, solo, restore all, delayed hit cancellation and unchanged save passed");
     /* Every page renders with the stubbed canvas. */
     for(page=PAGE_HOME;page<=PAGE_MIX;++page){panel_notice=0;panel_dirty=true;panel_render();}
     puts("panel: ARP, EDIT layer walk, solo/mute hold, knob feel, SAVE scope, SEQ step edit OK");

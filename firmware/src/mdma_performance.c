@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* All performance gestures are session-only. Neither skin owns input state. */
+typedef struct {
+    uint8_t mix[6][4],fx[6][4],eq[6][4];
+    unsigned layers,mutes;
+    bool ready;
+} MixSnapshot;
+static MixSnapshot snapshots[2];
+static const char *performance_status;
+static bool arp_on;
+static uint8_t arp_direction,arp_rate=2,arp_octaves=1,arp_gate=65;
+static unsigned arp_keys,arp_step,arp_note,arp_channel;
+static uint32_t arp_due,arp_off;
+enum { ARP_KEY_ID=1024 };
+
+static void performance_key(unsigned i)
+{
+    performance_status=0;
+    if(i<4){
+        if(chain_run)performance_status="STOP CHAIN FIRST";
+        else if(chain_length<8){scene_chain[chain_length]=i;++chain_length;}
+        else performance_status="CHAIN FULL";
+    }else if(i<8){
+        MixSnapshot *s=&snapshots[i&1];
+        if(i<6){
+            memcpy(s->mix,panel_mix[active_city],sizeof s->mix);
+            memcpy(s->fx,panel_fx[active_city],sizeof s->fx);
+            memcpy(s->eq,panel_eq[active_city],sizeof s->eq);
+            s->layers=qa_ready_mask;s->mutes=drum_mutes;s->ready=true;
+            performance_status=i==4?"A STORED":"B STORED";
+        }else if(s->ready){
+            memcpy(panel_mix[active_city],s->mix,sizeof s->mix);
+            memcpy(panel_fx[active_city],s->fx,sizeof s->fx);
+            memcpy(panel_eq[active_city],s->eq,sizeof s->eq);
+            drum_mutes=s->mutes;
+            panel_publish();panel_set_layers(s->layers);
+            performance_status=i==6?"A RECALLED":"B RECALLED";
+        }else performance_status="EMPTY SNAPSHOT";
+    }else if(i==8){
+        chain_run=false;chain_length=chain_cursor=0;
+    }else if(i==9){
+        chain_cursor=0;chain_run=chain_length && !chain_run;
+    }else arp_on=!arp_on;
+}
+static void performance_knobs(int select)
+{
+    int length=fm1_enc_take(ENC_ALGORITHM),layer=fm1_enc_take(ENC_PRESETS);
+    if(select)learn_target=panel_cycle(learn_target,select,8);
+    if(length)fill_length=groove_adjust(fill_length,length,1,16);
+    if(layer)panel_select_layer(panel_layer_turn(selected_layer,layer));
+    if(length || layer || select)panel_show();
+    for(unsigned k=0;k<4;k++){
+        int v=fm1_enc_take(ENC_KNOB1+k);
+        if(!v)continue;
+        if(!k)arp_direction=panel_cycle(arp_direction,v,3);
+        if(k==1)arp_rate=groove_adjust(arp_rate,v,0,3);
+        if(k==2)arp_octaves=groove_adjust(arp_octaves,v,1,3);
+        if(k==3)arp_gate=groove_adjust(arp_gate,v,5,95);
+        panel_show();
+    }
+}
+static void arp_poll(void)
+{
+    const bool ready=page==PAGE_PERF && arp_on && !qa_save_pending && (!qa_source || qa_running);
+    if(!ready)arp_keys=0;
+    if(arp_note && (!arp_keys || (int32_t)(fm1_ms-arp_off)>=0)){
+        key_release(ARP_KEY_ID);
+        melody_midi_step(4,STEP_REST);
+        arp_note=0;
+    }
+    if(!arp_keys){arp_step=0;arp_due=fm1_ms;return;}
+    if((int32_t)(fm1_ms-arp_due)<0)return;
+    unsigned notes[16],count=0;
+    for(unsigned k=0;k<16;k++)if(arp_keys&(1u<<k))notes[count++]=k;
+    unsigned total=count*arp_octaves,pos=arp_step%total;
+    if(arp_direction==1)pos=total-1-pos;
+    if(arp_direction==2 && total>1){
+        pos=arp_step%(2*total-2);
+        if(pos>=total)pos=2*total-2-pos;
+    }
+    unsigned degree=notes[pos%count]+7*(pos/count);
+    unsigned pitch=lead_scale_degree(degree,harmonic_controls);
+    arp_note=pitch+24;
+    arp_channel=selected_layer;
+    key_press(ARP_KEY_ID,selected_layer,degree,groove_inc(pitch));
+    melody_midi_step(4,arp_note);
+    unsigned bpm=qa_source?qa_external_bpm:groove_edits[active_city].bpm;
+    unsigned interval=(60000u/(bpm?bpm:132))>>arp_rate;
+    arp_off=fm1_ms+interval*arp_gate/100;
+    arp_due=fm1_ms+interval;
+    ++arp_step;
+}

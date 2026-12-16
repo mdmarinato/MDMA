@@ -2,6 +2,15 @@
 
 [Install and verify](docs/install.md) · [Roadmap](docs/roadmap.md)
 
+## 0.6.0 · candidate
+
+- Added per-lane drum mutes, solo, programmable steps, ARP, scene chains, A/B snapshots and MIDI learn.
+- Added Prisma and updated Classic with shared controls, playback indicators and verified save feedback.
+- Added the offline City Designer and fixed partial-save isolation and USB restore verification.
+- Moved firmware modules and table generators into dedicated directories. Emulator tests now exercise the candidate package.
+
+[Candidate notes](docs/release-0.6.0.md) · [Controls](docs/controls.md) · [Native screens](docs/skins.md)
+
 ## 0.5.7
 
 The FM-1 reports the USB product name `MDMA FM-1` and updater ID `FM-1_63620001`. Package integrity, the loader marker, USB identity, host controls and 608 pattern comparisons passed. USB detection, installation and upgrades on a physical FM-1 still need verification.

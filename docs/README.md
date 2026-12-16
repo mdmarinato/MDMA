@@ -1,9 +1,12 @@
 # MDMA documentation
 
+- [0.6.0 candidate](release-0.6.0.md) summarizes changes and remaining hardware checks.
+- [Prisma and Classic](skins.md) compares the two skins at native resolution.
+- [Live performance](performance.md) maps drum mutes, step rules, arp, snapshots, chains and MIDI.
 - [Install and verify](install.md) covers downloads, checksum verification and recovery status.
 - [Controls](controls.md) covers stage views, synthesis, sequencing, city saves and MIDI.
 - [Build and test](build.md) covers the pinned Dinghy setup, the firmware build and the host suite.
-- [City backup and restore](backup.md) explains how to export a backup and what restoring it overwrites.
+- [City Designer, backup and restore](backup.md) explains how to export a backup and what restoring it overwrites.
 - [Contributing](../.github/CONTRIBUTING.md) explains which checks to include in a pull request.
 - [Roadmap](roadmap.md) lists hardware checks. [Changelog](../CHANGELOG.md) records release evidence.
 - [Security and privacy](../.github/SECURITY.md) covers private reports and city backups.

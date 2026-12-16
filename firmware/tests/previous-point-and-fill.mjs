@@ -61,7 +61,7 @@ function turn(encoder, delta, seconds = 0.4) {
 }
 
 const box = (top, height) => area(8, top, 224, height);
-level(2);tap(9);turn(0,2);tap(1);tap(1);level(2);
+level(2);tap(9);turn(0,1);tap(1);tap(1);level(2);
 const address=0xf6000, ss=4096;
 const records=Buffer.alloc(2*(ss+4));
 for(let i=0;i<2;i++){

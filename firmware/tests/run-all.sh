@@ -6,11 +6,15 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/controls"
 "$tmp/controls"
+cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/city-data.c" -o "$tmp/cities"
+node "$package/tests/city-data.mjs" "$tmp/cities"
 node "$package/tests/pattern-reference.cjs" "$ref" firmware/src
 cc -O2 -std=c11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-integration.c" -o "$tmp/integration"
 "$tmp/integration"
 cc -O1 -std=gnu11 -fsanitize=undefined,address -fno-sanitize-recover -Ifirmware/src "$package/tests/test-panel.c" -lm -o "$tmp/panel"
 "$tmp/panel"
+cc -O1 -std=gnu11 -fsanitize=undefined,address -fno-sanitize-recover -Ifirmware/src "$package/tests/test-performance.c" -lm -o "$tmp/performance"
+"$tmp/performance"
 cc -O2 -Ifirmware/hal -Ifirmware/src -Ifirmware/gen "$package/tests/test-midi.c" -o "$tmp/midi"
 "$tmp/midi"
 cc -O2 -Ifirmware/src "$package/tests/stage-reference.c" -o "$tmp/stage"
@@ -24,9 +28,11 @@ for mode in alien offset sync band linear; do node "$package/tests/lead-referenc
 cc -O1 -std=gnu11 -fsanitize=undefined,address -fno-sanitize-recover -Ifirmware/src "$package/tests/test-eq.c" -lm -o "$tmp/eq"
 "$tmp/eq"
 if [ "$#" -gt 0 ]; then
-  # Run the optional LCD and audio checks against the archived 0.5.6-alpha package.
-  fw="$tmp/MDMA-0.5.6-alpha.fwsc"
-  git -C "$package" show v0.5.6-alpha:build/MDMA-0.5.6-alpha.fwsc > "$fw"
+  fw="${2:-$PWD/build/mdma-0.6.0.fwsc}"
+  test -s "$fw" || { echo "Build the candidate first or provide the firmware path." >&2; exit 1; }
   node "$package/tests/test-lcd.mjs" "$1" "$fw"
-  node "$package/tests/audio-budget-eq.mjs" "$1" "$fw"
+  for mode in dry eq roll; do
+    node "$package/tests/audio-budget.mjs" "$1" "$fw" 100 "$mode"
+  done
+  node "$package/tests/previous-point-and-fill.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"
 fi

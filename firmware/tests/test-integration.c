@@ -17,7 +17,10 @@ static char shown[32];
 static int32_t lead_cutoff_position=14;
 static void lead_cutoff_turn(int32_t delta){lead_cutoff_position+=delta;}
 static int st_read(uint32_t a,void*p,uint32_t n){assert(FL_GUARD(a,n));memcpy(p,flash+(a>=0xF4000u?a-0xF4000u+8192u:a-0xB1000u),n);return 0;}
-static int fl_write(uint32_t a,const void*p,uint32_t n){assert(FL_GUARD(a,n));for(uint32_t i=0;i<n;i++)flash[(a>=0xF4000u?a-0xF4000u+8192u:a-0xB1000u)+i]&=((const uint8_t*)p)[i];return 0;}
+static bool drop_commit;
+static int fl_write(uint32_t a,const void*p,uint32_t n){
+    if(drop_commit && n==4 && a%4096==4092)return 0;
+    assert(FL_GUARD(a,n));for(uint32_t i=0;i<n;i++)flash[(a>=0xF4000u?a-0xF4000u+8192u:a-0xB1000u)+i]&=((const uint8_t*)p)[i];return 0;}
 static int fl_erase4k(uint32_t a,uint32_t*t){assert(FL_GUARD(a,4096u));*t=0;memset(flash+(a>=0xF4000u?a-0xF4000u+8192u:a-0xB1000u),255,4096);++erases;return 0;}
 enum { BTN_HOME, BTN_PLAY, BTN_FX, BTN_SEQ, BTN_EDIT, BTN_LFO, BTN_ENV, BTN_ARP };
 #include "mdma_groove.c"
@@ -142,7 +145,7 @@ int main(void){
     assert(groove_sounding);
     save_probe_poll(true);service();assert(!erases&&!strcmp(shown,"STOPPING FOR SAVE"));
     for(unsigned i=0;i<1500;i++) {memset(audio,0,sizeof audio);groove_audio(audio,128,false);}
-    service();assert(erases==1&&!strcmp(shown,"SAVED"));
+    service();assert(erases==1&&!strcmp(shown,"SAVED AND VERIFIED"));
     city_select(1, false);groove_edits[1].bpm=118;groove_edits[1].tone=77;panel_fx[1][0][FX_DLY]=100;panel_fx[1][0][FX_REV]=88;panel_mix[1][3][MIX_FLT]=98;panel_kick[1][5]=0x4001;
     layer_variation[1][3]=7;layer_origin[1][3]=2;
     panel_drum[1][4][7]=0x8004;city_tonic[1]=11;city_major[1]=1;city_swing[1]=22;
@@ -209,13 +212,16 @@ int main(void){
     ++fm1_ms;groove_autosave();assert(mdma_store_pending(&groove_store));service();
     fm1_ms+=33000;groove_autosave();assert(!mdma_store_pending(&groove_store));
     puts("Autosave timing passed at 32.999s and 33.000s, including tail, timer restart and duplicate-write checks");
+    city_swing[active_city]=11;
     backup_command(1,0,0,0);assert(answer[7]==0 && (answer[10]+128u*answer[11])==GROOVE_RECORD);
     uint8_t copy[GROOVE_RECORD],crc[5];memcpy(crc,answer+12,5);
     for(unsigned at=0;at<GROOVE_RECORD;at+=64){
         backup_command(2,at,0,0);assert(!answer[7]);
         for(unsigned j=10;j+1<out_len-1;j+=2)copy[at+(j-10)/2]=answer[j]+128*answer[j+1];
     }
-    ++city_swing[active_city];
+    city_swing[active_city]=13;
+    uint8_t original_flash[sizeof flash];memcpy(original_flash,flash,sizeof flash);
+    for(unsigned attempt=0;attempt<2;attempt++){
     backup_command(3,0,0,0);
     for(unsigned at=0;at<GROOVE_RECORD;at+=64){
         uint8_t chunk[128];unsigned len=GROOVE_RECORD-at;if(len>64)len=64;
@@ -223,8 +229,17 @@ int main(void){
         backup_command(4,at,chunk,2*len);assert(!answer[7]);
     }
     crc[0]^=1;backup_command(5,0,crc,5);assert(answer[7]==1 && city_swing[active_city]==13);
-    crc[0]^=1;backup_command(5,0,crc,5);assert(!answer[7] && city_swing[active_city]==12);
-    service();backup_command(6,0,0,0);assert(!answer[7]);
+    crc[0]^=1;backup_command(5,0,crc,5);assert(!answer[7] && city_swing[active_city]==13);
+    backup_command(6,0,0,0);assert(answer[7]==2);
+    drop_commit=attempt==0;
+    service();backup_command(6,0,0,0);
+    assert(answer[7]==drop_commit && city_swing[active_city]==(drop_commit?13:11));
+    if(drop_commit){
+        boot();assert(city_swing[active_city]==12);
+        memcpy(flash,original_flash,sizeof flash);boot();city_swing[active_city]=13;
+    }
+    drop_commit=qa_save_pending=false;
+    }
     puts("USB backup export, block transfer, CRC rejection and persistent import passed");
     /* Saving the current city replaces its data in the main save and preserves the other cities. */
     {
@@ -237,11 +252,16 @@ int main(void){
         groove_edits[o].bpm=old_other==170?171:170;groove_edits[c].bpm=111;
         groove_sounding=groove_enabled=qa_running=0;
         save_kind=0;save_current_city=true;
-        save_probe_poll(true);service();assert(!strcmp(shown,"SAVED"));
+        save_probe_poll(true);service();assert(!strcmp(shown,"SAVED AND VERIFIED"));
         assert(mdma_store_load(&groove_store,0,stored,sizeof stored,&n)&&n==GROOVE_RECORD);
         assert(stored[8+c*GROOVE_CITY_BYTES]==111 && stored[8+o*GROOVE_CITY_BYTES]==old_other);
         assert(!memcmp(other_row,stored+8+o*GROOVE_CITY_BYTES,sizeof other_row));
+        unsigned before=erases;
+        fm1_ms+=34000;groove_autosave();service();
+        assert(erases==before && autosave_suspended);
+        boot();assert(groove_edits[o].bpm==old_other);
         save_current_city=false;
+        save_probe_poll(true);service();assert(!autosave_suspended);
         puts("SAVE CURRENT CITY replaced only the selected city in the main save");
     }
     puts("groove: silence gate, per-city live controls, two saves, restart and fallback OK");

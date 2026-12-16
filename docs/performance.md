@@ -1,0 +1,62 @@
+# Live performance on the FM-1
+
+[Controls](controls.md) · [Skins](skins.md) · [City Designer](backup.md)
+
+## Choose any combination of drums
+
+Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with knob 4. Count the black keys from the left.
+
+| Black key | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Tap | Kick | Hat | Open | Clap | Perc | Noise | Unmute all |
+
+- Tap a lane to mute or unmute it. The LED is lit for an audible lane. An X marks a mute.
+- Hold **LFO**, tap one lane, then release LFO to keep only that lane. Tap any other lanes to add them. For example, solo CLAP and add PERC and NOISE.
+- Key 11 restores all six lanes. The DRUMS layer has its own on/off switch in LIST.
+- Mutes apply to fills, delayed hits, repeats and manual hits. The extra shaker follows HAT. Reverb and delay already in the returns can decay after a mute.
+- Mutes follow you across pages and cities until you clear them or restart. They leave every step in place.
+
+## Edit a drum step
+
+SELECT picks the lane. The 16 white keys toggle hits. Press ENV to cycle through the following banks. Hold a white key for 275 ms, then turn a knob.
+
+| Bank | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
+| --- | --- | --- | --- | --- |
+| SHAPE | Velocity | Timing | Attack | Release |
+| RULES | Hit probability, 0–100% | Every 1–4 bars | 1–4 strikes | Tone |
+| LOCKS | Filter | Resonance | Reverb | Delay |
+
+SHAPE and RULES enable the hit when you edit it. Rules belong to a lane, step and variation across all four scenes. The probability decision applies to the entire roll. LOCKS offset the drum bus for one step of the current scene and variation. The mixer returns to its previous values on the next step. Hold a step and press REC to clear just the selected bank. Negative timing uses internal clock lookahead within a bar.
+
+## Edit a melody
+
+In SEQ, turn knob 4 to BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. AUTO follows the built-in phrase. Hold the key and use knob 1 for MIDI pitch 24–96, knob 2 for mode, knob 3 for octave or knob 4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
+
+Step memory holds **16 shared records** in the main save. A group of four adjacent melodic steps costs one record. Each edited drum shape, rule or bus lock costs one record. A full set of 64 edited melodic steps uses all 16 records. Returning all values in a record to neutral frees it. Back up before upgrading. Older firmware can reject saves with the new step types.
+
+## ARP and performance controls
+
+Press ARP to open or leave performance controls. Select a layer with PRESETS. Black key 11 toggles the arpeggiator. Hold white keys to play. Knobs 1–4 set direction, subdivision, octaves and gate. A sustained voice follows gate length. Drums and plucked voices use their envelopes. External clock mode uses the incoming tempo and transport.
+
+| Gesture on the ARP page | Action |
+| --- | --- |
+| Black keys 1–4 | Append INTRO, GROOVE, TENSION or PEAK to a stopped chain. Up to eight bars fit. |
+| Black keys 9 and 10 | Clear or run the chain. Each entry lasts one bar. Select a scene outside ARP to stop chaining. |
+| Black keys 5 and 6 | Store the current mixer in A or B. |
+| Black keys 7 and 8 | Recall A or B, including layers, drum mutes, mix, FX and EQ. |
+| ALGORITHM and REC | Set a fill length of 1–16 steps and queue or cancel a fill. Enable DRUMS first. |
+| SELECT and SEL | Choose a MIDI target and arm learning. Move one controller. Press ENV to clear the selected assignment. |
+
+ARP settings, the chain, fill length, learned CCs and A/B snapshots last for the session. Recalling a snapshot changes actual mixer values, which can be saved. Use POINT for a persistent return point.
+
+## MIDI
+
+Channels 1–6 control DRUMS, BASS, PLUCK, LEAD, AMB and SPARKS in that order. The same mapping applies to USB and TRS. Explicit melodic steps and ARP send notes on the matching channel.
+
+| Parameter | VOL | PAN | FLT | RES | REV | DLY | PHS | SAT |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Default CC | 7 | 10 | 74 | 71 | 91 | 94 | 93 | 95 |
+
+A learned CC from 0–119 takes precedence over the default on all six channels. Each target accepts one learned CC. Reassigning the same number moves it to the new target.
+
+MDMA by [mdmarinato](https://github.com/mdmarinato)

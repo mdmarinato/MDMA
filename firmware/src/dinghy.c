@@ -1,0 +1,534 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* MDMA for the M-VAVE FM-1 by mdmarinato, built on Dinghy.
+ * The display and panel run on the main thread. The audio interrupt uses
+ * fixed-point arithmetic. See the pinned Dinghy docs/API.md and RULES.md. */
+static void app_idle(void);
+#define LCD_IDLE app_idle                       /* while the screen's DMA runs: MIDI in (platform.c) */
+#define APP_NAME "MDMA"
+#if !defined(DINGHY_HOST) && !BOARD_SMK37
+#define MDMA_PANEL_LCD
+#define CV_MAX (240u * 240u)
+#endif
+#include "platform.c"
+#include <stdbool.h>
+#if BOARD_SMK37
+#include "smk_wheel.h"
+#endif
+
+/* ---- the sound (runs in the audio ISR: keep it short, no flash, no screen) */
+static struct {
+    uint32_t inc;
+    bool gate;
+    uint8_t note, source;
+} voice;
+static volatile uint32_t bend_q16 = 65536;
+
+enum { LEAD_CUTOFF_DEFAULT = 14, LEAD_CUTOFF_LAST = 32 };
+static int32_t lead_cutoff_position = LEAD_CUTOFF_DEFAULT;
+
+static void lead_cutoff_turn(int32_t detents)
+{
+    int32_t position = lead_cutoff_position;
+    if (detents < -position) position = 0;
+    else if (detents > LEAD_CUTOFF_LAST - position) position = LEAD_CUTOFF_LAST;
+    else position += detents;
+    lead_cutoff_position = position;
+}
+
+#include "mdma_groove.c"
+
+static void app_audio(int32_t *out, uint32_t n)
+{
+    lead_hand_pitch = (uint32_t)(((uint64_t)voice.inc * bend_q16) >> 16);
+#ifndef MDMA_PANEL_LCD
+    lead_hand_brightness = (lead_cutoff_position - LEAD_CUTOFF_DEFAULT) * 1024;
+#endif
+    groove_audio(out, n, voice.gate);
+}
+
+/* ---- notes (main loop) */
+static const uint32_t INC_C9[12] = {            /* MIDI 120..131 (C9..B9); lower octaves shift right */
+    815363807u, 863847862u, 915214929u, 969636441u, 1027294024u, 1088380105u,
+    1153098554u, 1221665363u, 1294309365u, 1371273005u, 1452813141u, 1539201906u};
+static uint32_t last_note = 255;
+
+static void play_from(uint32_t note, uint32_t vel, unsigned source)
+{
+    if (note > 127u || !vel) return;
+    voice.note = (uint8_t)note;
+    voice.source = (uint8_t)source;
+    voice.inc = INC_C9[note % 12u] >> (10u - note / 12u);
+    voice.gate = true;
+    last_note = note;
+}
+static void stop_from(uint32_t note, unsigned source)
+{
+    if (voice.note == note && voice.source == source) voice.gate = false;
+}
+
+static void play(uint32_t note, uint32_t vel) { play_from(note, vel, 0); }
+static void stop(uint32_t note) { stop_from(note, 0); }
+static int quiet(void)
+{
+    return !voice.gate && !groove_enabled && !groove_sounding;
+}
+
+/* ---- the screen: the name, the last note big, the keyboard with what sounds, the octave */
+#define C_ACC RGB(180, 140, 255)                /* lilac, as the logo */
+#define C_KEY RGB(210, 210, 210)
+#define C_OFF RGB(90, 90, 90)
+#define KEY0 53u                                /* key 0 = F3 */
+static int black(uint32_t note) { return (0x54Au >> (note % 12u)) & 1u; }
+
+static void draw_note(void)
+{
+    static const char *const NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    char s[8] = "-";
+    if (last_note < 128u) {
+        const char *p = NAME[last_note % 12u];
+        uint32_t i = 0;
+        while (*p) s[i++] = *p++;
+        if (last_note >= 12u) s[i++] = (char)('0' + last_note / 12u - 1u);
+        s[i] = 0;
+    }
+    draw_text_box(0, 82, 240, &FONT_L, s, C_WHITE, 1);
+}
+
+static void draw_keys(uint32_t lit)             /* bit k: key k sounds */
+{
+    uint32_t k, w = 0;
+    cv_begin(240, 56, C_BLACK);
+    for (k = 0; k < 27u; k++)                   /* 16 white keys of 14 px from x = 8 */
+        if (!black(KEY0 + k)) {
+            cv_rect(8 + (int32_t)w * 14, 0, 13, 56, lit >> k & 1u ? C_ACC : C_KEY);
+            w++;
+        }
+    for (k = 0, w = 0; k < 27u; k++)            /* the black ones on the line between two white */
+        if (black(KEY0 + k))
+            cv_rect(8 + (int32_t)w * 14 - 5, 0, 9, 34, lit >> k & 1u ? C_ACC : C_BLACK);
+        else
+            w++;
+    cv_blit(0, 140);
+}
+
+static void draw_status(int32_t oct, uint32_t ch)
+{
+    char s[24] = "OCT +0  MIDI OMNI";
+    s[4] = oct < 0 ? '-' : '+';
+    s[5] = (char)('0' + (oct < 0 ? -oct : oct));
+    if (ch) {
+        s[13] = 'C'; s[14] = 'H'; s[15] = (char)(ch < 10u ? ' ' : '1'); s[16] = (char)('0' + ch % 10u);
+    }
+    draw_text_box(0, 212, 240, &FONT_S, s, C_OFF, 1);
+}
+
+static void draw_midi(uint32_t src, uint32_t bpm, uint32_t running)   /* where notes came from last, the clock */
+{
+    char s[32] = "", *p = s;
+    const char *a = src == 2u ? "TRS IN" : src == 1u ? "USB IN" : "";
+    while (*a) *p++ = *a++;
+    if (bpm) {
+        if (p != s) { *p++ = ' '; *p++ = ' '; }
+        a = running ? "CLOCK " : "clock ";
+        while (*a) *p++ = *a++;
+        if (bpm >= 100u) *p++ = (char)('0' + bpm / 100u);
+        *p++ = (char)('0' + bpm / 10u % 10u);
+        *p++ = (char)('0' + bpm % 10u);
+        a = " BPM";
+        while (*a) *p++ = *a++;
+    }
+    *p = 0;
+    draw_text_box(0, 120, 240, &FONT_S, s, C_OFF, 1);
+}
+
+/* ---- MIDI in: from the main loop, and from app_idle while the screen draws (idle_ok) */
+static struct { uint8_t oct, ch; } set = {0, 0};   /* what survives a power-off (add yours, up to SECTOR_MAX bytes) */
+static uint32_t idle_ok, midi_src, clk_n, clk_t0, clk_bpm, clk_run, clk_beat_ms;
+
+static unsigned qa_clock_count;
+
+#ifdef MDMA_PANEL_LCD
+static void panel_show(void);
+#endif
+
+static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
+{
+    if ((st & 0xF0u)==0xB0u && (st&15u)<6 && d2<=127) {
+        if(d1>119 || qa_save_pending)return;
+        static const uint8_t standard[]={7,10,74,71,91,94,93,95};
+        int control=-1;
+        if(learn_armed){
+            for(unsigned i=0;i<8;i++)if(learned_cc[i]==d1+1)learned_cc[i]=0;
+            learned_cc[learn_target]=d1+1;
+            learn_armed=false;
+        }
+        for(unsigned i=0;i<8;i++){
+            if(standard[i]==d1 && control<0)control=i;
+            if(learned_cc[i]==d1+1)control=i;
+        }
+        if(control>=0){
+            const unsigned layer=st&15u;
+            uint8_t *row=control<4?panel_mix[active_city][layer]:panel_fx[active_city][layer];
+            row[control%4]=d2;
+            (control<4?mix_controls:fx_controls)[layer]=pack_controls(row);
+#ifdef MDMA_PANEL_LCD
+            panel_show();
+#endif
+        }
+    }
+    if (!qa_source || src != qa_source || qa_save_pending) return;
+    if (st == 0xFAu) {
+        qa_ticks = 0;
+        qa_clock_count = 0;
+        ++qa_start_serial;
+        qa_last_clock = fm1_ms;
+        qa_clock_seen = true;
+        qa_running = 1;
+        groove_enabled = qa_ready_mask;
+    } else if (st == 0xFBu) {
+        qa_last_clock = fm1_ms;
+        qa_clock_seen = true;
+        qa_running = 1;
+        groove_enabled = qa_ready_mask;
+    } else if (st == 0xFCu) {
+        qa_running = 0;
+        groove_enabled = 0;
+    } else if (st == 0xF8u) {
+        qa_last_clock = fm1_ms;
+        qa_clock_seen = true;
+        if (qa_beat_count == 24) {
+            const uint32_t elapsed = fm1_ms - qa_beat_clock;
+            if (elapsed >= 250 && elapsed <= 1000) qa_external_bpm = 60000u / elapsed;
+            qa_beat_count = 0;
+        }
+        if (!qa_beat_count++) qa_beat_clock = fm1_ms;
+        if (qa_running && qa_clock_count++ % 6u == 0) ++qa_ticks;
+    }
+}
+
+static void midi_in(void)
+{
+    uint8_t st, d1, d2;
+    int src;
+    while ((src = midi_get(&st, &d1, &d2)) != 0) {   /* 1 USB, 2 the TRS jack */
+        uint32_t ty = st & 0xF0u;
+        qa_midi((uint32_t)src, st, d1, d2);
+        if (st == 0xF8u) {                      /* clock: 24 a quarter note */
+            if (clk_n % 24u == 0u) {
+                if (clk_n) {
+                    uint32_t ms = fm1_ms - clk_t0;   /* a quarter's length */
+                    clk_bpm = ms ? (60000u + ms / 2u) / ms : 0;
+                }
+                clk_t0 = fm1_ms;
+                clk_beat_ms = fm1_ms;
+            }
+            clk_n++;
+            continue;
+        }
+        if (st == 0xFAu) { clk_run = 1; clk_n = 0; continue; }   /* START: the next clock is beat 1 */
+        if (st == 0xFBu) { clk_run = 1; continue; }              /* CONTINUE */
+        if (st == 0xFCu) { clk_run = 0; continue; }              /* STOP */
+        if (set.ch && (st & 15u) != set.ch - 1u) continue;      /* not our channel */
+        const unsigned source = 1u + ((unsigned)src - 1u) * 16u + (st & 15u);
+        #ifdef MDMA_PANEL_LCD
+        if((ty==0x90u||ty==0x80u) && (st&15u)<6){
+            const unsigned id=(source<<8)+d1;
+            if(ty==0x90u&&d2&&!qa_save_pending){
+                const unsigned inc=INC_C9[d1%12u]>>(10u-d1/12u);
+                key_press(id,st&15u,d1,inc);midi_src=(uint32_t)src;
+            }else key_release(id);
+            continue;
+        }
+#endif
+        if (ty == 0x90u && d2) { play_from(d1, d2, source); midi_src = (uint32_t)src; }
+        else if (ty == 0x80u || ty == 0x90u) stop_from(d1, source);
+    }
+}
+static void app_idle(void)
+{
+    if (idle_ok) midi_in();
+}
+
+#ifdef MDMA_PANEL_LCD
+#include "mdma_save_probe.c"
+#include "mdma_panel.c"
+#include "mdma_backup.c"
+#endif
+
+#if !defined(DINGHY_HOST) && !defined(MDMA_PANEL_LCD)
+static void draw_audio_peak(uint32_t ticks)
+{
+    uint32_t us = ticks / FM1_TICKS_PER_US;
+    char line[] = "AUDIO MAX 00000 US";
+    if (us > 99999u) us = 99999u;
+    for (int pos = 14; pos >= 10; --pos) {
+        line[pos] = (char)('0' + us % 10u);
+        us /= 10u;
+    }
+    draw_text_box(0, 52, 240, &FONT_S, line, C_OFF, 1);
+}
+#endif
+
+static void app_main(void)
+{
+    uint32_t prev = 0, k, t_change = 0, dirty = 0;
+#ifndef MDMA_PANEL_LCD
+    uint32_t lit_drawn = ~0u, note_drawn = ~0u, status_drawn = ~0u, midi_drawn = ~0u;
+#endif
+#if !defined(DINGHY_HOST) && !defined(MDMA_PANEL_LCD)
+    uint32_t perf_drawn=0, perf_checked_ms=0;
+#endif
+    uint8_t held[27] = {0};                     /* the note each key plays */
+#if BOARD_SMK37
+    static const uint8_t WHITE[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};   /* white key -> key */
+    uint8_t pad_note[16] = {0}, ext_note[FM1_NKEY] = {0};
+    smk_pw_t wheel = {0};
+    smk_pad_events = 1;                         /* the pads as events (smk_pad_take): they play here, lit while they sound */
+#endif
+    set.oct = 0;
+    set.ch = 0;
+    groove_publish();
+    panel_defaults();
+
+#ifdef MDMA_PANEL_LCD
+    qa_ready_mask = 0;
+    save_probe_boot();groove_autosave_boot();
+#else
+    lcd_fill(0, 0, 240, 240, C_BLACK);
+    draw_text_box(0, 18, 240, &FONT_L, APP_NAME, C_ACC, 1);
+    draw_text_box(0, 52, 240, &FONT_S, "FW  v" APP_VER, C_OFF, 1);
+#endif
+
+    for (;;) {
+        uint32_t keys, down, up, rel, b, lit = 0, out_ch = set.ch ? set.ch - 1u : 0u;
+        int32_t oct = (int8_t)set.oct;
+#ifndef MDMA_PANEL_LCD
+        uint32_t st;
+        int32_t e;
+#endif
+        uint32_t base = (uint32_t)((int32_t)KEY0 + 12 * oct);
+        platform_poll();
+#if !defined(DINGHY_HOST) && !BOARD_SMK37
+        arp_poll();
+        static uint32_t seen_event[5];
+        static uint8_t sent_note[5],sent_channel[5];
+        for(unsigned lane=0;lane<5;++lane){
+            static const uint8_t channels[]={1,3,2,5};
+            unsigned ch=lane==4?arp_channel:channels[lane];
+            uint32_t event=melody_midi_event[lane];
+            bool enabled=lane==4 || ((groove_enabled & (1u<<ch))!=0 && !mix_break);
+            if(seen_event[lane]!=event || (!enabled && sent_note[lane])){
+                if(sent_note[lane])midi_send(0x80u|sent_channel[lane],sent_note[lane],0);
+                sent_channel[lane]=ch;
+                sent_note[lane]=enabled?(event&127u):0;
+                if(sent_note[lane])midi_send(0x90u|ch,sent_note[lane],100);
+                seen_event[lane]=event;
+            }
+        }
+        if (!qa_save_pending) {
+            panel_city_poll();
+            panel_scan_knobs();
+        }
+#else
+        if ((e=fm1_enc_take(ENC_KNOB1))!=0) lead_cutoff_turn(e);
+#endif
+
+        keys = fm1_in.notes;                    /* bit k: key k (0 = F3 .. 26 = G5) */
+        down = keys & ~prev;
+        up = prev & ~keys;
+        prev = keys;
+        for (k = 0; k < 27u; k++) {                 /* (a key stops the note it started: the octave may change meanwhile) */
+#if BOARD_SMK37
+            uint32_t vel = fm1_in.key_vel[SMK_KEY_F3 + k];   /* the SMK's keys feel the velocity */
+#else
+            uint32_t vel = 100;
+#endif
+#if !defined(DINGHY_HOST) && !BOARD_SMK37
+            if(up>>k&1u){
+                panel_seq_release(k);
+                if(!black(KEY0+k)){
+                    unsigned step=0;
+                    for(unsigned key=0;key<k;key++)step+=!black(KEY0+key);
+                    arp_keys&=~(1u<<step);
+                }
+            }
+            if ((down >> k & 1u) && !qa_save_pending && page != PAGE_SAVE && panel_key(k)) continue;
+            if ((down >> k & 1u) && !qa_save_pending && !black(KEY0 + k) &&
+                (page == PAGE_SCL || (page==PAGE_PERF && arp_on) || (page == PAGE_SEQ && seq_layer != 4))) {
+                unsigned step = 0;
+                for (unsigned key = 0; key < k; ++key) step += !black(KEY0 + key);
+                if(page==PAGE_PERF){arp_keys|=1u<<step;continue;}
+                if (page == PAGE_SCL) {
+                    if (step < 12) {
+                        city_tonic[active_city] = (uint8_t)step;
+                        groove_publish();
+                        panel_show();
+                    }
+                    continue;
+                }
+                if(held_seq_step==16){
+                    held_seq_step=step;held_seq_key=k;held_seq_lane=drum_lane;held_seq_slot=seq_current_slot();
+                    held_seq_layer=seq_layer;held_seq_variation=layer_variation[active_city][seq_layer];
+                    held_seq_city=active_city;held_seq_at=fm1_ms;shape_full=false;panel_show();
+                }
+                continue;
+            }
+#endif
+            if (down >> k & 1u) {
+                unsigned note = base + k;
+#ifdef MDMA_PANEL_LCD
+                if (!black(KEY0 + k)) {
+                    unsigned degree = 0;
+                    for (unsigned key = 0; key < k; ++key) degree += !black(KEY0 + key);
+                    note = 24u + lead_scale_degree(degree, harmonic_controls);
+                    if(qa_save_pending || page==PAGE_SAVE) continue;
+                    const unsigned layer=page==PAGE_SEQ?seq_layer:selected_layer;
+                    key_press(k,layer,degree,groove_inc(note-24u));
+                    held[k]=(uint8_t)note;
+                    midi_send(0x90u|out_ch,note,vel);
+                    continue;
+                }
+#endif
+                held[k] = (uint8_t)note;
+                play(held[k], vel);
+                midi_send(0x90u | out_ch, held[k], vel);
+            }
+            if ((up >> k & 1u) && held[k]) {
+#ifdef MDMA_PANEL_LCD
+                key_release(k);
+#endif
+                stop(held[k]); midi_send(0x80u | out_ch, held[k], 0); held[k]=0; }
+        }
+#if BOARD_SMK37
+        while ((e = smk_extkey_take()) >= 0) {  /* the keys left and right of the FM-1's 27: key << 8 | velocity */
+            uint32_t key = (uint32_t)e >> 8, vel = (uint32_t)e & 0x7Fu;
+            if (key >= FM1_NKEY) continue;
+            if (vel) { ext_note[key] = (uint8_t)(base + key - SMK_KEY_F3); play(ext_note[key], vel); midi_send(0x90u | out_ch, ext_note[key], vel); }
+            else if (ext_note[key]) { stop(ext_note[key]); midi_send(0x80u | out_ch, ext_note[key], 0); ext_note[key] = 0; }
+        }
+        while ((e = smk_pad_take()) >= 0) {     /* a pad: hardware pad << 8 | velocity (0 = let go) */
+            uint32_t pad = ((uint32_t)e >> 8) & 15u, vel = (uint32_t)e & 0x7Fu;
+            uint32_t w = pad < 8u ? pad + 8u : pad - 8u;   /* bottom row = white keys 1-8, top row 9-16 */
+            if (vel) { pad_note[pad] = (uint8_t)(base + WHITE[w]); play(pad_note[pad], vel); midi_send(0x90u | out_ch, pad_note[pad], vel); }
+            else if (pad_note[pad]) { stop(pad_note[pad]); midi_send(0x80u | out_ch, pad_note[pad], 0); pad_note[pad] = 0; }
+        }
+        {
+            int32_t bd = smk_pw_bend(&wheel, fm1_in.wheel[0], fm1_ms);   /* 1/4096 semitone */
+            bend_q16 = (uint32_t)(65536 + (bd * 3785 >> 12) + (((bd * bd) >> 12) * 109 >> 12));   /* ~2^(s/12) */
+        }
+#endif
+
+        b = fm1_input_edges(&rel);              /* buttons pressed since the last call (bit = button id) */
+#if !defined(DINGHY_HOST) && !BOARD_SMK37
+        const bool save_requested = !qa_save_pending && panel_buttons(b, rel);
+        qa_save_pending = (mdma_store_pending(&groove_store) && !background_save) || save_requested;
+        if (save_requested && groove_save_ready) {
+            qa_running = 0;
+            panel_set_layers(0);
+        }
+#else
+        groove_buttons(b);
+        if (b & (1u << BTN_OCT_DOWN) && oct > -2) { set.oct = (uint8_t)(oct - 1); dirty = 1; t_change = fm1_ms; }
+        if (b & (1u << BTN_OCT_UP) && oct < 2) { set.oct = (uint8_t)(oct + 1); dirty = 1; t_change = fm1_ms; }
+        if ((e = fm1_enc_take(ENC_PRESETS)) != 0) {   /* detents turned since the last call */
+            int32_t c = (int32_t)set.ch + e;
+            set.ch = (uint8_t)(c < 0 ? 0 : c > 16 ? 16 : c);
+            dirty = 1;
+            t_change = fm1_ms;
+        }
+
+ #endif
+
+        midi_in();
+#if !defined(DINGHY_HOST) && !BOARD_SMK37
+        save_probe_poll(save_requested);
+        groove_autosave();
+        if(page!=PAGE_PERF)learn_armed=false;
+        stage_enabled=page==PAGE_STAGE;
+        if(page!=PAGE_SEQ){draft.ready=draft.preview=false;held_seq_step=16;}
+        panel_meter_active = page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
+        if (qa_source && qa_running && qa_clock_seen && fm1_ms - qa_last_clock > 500u) {
+            qa_running = groove_enabled = 0;
+            panel_show();
+        }
+#endif
+        if (clk_bpm && fm1_ms - clk_t0 > 2000u) clk_bpm = 0, clk_run = 0;   /* the clock has stopped coming */
+
+        oct = (int8_t)set.oct;
+        base = (uint32_t)((int32_t)KEY0 + 12 * oct);
+#ifdef MDMA_PANEL_LCD
+        if (voice.gate && !voice.source)
+            for (k = 0; k < 27u; ++k)
+                if (held[k] == voice.note) lit |= 1u << k;
+#else
+        if (voice.gate && voice.note >= base && voice.note < base + 27u)
+            lit = 1u << (voice.note - base);
+#endif
+        for (k = 0; k < 27u; k++)
+            fm1_led_key(KEY_LED(k), lit >> k & 1u);
+        fm1_led_key(BTN_OCT_DOWN, oct < 0);
+        fm1_led_key(BTN_OCT_UP, oct > 0);
+#ifdef MDMA_PANEL_LCD
+        fm1_led_key(BTN_HOME, page == PAGE_HOME || page == PAGE_STAGE);
+        fm1_led_key(BTN_FX, mix_page() && knob_bank!=BANK_MIX);
+        fm1_led_key(BTN_SEQ, page == PAGE_SEQ || fill_active || fill_queued);
+        fm1_led_key(BTN_EDIT, page == PAGE_EDIT);
+        fm1_led_key(BTN_ARP,page==PAGE_PERF);
+        fm1_led_key(BTN_SEL, page == PAGE_SCL);
+        fm1_led_key(BTN_GLO, page == PAGE_GLO);
+        fm1_led_key(BTN_SAVE, page == PAGE_SAVE);
+        static const uint8_t scene_keys[] = {1,3,5,8};
+        static const uint8_t layer_keys[] = {10,13,15,17,20,22};
+        const bool drum_page=page==PAGE_SEQ && !seq_layer;
+        fm1_led_key(KEY_LED(25), drum_page?!drum_mutes:qa_ready_mask != 0);
+        if(page==PAGE_PERF){
+            fm1_led_key(KEY_LED(25),arp_on);
+            fm1_led_key(KEY_LED(10),snapshots[0].ready);
+            fm1_led_key(KEY_LED(13),snapshots[1].ready);
+            fm1_led_key(KEY_LED(22),chain_run);
+        }
+        fm1_led_key(KEY_LED(scene_keys[groove_enabled?live_scene:groove_edits[active_city].scene]),1);
+        if(page!=PAGE_PERF)for (unsigned i = 0; i < LAYER_COUNT; ++i)
+            fm1_led_key(KEY_LED(layer_keys[i]), drum_page?!drum_muted(i):(qa_ready_mask >> layer_order[i]) & 1u);
+#else
+        fm1_led_key(BTN_HOME, groove_enabled != 0);
+        fm1_led_key(BTN_FX, (groove_enabled & GROOVE_DRUMS) != 0);
+        fm1_led_key(BTN_SEQ, (groove_enabled & GROOVE_BASS) != 0);
+        fm1_led_key(BTN_EDIT, (groove_enabled & GROOVE_PLUCK) != 0);
+        fm1_led_key(BTN_LFO, (groove_enabled & GROOVE_LEAD) != 0);
+        fm1_led_key(BTN_ENV, (groove_enabled & GROOVE_AMB) != 0);
+        fm1_led_key(BTN_ARP, 0);
+#endif
+        fm1_led_key(BTN_PLAY, (groove_enabled & 3u) || clk_run || (clk_bpm && fm1_ms - clk_beat_ms < 80u));   /* lit: running; a blink a beat */
+#if BOARD_SMK37
+        for (k = 0; k < 16u; k++) {             /* a pad glows lilac while its key sounds */
+            uint32_t w = k < 8u ? k + 8u : k - 8u, on = lit >> WHITE[w] & 1u;
+            padled_set(k, on ? 90 : 4, on ? 60 : 2, on ? 128 : 8);
+        }
+        padled_flush();                         /* (sends only what changed) */
+#endif
+
+        idle_ok = 1;                            /* the drawing below may read MIDI meanwhile (LCD_IDLE) */
+#ifdef MDMA_PANEL_LCD
+        panel_render();
+#else
+        if (lit != lit_drawn) { lit_drawn = lit; draw_keys(lit); }
+        if (last_note != note_drawn) { note_drawn = last_note; draw_note(); }
+        if ((st = (uint32_t)(oct + 2) | (uint32_t)set.ch << 4) != status_drawn) { status_drawn = st; draw_status(oct, set.ch); }
+        if ((st = midi_src | clk_bpm << 2 | clk_run << 12) != midi_drawn) { midi_drawn = st; draw_midi(midi_src, clk_bpm, clk_run); }
+#ifndef DINGHY_HOST
+        if (fm1_ms - perf_checked_ms >= 500u) {
+            const uint32_t ticks = mdma_audio_max_ticks;
+            perf_checked_ms = fm1_ms;
+            if (ticks != perf_drawn) { perf_drawn = ticks; draw_audio_peak(ticks); }
+        }
+#endif
+#endif
+        idle_ok = 0;
+
+        if (dirty && quiet() && fm1_ms - t_change > 2000u) {   /* 2 s after the change, when silent (an erase stalls the sound) */
+            /* Probe: native SAVE flash writes are deferred. */
+            dirty = 0;
+        }
+    }
+}
