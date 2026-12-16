@@ -1,0 +1,114 @@
+diff --git a/firmware/src/platform.c b/firmware/src/platform.c
+index dbd8b68..3c310b9 100644
+--- a/firmware/src/platform.c
++++ b/firmware/src/platform.c
+@@ -362,6 +362,9 @@ static int32_t abuf[2u * HALF_WORDS] __attribute__((aligned(4)));
+ static volatile int32_t master_q12 = 2048;
+ static void app_audio(int32_t *out, uint32_t n);
+ static void app_main(void);
++/* Single writer: the audio ISR publishes the worst half-buffer service time. */
++static volatile struct {uint32_t id[2],maximum,blocks,overruns;} audio_timing={{0xa91d110b,0xf711a742},0,0,0};
++#define mdma_audio_max_ticks audio_timing.maximum
+ 
+ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) */
+ {
+@@ -370,6 +373,7 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+     p = fm1_audio_pending();
+     fm1_audio_ack_aux(p);
+     if (p & FM1_AUDIO_HALF) {
++        const uint32_t started = fm1_ticks();
+         int32_t *o = &abuf[fm1_audio_free_half() * HALF_WORDS];
+         uint32_t i, b;
+         for (i = 0; i < HALF_WORDS; i++)
+@@ -385,18 +389,28 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+         for (i = 0; i < HALF_WORDS; i++)
+             o[i] <<= 7;
+         fm1_audio_ack_half();
++        const uint32_t elapsed = fm1_ticks() - started;
++        ++audio_timing.blocks;
++        if(elapsed>HALF_FRAMES*544u)++audio_timing.overruns;
++        if (elapsed > mdma_audio_max_ticks) mdma_audio_max_ticks = elapsed;
+     }
+     in_audio = 0;
+ }
+ extern void isr_alnk0(void);
+ 
+ /* ---- the main loop's duties: watchdog, USB, the installer's update request, the MASTER knob */
++#ifdef MDMA_PANEL_LCD
++static int mdma_backup_service(void);
++#endif
+ static void platform_poll(void)
+ {
+     static int32_t knob_avg = 512 * 16;
+     int32_t a;
+     fm1_wdt_feed();
+     usb_retry(fm1_ms);
++#ifdef MDMA_PANEL_LCD
++    if(!mdma_backup_service())
++#endif
+     ota_service();
+     if (usb.ota_req) {
+         usb.ota_req = 0;
+diff --git a/firmware/src/usb.c b/firmware/src/usb.c
+index c08b00c..471142b 100644
+--- a/firmware/src/usb.c
++++ b/firmware/src/usb.c
+@@ -273,7 +273,11 @@ static const uint8_t STR1[] = {42, 3, 'H', 0, 0xFC, 0, 'g', 0, 'e', 0, 'l', 0, '
+ static const uint8_t STR2[] = {30, 3, 'F', 0, 'e', 0, 'l', 0, 'u', 0, 'c', 0, 'c', 0, 'a', 0, ' ', 0, 'U', 0, 'p', 0,
+                                'd', 0, 'a', 0, 't', 0, 'e', 0};
+ #else
++#if BOARD_SMK37
+ static const uint8_t STR2[] = {16, 3, 'F', 0, 'e', 0, 'l', 0, 'u', 0, 'c', 0, 'c', 0, 'a', 0};
++#else
++static const uint8_t STR2[] = {20, 3, 'M', 0, 'D', 0, 'M', 0, 'A', 0, ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0};
++#endif
+ #endif
+ 
+ static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
+diff --git a/tools/build.py b/tools/build.py
+index d143605..27c2108 100644
+--- a/tools/build.py
++++ b/tools/build.py
+@@ -55,11 +55,11 @@ SDK_SHA256 = {
+ }
+ 
+ BOARD = "fm1"                       # fm1 (default) or smk37: BOARD env or --board
+-BOARD_PREFIX = {"fm1": "FM-1_99", "smk37": "SMK-37 Pro_99"}   # identity: prefix + minor (0: a dev build)
++BOARD_PREFIX = {"fm1": "FM-1_97", "smk37": "SMK-37 Pro_99"}   # identity: prefix + minor (0: a dev build)
+ BOARD_DEFS = {"fm1": [], "smk37": ["-DBOARD_SMK37=1"]}
+ MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # smk37: one keyboard, three names
+ DATA_FAMILY = "DINGHY"              # the SMK store's owner tag (store.h): 1..7 of A-Z 0-9. Your fork: your own
+-SCREEN_NAME = "DINGHY"              # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
++SCREEN_NAME = "MDMA"              # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
+ SCREEN_COLOUR = 0xB47F              # lilac, #B48CFF
+ PRODUCT = "FM-1_990"                # Dinghy: 99N (OUR_LOADER in the installer wants FM-1_9NN). Your fork: pick your own
+ VERSION = None                      # APP_VER for release builds
+@@ -187,7 +187,7 @@ def build_app():
+         ld = OUT / "app.ld"
+         ld.write_text(txt.replace("LENGTH = 0x8DFBC", f"LENGTH = {APP_SLOT:#X}".replace("0X", "0x")))
+     tc("pi32v2/bin/ld", "--gc-sections", "-e", "_start", "-T", ld, OUT / "crt0.o", OUT / "fm1_vec.o",
+-       OUT / "fm1_isr.o", OUT / "dinghy.o", "-o", elf)
++       OUT / "fm1_isr.o", OUT / "dinghy.o", "-Map", OUT / "mdma.map", "-o", elf)
+     for sect in ("text.bin", "data.bin", "ramtext.bin"):
+         (OUT / sect).unlink(missing_ok=True)
+     *_, syms, dis, rt = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),
+@@ -319,14 +319,16 @@ def main():
+         BOARD_PREFIX[BOARD] = BOARD_PREFIX[BOARD].replace(MODELS["pro"], MODELS[model])
+         suffix += "-" + model
+     PRODUCT = BOARD_PREFIX[BOARD] + "0"
+-    name = f"dinghy{suffix}.fwsc"
++    name = f"mdma{suffix}.fwsc"
+     if a.release:                   # one digit each: the identity has room for two (X.Y; a .Z only in the text)
+-        m = re.fullmatch(r"(\d)\.(\d)(\.\d)?(-[A-Za-z0-9]+)?", a.release)
++        m = re.fullmatch(r"(\d)\.(\d)(\.\d)?(?:-[A-Za-z0-9]+)*", a.release)
+         if not m:
+             raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix, one digit each")
+         PRODUCT = BOARD_PREFIX[BOARD] + m[2]
+         VERSION = m[1] + "." + m[2] + (m[3] or "")
+-        name = f"dinghy-{a.release}{suffix}.fwsc"
++        name = f"mdma-{a.release}{suffix}.fwsc"
++    if BOARD == "fm1":
++        PRODUCT = "FM-1_63620001"
+     fm1pkg_make.SDK = a.sdk
+     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
+         if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:

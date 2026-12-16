@@ -35,6 +35,6 @@ int main(int argc,char **argv)
         outside+=closest>.25;
     }
     const double percent=100.*outside/((frames+31)/32);
-    printf("%s: %.2f%% acima de 25 cents; %u trocas; %u fora do slot\n",ghost_grid?"GRID":"STABLE",percent,changes,offgrid);
+    printf("%s %.2f%% above 25 cents, %u changes, %u off-grid\n",ghost_grid?"GRID":"STABLE",percent,changes,offgrid);
     return ghost_grid && (percent>=10 || offgrid || !changes);
 }

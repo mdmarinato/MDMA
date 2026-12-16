@@ -11,7 +11,7 @@ Include the MDMA version and whether the issue occurred on a physical FM-1 or in
 
 ## Steps to reproduce
 
-List the starting view, city, drum scene and active layers. Include the buttons or knobs needed to reproduce the issue.
+List the starting view, skin, city, drum scene and active layers. Include the buttons or knobs needed to reproduce the issue.
 
 ## Expected and actual behavior
 

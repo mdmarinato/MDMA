@@ -1,4 +1,6 @@
-# FM-1 controls · MDMA 0.5.7
+# FM-1 controls · MDMA 0.6.2
+
+[Live performance](performance.md) · [Prisma and Classic](skins.md) · [MIDI](performance.md#midi) · [Backups](backup.md)
 
 **Play your first groove.** Press HOME until LIST appears. Turn PRESETS to choose a city. If all layers are off, press PLAY/STOP to turn on DRUMS and BASS. Press the second black key to select the GROOVE scene. Turn MASTER to set the overall volume.
 
@@ -9,17 +11,17 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 | Control | Action |
 | --- | --- |
 | Black keys 1–4, from the left | Select INTRO, GROOVE, TENSION or PEAK for the current city’s drum scene. |
-| Black keys 5–10 | Toggle DRUMS, BASS, AMB, PLUCK, LEAD and SPARKS, in that order. In LIST, MAP and MIXER, the key also selects that layer. In EDIT and SEQ, the layer you are editing stays selected. |
-| Black key 11 | Silence the active layers. Press again to recall that combination. Layers with VOL at zero stay silent. |
-| White keys | Play the selected layer in the city's scale. In SCL they select the root note. In the drum sequencer they edit steps. |
+| Black keys 5–10 | Toggle DRUMS, BASS, AMB, PLUCK, LEAD and SPARKS, in that order. In LIST, MAP and MIXER, the key also selects that layer. In EDIT, the selected layer stays in focus. Drum SEQ and ARP have their own black key mappings. |
+| Black key 11 | Silence the active layers. Press again to recall that combination. Layers with VOL at zero stay silent. In drum SEQ this key unmutes the drum lanes. In ARP it toggles the arpeggiator. |
+| White keys | Play the selected layer in the city's scale. In SCL they select the root note. In SEQ they edit steps except on AMB, where they play the drone. |
 | PLAY/STOP | Reverse the on/off state of DRUMS and BASS independently. If only DRUMS is on, it turns DRUMS off and BASS on. |
 | PRESETS | Choose a city. During playback the change is queued. In GLO and SAVE the selection takes effect immediately. |
 | ALGORITHM | Cycle through eight variations of the selected layer on stage or in SEQ. |
 | Hold EDIT and turn PRESETS | On stage, borrow the selected layer from another city. Hold EDIT briefly before turning. |
 | LFO / ENV | On stage, hold LFO to solo the selected layer or ENV to mute it. Release to return to the mix you had before holding the button. |
 | OCT− / OCT+ | On stage, in SCL or in SEQ, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in GLO determines what happens on release. |
-| REC | In MIXER, toggle encoder measurement. Turn the four parameter knobs to measure encoder movement. Press REC again to resume adjusting the sound. |
-| ARP | Unassigned in this version. |
+| REC | In LIST, switch between Prisma and Classic. In MIXER, toggle encoder measurement. Turn the four parameter knobs to measure encoder movement. Press REC again to resume adjusting the sound. |
+| ARP | Open or leave [ARP, scene chains, snapshots and MIDI learn](performance.md). |
 
 ## MIX, FX and EQ
 
@@ -31,7 +33,9 @@ On stage, press FX to cycle through the three knob banks in the current view. HO
 | FX | REV · reverb | DLY · delay | PHS · phaser | SAT · saturation |
 | EQ | LO · lows | LO-MID · low mids | HI-MID · high mids | HI · highs |
 
-Turn slowly for finer MIX and FX adjustments or quickly to cover more of the range. EQ moves in 1 dB steps from −9 to +6 dB. To check the low end of BASS, hold LFO as you adjust LO, then release to hear it with the drums.
+In MIX and FX, a slow click moves one unit. Fast turns build up to ten units per click. Reversing direction or changing banks resets acceleration. EQ moves in 1 dB steps from −9 to +6 dB. To check the low end of BASS, hold LFO as you adjust LO, then release to hear it with the drums.
+
+**Check audio load.** Press REC in MIXER to reset the peak timer and read AUDIO MAX in microseconds. LOAD GUARD shows OFF, REVERB OFF or DRUMS 22K. The last state includes the reverb reduction. Reduce dense rolls or effects to let full processing return. Press REC again to leave calibration. [What changes under load](release-0.6.2.md#audio-under-load)
 
 ## EDIT · tone controls
 
@@ -48,9 +52,13 @@ Tap EDIT to open the parameters. Tap again to return to LIST. Use OCT− or OCT+
 
 ## SEQ · steps and fills
 
+**Mute any drum.** Open SEQ on DRUMS. Tap black keys **5–10** for KICK, HAT, OPEN, CLAP, PERC and NOISE. Hold LFO and tap a key to isolate one lane. Release LFO and tap other keys to add them. Press black key 11 to unmute every lane.
+
+[Step rules, locks and the melodic sequencer](performance.md#edit-a-drum-step)
+
 - **Queue a live fill.** With DRUMS playing in LIST, MAP or MIXER, hold SEQ for about 0.35 seconds. FILL NEXT means the fill is queued. Hold again before it starts to cancel. FILL IN appears while it plays.
 - **Open the grid.** Tap SEQ. Knob 4 selects the layer. In DRUMS, SELECT chooses KICK, HAT, OPEN, CLAP, PERC or NOISE. When a layer other than DRUMS is selected, turn SELECT to choose another layer. Tap SEQ to leave.
-- **Edit a drum step.** The 16 white keys correspond to the 16 steps. Tap a key to toggle its step in the selected lane. Hold it for about 0.3 seconds and turn knobs 1–4 to adjust VEL (velocity), TIME (timing offset), ATK (attack) or REL (release). Editing an inactive step turns it on.
+- **Edit a drum step.** The 16 white keys correspond to the 16 steps. Tap a key to toggle its step in the selected lane. In SHAPE, hold it for about 0.3 seconds and turn knobs 1–4 to adjust VEL (velocity), TIME (timing offset), ATK (attack) or REL (release). Editing an inactive step turns it on.
 - **Try a variation.** With DRUMS selected and the keys released, turn knob 1 to draft a HAT and PERC variation. Turn knob 2 clockwise to preview. Turn knob 3 clockwise to apply. Turn knob 2 or 3 counterclockwise to discard. Leaving SEQ also clears the draft.
 
 ## SCL · scale
@@ -64,7 +72,7 @@ Press GLO to open or close the page. Turn SELECT to choose a row. For settings, 
 | Row | Setting |
 | --- | --- |
 | BPM RELEASE | AUTO returns to the starting tempo when you release OCT after a sweep. MANUAL keeps the tempo reached. |
-| SWING EVERYTHING | Set the city's swing. |
+| SWING EVERYTHING | Set the city's swing from 0 to 40%. |
 | BASS MODE / LEAD MODE | Switch the corresponding layer between HOLD and ALIEN. |
 | GENERATE RANDOM CITY | Create a city. The device holds up to eight cities, including the three factory cities. |
 | DELETE CURRENT CITY | Delete the selected generated city. The factory cities Búzios, Rio and Ibiza are protected. |
@@ -82,5 +90,7 @@ Press SAVE. Turn SELECT to choose a row and PRESETS to choose the city. Check th
 | SAVE TO DEVICE | Turn ALGORITHM to save all cities or update just the selected city in the main save. To update one city, first save all cities with the same city list. |
 | POINT | Use SAVE to store a copy of the selected city in the single return point. When the point contains a copy, turn ALGORITHM to choose SAVE or LOAD. LOAD restores the city stored in the point and selects it. |
 | DELETE POINT | Clear the return point. The main device save is stored separately. |
+
+**CURRENT CITY pauses autosave** to protect unsaved edits in other cities. Save ALL CITIES or restart to resume autosave. Restarting discards uncommitted edits. Wait for SAVED AND VERIFIED before powering down.
 
 Save the city to POINT before experimenting. If you like the changes, use SAVE TO DEVICE. To recall the earlier copy, choose POINT → LOAD.

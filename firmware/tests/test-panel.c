@@ -98,8 +98,8 @@ int main(void){
     assert(groove_decode(saved,sizeof saved,true));
     assert(melody_value(0,1,3,0)==48 && melody_value(0,1,3,15)==STEP_TIE);
     selected_layer=1;
-    /* ARP has no function. */
-    press(BTN_ARP);assert(qa_ready_mask==63 && selected_layer==1);
+    /* Opening ARP leaves the mixer untouched. */
+    press(BTN_ARP);assert(page==PAGE_PERF && qa_ready_mask==63 && selected_layer==1);
 
     /* In EDIT, OCT buttons select layers in LIST order and leave the tempo unchanged. */
     page=PAGE_EDIT;selected_layer=1;
@@ -131,8 +131,8 @@ int main(void){
     page=PAGE_HOME;knob_bank=BANK_MIX;selected_layer=0;
     panel_mix[active_city][0][MIX_PAN]=20;panel_publish();
     fm1_ms=10000;enc[ENC_KNOB2]=1;panel_scan_knobs();
-    assert(panel_mix[active_city][0][MIX_PAN]==23);
-    fm1_ms+=2000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==23);
+    assert(panel_mix[active_city][0][MIX_PAN]==21);
+    fm1_ms+=2000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==21);
     fm1_ms+=60;enc[ENC_KNOB2]=-1;panel_scan_knobs();
     assert(panel_mix[active_city][0][MIX_PAN]==20);
 
@@ -146,8 +146,28 @@ int main(void){
         if(step>largest)largest=step;
         assert(step<=10);
     }
-    assert(first==3 && largest==10);
+    assert(first==1 && largest==10);
     fm1_ms+=3000;panel_scan_knobs();assert(panel_mix[active_city][0][MIX_PAN]==previous);
+
+    /* No acceleration leaks across knobs, directions or banks. */
+    assert(panel_knob_motion(0,1,false)==1);
+    assert(panel_knob_motion(1,-1,false)==-1);
+    fm1_ms+=300;
+    for(unsigned bank=0;bank<=BANK_EQ;bank++){
+        knob_bank=bank;panel_scan_knobs();
+        for(unsigned k=0;k<4;++k){
+            assert(panel_knob_motion(k,1,false)==1);
+            for(unsigned i=0;i<15;++i){
+                fm1_ms+=4;
+                int step=panel_knob_motion(k,1,false);
+                assert(step>=1 && step<=(bank==BANK_EQ?1:10));
+            }
+        }
+    }
+    knob_bank=BANK_MIX;
+    global_row=GLO_SWING;
+    panel_adjust_global(50);assert(city_swing[active_city]==40);
+    panel_adjust_global(-50);assert(!city_swing[active_city]);
 
     /* In SAVE, ALGORITHM changes the scope on the main row and selects the action on the POINT row. */
     page=PAGE_SAVE;save_row=save_kind=save_action=0;save_current_city=false;
@@ -180,16 +200,19 @@ int main(void){
     page=PAGE_MIX;mix_calibration=true;mdma_audio_max_ticks=240u*900u;panel_dirty=true;panel_render();
     press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_REC);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
 
-    /* 256 stereo frames give about 5805 us at 44.1 kHz. */
+    /* 256 stereo frames give 5802.67 us at 544 ticks per frame. */
     int32_t block[512]={0};
     simulated_ticks_per_read=4500u*FM1_TICKS_PER_US;
     groove_audio(block,256,false);
-    assert(audio_lite);
+    assert(audio_lite && drum_stride==1);
+    simulated_ticks_per_read=5000u*FM1_TICKS_PER_US;
+    groove_audio(block,256,false);
+    assert(audio_lite && drum_stride==2);
     simulated_ticks_per_read=100u*FM1_TICKS_PER_US;
     for(unsigned i=0;i<1378u;++i)groove_audio(block,256,false);
     assert(audio_lite);
     groove_audio(block,256,false);
-    assert(!audio_lite);
+    assert(!audio_lite && drum_stride==1);
 
     /* Exercise both synth targets on the audio path at real sequencer steps. */
     active_city=0;panel_reset_city(0);qa_source=1;qa_running=1;
@@ -222,6 +245,29 @@ int main(void){
         assert((melody_midi_event[1]&127u)==(tick==3?0:72));
     }
     puts("BASS and LEAD match across 128 steps in four scenes, including MIDI notes, rests and sustain");
+    /* All six drum lanes can be combined without writing a single pattern byte. */
+    static const unsigned mute_keys[]={10,13,15,17,20,22};
+    page=PAGE_SEQ;seq_layer=0;
+    groove_encode(saved);
+    for(unsigned mask=0;mask<64;mask++){
+        panel_key(25);
+        memset(drum_pool,0,sizeof drum_pool);drum_live=0;
+        for(unsigned lane=0;lane<6;lane++){
+            if(mask&(1u<<lane))panel_key(mute_keys[lane]);
+            unsigned before=drum_live;
+            drum_hit(lane,0,132,900);
+            assert((drum_live==before)==!!(mask&(1u<<lane)));
+        }
+        assert(drum_mutes==mask);
+        for(unsigned i=0;i<drum_live;i++)assert(!drum_muted(drum_pool[active_drums[i]].lane));
+    }
+    press(BTN_LFO);panel_key(17);release(BTN_LFO);assert(drum_mutes==55);
+    panel_key(22);assert(drum_mutes==23);
+    drum_hit(5,0,706,900);assert(drum_live);
+    panel_key(22);drum_mute_tails();drum_sample_run();assert(!drum_live);
+    panel_key(25);assert(!drum_mutes);
+    uint8_t after[GROOVE_RECORD];groove_encode(after);assert(!memcmp(saved,after,sizeof after));
+    puts("64 drum mute combinations, solo, restore all, delayed hit cancellation and unchanged save passed");
     /* Every page renders with the stubbed canvas. */
     for(page=PAGE_HOME;page<=PAGE_MIX;++page){panel_notice=0;panel_dirty=true;panel_render();}
     puts("panel: ARP, EDIT layer walk, solo/mute hold, knob feel, SAVE scope, SEQ step edit OK");

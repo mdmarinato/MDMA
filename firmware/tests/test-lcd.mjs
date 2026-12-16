@@ -91,9 +91,9 @@ const headerCity = () => area(8, 22, 60, 13);
 
 level(2);
 assert(level(0.3) < 0.0001, 'Layers active at boot');
-assert.equal(pixel(8, 1), pixel(0, 0), 'Unexpected header palette');
+assert.notDeepEqual(box(3,18),box(38,18),'Missing title');
 for (let row = 0; row < 6; row++)
-  assert.notEqual(pixel(230, 62 + row * 22), pixel(230, 82 + row * 22), 'Missing layer row');
+  assert.notEqual(pixel(224, 62 + row * 22), pixel(224, 82 + row * 22), 'Missing layer row');
 const idleRevision = x.fm1_lcd_revision();
 level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
@@ -216,7 +216,7 @@ assert(level(0.5) > 0.001, 'PLAY produced no audio');
 let meterLit=false;
 for(let frame=0;frame<32&&!meterLit;frame++){
   level(.05);
-  meterLit=area(171,68,55,6).some(pixel=>pixel===((31<<11)|(34<<5)));
+  meterLit=area(171,68,55,6).some(pixel=>pixel===((31<<11)|(37<<5)|7));
 }
 assert(meterLit,'DRUMS meter inactive for 1.6 seconds');
 tap(39);
@@ -227,29 +227,33 @@ assert(level(0.5) > 0.001, 'ALL LAYERS did not restore playback');
 console.log('FM-1 timed DMA display checks passed for HOME, FX, Stage Map, EDIT, GLO, SCL, SEQ, SAVE A/B and PLAY.');
 
 
+tap(34); // HOME selects LEAD. ALGORITHM changes the selected EDIT row.
 shortEdit();
-tap(34); // LEAD selected in EDIT without toggling the layer
-const gridRow=box(206,19);
-turn(1,-1);assert.notDeepEqual(box(206,19),gridRow);
-turn(1,1);assert.deepEqual(box(206,19),gridRow);
-const free = box(171, 32);
-turn(5, 4);
-turn(1, 1);
-const sync = box(171, 32);
-assert.notDeepEqual(sync, free, 'GHOST RATE/SYNC did not update the display');
+turn(0,3);
+const free = box(171,32);
+turn(1,1);
+const sync = box(171,32);
+capture("lead-sync");
+assert.notDeepEqual(sync,free,'GHOST RATE/SYNC did not update the display');
 tap(9);
 tap(1);
+const beforeLeadSave=x.fm1_flash_revision();
 tap(1);
-level(2);
+// Let the playing voices decay before the flash service can erase a sector.
+for(let i=0;i<60 && x.fm1_flash_revision()===beforeLeadSave;i++)level(.2);
+assert(x.fm1_flash_revision()>beforeLeadSave,'No write after waiting for silence');
+level(.8);
+capture("save-lead");
 const leadSectors = new Uint8Array(x.memory.buffer, x.fm1_flash() + 0xB1000, 8192).slice();
 for (let i = 0; i < 2; i++)
   restore.set(leadSectors.subarray(i * 4096, (i + 1) * 4096), i * (4096 + 4) + 4);
 boot();
 assert.equal(x.fm1_flash_restore(copy(restore), restore.length), 0);
 level(2);
-shortEdit();
 tap(34);
-turn(0, -1);
+shortEdit();
+turn(0,3);
+capture("lead-reload");
 assert(box(171, 32).every((value, index) => value === sync[index]),
   'GHOST RATE/SYNC was not restored after restart');
 console.log('GHOST RATE/SYNC updated and restored on the emulated FM-1.');
@@ -339,11 +343,11 @@ tap(10);
 assert(level(.35)<.0001,'ARP activated a layer');
 shortEdit();
 const bassEditTitle=box(0,21);
-const tempo=area(175,23,57,14);
+const tempo=area(175,2,57,17);
 tap(1);
 const ambEditTitle=box(0,21);
 assert.notDeepEqual(ambEditTitle,bassEditTitle,'OCT+ did not advance from BASS to AMB');
-assert.deepEqual(tempo,area(175,23,57,14),'OCT+ changed BPM in EDIT');
+assert.deepEqual(tempo,area(175,2,57,17),'OCT+ changed BPM in EDIT');
 tap(0);assert.deepEqual(box(0,21),bassEditTitle);
 tap(0);assert.notDeepEqual(box(0,21),ambEditTitle);
 shortEdit();tap(9);
@@ -358,3 +362,24 @@ shortEdit(false);
 assert.notDeepEqual(box(0,21),homeTitle,'EDIT did not open the parameters');
 shortEdit();
 assert.deepEqual(box(0,21),homeTitle,'Second EDIT press did not return to HOME');
+
+// Run identical gestures through the real panel scanner and the audio ISR.
+boot();level(2);tap(24);
+for(const skin of ['prisma','classic']){
+  const header=box(3,19);
+  capture(skin+'-list');
+  assert(level(.6)>.001,'Drum layer did not play');
+  tap(11);
+  for(const id of [24,27,29,31,34,36])tap(id);
+  level(1.8);
+  assert(level(.4)<.0001,skin+' leaked a voice with every lane muted');
+  x.fm1_key(5,1);level(.1);tap(24);x.fm1_key(5,0);level(.2);
+  assert(level(.8)>.001,'Kick solo failed');
+  tap(27);capture(skin+'-drums');
+  tap(39);tap(11);
+  assert.deepEqual(box(3,19),header);
+  tap(10);tap(15);tap(17);capture(skin+'-arp');tap(34);tap(10);
+  tap(13);
+  assert.notDeepEqual(box(3,19),header,'REC did not switch skins');
+}
+console.log('Prisma and Classic passed live skin changes, mute, solo, custom subsets and restore all.');

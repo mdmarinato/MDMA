@@ -39,4 +39,7 @@ jobs:
       - name: Check local references
         run: python3 .github/check-references.py
       - name: Verify the firmware package checksum
-        run: sha256sum -c downloads/v0.5.7/SHA256SUMS
+        run: |
+          sha256sum -c downloads/v0.5.7/SHA256SUMS
+          sha256sum -c downloads/v0.6.2/SHA256SUMS
+          sed 's|  downloads/v0.6.2/|  |' downloads/v0.6.2/SHA256SUMS | diff - firmware/release.sha256

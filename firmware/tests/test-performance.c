@@ -1,0 +1,117 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <stdlib.h>
+#define main previous_panel_suite
+#include "test-panel.c"
+#undef main
+
+static int32_t audio[512];
+static void tick(unsigned n)
+{
+    qa_ticks=n;
+    memset(audio,0,sizeof audio);
+    groove_audio(audio,256,false);
+}
+
+static void performance(void)
+{
+    panel_defaults();groove_publish();
+    page=PAGE_HOME;panel_set_layers(3);drum_mutes=21;
+    press(BTN_REC);assert(!prisma && page==PAGE_HOME && groove_enabled==3 && drum_mutes==21);
+    press(BTN_REC);assert(prisma && groove_enabled==3);
+    press(BTN_ARP);assert(page==PAGE_PERF);
+    panel_key(10);assert(snapshots[0].ready);
+    panel_mix[0][2][0]=85;drum_mutes=47;panel_set_layers(5);
+    panel_key(13);panel_key(15);
+    assert(drum_mutes==21 && groove_enabled==3 && panel_mix[0][2][0]==102);
+    panel_key(17);assert(drum_mutes==47 && groove_enabled==5 && panel_mix[0][2][0]==85);
+    panel_key(1);panel_key(5);panel_key(3);panel_key(22);
+    assert(chain_run && chain_length==3);
+    qa_source=qa_running=1;++qa_start_serial;
+    for(unsigned i=0;i<49;i++){
+        tick(i+1);
+        assert(live_scene==scene_chain[(i/16)%3]);
+    }
+    panel_key(20);assert(!chain_run && !chain_length);
+    selected_layer=1;panel_key(25);assert(arp_on);
+    arp_keys=5;arp_poll();
+    assert(arp_note==57 && key_gate[1] && (melody_midi_event[4]&127)==57);
+    fm1_ms=arp_off;arp_poll();assert(!key_gate[1] && !arp_note);
+    fm1_ms=arp_due;arp_poll();assert(arp_note==60);
+    arp_direction=1;arp_octaves=2;arp_step=0;fm1_ms=arp_due;arp_poll();assert(arp_note==72);
+    press(BTN_ARP);arp_poll();
+    assert(!arp_keys && !arp_note && !key_gate[1]);
+    puts("Skin switch, A/B recall, bar-quantized chain and ARP gate passed");
+}
+
+static void notes(void)
+{
+    page=PAGE_SEQ;held_seq_city=active_city=0;held_seq_variation=0;
+    unsigned melodic[]={1,3,2,5};
+    for(unsigned i=0;i<4;i++){
+        held_seq_layer=seq_layer=melodic[i];
+        held_seq_step=0;held_seq_at=fm1_ms;
+        panel_seq_release(held_seq_key);
+        assert(melody_value(0,seq_layer,0,0)>0);
+        held_seq_step=0;held_seq_at=fm1_ms-300;
+        enc[ENC_KNOB1]=3;panel_scan_knobs();panel_seq_release(held_seq_key);
+        assert(melody_value(0,seq_layer,0,0)==(i?63:51));
+        assert(melody_write(0,seq_layer,0,1,STEP_TIE));
+        assert(melody_write(0,seq_layer,0,2,STEP_REST));
+    }
+    panel_set_layers(46);++qa_start_serial;
+    for(unsigned i=0;i<3;i++){
+        tick(i+1);
+        for(unsigned lane=0;lane<4;lane++)
+            assert((melody_midi_event[lane]&127)==(i==2?0:lane?63:51));
+    }
+    puts("Four note lanes, pitch edits, ties, rests and generated MIDI passed");
+}
+
+static void drums(void)
+{
+    drum_mutes=0;drum_live=0;memset(drum_pool,0,sizeof drum_pool);
+    unsigned rule=rule_key(0,0,3,2);
+    assert(rule_edit(rule,0,-100));drum_sequence(0,0,3,2,0,4000);assert(!drum_live);
+    assert(rule_edit(rule,0,100) && rule_edit(rule,1,1) && rule_edit(rule,2,2));
+    groove_bar=1;drum_sequence(0,0,3,2,0,4000);assert(!drum_live);
+    groove_bar=2;drum_sequence(0,0,3,2,0,4000);assert(rolls[3].remaining==3);
+    drum_sample_run();assert(drum_live==1 && roll_due==1333);
+    for(unsigned i=1;i<=2666;i++)drum_sample_run();
+    assert(!rolling && drum_live==1 && !rolls[3].remaining);
+    drum_mutes=63;drum_mute_tails();
+    for(unsigned i=0;i<70;i++)drum_sample_run();
+    assert(!drum_live);
+    assert(shape_set(lock_key(0,0,4),0,4));
+    step_locks(0,0,4);assert(drum_lock[0]==4);
+    groove_enabled=1;slew_ready=false;mixer_slew();
+    assert(((heard_mix[0]>>16)&127)==88 && panel_mix[0][0][2]==64);
+    step_locks(0,0,5);assert(!drum_lock[0]);
+    uint8_t state[GROOVE_RECORD];groove_encode(state);memset(step_shapes,0,sizeof step_shapes);
+    assert(groove_decode(state,sizeof state,true) && shape_index(rule)>=0);
+    assert(melody_value(0,5,0,0)==63);
+    state[SHAPE_START+6*shape_index(rule)+4]=4;
+    assert(!groove_decode(state,sizeof state,false));
+    assert(shape_set(step_key(0,0,3,1),1,-10));
+    panel_drum[0][2][0]|=2;
+    fill_queued=true;fill_length=16;qa_source=qa_running=0;
+    groove_remaining=groove_step=groove_bar=0;
+    for(unsigned i=0;i<330;i++){
+        memset(audio,0,sizeof audio);groove_audio(audio,256,false);assert(!drum_live);
+    }
+    puts("Muted fills, early hits, shaker, hit rules, repeats, locks and invalid backup rejection passed");
+}
+
+int main(void)
+{
+    performance();notes();drums();
+    int32_t v[]={60000,-30000};stereo_peak(v);
+    assert(v[0]<=32767 && v[0]>26214 && abs(v[0]+2*v[1])<=1);
+    for(unsigned skin=0;skin<2;skin++){
+        prisma=skin;
+        for(page=PAGE_HOME;page<=PAGE_PERF;page++){
+            fm1_ms+=50;panel_dirty=true;panel_render();assert(!panel_dirty);
+        }
+    }
+    puts("Linked stereo knee and all pages on both skins passed");
+    return 0;
+}
