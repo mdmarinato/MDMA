@@ -5,32 +5,27 @@
 
 **Performance firmware for the M-VAVE FM-1**
 
-Play six sound layers with a 16-step drum sequencer. A city is a saved setup with its own sounds, settings and four drum scenes you can switch between while playing.
+Play six sound layers with a 16-step drum sequencer. A city stores your sounds, settings and four drum scenes for live switching.
 
-## Choose a release
+**[Try MDMA 0.6.2 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fb8d9eed26065ccfdd02da3e3ed9ee18817ebee76%2Fdownloads%2Fv0.6.2%2Fmdma-0.6.2.fwsc&name=MDMA%200.6.2&mhz=100)** · [Download firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/b8d9eed26065ccfdd02da3e3ed9ee18817ebee76/downloads/v0.6.2/mdma-0.6.2.fwsc) · [SHA-256](https://raw.githubusercontent.com/mdmarinato/MDMA/b8d9eed26065ccfdd02da3e3ed9ee18817ebee76/firmware/release.sha256) · [Install and verify](docs/install.md) · [Controls](docs/controls.md)
 
-| Version | Firmware | Checksum | Controls |
-| --- | --- | --- | --- |
-| [**0.5.7 · Stable**](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7) | [mdma-0.5.7.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/mdma-0.5.7.fwsc) | [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/SHA256SUMS) | [0.5.7 guide](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md) |
-| [**0.6.2 · Pre-release**](https://github.com/mdmarinato/MDMA/releases/tag/v0.6.2) | [mdma-0.6.2.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.6.2/mdma-0.6.2.fwsc) | [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.6.2/SHA256SUMS) | [0.6.2 guide](docs/controls.md) |
+**0.6.2 is a test build.** Physical installation and sustained playback on the FM-1 still need verification. [Back up your cities](docs/backup.md) before updating. [Test results](docs/release-0.6.2.md)
 
-[Back up your cities](docs/backup.md) before updating. Follow the [installation and verification guide](docs/install.md) for either version. Physical FM-1 installation and upgrade tests are still pending.
+## First groove
 
-## Try 0.6.2 in your browser
-
-**[Play MDMA 0.6.2 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fv0.6.2%2Fdownloads%2Fv0.6.2%2Fmdma-0.6.2.fwsc&name=MDMA%200.6.2&mhz=100)** · [Release notes](docs/release-0.6.2.md)
-
-1. Press **Start** in the emulator. The link loads the pre-release at 100 MHz.
+1. Press **Start** in the emulator. The link loads the test build at 100 MHz.
 2. On the virtual FM-1, press **HOME** until you see **LIST**. Turn **PRESETS** to choose a city.
 3. With all layers off, press **PLAY/STOP** to start DRUMS and BASS. Tap the second black key to switch to GROOVE.
 
 ## Play live
 
+**One firmware, two skins.** Press **REC in LIST** to switch between Prisma and Classic while playing. Only the display changes. The sound engine, menus, controls, MIDI mapping and saved cities stay the same. The FM-1 starts in Prisma.
+
 | Prisma | Classic |
 | --- | --- |
 | ![Prisma drum sequencer](docs/screens/prisma-drums.png) | ![Classic drum sequencer](docs/screens/classic-drums.png) |
 
-In 0.6.2, open **SEQ → DRUMS**. Use black keys 5–10 to mute individual lanes. Hold **LFO** and tap a lane to isolate it. Release LFO and add any other lanes. Black key 11 restores all six. **REC** on LIST switches skins without changing the performance.
+Open **SEQ → DRUMS**. Use black keys 5–10 to mute individual lanes. Hold **LFO** and tap a lane to isolate it. Release LFO and add any other lanes. Black key 11 restores all six.
 
 [Live performance](docs/performance.md) · [Compare skins](docs/skins.md) · [MIDI](docs/performance.md#midi)
 

@@ -1,6 +1,6 @@
 # MDMA 0.6.2 for M-VAVE FM-1
 
-**Pre-release for hardware evaluation.** This build includes the unpublished 0.6.0 work in [PR #12](https://github.com/mdmarinato/MDMA/pull/12). [0.5.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7) remains available.
+**Test build for hardware evaluation.** [Download and verify this build](install.md). Prisma and Classic are two display skins in the same firmware. They share the engine, menus, controls and save format.
 
 [Controls](controls.md) · [Performance guide](performance.md) · [Compare skins](skins.md) · [City Designer](backup.md) · [Build and test](build.md)
 
@@ -52,25 +52,28 @@ Both guards clear after about eight consecutive seconds at or below 60% load. Th
 Two clean Dinghy builds produced the same 612,218-byte package for updater ID `FM-1_63620001`. [Build instructions](build.md) · [Checksum](../firmware/release.sha256)
 
 ```text
-06a11eaccc32647f5495429f0b2e7b2afa289601b578f36d100d68f3bde5334d  mdma-0.6.2.fwsc
+444a28e76aebc97f96de13025f89ae6fb8f415f2db8db7c51ecc0210fed3b0a5  mdma-0.6.2.fwsc
 ```
 
 - `make verify` passed 608 pattern comparisons, 64 mute masks, control and MIDI checks, PCM tests, saved data, failed writes and editor round trips. The C and browser decoders rejected the same malformed step fixtures, including duplicate keys.
 - FM-1 Emu at 100 MHz exercised both skins, keys, LCD updates, saves, reboot, fills and a POINT created on 0.5.7.
-- Chromium at 360 and 1,100 CSS pixels passed city creation, BPM and swing changes, a step toggle, JSON export and re-import, and simulated MIDI permission denial.
+- The [skin test](../firmware/tests/test-skins.c) compared a performance in Prisma with the same performance switching to Classic and back. The menu state, 106,496 stereo frames and serialized cities matched byte for byte. The delay test checked the first echo at 8,268 mixer samples at 60 BPM, the second echo and the return to idle.
+- The unchanged City Designer was previously tested in Chromium at 360 and 1,100 CSS pixels for city creation, BPM and swing changes, a step toggle, JSON export and re-import, and simulated MIDI permission denial.
 
 ### Timing evidence
 
-Early probes of the previous development build found 309 late blocks while holding the tempo sweep and 1,498 with heavy FX. These were separate exploratory runs with different control inputs. The [regression test](../firmware/tests/audio-budget.mjs) now combines both loads and checks for non-silent PCM and late blocks during setup and measurement.
+[FM-1 Emu](https://github.com/joakimeriksson/fm1-emu) revision `59842ca`, JIT enabled, timed LCD. The [audio tests](../firmware/tests/audio-budget.mjs) check for non-silent output and missed deadlines. Each 256-frame block has 5,802.67 µs at 544 timer ticks per frame and a 24 MHz timer.
 
-| 100 MHz scenario | Measurement | Peak service time | Late blocks |
-| --- | --- | ---: | ---: |
-| Default EQ | 9 × 4 s | 4,459.42 µs | 0 |
-| Adjusted EQ | 9 × 4 s | 4,886.79 µs | 0 |
-| Six drum lanes with rolls | 1,379 blocks in 8 s | 4,359.33 µs | 0 |
-| Six layers, rolls, EQ, FX and held OCT+ at 240 BPM | 6,891 blocks in 40 s | 5,761.08 µs | 0 |
+| 100 MHz scenario | Blocks | Peak service time | Late blocks |
+| --- | ---: | ---: | ---: |
+| Default EQ | 6,205 | 4,965.50 µs | 0 |
+| Adjusted EQ | 6,205 | 4,521.88 µs | 0 |
+| Six drum lanes with rolls | 1,379 | 3,777.29 µs | 0 |
+| Six layers, rolls, EQ, FX and held OCT+ at 240 BPM | 6,891 | 5,274.71 µs | 0 |
 
-At 544 ticks per frame and a 24 MHz timer, 256 frames allow 5,802.67 µs. The heaviest measured block left only **41.58 µs (0.72%)**. This margin needs physical testing. These results cover the scripted workloads and do not establish analog quality or long-set reliability.
+The 40-second stress peak fell from 5,527.04 µs at the start of this revision to 5,274.71 µs. The margin is **527.96 µs (9.10%)**. The default EQ peak was higher than the [published pre-release](https://github.com/mdmarinato/MDMA/blob/v0.6.2/docs/release-0.6.2.md) measurement of 4,459.42 µs.
+
+At 60 MHz, the default test passed. Adjusted EQ, rolls and the stress test missed deadlines. Use 100 MHz for browser evaluation. See the [stabilization log](0.6.2-stabilization.md) for results and remaining tests. These measurements cannot establish physical FM-1 performance or analog sound quality.
 
 The emulator inputs can be identified with SHA-256.
 

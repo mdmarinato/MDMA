@@ -2,7 +2,11 @@
 
 [Install and verify](docs/install.md) · [Roadmap](docs/roadmap.md)
 
-## 0.6.2 · pre-release
+## 0.6.2 · in testing
+
+- Reduced repeated mixer calculations, cached stereo pan per SPARKS hit and reduced idle work.
+- Added checks for identical audio, menus and save data when switching skins, plus delay timing and effect tails.
+- Smoothed bass retriggers and kick ducking and reduced effect buffer memory.
 
 - Added per-lane drum mutes, solo, programmable steps, ARP, scene chains, A/B snapshots and MIDI learn.
 - Added Prisma and updated Classic with shared controls, playback indicators and verified save feedback.

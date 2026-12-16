@@ -1,7 +1,8 @@
 # MDMA documentation
 
-- [0.5.7 stable](../downloads/v0.5.7/README.md) includes the firmware download and links to the controls and build instructions for that release.
-- [0.6.2 pre-release](release-0.6.2.md) summarizes changes, measurements, design references and remaining hardware checks.
+MDMA 0.6.2 includes Prisma and Classic in a single firmware image. Both skins share the same menus, controls and audio engine.
+
+- [0.6.2 test results](release-0.6.2.md) cover the build, measurements, design references and remaining hardware checks.
 - [Prisma and Classic](skins.md) compares the two skins at native resolution.
 - [Live performance](performance.md) maps drum mutes, step rules, arp, snapshots, chains and MIDI.
 - [Install and verify](install.md) covers downloads, checksum verification and recovery status.

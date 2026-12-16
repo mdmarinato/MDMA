@@ -40,7 +40,7 @@ Install the JieLi toolchain and AC79NN SDK specified above. Replace the paths wi
 
 ```sh
 JIELI_TOOLCHAIN=/path/to/toolchain AC79_SDK=/path/to/sdk ./build.sh --release 0.6.2
-echo "06a11eaccc32647f5495429f0b2e7b2afa289601b578f36d100d68f3bde5334d  build/mdma-0.6.2.fwsc" | sha256sum -c -
+(cd build && sha256sum -c "$PKG/firmware/release.sha256")
 ```
 
 ## Run the tests

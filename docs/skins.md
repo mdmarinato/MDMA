@@ -1,6 +1,6 @@
 # Prisma and Classic
 
-Press **REC in LIST** to switch skins while playing. The FM-1 starts in Prisma. Both skins use the same buttons, knobs, MIDI mapping and sound engine. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC still opens encoder calibration.
+Press **REC in LIST** to switch skins while playing. The FM-1 starts in Prisma. The single firmware image gives both skins the same menus, buttons, knobs, MIDI mapping and sound engine. Only the display changes. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC still opens encoder calibration.
 
 These are native 240 × 240 captures from the FM-1 emulator running MDMA 0.6.2. The playheads move independently between captures.
 

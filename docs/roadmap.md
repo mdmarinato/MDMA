@@ -4,11 +4,11 @@
 
 **Current milestone · 0.6.2 hardware evaluation**
 
-The [0.6.2 pre-release](release-0.6.2.md) records the package, design references and test results for [PR #12](https://github.com/mdmarinato/MDMA/pull/12). The previous package is [0.5.7](../downloads/v0.5.7/README.md).
+Use the [current 0.6.2 build](install.md) for evaluation. [Test results](release-0.6.2.md) and the [stabilization log](0.6.2-stabilization.md) identify the exact firmware.
 
-**Resume here.** Reproduce the 40-second six-layer stress case on a physical device first after backing up and checking the installation. Only 41.58 µs remained at the emulator peak. Record AUDIO MAX and guard status in MIXER → REC. Repeat with MIDI clock, scene changes and both skins during a sustained set. Listen for changes in cymbal brightness, note tails and room level as the guard enters and exits.
+After backing up and checking the installation, reproduce the 40-second six-layer stress case on a physical device. Record AUDIO MAX and guard status in MIXER → REC. Repeat with MIDI clock, scene changes and both display skins during a sustained set. Listen for changes in cymbal brightness, note tails and room level as the guard enters and exits.
 
-## 1. Reproduce the pre-release
+## 1. Reproduce the test build
 
 - [x] Separate the FM-1 sources, platform patch, table generators and tests.
 - [x] Verify the compiler archive and SDK inputs before compilation.
@@ -17,7 +17,7 @@ The [0.6.2 pre-release](release-0.6.2.md) records the package, design references
 
 ## 2. Validate on a physical FM-1
 
-Record the device revision, previous firmware, pre-release digest, host OS and result for each test. Keep original city backups private.
+Record the device revision, previous firmware, firmware digest, host OS and result for each test. Keep original city backups private.
 
 | Priority | Pending check | Evidence of success |
 | --- | --- | --- |
@@ -43,6 +43,6 @@ Record the device revision, previous firmware, pre-release digest, host OS and r
 4. **Clock diagnostics.** Measure incoming USB and TRS jitter, dropped pulses and transport recovery over a long set.
 5. **Hardware listening tests.** Capture the analog output on the same FM-1 before and after each DSP change and compare level, noise and aliasing at matched gain.
 
-These proposals are separate from the [0.6.2 pre-release](release-0.6.2.md).
+These proposals are separate from the [0.6.2 build](release-0.6.2.md).
 
 MDMA by [mdmarinato](https://github.com/mdmarinato)
