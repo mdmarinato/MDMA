@@ -474,7 +474,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             const int32_t drum_low=drum_sum/4;
             dry_step=(drum_low-dry_base)/4;
             const int32_t drum_vol_ctrl=heard_mix[0]&127;
-            mix_room_send=room_sum*drum_vol_ctrl/(4*127);
+            mix_room_send=compact_fx?0:room_sum*drum_vol_ctrl/(4*127);
             mix_delay_send=delay_sum*drum_vol_ctrl/(4*127);
             qa_layer(0,drum_low,drum_low,&db[0],&db[1]);
             bass_duck=duck_attack(bass_duck,duck_left);
@@ -492,8 +492,8 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             if(batch)stereo_peak(next_out);
             for(unsigned c=0;c<2;++c)slope[c]=(next_out[c]-mixed[c])/4;
             drum_sum=lead_sum=room_sum=delay_sum=0;
-            /* Apply a changed strip on the next 11.025 kHz tick, keeping the
-             * direct drum signal aligned with the interpolated mix. */
+            /* At the mixer rate the dry drum detail is already in next_out.
+             * Interpolate the limited stereo pair to the four DAC frames. */
             if(batch){
                 dry_base=drum_low;
                 for(unsigned c=0;c<2;++c){
@@ -508,6 +508,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 i+=3;
                 continue;
             }
+            /* Apply a changed strip on the next mixer tick. */
             if(gain_pending){
                 gain_pending=false;
                 const unsigned ctl=heard_mix[0],vol=ctl&127u,pan=(ctl>>8)&127u,flt=(ctl>>16)&127u;
@@ -550,7 +551,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     /* The FM-1 DAC advances one frame per 544 timer ticks at 24 MHz.
      * Preserve full-rate drums until the first load guard is insufficient. */
     const uint32_t budget=n*544u;
-    if(drum_stride==4 && used>budget*74u/100u)compact_fx=true;
+    if(drum_stride==4 && !room_gain && used>budget*74u/100u)compact_fx=true;
     if(drum_stride==2 && used>budget*77u/100u)drum_rate(4);
     else if(drum_stride==1 && used>budget*82u/100u)drum_rate(2);
     if(used>budget*3u/4u){audio_lite=true;quiet_frames=0;}

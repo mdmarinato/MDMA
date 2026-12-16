@@ -198,7 +198,7 @@ static inline __attribute__((always_inline)) void qa_layer(unsigned layer, int32
     if(!stereo)r=l;
     static const int base_r[]={0,14,25,30,35,23},base_d[]={0,20,45,20,0,0};
     const int32_t mono=stereo?(l+r)*181/256:l;
-    mix_room_send+=mono*(base_r[layer]*127+65*(int32_t)(effects&127))/12700;
+    if(!compact_fx)mix_room_send+=mono*(base_r[layer]*127+65*(int32_t)(effects&127))/12700;
     mix_delay_send+=mono*(base_d[layer]*127+65*(int32_t)(effects>>8&127))/12700;
     if(pan>64){
         if(layer==5) r+=l*(int32_t)(pan-64)*181/(63*256);
@@ -227,7 +227,7 @@ static int16_t qa_clip16(int32_t value)
 /* Oversample only the nonlinear residual. Dry audio stays sample aligned. */
 static int32_t sat_residual(int32_t x,unsigned drive)
 {
-    int32_t driven=x+x*(int32_t)drive*2/127;
+    int32_t driven=drive==127?3*x:x+x*(int32_t)drive*2/127;
     unsigned mag=(unsigned)(driven<0?-driven:driven);
     unsigned index=mag/768u,rem=mag%768u;
     int32_t curve=index>=128u?32767:mix_tanh[index]+(mix_tanh[index+1]-mix_tanh[index])*(int32_t)rem/768;
@@ -236,39 +236,7 @@ static int32_t sat_residual(int32_t x,unsigned drive)
 static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, uint32_t effects, int32_t *left, int32_t *right)
 {
     const unsigned phs=(effects>>16)&127u, sat=effects>>24;
-    if(compact_fx){
-        /* Under severe load use a single all-pass pair per strip and
-         * a base-rate saturation curve. Preserve every strip and send. */
-        if(phs){
-            if(!fx->phase_active){
-                fx->phase=715827883u*(unsigned)(fx-layer_effects);
-                fx->phase_count=0;
-                fx->phase_active=true;
-            }
-            if(!(fx->phase_count++ & 15u)){
-                fx->phase_coeff=mix_phaser[(unsigned)(32768+lead_sin(fx->phase))>>9];
-                fx->phase+=1745256u;
-            }
-            int32_t *channels[]={left,right};
-            for(unsigned c=0;c<(right?2u:1u);c++){
-                int32_t x=*channels[c];
-                for(unsigned i=0;i<2;++i){
-                    const int32_t y=fx->phase_state[c][i]+(int32_t)(((int64_t)x*fx->phase_coeff)>>15);
-                    fx->phase_state[c][i]=x-(int32_t)(((int64_t)y*fx->phase_coeff)>>15);
-                    x=y;
-                }
-                *channels[c]+=(x-*channels[c])*(int32_t)phs/254;
-            }
-        }else if(fx->phase_active){
-            memset(fx->phase_state,0,sizeof fx->phase_state);
-            fx->phase_active=false;
-        }
-        if(sat){
-            *left+=sat_residual(*left,sat)*(int32_t)sat/127;
-            if(right)*right+=sat_residual(*right,sat)*(int32_t)sat/127;
-        }
-        return;
-    }
+    const bool compact=compact_fx;
     if(phs){
         if(!fx->phase_active){
             static const uint32_t initial[]={0,715827883u,2147483648u,2863311531u,1431655765u,3579139413u};
@@ -287,11 +255,14 @@ static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, u
 #pragma clang loop unroll(full)
 #endif
             for(unsigned i=0;i<4u;i++){
+                /* Keep both modes on the same LFO and delay states. */
+                if(i==2 && compact)break;
                 const int32_t y=fx->phase_state[c][i]+(int32_t)(((int64_t)x*fx->phase_coeff)>>15);
                 fx->phase_state[c][i]=x-(int32_t)(((int64_t)y*fx->phase_coeff)>>15);
                 x=y;
             }
-            *channels[c]+=(x-*channels[c])*(int32_t)phs/254;
+            const int32_t delta=x-*channels[c];
+            *channels[c]+=phs==127?delta/2:delta*(int32_t)phs/254;
         }
     } else if(fx->phase_active){
         memset(fx->phase_state,0,sizeof fx->phase_state);
@@ -302,6 +273,12 @@ static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, u
         for(unsigned c=0;c<(right?2u:1u);c++){
             const int32_t x=*channels[c];
             const int32_t residual=sat_residual(x,sat);
+            if(compact){
+                *channels[c]+=sat==127?residual:residual*(int32_t)sat/127;
+                fx->sat_input[c]=x;
+                fx->sat_residual[c]=residual;
+                continue;
+            }
             /* Use the endpoint average when the second guard is active. */
             const int32_t mid=drum_stride>=2?(fx->sat_residual[c]+residual)/2:
                 sat_residual((x+fx->sat_input[c])/2,sat);
