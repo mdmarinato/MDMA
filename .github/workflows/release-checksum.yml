@@ -1,12 +1,16 @@
-name: Verify and attach firmware checksum
+name: Prepare FM-1 pre-release or attach checksum
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published firmware release tag
+        description: Existing firmware tag
         required: true
         type: string
+      prerelease:
+        description: Create a pre-release from verified tagged files
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -14,16 +18,40 @@ permissions:
 jobs:
   attach:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
     steps:
+      - name: Validate tag
+        run: '[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Verify the published firmware and attach its checksum
+          ref: ${{ inputs.prerelease && format('refs/tags/{0}', inputs.tag) || github.ref }}
+      - name: Verify the tagged package and prepare assets
+        if: inputs.prerelease
+        run: |
+          version="${RELEASE_TAG#v}"
+          folder="downloads/$RELEASE_TAG"
+          sha256sum -c "$folder/SHA256SUMS"
+          sed "s|  downloads/$RELEASE_TAG/|  |" "$folder/SHA256SUMS" | diff - firmware/release.sha256
+          mkdir verified-release
+          cp "$folder/mdma-$version.fwsc" verified-release/
+          cp firmware/release.sha256 verified-release/SHA256SUMS
+          cp docs/backup.html "verified-release/MDMA-City-Designer-$version.html"
+          (cd verified-release && sha256sum -c SHA256SUMS)
+      - name: Publish verified pre-release
+        if: inputs.prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release create "$RELEASE_TAG" --verify-tag --prerelease --latest=false \
+            --title "MDMA ${RELEASE_TAG#v} for FM-1" \
+            --notes-file "downloads/$RELEASE_TAG/README.md" verified-release/*
+      - name: Verify the published firmware and attach its checksum
+        if: '!inputs.prerelease'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           firmware="mdma-${RELEASE_TAG#v}.fwsc"
           mkdir verified-release
           gh release download "$RELEASE_TAG" --pattern "$firmware" --dir verified-release
