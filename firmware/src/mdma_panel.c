@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB };
-enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_SYSTEM, LAB_COUNT };
+enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
 enum { REC_IDLE, REC_SKIN, REC_TOOL };
 enum { SKIN_HOLD_MS=600, TOOL_HOLD_MS=350 };
@@ -26,7 +26,7 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_COUNT };
+enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
@@ -330,6 +330,14 @@ static void panel_adjust_global(int32_t direction)
 
 static void panel_global_press(int32_t direction)
 {
+    if (global_row == GLO_SYSTEM) {
+        if (direction > 0) {
+            page = PAGE_LAB;
+            lab_tab = LAB_SYSTEM;
+            panel_show();
+        }
+        return;
+    }
     const bool action = global_row == GLO_CREATE || global_row == GLO_DELETE || global_row == GLO_RESET;
     if (global_confirmation && (direction < 0 || global_confirmation <= GLO_DIALOG_FACTORY)) {
         global_confirmation = 0;
@@ -646,7 +654,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         lab_tab=page==PAGE_STAGE?LAB_SCOPE:LAB_MATRIX;
         page=PAGE_LAB;stage_enabled=false;panel_show();return false;
     }
-    if(b==rec && !edit_held && (page==PAGE_HOME || page==PAGE_LAB)){
+    if(b==rec && !edit_held && (page==PAGE_HOME || (page==PAGE_LAB && lab_tab!=LAB_SYSTEM))){
         rec_at=fm1_ms;
         rec_gesture=page==PAGE_HOME?REC_SKIN:REC_TOOL;
     }

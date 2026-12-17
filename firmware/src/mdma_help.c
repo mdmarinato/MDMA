@@ -96,14 +96,15 @@ static void panel_help(void)
         TIP("K1 - K4","VALUES");
         TIP("ALGO","MODE");
         TIP("OCT +/-","LAYER");
-        TIP("REC","MATRIX");
+        TIP("REC","MOD ROUTES");
         TIP("EDIT","LIST");
         break;
     case PAGE_GLO:
         title="GLOBAL";
         TIP("SELECT","ROW");
         TIP("PRESETS","CITY");
-        if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
+        if(global_row==GLO_SYSTEM)TIP("OCT+","SYSTEM");
+        else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
             TIP("ALGO",global_row==GLO_RESET?"SCOPE":"VALUE");
         if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW");
         TIP("GLO","EXIT");
@@ -148,6 +149,8 @@ static void panel_help(void)
         }else if(lab_tab==LAB_SYSTEM){
             TIP("K1 +","RAM STEPS");
             TIP("K1 -","SAVED");
+            TIP("GLO","BACK");
+            break;
         }else{
             TIP("TRACE","WAVE");
             TIP("BARS","SPECTRUM");

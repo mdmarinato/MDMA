@@ -151,6 +151,17 @@ int main(void)
 {
     panel_defaults();groove_publish();
     session();layer_navigation();modulate();meters();
+    page=PAGE_LAB;lab_tab=LAB_SCOPE;
+    press(BTN_REC);release(BTN_REC);
+    assert(lab_tab==LAB_MATRIX);
+    press(BTN_GLO);release(BTN_GLO);
+    input(ENC_SELECT,GLO_SYSTEM-(int)global_row);
+    press(BTN_OCT_UP);release(BTN_OCT_UP);
+    assert(page==PAGE_LAB && lab_tab==LAB_SYSTEM);
+    press(BTN_REC);release(BTN_REC);
+    assert(!tool_menu && lab_tab==LAB_SYSTEM);
+    press(BTN_GLO);release(BTN_GLO);
+    assert(page==PAGE_GLO && global_row==GLO_SYSTEM);
     memset(flash,0x55,sizeof flash);safe_boot=true;save_probe_boot();
     assert(!groove_save_ready);
     for(unsigned i=0;i<5;i++){

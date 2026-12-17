@@ -260,7 +260,7 @@ static void panel_home(void)
     const unsigned scene=panel_scene();
     const unsigned next=chain_run && chain_length?scene_chain[chain_cursor]:scene;
 
-    panel_header("LIST",display_palette->accent);
+    panel_header(scene_names[scene],display_palette->accent);
     if(listen_mask!=63u)panel_listen_note(33,ALIGN_CENTER,101);
     else if(fill_active || fill_queued)panel_fill_banner(101,33,ALIGN_CENTER);
     else if(queued_city<CITY_COUNT){
@@ -327,7 +327,7 @@ static int panel_overlap(PanelRect a, PanelRect b)
 
 static void panel_stage(void)
 {
-    static const char *const tag[] = {"DRM","BSS","PLK","LED","AMB","SPK"};
+    static const char *const tag[] = {"DRUMS","BASS","PLUCK","LEAD","AMB","SPARK"};
     int x[LAYER_COUNT], y[LAYER_COUNT];
     PanelRect boxes[10] = {{10,57,29,14},{201,57,29,14},{10,190,29,14},{201,190,29,14}};
     unsigned boxes_used = 4;
@@ -591,7 +591,7 @@ static void panel_global(void)
 {
     static const char *const names[GLO_COUNT]={
         "BPM RELEASE","CLOCK","SWING","BASS MODE","LEAD MODE","SKIN","PALETTE",
-        "GENERATE CITY","DELETE CITY","FACTORY RESET"};
+        "SYSTEM","GENERATE CITY","DELETE CITY","FACTORY RESET"};
     static const char *const headings[GLO_COUNT]={
         [GLO_RELEASE]="TEMPO",[GLO_BASS]="SOUND / DISPLAY",
         [GLO_CREATE]="CITIES",[GLO_DELETE]="DANGER"};
@@ -635,11 +635,11 @@ static void panel_global(void)
     const char *const values[GLO_COUNT]={
         tempo_manual[active_city]?"MANUAL":"AUTO",sources[qa_source],swing,
         city_bass_alien[active_city]?"ALIEN":"HOLD",city_lead_alien[active_city]?"ALIEN":"HOLD",
-        prisma?"PRISMA":"CLASSIC",palette,slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
+        prisma?"PRISMA":"CLASSIC",palette,"OCT +",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
         reset_all_cities?"ALL CITIES":"CURRENT CITY"};
     int y=38;
     for(unsigned i=0;i<GLO_COUNT;i++){
-        const bool selected=i==global_row, danger=i>=GLO_DELETE;
+        const bool selected=i==global_row, danger=i==GLO_DELETE || i==GLO_RESET;
         const uint16_t accent=danger?ALERT:colour;
         if(headings[i]){
             int end=panel_text(8,y+9,1,danger?ALERT:prisma?colour:PANEL_OFF,ALIGN_LEFT,headings[i]);
@@ -649,13 +649,13 @@ static void panel_global(void)
         panel_row(y,13,selected,accent);
         panel_text(14,y+10,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
         panel_text(216,y+10,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
-        if(selected && i!=GLO_CREATE && i!=GLO_DELETE){
+        if(selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_SYSTEM){
             panel_text(205-6*panel_text_length(values[i]),y+10,1,accent,ALIGN_LEFT,"<");
             panel_text(226,y+10,1,accent,ALIGN_RIGHT,">");
         }
-        y+=14;
+        y+=13;
     }
-    if(global_row==GLO_SKIN || global_row==GLO_PALETTE)panel_text(120,235,1,PANEL_OFF,ALIGN_CENTER,"SESSION ONLY");
+    if(global_row==GLO_SKIN || global_row==GLO_PALETTE)panel_text(120,235,1,PANEL_OFF,ALIGN_CENTER,"RESETS ON POWER OFF");
     if(global_row==GLO_RESET || global_row==GLO_DELETE){
         const char *scope=global_row==GLO_DELETE?(active_city<FACTORY_COUNT?"FACTORY CITY PROTECTED":"REMOVE CITY AND EDITS"):
             reset_all_cities?"RESET ALL CITY SLOTS":"RESET CURRENT CITY";
@@ -771,7 +771,7 @@ static void panel_mix_page(void)
         panel_text(12,222,1,audio_lite?layer_ink[1]:PANEL_OFF,ALIGN_LEFT,phase_relief?"LOAD GUARD: SHELF / DRY PHS":compact_fx?"LOAD GUARD: 11K + FX LITE":drum_stride==4?"LOAD GUARD: DRUMS 11K":drum_stride==2?"LOAD GUARD: DRUMS 22K":audio_lite?"LOAD GUARD: REVERB OFF":"LOAD GUARD: OFF");
         return;
     }
-    static const char *const tags[]={"DRM","BSS","PLK","LED","AMB","SPK"};
+    static const char *const tags[]={"DRUMS","BASS","PLUCK","LEAD","AMB","SPARK"};
     /* The strips show only the level meters. Volume, pan, filter and resonance are in the cards below. */
     for(unsigned strip=0;strip<6;++strip){
         unsigned l=layer_order[strip];
@@ -783,9 +783,6 @@ static void panel_mix_page(void)
         panel_text(x+17,72,1,layer_ink[l],ALIGN_CENTER,tags[l]);
         cv_rect(x+7,76,20,2,qa_ready_mask&(1u<<l)?layer_ink[l]:PANEL_DIM);
         meter_column(l,x+7,83);
-        char volume[5];
-        panel_uint(volume,panel_mix[active_city][l][MIX_VOL]);
-        panel_text(x+17,207,1,l==selected_layer?C_WHITE:PANEL_OFF,ALIGN_CENTER,volume);
     }
     panel_cards();
 }

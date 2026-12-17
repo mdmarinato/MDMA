@@ -102,6 +102,16 @@ static EqWeights eq_weights(uint32_t controls)
     int g2=eq_gain[(controls>>16)&15], g3=eq_gain[(controls>>24)&15];
     return (EqWeights){g0-g1,g1-g2,g2-g3,g3};
 }
+/* Keep the bass and kick close. Put the pluck in front of its repeats,
+ * widen the ambience and give sharp transients a shorter spatial tail. */
+typedef struct { int32_t room,delay; } SendGain;
+static SendGain sends[LAYER_COUNT];
+static SendGain send_gain(unsigned layer,uint32_t effects)
+{
+    static const int room[]={0,9,21,25,38,18},delay[]={0,12,36,16,3,5};
+    return (SendGain){(room[layer]*127+65*(int)(effects&127))*32768/12700,
+        (delay[layer]*127+65*(int)((effects>>8)&127))*32768/12700};
+}
 static void mixer_slew(void)
 {
     static uint32_t state[6][8],previous[6][2],previous_eq[LAYER_COUNT];
@@ -135,6 +145,7 @@ static void mixer_slew(void)
             result[k>>2]|=((state[l][k]+2048u)>>12)<<shift;
         }
         heard_mix[l]=result[0];heard_fx[l]=result[1];
+        sends[l]=send_gain(l,result[1]);
     }
     slew_ready=true;
 }
@@ -222,10 +233,10 @@ static inline __attribute__((always_inline)) void qa_layer(unsigned layer, int32
     if ((effects || layer_effects[layer].phase_active) && (l || r || layer_effects[layer].phase_active || (groove_enabled & (1u<<layer))))
         qa_effects(&layer_effects[layer],effects,&l,stereo?&r:0);
     if(!stereo)r=l;
-    static const int base_r[]={0,14,25,30,35,23},base_d[]={0,20,45,20,0,0};
+    const SendGain send=slew_ready?sends[layer]:send_gain(layer,effects);
     const int32_t mono=stereo?(l+r)*181/256:l;
-    if(!compact_fx)mix_room_send+=mono*(base_r[layer]*127+65*(int32_t)(effects&127))/12700;
-    mix_delay_send+=mono*(base_d[layer]*127+65*(int32_t)(effects>>8&127))/12700;
+    if(!compact_fx)mix_room_send+=(int32_t)(((int64_t)mono*send.room)/32768);
+    mix_delay_send+=(int32_t)(((int64_t)mono*send.delay)/32768);
     if(pan>64){
         if(layer==5) r+=l*(int32_t)(pan-64)*181/(63*256);
         l=l*(127-(int32_t)pan)/63;
@@ -251,7 +262,7 @@ static int16_t qa_clip16(int32_t value)
     return (int16_t)(value>32767?32767:value< -32768?-32768:value);
 }
 /* Oversample only the nonlinear residual. Dry audio stays sample aligned. */
-static int32_t sat_residual(int32_t x,unsigned drive)
+static inline __attribute__((always_inline)) int32_t sat_residual(int32_t x,unsigned drive)
 {
     /* At full drive the input and table step have a common factor of
      * three. Reduce it before interpolation, preserving integer rounding. */

@@ -55,7 +55,7 @@ if not cover.is_relative_to(root) or not cover.is_file():
 urls = re.findall(r"\((https://joakimeriksson.github.io/fm1-emu/\?[^)]+)\)",
                   (root / "README.md").read_text())
 query = parse_qs(urlsplit(urls[0]).query) if len(urls) == 1 else {}
-image = "downloads/v0.7.7/" + (root / "firmware/release.sha256").read_text().split()[1]
+image = "downloads/v0.8.0/" + (root / "firmware/release.sha256").read_text().split()[1]
 pin = re.fullmatch(r"https://raw\.githubusercontent\.com/mdmarinato/MDMA/([a-f0-9]{40})/"
                    + re.escape(image), query.get("package", [""])[0])
 if not pin or query.get("mhz") != ["100"]:

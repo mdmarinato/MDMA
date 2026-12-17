@@ -267,7 +267,7 @@ turn(0, 3);
 const hold = box(104,13);
 turn(1, 1);
 assert.notDeepEqual(box(104,13), hold, 'BASS MODE did not switch to ALIEN');
-turn(0, 4);
+turn(0, 5);
 const beforeCreate = headerCity();
 tap(1);
 tap(0);
@@ -297,7 +297,7 @@ assert.equal(x.fm1_flash_restore(copy(restore), restore.length), 0);
 level(2);
 assert.deepEqual(headerCity(), generatedCity, 'SAVE did not restore the generated city');
 tap(7);
-turn(0, 7);
+turn(0, 8);
 tap(1);
 const limit = box(82, 104);
 tap(1);
@@ -511,6 +511,7 @@ turn(2,1);turn(3,2);turn(4,24);
 let diagnostics;
 const titles=[];
 for(const name of ['matrix','contour','tuning','groups','scope','system']){
+  if(name==='system'){tap(7);turn(0,7);tap(1)}
   if(name==='tuning')turn(2,-12);
   if(name==='groups')turn(2,1);
   level(.6);
@@ -555,7 +556,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
   assert.notDeepEqual(headerCity(),original,'Palette did not update the city');
   turn(6,1);turn(6,-1);
   turn(1,-2);assert.deepEqual(headerCity(),original,'AUTO did not restore the city palette');
-  turn(0,3);shot('reset');tap(1);shot('review');tap(0);tap(8);
+  turn(0,4);shot('reset');tap(1);shot('review');tap(0);tap(8);
   tap(9);help('save');turn(0,1);shot('point');turn(0,1);shot('delete');tap(8);
   tap(11);help('sequence');
   for(const mode of ['shape','rules','locks']){
@@ -569,6 +570,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
   x.fm1_key(14,0);level(.2);shot('markers');tap(8);
   tap(12);shortEdit();tap(13);turn(2,1);turn(3,2);turn(4,24);
   for(const name of ['matrix','contour','tuning','groups','scope','system']){
+    if(name==='system'){tap(7);turn(0,-3);tap(1)}
     if(name==='tuning')turn(2,-12);
     if(name==='groups')turn(2,1);
     level(.5);shot(name);help(name);tap(13)
@@ -579,7 +581,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
 if(captureDir){
   boot();level(2);
   for(const name of ['ibiza','rio','generated']){
-    if(name==='generated'){tap(7);turn(0,7);tap(1);tap(1);level(.3);}
+    if(name==='generated'){tap(7);turn(0,8);tap(1);tap(1);level(.3);}
     else turn(6,1);
     capture('prisma-'+name);changeSkin();capture('classic-'+name);changeSkin();
   }

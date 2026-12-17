@@ -200,8 +200,9 @@ static inline __attribute__((always_inline)) void stereo_peak(int32_t pair[2])
 {
     int32_t a=pair[0]<0?-pair[0]:pair[0],b=pair[1]<0?-pair[1]:pair[1];
     int32_t peak=a>b?a:b;
-    if(peak<=26214)return;
-    int32_t target=26214+signed_tanh((peak-26214)*5)/5;
+    /* Start rounding peaks at -2.7 dBFS. Retain stereo balance. */
+    if(peak<=24000)return;
+    int32_t target=24000+signed_tanh((peak-24000)*4)/4;
     int32_t gain=(target<<15)/peak;
     for(unsigned c=0;c<2;c++)pair[c]=(int32_t)(((int64_t)pair[c]*gain+16384)>>15);
 }
@@ -258,7 +259,8 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     bool emitted=false;
     /* Recheck the glide mode at a city change. Keep hand notes on the
      * full-rate path, including the last block of their release. */
-    const bool group_allowed=audio_lite && !manual && !lead_hand.gain && !lead_hand_previous_gate;
+    const bool automatic_only=!manual && !lead_hand.gain && !lead_hand_previous_gate;
+    bool group_allowed=audio_lite && automatic_only;
     bool grouped=group_allowed && !(lead_edits & (1u<<(24+LEAD_EDIT_GLIDE)));
     static unsigned stage_clock, elapsed;
     static bool was_stage;
@@ -267,16 +269,22 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     /* With the highest load guard, drums and the mixer share one tick.
      * Batch four DAC frames only when no sequencer boundary falls inside. */
     static unsigned break_volume=353;
-    const bool compact=!breaking && break_volume==353 && drum_stride==4 && group_allowed && !(stage_clock&3u);
+    const bool steady=!breaking && break_volume==353;
+    bool compact=steady && drum_stride==4 && group_allowed && !(stage_clock&3u);
     for (uint32_t i = 0; i < n; ++i) {
 #ifdef MDMA_TARGET
-        /* A simultaneous burst of hits can exceed the deadline before the
-         * end-of-block guard reacts. Check once halfway through the DMA half.
-         * Only reduce the drum rate if the first half spent over 45%. */
-        if(i==128u && n==256u && drum_stride<4u &&
-           fm1_ticks()-render_started>256u*544u*45u/100u){
-            audio_lite=true;
-            drum_rate(drum_stride*2u);
+        /* A burst of simultaneous attacks can outrun the block guard.
+         * At aligned quarter boundaries apply the same batching rules as
+         * at entry. Never group a hand note or a glide. */
+        if(!(i&63u) && i && n==256u && drum_stride<4u){
+            const unsigned elapsed_ticks=fm1_ticks()-render_started;
+            if(elapsed_ticks>i*544u*80u/100u){
+                audio_lite=true;
+                group_allowed=automatic_only;
+                grouped=group_allowed && !(lead_edits & (1u<<(24+LEAD_EDIT_GLIDE)));
+                drum_rate(drum_stride*2u);
+                compact=steady && drum_stride==4 && group_allowed && !(stage_clock&3u);
+            }
         }
 #endif
         const bool step_due = external ? (running && !i && tick_goal != consumed_ticks) : !groove_remaining;
@@ -516,11 +524,17 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             synth_duck=duck_attack(synth_duck,synth_duck_left);
             int32_t bass_sample=acid_render(((enabled&2u)&&!bass_step_rest)||manual_bass_inc)*(int32_t)bass_vol/100;
             if(bass_sample||acid.gain)qa_layer(1,bass_sample,bass_sample,&bb[0],&bb[1]);
-            if(lead_sum)qa_layer(3,lead_sum/4,lead_sum/4,&sb[0],&sb[1]);
+            /* A short treble shelf after decimation leaves the oscillator
+             * and its pitch trajectory intact. */
+            static int32_t previous_lead;
+            const int32_t lead_bus=lead_sum/4;
+            const int32_t silk=lead_bus+(previous_lead-lead_bus)/8;
+            previous_lead=lead_bus;
+            if(silk)qa_layer(3,silk,silk,&sb[0],&sb[1]);
             if((enabled&(GROOVE_PLUCK|GROOVE_AMB|GROOVE_SPARKS)) || melody_sounding())
                 melody_sample(enabled,&sb[0],&sb[1]);
             if(synth_duck){
-                const int gain=32768-(int)synth_duck*13107/11025;
+                const int gain=32768-(int)synth_duck*11469/11025;
                 for(unsigned c=0;c<2;++c)sb[c]=sb[c]*gain>>15;
             }
             master_mix(playing_city,3u*step_frames/4u,db,bb,sb,next_out);
@@ -587,12 +601,12 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     /* The FM-1 DAC advances one frame per 544 timer ticks at 24 MHz.
      * Preserve full-rate drums until the first load guard is insufficient. */
     const uint32_t budget=n*544u;
-    if(compact_fx && (phase_relief || used>budget*82u/100u)){
+    if(compact_fx && (phase_relief || used>budget*76u/100u)){
         if(phase_relief<8)++phase_relief;
     }else if(phase_relief)--phase_relief;
-    if(drum_stride==4 && !room_gain && used>budget*74u/100u)compact_fx=true;
-    if(drum_stride==2 && used>budget*77u/100u)drum_rate(4);
-    else if(drum_stride==1 && used>budget*82u/100u)drum_rate(2);
+    if(drum_stride==4 && !room_gain && used>budget*70u/100u)compact_fx=true;
+    if(drum_stride==2 && used>budget*74u/100u)drum_rate(4);
+    else if(drum_stride==1 && used>budget*78u/100u)drum_rate(2);
     if(used>budget*3u/4u){audio_lite=true;quiet_frames=0;}
     else if(audio_lite && used>budget*3u/5u)quiet_frames=0;
     else if(audio_lite && (quiet_frames+=n)>=44100u*8u){audio_lite=compact_fx=false;quiet_frames=0;drum_rate(1);}
