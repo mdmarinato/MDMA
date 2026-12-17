@@ -1,6 +1,6 @@
 # MDMA roadmap
 
-[0.8.0](../downloads/v0.8.0/README.md) runs on a physical FM-1. The [timing results](lab.md#emulator-results) come from the emulator. Hardware timing, recovery and MIDI checks remain open.
+[0.8.1](../downloads/v0.8.1/README.md) adds animated startup. Verify the animation and first control input on a physical FM-1. The [timing results](lab.md#emulator-results) come from the emulator. Hardware timing, recovery and MIDI checks remain open.
 
 ## Next priorities
 

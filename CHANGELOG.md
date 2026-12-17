@@ -2,7 +2,12 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
-## [0.8.0](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.0)
+## [0.8.1](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.1)
+
+- Added a silent, skippable [startup animation](docs/screens.md#startup) and refreshed the Firmware Hub cover.
+- Packed the artwork into three-byte runs. Startup reuses the display buffer and leaves the audio engine and city format unchanged.
+
+## 0.8.0
 
 - The layer list shows the selected scene. The mixer shows the selected volume once. Hold EDIT for contextual help.
 - EDIT → REC opens five performance tools. Hold REC and turn SELECT to jump between them. Diagnostics moved to GLO → SYSTEM.
@@ -22,4 +27,4 @@ Added programmable drum steps, ARP, scene chains, MIDI learn, snapshots, Prisma 
 
 The [reference firmware](downloads/v0.5.7/README.md) for audio comparisons and POINT migration uses updater ID `FM-1_63620001`.
 
-[Detailed release history and test builds](https://github.com/mdmarinato/MDMA/blob/v0.8.0/CHANGELOG.md) · [Historical benchmarks](https://github.com/mdmarinato/MDMA/blob/v0.8.0/docs/release-0.6.2.md)
+[Detailed release history and test builds](https://github.com/mdmarinato/MDMA/blob/c77a9341f41396d2c1d78e707a8346601bbbb2a3/CHANGELOG.md) · [Historical benchmarks](https://github.com/mdmarinato/MDMA/blob/c77a9341f41396d2c1d78e707a8346601bbbb2a3/docs/release-0.6.2.md)

@@ -1,6 +1,6 @@
 # Install MDMA on the M-VAVE FM-1
 
-[Firmware 0.8.0](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/mdma-0.8.0.fwsc) · [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/SHA256SUMS) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/MDMA-City-Designer-0.8.0.html)
+[Firmware 0.8.1](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/mdma-0.8.1.fwsc) · [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/SHA256SUMS) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/MDMA-City-Designer-0.8.1.html)
 
 [Back up your cities](backup.md) before updating. Keep the original JSON and previous firmware. POINT is stored separately. If you are upgrading from 0.6.2, read the [reset warning](backup.md#reset-warning-for-062).
 
@@ -11,7 +11,7 @@ Save the firmware and SHA256SUMS in the same folder. Open a terminal there. Run 
 ### Windows PowerShell
 
 ```powershell
-Get-FileHash -Path .\mdma-0.8.0.fwsc -Algorithm SHA256
+Get-FileHash -Path .\mdma-0.8.1.fwsc -Algorithm SHA256
 Get-Content -Path .\SHA256SUMS
 ```
 
@@ -37,7 +37,7 @@ On macOS and Linux, look for the firmware filename followed by `OK`. **Stop if v
 2. Follow the updater prompts with the verified `.fwsc` file.
 3. After installation, check for the USB product name `MDMA FM-1` and updater ID `FM-1_63770001`.
 
-A user confirmed successful operation on an FM-1. See the [hardware checklist](hardware.md) for further tests, including recovery.
+The 0.8.1 startup has been tested in FM-1 Emu. Press a key or turn an encoder to skip it. See the [hardware checklist](hardware.md) for further tests, including recovery.
 
 ## Recovery
 

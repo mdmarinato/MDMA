@@ -1,6 +1,6 @@
 # City Designer, backups and restore
 
-**0.8.0 session memory.** MGR6 preserves 16 step records. The optional 48 extra records, modulation routes, envelopes, tuning, drum mutes and undo stay in RAM. Neither JSON nor POINT can recover them. [Session limits](lab.md#live-edits)
+**0.8.1 session memory.** MGR6 preserves 16 step records. The optional 48 extra records, modulation routes, envelopes, tuning, drum mutes and undo stay in RAM. Neither JSON nor POINT can recover them. [Session limits](lab.md#live-edits)
 
 City Designer is a single HTML file. It runs locally and has no dependencies. Keep a copy of your original JSON before changing any city, installing a new version or returning to an earlier release.
 
@@ -12,7 +12,7 @@ Since 0.7.7, MDMA clears the removed cities’ step records and validates new sa
 
 ## Edit without a device
 
-1. Download [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/MDMA-City-Designer-0.8.0.html). Open the saved HTML in a browser.
+1. Download [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/MDMA-City-Designer-0.8.1.html). Open the saved HTML in a browser.
 2. Start from the factory set or choose **Open JSON**. A set holds Búzios, Rio, Ibiza and up to five additional cities. Choose an unused recipe and click **Add city** to create one.
 3. Select a city. Set BPM, root, scale, swing and scene. Choose a layer. **Sound from** borrows a source from another city. Edits stay with the active city.
 4. **Drums** has six rows of 16 hits per scene and variation. **Bass, Pluck, Lead and Sparks** have 16 note selectors per variation. Auto follows the built-in phrase. Choose a pitch, Rest or Tie to override a step across scenes. Tie skips the attack. **Amb** is a continuous drone.
