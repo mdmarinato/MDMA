@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This branch builds [0.8.0-rc2](candidate.md). Use the corresponding release tag to work on a published version.
+Run commands from the repository root. This branch builds [0.8.0](../downloads/v0.8.0/README.md). Use the corresponding release tag to work on a published version.
 
 ## Choose a command
 
@@ -10,7 +10,7 @@ Run commands from the repository root. This branch builds [0.8.0-rc2](candidate.
 | `make doctor` | Local tools, sanitizers and cached dependencies. No downloads. |
 | `make test` | Host tests for controls, audio, MIDI and saves. No JieLi compiler or SDK required. |
 | `make build` | A new firmware package, SHA-256 manifest and memory report in `build/`. |
-| `make verify` | Runs `make check`, builds the firmware, compares the [candidate SHA-256](../firmware/candidate.sha256) and runs host tests. |
+| `make verify` | Runs `make check`, builds the firmware, compares the [package SHA-256](../firmware/release.sha256) and runs host tests. |
 | `make emulator EMU_DIR=/path/to/web/dist` | Builds the current sources, runs host tests and exercises the resulting image in FM-1 Emu. |
 
 On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar, xz and sha256sum. For a clean reproduction, run `make doctor` followed by `make verify`. A failed build can leave earlier output in `build/`. Check the exit status.
@@ -27,7 +27,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.8.0-rc2.fwsc
+fw=build/mdma-0.8.0.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```

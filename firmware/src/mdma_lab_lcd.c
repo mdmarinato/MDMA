@@ -62,18 +62,22 @@ static void lab_system(uint16_t ink)
     panel_text(12,205,1,C_WHITE,ALIGN_LEFT,safe_boot?"SAFE MODE / WRITES OFF":
         groove_save_ready?"SAVE READY":"SAVE PROTECTED");
 }
-static const char *const lab_names[]={"MATRIX","CONTOUR","TUNING","GROUPS","SCOPE","SYSTEM"};
+static const char *const lab_names[]={"MOD ROUTES","ENVELOPE","FINE TUNE","DRUM MUTES","SCOPE","SYSTEM"};
 static void panel_tool_menu(void)
 {
     const uint16_t ink=layer_ink[selected_layer];
     panel_header("TOOLS",ink);
     for(unsigned i=0;i<LAB_COUNT;i++){
-        int y=45+31*i;
+        static const char *const hint[]={
+            "LINK A SOURCE TO A CONTROL","SHAPE THE ENV SOURCE",
+            "OFFSET EACH NOTE IN CENTS","STORE MUTES BY SCENE","VIEW WAVE AND SPECTRUM"};
+        int y=42+39*i;
         bool chosen=tool_choice==i;
-        panel_row(y,28,chosen,ink);
+        panel_row(y,36,chosen,ink);
         char n[]={(char)('1'+i),0};
         panel_text(18,y+18,1,PANEL_OFF,ALIGN_LEFT,n);
         panel_text(45,y+20,2,chosen?ink:C_WHITE,ALIGN_LEFT,lab_names[i]);
+        panel_text(45,y+32,1,PANEL_OFF,ALIGN_LEFT,hint[i]);
         if(i==lab_tab)cv_rect(214,y+11,6,6,ink);
     }
 }
@@ -88,7 +92,11 @@ static void panel_lab(void)
     panel_header(lab_names[lab_tab],ink);
     if(lab_tab<=LAB_ENV)panel_text(98,33,1,ink,ALIGN_CENTER,layer_label[l]);
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
-    if(lab_tab==LAB_SYSTEM)lab_system(ink);
+    if(lab_tab==LAB_SYSTEM){
+        lab_system(ink);
+        panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,"GLO BACK   K1 STEP MEMORY");
+        return;
+    }
     if(lab_tab==LAB_MATRIX){
         panel_text(14,58,1,PANEL_OFF,ALIGN_LEFT,"FROM");
         panel_text(75,58,1,PANEL_OFF,ALIGN_LEFT,"TO");
@@ -127,9 +135,9 @@ static void panel_lab(void)
                 y=ny;prev=nx;
             }
             x=end;cv_rect(x-1,y-1,3,3,C_WHITE);
-            char tag[]="A";tag[0]="ADSR"[i];
-            panel_text(12+i*56,164,1,ink,ALIGN_LEFT,tag);
-            lab_value(54+i*56,164,i==2?c.s:lengths[i],1,C_WHITE);
+            static const char *const tags[]={"ATTACK","DECAY","SUSTAIN","RELEASE"};
+            panel_text(12+i*56,160,1,ink,ALIGN_LEFT,tags[i]);
+            lab_value(38+i*56,176,i==2?c.s:lengths[i],1,C_WHITE);
         }
         panel_text(12,197,1,PANEL_OFF,ALIGN_LEFT,"CURVE");
         lab_value(96,197,c.curve,1,C_WHITE);
@@ -151,7 +159,7 @@ static void panel_lab(void)
             int y=85+i*36;
             panel_row(y-21,32,lab_scene==i,ink);
             panel_text(14,y,2,C_WHITE,ALIGN_LEFT,scene_names[i]);
-            if(!(mask&64u))panel_text(216,y,1,PANEL_OFF,ALIGN_RIGHT,"FREE");
+            if(!(mask&64u))panel_text(216,y,1,PANEL_OFF,ALIGN_RIGHT,"EMPTY");
             else for(unsigned k=0;k<6;k++)cv_rect(106+k*19,y-9,14,9,mask&(1u<<k)?PANEL_DIM:ink);
         }
         for(unsigned k=0;k<6;k++){
@@ -159,5 +167,11 @@ static void panel_lab(void)
             panel_text(113+19*k,54,1,ink,ALIGN_CENTER,name);
         }
     }
-    if(lab_tab!=LAB_SYSTEM)panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,"SESSION");
+    static const char *const controls[]={
+        "SELECT ROW   K1-K4 EDIT   OCT LAYER",
+        "SELECT CURVE   ALGO AMOUNT   K1-K4",
+        "SELECT NOTE   K1 ADJUST   +/-50 CT",
+        "K1 +STORE -CLEAR   K2 RECALL"};
+    panel_text(120,221,1,C_WHITE,ALIGN_CENTER,controls[lab_tab]);
+    panel_text(120,235,1,PANEL_OFF,ALIGN_CENTER,"RESETS ON POWER OFF");
 }

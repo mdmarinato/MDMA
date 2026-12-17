@@ -96,8 +96,16 @@ static void melody_sample(unsigned enabled, int32_t *left, int32_t *right)
     for(unsigned k=0;k<3;++k) amb+=drone_run(k,enabled&GROOVE_AMB,base);
     amb+=drone_run(3,manual_amb_inc!=0,manual_amb_inc?manual_amb_inc:drones[3].pitch);
 
-    if(pl)qa_layer(2,pl,pl,left,right);
-    if(sl||sr)qa_layer(5,sl,sr,left,right);
+    /* Ease the pluck attack and pull the widest sparks toward center.
+     * The stereo correction cancels when summed to mono. */
+    static int32_t previous_pluck;
+    const int32_t pick=pl+(previous_pluck-pl)/8;
+    previous_pluck=pl;
+    if(pick)qa_layer(2,pick,pick,left,right);
+    if(sl||sr){
+        const int32_t side=(sl-sr)/16;
+        qa_layer(5,sl-side,sr+side,left,right);
+    }
     if(amb)qa_layer(4,amb,amb,left,right);
 }
 

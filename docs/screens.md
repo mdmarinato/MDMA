@@ -1,4 +1,4 @@
-# FM-1 visual guide · MDMA 0.8.0-rc2
+# FM-1 visual guide · MDMA 0.8.0
 
 Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold EDIT for half a second** for the current controls, then release to return. Tap EDIT briefly to edit the sound. Count black and white keys separately from the left. ALGO stands for ALGORITHM. SELECT is the encoder. SEL is the button.
 
@@ -9,7 +9,7 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma LIST](screens/prisma-home.png) | ![Classic LIST](screens/classic-home.png) | **LIST** HOME cycles through three stage views. SELECT highlights a layer. PRESETS changes city. Hold REC for 600 ms to switch skins. Turn ALGORITHM to choose a variation. K1–4 adjust volume, pan, filter and resonance. |
+| ![Prisma LIST](screens/prisma-home.png) | ![Classic LIST](screens/classic-home.png) | **LIST** The title shows the selected scene. HOME cycles through three stage views. SELECT highlights a layer. PRESETS changes city. Hold REC for 600 ms to switch skins. Turn ALGORITHM to choose a variation. K1–4 adjust volume, pan, filter and resonance. |
 | ![Prisma Ibiza](screens/prisma-ibiza.png) | ![Classic Ibiza](screens/classic-ibiza.png) | **Ibiza** Turn PRESETS one click clockwise from Búzios. AUTO selects Lilac. |
 | ![Prisma Rio](screens/prisma-rio.png) | ![Classic Rio](screens/classic-rio.png) | **Rio** One more click selects Rio with the Guava accent. |
 | ![Prisma Generated city](screens/prisma-generated.png) | ![Classic Generated city](screens/classic-generated.png) | **Generated city** Generate a city in GLO. Both captures show the same recipe and its automatic color. |
@@ -18,7 +18,7 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 | ![Prisma EQ](screens/prisma-eq.png) | ![Classic EQ](screens/classic-eq.png) | **EQ** Press FX again. K1–4 adjust low, low mid, high mid and high bands. Each click is 1 dB. Press FX again for MIX. |
 | ![Prisma Stage Map](screens/prisma-map.png) | ![Classic Stage Map](screens/classic-map.png) | **Stage Map** HOME from LIST. The dots locate each layer in the stereo and filter field. Turn SELECT to follow a layer. REC opens Scope. |
 | ![Prisma Mixer](screens/prisma-mixer.png) | ![Classic Mixer](screens/classic-mixer.png) | **Mixer** HOME from MAP. Watch all six meters. An exclamation mark flags a peak. REC opens diagnostics. HOME goes back to LIST. |
-| ![Prisma levels](screens/prisma-levels.png) | ![Classic levels](screens/classic-levels.png) | **Playback** The meters follow the audio. Each number below a meter is the layer volume. |
+| ![Prisma levels](screens/prisma-levels.png) | ![Classic levels](screens/classic-levels.png) | **Playback** The meters follow the audio. Choose MIX to see VOL for the selected layer. |
 | ![Prisma Encoder check](screens/prisma-calibration.png) | ![Classic Encoder check](screens/classic-calibration.png) | **Encoder check** Turn each knob once around to see clicks and peak movement. Read audio time and load protection at the bottom. REC returns to Mixer. |
 
 ## Arpeggiator
@@ -66,13 +66,13 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma Matrix](screens/prisma-matrix.png) | ![Classic Matrix](screens/classic-matrix.png) | **Matrix** Tap EDIT, release it and press REC. OCT−/+ or PRESETS picks a layer. SELECT picks one of four routes. K1 source, K2 target, K3 depth, K4 speed. REC advances. HOME exits. |
-| ![Prisma Contour](screens/prisma-contour.png) | ![Classic Contour](screens/classic-contour.png) | **Contour** OCT−/+ changes layers. K1 attack, K2 decay, K3 sustain, K4 release. SELECT shapes the curve. ALGORITHM sets amount. Choose ENV in Matrix to hear it. |
+| ![Prisma Mod Routes](screens/prisma-matrix.png) | ![Classic Mod Routes](screens/classic-matrix.png) | **Mod Routes** Tap EDIT, release it and press REC. OCT−/+ or PRESETS picks a layer. SELECT picks one of four routes. K1 source, K2 target, K3 depth, K4 speed. REC advances. HOME exits. |
+| ![Prisma Envelope](screens/prisma-contour.png) | ![Classic Envelope](screens/classic-contour.png) | **Envelope** OCT−/+ changes layers. K1 attack, K2 decay, K3 sustain, K4 release. SELECT shapes the curve. ALGORITHM sets amount. Choose ENV in Mod Routes to hear it. |
 | ![Prisma Tool picker](screens/prisma-tools.png) | ![Classic Tool picker](screens/classic-tools.png) | **Tool picker** Hold REC for 350 ms, turn SELECT and release REC. Tap REC to advance by one tool. |
-| ![Prisma Tuning](screens/prisma-tuning.png) | ![Classic Tuning](screens/classic-tuning.png) | **Tuning** SELECT chooses a pitch class. Turn K1 to tune it by up to 50 cents either way. |
-| ![Prisma Mute groups](screens/prisma-groups.png) | ![Classic Mute groups](screens/classic-groups.png) | **Mute groups** SELECT chooses a scene. Turn K1 clockwise to store its drum mutes or counterclockwise to clear. K2 recalls the group. |
-| ![Prisma Scope](screens/prisma-scope.png) | ![Classic Scope](screens/classic-scope.png) | **Scope** The top trace shows the waveform. The bars show frequency bands and L/R show stereo peaks. REC opens System. |
-| ![Prisma System](screens/prisma-system.png) | ![Classic System](screens/classic-system.png) | **System** Check flash identification, audio peaks, late blocks, memory and clock timing. K1 enables 48 additional session records. These disappear at restart. REC returns to Matrix. |
+| ![Prisma Fine Tune](screens/prisma-tuning.png) | ![Classic Fine Tune](screens/classic-tuning.png) | **Fine Tune** SELECT chooses a pitch class. Turn K1 to tune it by up to 50 cents either way. |
+| ![Prisma Drum Mutes](screens/prisma-groups.png) | ![Classic Drum Mutes](screens/classic-groups.png) | **Drum Mutes** SELECT chooses a scene. Turn K1 clockwise to store its drum mutes or counterclockwise to clear. K2 recalls the group. |
+| ![Prisma Scope](screens/prisma-scope.png) | ![Classic Scope](screens/classic-scope.png) | **Scope** The top trace shows the waveform. The bars show frequency bands and L/R show stereo peaks. REC returns to Mod Routes. |
+| ![Prisma System](screens/prisma-system.png) | ![Classic System](screens/classic-system.png) | **System** Open GLO, select SYSTEM and press OCT+. GLO returns to settings. Check flash identification, audio peaks, late blocks, memory and clock timing. K1 enables 48 additional session records. These disappear at restart. |
 
 ## Cities and storage
 
@@ -111,10 +111,10 @@ Hold EDIT for 500 ms and release to return. Stage, SEQ and ARP show the eleven b
 | ![Prisma Scale](screens/prisma-scale-help.png) | ![Classic Scale](screens/classic-scale-help.png) | **Scale** |
 | ![Prisma Global](screens/prisma-global-help.png) | ![Classic Global](screens/classic-global-help.png) | **Global** |
 | ![Prisma Save](screens/prisma-save-help.png) | ![Classic Save](screens/classic-save-help.png) | **Save** |
-| ![Prisma Matrix](screens/prisma-matrix-help.png) | ![Classic Matrix](screens/classic-matrix-help.png) | **Matrix** |
-| ![Prisma Contour](screens/prisma-contour-help.png) | ![Classic Contour](screens/classic-contour-help.png) | **Contour** |
-| ![Prisma Tuning](screens/prisma-tuning-help.png) | ![Classic Tuning](screens/classic-tuning-help.png) | **Tuning** |
-| ![Prisma Groups](screens/prisma-groups-help.png) | ![Classic Groups](screens/classic-groups-help.png) | **Groups** |
+| ![Prisma Mod Routes](screens/prisma-matrix-help.png) | ![Classic Mod Routes](screens/classic-matrix-help.png) | **Mod Routes** |
+| ![Prisma Envelope](screens/prisma-contour-help.png) | ![Classic Envelope](screens/classic-contour-help.png) | **Envelope** |
+| ![Prisma Fine Tune](screens/prisma-tuning-help.png) | ![Classic Fine Tune](screens/classic-tuning-help.png) | **Fine Tune** |
+| ![Prisma Drum Mutes](screens/prisma-groups-help.png) | ![Classic Drum Mutes](screens/classic-groups-help.png) | **Drum Mutes** |
 | ![Prisma Scope](screens/prisma-scope-help.png) | ![Classic Scope](screens/classic-scope-help.png) | **Scope** |
 | ![Prisma System](screens/prisma-system-help.png) | ![Classic System](screens/classic-system-help.png) | **System** |
 

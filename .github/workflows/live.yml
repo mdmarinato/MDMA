@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['0.5.7', '0.7.7']
+        version: ['0.5.7', '0.8.0']
     env:
       VERSION: ${{ matrix.version }}
     steps:
@@ -32,7 +32,7 @@ jobs:
           cd "$RUNNER_TEMP/assets"
           curl -fsSL --retry 3 --max-time 45 "$base/mdma-$VERSION.fwsc" -o "mdma-$VERSION.fwsc"
           sha256sum -c "$RUNNER_TEMP/manifest"
-          if [ "$VERSION" = "0.7.7" ]; then
+          if [ "$VERSION" = "0.8.0" ]; then
             curl -fsSL --retry 3 --max-time 45 "$base/MDMA-City-Designer-$VERSION.html" -o backup.html
             cmp "$GITHUB_WORKSPACE/docs/backup.html" backup.html
           fi

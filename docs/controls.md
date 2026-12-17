@@ -1,10 +1,10 @@
-# FM-1 controls · MDMA 0.8.0-rc2
+# FM-1 controls · MDMA 0.8.0
 
-**[Visual guide](screens.md)** · Hold EDIT for half a second to see controls for the current screen. Release it to return. ALGO stands for ALGORITHM. SELECT is the encoder. SEL is the button. Tap EDIT, release it and press REC to open MATRIX. Tap REC for the next tool. Hold REC for 350 ms, turn SELECT and release REC to jump between the six [performance tools](lab.md). From MAP, press REC for SCOPE. On SEQ, release all steps before pressing REC to undo. Hold HOME at startup for safe mode.
+**[Visual guide](screens.md)** · Hold EDIT for half a second to see controls for the current screen. Release it to return. ALGO stands for ALGORITHM. SELECT is the encoder. SEL is the button. Tap EDIT, release it and press REC to open MOD ROUTES. Tap REC for the next tool. Hold REC for 350 ms, turn SELECT and release REC to jump between the five [performance tools](lab.md). From MAP, press REC for SCOPE. On SEQ, release all steps before pressing REC to undo. Hold HOME at startup for safe mode.
 
 [Live performance](performance.md) · [Prisma and Classic](skins.md) · [MIDI](performance.md#midi) · [Backups](backup.md)
 
-**Play your first groove.** Press HOME until LIST appears. Turn PRESETS to choose a city. If all layers are off, press PLAY/STOP to turn on DRUMS and BASS. Press the second black key to select the GROOVE scene. Turn MASTER to set the overall volume.
+**Play your first groove.** Press HOME until the six layers appear. The LIST title shows INTRO, GROOVE, TENSION or PEAK. Turn PRESETS to choose a city. If all layers are off, press PLAY/STOP to turn on DRUMS and BASS. Press the second black key to select the GROOVE scene. Turn MASTER to set the overall volume.
 
 ## Stage views and keyboard
 
@@ -21,13 +21,13 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 | ALGORITHM | Cycle through eight variations of the selected layer on stage or in SEQ. |
 | Hold EDIT and turn PRESETS | On stage, borrow the selected layer from another city. Hold EDIT briefly before turning. |
 | LFO / ENV | On stage, hold LFO to solo the selected layer or ENV to mute it. Release to return to the mix you had before holding the button. |
-| OCT− / OCT+ | In EDIT, MATRIX, CONTOUR and SEQ, step through layers in LIST order. In SEQ release the step first. On stage, in ARP or in SCL, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in GLO determines what happens on release. |
+| OCT− / OCT+ | In EDIT, MOD ROUTES, ENVELOPE and SEQ, step through layers in LIST order. In SEQ release the step first. On stage, in ARP or in SCL, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in GLO determines what happens on release. |
 | REC | In LIST, hold for 600 ms to switch between Prisma and Classic. A tap leaves the skin alone. In MIXER, toggle encoder measurement. Turn the four parameter knobs to measure encoder movement. Press REC again to resume adjusting the sound. |
 | ARP | Open [ARP](screens.md#arpeggiator) ready to play. Hold white keys. Release them to stop, or press ARP again to exit. |
 
 ## MIX, FX and EQ
 
-On stage, press FX to cycle through the three knob banks in the current view. HOME keeps the selected bank when you switch views. From another page, FX opens LIST with the effects bank selected. Each bank adjusts the selected layer.
+On stage, press FX to cycle through the three knob banks in the current view. HOME keeps the selected bank when you switch views. From another page, FX opens LIST with the effects bank selected. Each bank adjusts the selected layer. In MIXER the columns show instantaneous levels. Read the selected volume once on the VOL card in MIX.
 
 | Bank | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ In MIX and FX, a slow click moves one unit. Fast turns build up to ten units per
 
 ## EDIT · tone controls
 
-OCT− and OCT+ move through **DRUMS → BASS → AMB → PLUCK → LEAD → SPARKS** in either direction, wrapping at both ends. MATRIX and CONTOUR follow the same layer as EDIT. The selected Matrix slot stays in place. TUNING, GROUPS, SCOPE and SYSTEM operate across layers, so OCT and PRESETS leave the layer and tempo alone there.
+OCT− and OCT+ move through **DRUMS → BASS → AMB → PLUCK → LEAD → SPARKS** in either direction, wrapping at both ends. MOD ROUTES and ENVELOPE follow the same layer as EDIT. The selected Mod Routes slot stays in place. FINE TUNE, DRUM MUTES, SCOPE and SYSTEM operate across layers, so OCT and PRESETS leave the layer and tempo alone there.
 
 Tap EDIT to open the parameters. Tap again to return to LIST. Use OCT− or OCT+ to switch layers. Each knob adjusts one row. Turn SELECT to highlight a row and ALGORITHM to switch its mode. You can also hold EDIT and turn SELECT to switch layers.
 
@@ -83,6 +83,7 @@ Press GLO to open or close the page. Turn SELECT to choose a row. For settings, 
 | BASS MODE / LEAD MODE | Switch the corresponding layer between HOLD and ALIEN. |
 | SKIN | Choose Prisma or Classic for this session. |
 | PALETTE | Use AUTO for the [city accent](skins.md) or select one of 19 colors for this city until restart. |
+| SYSTEM | Press OCT+ for firmware, flash, memory and audio timing. Press GLO to return. |
 | GENERATE CITY | Add one of 16 generated cities. The device holds up to eight cities, including the three factory cities. |
 | DELETE CITY | Delete the selected generated city. The factory cities Búzios, Rio and Ibiza are protected. |
 | FACTORY RESET | Turn ALGORITHM to choose CURRENT CITY or ALL CITIES. CURRENT CITY resets the selected city’s settings and patterns. ALL CITIES restores the three factory cities to their defaults and removes every generated city. |

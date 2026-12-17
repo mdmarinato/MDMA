@@ -83,8 +83,8 @@ static int32_t acid_render(bool enabled)
     int32_t x=(lead_saw(bass_phase,4u*lo)+lead_saw(bass_phase2,4u*hi))*32/100;
     x=voice_filter(&acid.second,voice_filter(&acid.first,x));
     x=signed_tanh(qa_clip16(x)*11/10)*32768/26231;
-    x=voice_filter(&acid.hp,x)+lead_sin(bass_sub_phase)*3/10;
+    x=voice_filter(&acid.hp,x)+lead_sin(bass_sub_phase)*9/32;
     unsigned gain=acid.gain>>9;
-    if(bass_duck)gain=gain*(32768u-bass_duck*25559u/9702u)>>15;
+    if(bass_duck)gain=gain*(32768u-bass_duck*23593u/9702u)>>15;
     return (int32_t)(((int64_t)x*gain*city_timbres[voice_bank[1]].acidLvl)>>31);
 }

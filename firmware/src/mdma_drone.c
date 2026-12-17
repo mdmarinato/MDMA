@@ -1,5 +1,5 @@
 typedef struct {
-    uint32_t ph[4],clock,fade,lv,pitch;
+    uint32_t ph[4],clock,fade,lv,pitch,fade_key,delta;
     VoiceFilter filter;
 } DroneVoice;
 static DroneVoice drones[4];
@@ -16,10 +16,16 @@ static int32_t drone_run(unsigned which,bool enabled,uint32_t target)
         if(!d->fade)return 0;
         enabled=false;
     }
-    unsigned samples=enabled?(hand?2205:132300):(hand?11025:110250);
-    samples=voice_scale(samples,voice_gain[4][3]);
-    if(mode&8) samples=samples*42/100;
-    unsigned delta=1073741824u/samples;
+    /* Recompute fade increments only on gate or envelope changes. */
+    const unsigned speed=voice_gain[4][3];
+    const unsigned key=(speed<<2)|(enabled?2u:0u)|((mode>>3)&1u);
+    if(key!=d->fade_key || !d->delta){
+        unsigned samples=voice_scale(enabled?(hand?2205:132300):(hand?11025:110250),speed);
+        if(mode&8)samples=samples*42/100;
+        d->delta=1073741824u/(samples?samples:1u);
+        d->fade_key=key;
+    }
+    const unsigned delta=d->delta;
     if(enabled)d->fade=d->fade>268435456u-delta?268435456u:d->fade+delta;
     else d->fade=d->fade>delta?d->fade-delta:0;
     if(!d->fade)return 0;
@@ -28,7 +34,7 @@ static int32_t drone_run(unsigned which,bool enabled,uint32_t target)
     if(!d->pitch||hand)d->pitch=target;
     else d->pitch+=(int32_t)(target-d->pitch)/4410;
     const unsigned pitch=mod_pitch(4,d->pitch)*4u;
-    static const unsigned level[]={7612662,5096079,4026532,5798206};
+    static const unsigned level[]={7300000,5096079,3500000,5798206};
     d->lv+=(level[which]-d->lv)/1654;
     const unsigned dep=voice_scale(p->ambDep,voice_gain[4][2]);
     if((frame&31u)==4u){

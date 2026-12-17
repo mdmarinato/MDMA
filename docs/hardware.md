@@ -1,0 +1,33 @@
+# MDMA 0.8.0 · FM-1 hardware checklist
+
+A user confirmed that the [0.8.0 package](../downloads/v0.8.0/README.md) worked on a physical FM-1. The report did not include timing counters or test duration. Use this checklist for repeatable follow-up tests.
+
+## Before installing
+
+1. Export the original cities with [City Designer](backup.md). Keep your JSON and previous firmware file. The separate POINT and session-only settings are outside this export.
+2. Check `mdma-0.8.0.fwsc` against [the package SHA-256](../firmware/release.sha256). In PowerShell, run `Get-FileHash .\mdma-0.8.0.fwsc -Algorithm SHA256`. Stop if the hash differs.
+3. Follow the [USB installation guide](install.md#install-over-usb). Open GLO, select SYSTEM and press OCT+ to confirm version 0.8.0. Record the flash ID and LATE BLOCKS. Press GLO to return.
+
+## Try both skins
+
+Start with the master volume low. Use HOME to return to LIST, the six-layer view titled with the scene name. Hold REC in LIST for 600 ms or use GLO → SKIN to switch skins. A quick tap in LIST leaves the skin unchanged. Repeat the same gestures in each skin.
+
+| Check | Expected behavior |
+| --- | --- |
+| LIST, MAP, MIXER | HOME cycles through the three views. PLAY/STOP from silence starts drums and bass. The triangle beside BPM indicates playback. Switching skins keeps the groove and the selected layer. |
+| Scene keys | Start playback. Tap black keys 2, 4, 3 and 1 in one bar. The filled label and LED should follow each press immediately. End on a different scene and listen for the switch at the next bar. |
+| EDIT | Tap to edit the sound. Turn each knob and watch the corresponding value and bar. Hold EDIT for half a second on any normal page to see the current controls. Release to return. |
+| REC tools | In EDIT press REC. Pick slot 3 with SELECT. Use OCT−/+ through all six layers in MOD ROUTES, tap REC and repeat in ENVELOPE. Verify the slot on return and check the BPM. Hold REC, turn SELECT to SCOPE and release. Open SYSTEM separately from GLO with OCT+. |
+| Colors | Compare the three cities, then a generated city in a spare slot. Change PALETTE in one city. Check the other cities, switch skins and return to AUTO. A restart restores Prisma and automatic colors. |
+| ARP | Hold a chord. The strip shows held keys and the sounding step. Release the keys, then try the last black key for DIRECT. |
+| SEQ | Toggle a hit. Hold a step to adjust it. Release it and press REC to undo. With the step released, K4 and OCT−/+ select another layer. A dash means AUTO. |
+| MIXER | Check that only the selected MIX card shows VOL. Listen for clicks or dropouts while changing banks, moving between pages and switching skins. Check the late block counter in SYSTEM. |
+| SAVE and GLOBAL | Review the target with OCT+ and cancel with OCT−. Holding EDIT must leave the confirmation visible. Avoid destructive changes during review. |
+
+**Storage reminder.** Saving CURRENT CITY pauses autosave. The SAVE page shows AUTOSAVE PAUSED. Save ALL CITIES to resume after reviewing the other cities. Wait for CITY SAVED or SAVED AND VERIFIED before switching off.
+
+## Sustained audio
+
+Start with the master low. Play all six layers for 30 minutes. Cycle through the scenes, trigger rolls, move the FX controls and view Scope. Compare with RC2 at matched volume. Check for harsh attacks, dropouts, clicks, unstable pitch and missing notes. Return to GLO → SYSTEM. Require zero new late blocks and a maximum below 5,803 µs. Verify USB and TRS sync separately.
+
+**Report back.** Record the city, skin, screen, button sequence and SYSTEM late block count before and after playback. Include the installed version and any visible clipping, missing controls or audio glitches. Keep the original JSON until you have checked a restart. The stable firmware and [recovery instructions](install.md#recovery) remain available.

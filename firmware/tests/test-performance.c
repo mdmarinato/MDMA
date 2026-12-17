@@ -192,6 +192,20 @@ static void quick_tools(void)
 int main(void)
 {
     performance();notes();drums();quick_tools();
+    /* Preserve quiet samples and channel balance across the new knee. */
+    for(int x=0;x<=65536;x+=32){
+        int32_t pair[]={-x,x/2};
+        stereo_peak(pair);
+        if(x<=24000)assert(pair[0]==-x && pair[1]==x/2);
+        assert(pair[0]>=-32767 && pair[0]<=0 && abs(pair[0]+2*pair[1])<=1);
+    }
+    for(unsigned l=0;l<LAYER_COUNT;l++){
+        const SendGain dry=send_gain(l,0),wet=send_gain(l,0x7f7f);
+        assert(dry.room>=0 && dry.delay>=0);
+        assert(wet.room>dry.room && wet.delay>dry.delay);
+        assert(send_gain(l,0x7f7f0000).room==dry.room);
+        assert(send_gain(l,0x7f7f0000).delay==dry.delay);
+    }
     int32_t v[]={60000,-30000};stereo_peak(v);
     assert(v[0]<=32767 && v[0]>26214 && abs(v[0]+2*v[1])<=1);
     for(unsigned skin=0;skin<2;skin++){

@@ -190,7 +190,7 @@ static int32_t drum_sample_run(void)
         if(v->kind==3){v->phase+=mod_pitch(0,v->inc)*drum_stride;wave=lead_sin(v->phase);}
         else wave=voice_filter(&v->filter,(int32_t)melody_random()-32768);
         int32_t val=(int32_t)((int64_t)wave*v->amplitude>>15);
-        if(age<window){
+        if(punch && age<window){
             val+=((val*punch/20)*(int)(window-age)/(int)window)*((voice_mode[0]&4)?13:8)/10;
         }
         if(v->attack && age<v->attack)val=val*(int32_t)age/(int32_t)v->attack;
@@ -205,7 +205,7 @@ static int32_t drum_sample_run(void)
             if(!v->fade)v->stop=0;
         }
         sum+=val;
-        if(v->send_r)drum_send_r+=val*(int)v->send_r/100;
+        if(!compact_fx && v->send_r)drum_send_r+=val*(int)v->send_r/100;
         if(v->send_d)drum_send_d+=val*(int)v->send_d/100;
         v->age+=v->age_step*drum_stride;
     }
@@ -219,7 +219,11 @@ static int32_t drum_sample_run(void)
         sum=voice_filter(&tone,sum);
     }
     unsigned gain=(unsigned)city_timbres[voice_bank[0]].drv/2;
-    if(gain)sum=drum_drive(sum,gain);
+    if(gain){
+        /* Keep a parallel dry transient ahead of the user drive stage. */
+        const int32_t driven=drum_drive(sum,gain);
+        sum=driven+(sum-driven)/8;
+    }
     int drive=lead_edit_detent(edits,3);
     if(drive<0)sum=(int32_t)((int64_t)sum*voice_gain[0][3]>>16);
     if(drive>0)sum=(voice_mode[0]&8)?qa_clip16((int32_t)((int64_t)sum*voice_gain[0][3]>>16)):drum_drive(sum,voice_gain[0][3]/2);
