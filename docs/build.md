@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This branch builds [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
+Run commands from the repository root. This branch builds [0.9.0-rc1](production.md). The published version is [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
 
 ## Choose a command
 
@@ -10,7 +10,7 @@ Run commands from the repository root. This branch builds [0.8.1](../downloads/v
 | `make doctor` | Local tools, sanitizers and cached dependencies. No downloads. |
 | `make test` | Host tests for controls, audio, MIDI and saves. No JieLi compiler or SDK required. |
 | `make build` | A new firmware package, SHA-256 manifest and memory report in `build/`. |
-| `make verify` | Runs `make check`, builds the firmware, compares the [package SHA-256](../firmware/release.sha256) and runs host tests. |
+| `make verify` | Runs `make check`, builds the firmware, compares the [candidate SHA-256](../firmware/candidate.sha256) and runs host tests. |
 | `make emulator EMU_DIR=/path/to/web/dist` | Builds the current sources, runs host tests and exercises the resulting image in FM-1 Emu. |
 
 On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar, xz and sha256sum. For a clean reproduction, run `make doctor` followed by `make verify`. A failed build can leave earlier output in `build/`. Check the exit status.
@@ -27,7 +27,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.8.1.fwsc
+fw=build/mdma-0.9.0-rc1.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```
@@ -43,6 +43,21 @@ Every build or test uses a fresh temporary checkout of the pinned Dinghy commit.
 If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. While `firmware/candidate.sha256` exists, the build uses its RC filename and digest. The [published manifest](../firmware/release.sha256) continues to verify the public binary. After approval, remove the candidate manifest and rebuild the numbered release with its own digest. For a new version, commit the verified binary and its digest together, then pin the README launch link to that commit. A checkout with the pinned commit can compare its bytes offline.
 
 For debugging, run `./firmware/prepare-dinghy.sh ../dinghy` with an unused destination. The [preparation script](../firmware/prepare-dinghy.sh) applies the platform patch and generates the tables in that checkout.
+
+## City Designer renderer
+
+The standalone HTML embeds the same C engine compiled for WebAssembly with Zig 0.13.0. Use a clean prepared checkout after changing firmware code. This rebuilds the embedded module and checks synchronized WAV and MIDI output. The optional analysis step uses Python with NumPy and SciPy plus FFmpeg on PATH.
+
+```sh
+./firmware/prepare-dinghy.sh ../dinghy-render
+mkdir -p build
+firmware/tools/build-renderer.sh ../dinghy-render build/mdma.wasm
+python3 firmware/tools/embed-renderer.py build/mdma.wasm
+node firmware/tests/offline-export.mjs build/prints
+python3 firmware/tests/measure-audio.py build/prints > build/analysis.json
+```
+
+For a headless comparison, install Python Playwright with Chromium and Firefox. Set `CHROMIUM` to use an existing Chromium executable. Run `python3 firmware/tests/browser-audio.py "$EMU_DIR" "$fw"`. This checks the producer in each browser with no audio device. Test actual Web Audio playback separately.
 
 ## Source layout
 

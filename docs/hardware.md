@@ -1,5 +1,7 @@
 # MDMA 0.8.1 · FM-1 hardware checklist
 
+**Testing 0.9.0-rc1?** See the [candidate guide](production.md) for Studio, Live, MGR7, offline export and the device checklist.
+
 A user confirmed that the animated startup works on a physical FM-1 running MDMA 0.8.1. The report did not include timing counters, flash ID or test duration. Use this checklist for repeatable follow-up tests.
 
 ## Before installing

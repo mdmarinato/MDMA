@@ -2,6 +2,14 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
+## 0.9.0-rc1 · In testing
+
+- Protected valid saves on failed reads and added fault injection at erase, page and commit boundaries for all five storage kinds.
+- Updated the load guard, split SEQ, MAP and city modules and added Studio and Live to both skins.
+- Added repeatable per-layer variation choices for new cities, Euclidean drafts, six levels of undo, scene energy, XY motion, adjustable ducking, sample and hold, sound controls and optional lookahead.
+- Added opt-in MGR7 projects, a local instrument and backup library, waveform exports, six synchronized stems and MIDI note export. MGR6 remains the default.
+- See the [candidate guide](docs/production.md) for rollback limits and [software measurements](docs/qualification.md) for the outstanding device tests.
+
 ## [0.8.1](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.1)
 
 - Added a silent, skippable [startup animation](docs/screens.md#startup) and set the [splash image](docs/screens/boot.png) as the Firmware Hub cover. Startup was confirmed on a [physical FM-1](docs/hardware.md).

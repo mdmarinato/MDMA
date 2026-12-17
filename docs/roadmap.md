@@ -2,7 +2,7 @@
 
 [Current release](../downloads/v0.8.1/README.md) · [Changelog](../CHANGELOG.md) · [Build and test](build.md) · [FM-1 checklist](hardware.md)
 
-**Start here.** Protect the last valid save when a flash read fails. Reproduce the failure in a host test before changing the write path. Keep 0.8.1 available while testing candidates on separate branches.
+**Current checkpoint.** The [0.9.0-rc1 test build](production.md) combines the software work across the ten priorities below. [Qualification](qualification.md) records the results and [the development log](progress.md) tracks each checkpoint. Keep 0.8.1 available until device testing and rollback are complete.
 
 ## Release plan
 
@@ -21,7 +21,7 @@ The versions below are proposed milestones. The [changelog](../CHANGELOG.md) rec
 
 ## Next priorities
 
-Work through these ten steps in order. The last three establish measurements and prototypes for the 0.9 series.
+The original ten priorities remain the acceptance criteria. Steps 1–5 have automated coverage, including synthetic recovery. Steps 6–10 now have measurements and prototypes. Open items include the original 0.6.2 image, the reported Firefox device setup, physical playback and listening comparisons. Proposed version numbers below group work by topic.
 
 ### Save safety · 0.8.2
 
@@ -33,7 +33,7 @@ A host simulation of 0.8.1 reproduced a data-loss risk. With one valid copy and 
 4. **Round-trip eight cities.** Fill all eight slots and the 16 persistent edit records. Export, reopen in City Designer, restore, restart and compare the cities and active selection. Check that saving one city leaves the others intact and that restoring the set preserves POINT.
 5. **Strengthen build checks.** Check implicit function declarations in the host tests and the complete JieLi build. The platform supplies memory functions before storage is included. Keep the pinned build reproducible and verify the package checksum.
 
-**Evidence so far.** A separate host probe recovered and exported the expected set at 19 boundaries of a normal save. The 16 incomplete page sequences blocked subsequent writes. A synthetic orphaned edit also allowed recovery of the older set. Repeat with an original 0.6.2 snapshot when available. These probes still need permanent regression tests.
+**Evidence so far.** A separate host probe recovered and exported the expected set at 19 boundaries of a normal save. The 16 incomplete page sequences blocked subsequent writes. A synthetic orphaned edit also allowed recovery of the older set. Repeat with an original 0.6.2 snapshot when available. Permanent regression tests now run in CI.
 
 ### Playback reliability · 0.8.3
 
@@ -84,7 +84,7 @@ After these comparisons, audition optional high-pass filtering, mono bass, drum 
 
 ### Persistent projects · 0.10.0
 
-- Design a versioned successor to MGR6 after the eight-city tests pass. Preserve old backups and document migration and downgrade limits. Today, 16 edit records persist and 48 optional records remain [session-only](lab.md#live-edits).
+- Design a versioned successor to MGR6 after the eight-city tests pass. Preserve old backups and document migration and downgrade limits. On 0.8.1, 16 edit records persist and 48 optional records remain [session-only](lab.md#live-edits).
 - Budget storage for additional edits, 24 modulation routes, envelopes, tuning, mute groups and instrument presets. Test pattern copy and paste, multi-level undo and redo, and expanded parameter automation.
 
 ### Production tools · 0.11.0

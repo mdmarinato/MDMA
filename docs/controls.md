@@ -1,5 +1,7 @@
 # FM-1 controls · MDMA 0.8.1
 
+**Testing 0.9.0-rc1?** See the [candidate guide](production.md) for Studio, Live, MGR7, offline export and the device checklist.
+
 [Visual guide](screens.md) · [Menu help](screens.md#menu-help) · [Safe boot](screens.md#safe-boot)
 
 Hold **EDIT** for half a second to see the current controls. Release to return. **SELECT** is the encoder, **SEL** is the button and **ALGO** means ALGORITHM.

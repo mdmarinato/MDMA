@@ -35,3 +35,11 @@ Integrated the compressed renderer into the standalone HTML. A fresh module runs
 ## 7. Extended loads and recovery
 
 A twelfth workload enabled all Studio banks. The initial 60 MHz run missed 174 deadlines. The guard now keeps the requested output delay with fixed attenuation and bypasses smoothing and dither. The emergency tier retains trim and suspends Amb widening and master tone controls. The repeat measured zero late blocks with 13.02% margin at 60 MHz and 45.58% at 100 MHz. The guard is disabled for offline renders. The USB simulation exported and restored a full eight-city MGR7 project across reboot with all 64 records, active selection and untouched POINT sectors. Filter sweeps and 19 impulse tests passed. Both browsers fit a 375-pixel viewport.
+
+## 8. Candidate qualification and handoff
+
+Commit `9091e13` built the verified 0.9.0-rc1 firmware. The [qualification report](qualification.md) lists the 49,636 measured blocks, 12 workloads, host checks, Firefox throughput and offline measurements. Minimum margins were 11.20% at 60 MHz and 37.73% at 100 MHz with no late blocks. The full test guide includes [Studio and Live](production.md#studio-and-live) on both skins. The scheduled stable download check now compares the released editor with its own tag.
+
+## Resume
+
+Start at [PR #26](https://github.com/mdmarinato/MDMA/pull/26) on `feature/fm1-production-lab`. Match the [candidate checksum](../firmware/candidate.sha256) and keep the external 0.8.1 JSON. Next, record the owner's [physical trial](production.md#physical-handoff) and compare the original Firefox playback setup. Keep the stable release in place. The original 0.6.2 flash image, extended phrase work and higher-rate target experiments remain open.

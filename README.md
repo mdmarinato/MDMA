@@ -8,6 +8,10 @@ Play six layers, switch between four scenes and edit patterns while the sequence
 | --- | --- | --- |
 | ![List with Bass selected](docs/screens/prisma-home.png) | ![MAP showing pan and filter positions for six layers](docs/screens/prisma-map.png) | ![Mixer with six level meters](docs/screens/prisma-levels.png) |
 
+**Testing 0.9.0-rc1** · [FM-1 test guide](docs/production.md) · [Standalone City Designer](docs/backup.html) · [Measurements](docs/qualification.md) · [Work log](docs/progress.md)
+
+The current release is 0.8.1. Keep an external MGR6 backup before installing the candidate or enabling MGR7.
+
 ## First groove
 
 1. In the emulator, press **Start**. On the FM-1, press **HOME** until the six layers appear. Turn **PRESETS** to choose a city.

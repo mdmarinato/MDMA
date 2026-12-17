@@ -1,5 +1,7 @@
 # City Designer, backups and restore
 
+**Testing 0.9.0-rc1?** See the [candidate guide](production.md) for Studio, Live, MGR7, offline export and the device checklist.
+
 **0.8.1 session memory.** MGR6 preserves 16 step records. The optional 48 extra records, modulation routes, envelopes, tuning, drum mutes and undo stay in RAM. Neither JSON nor POINT can recover them. [Session limits](lab.md#live-edits)
 
 City Designer is a single HTML file. It runs locally and has no dependencies. Keep a copy of your original JSON before changing any city, installing a new version or returning to an earlier release.

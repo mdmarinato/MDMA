@@ -1,5 +1,7 @@
 # MDMA · Performance tools
 
+**Testing 0.9.0-rc1?** See the [candidate guide](production.md) for Studio, Live, MGR7, offline export and the device checklist.
+
 [Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.8.1/README.md) · [Roadmap](roadmap.md)
 
 Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](hardware.md).
