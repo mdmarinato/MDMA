@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This branch builds [0.8.0](../downloads/v0.8.0/README.md). Use the corresponding release tag to work on a published version.
+Run commands from the repository root. This branch builds [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
 
 ## Choose a command
 
@@ -27,7 +27,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.8.0.fwsc
+fw=build/mdma-0.8.1.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```
@@ -68,6 +68,6 @@ make test
 
 ## Publish a verified tag
 
-For a suffixed test tag such as `v0.8.0-rc2`, use the GitHub pre-release flag and leave the latest stable designation unchanged. Verify the asset against `firmware/candidate.sha256` and the matching manifest under `downloads/`. Retest the final numbered build after approval. The automated publisher currently accepts numeric tags only.
+For a suffixed test tag such as `v0.8.1-rc1`, use the GitHub pre-release flag and leave the latest stable designation unchanged. Verify the asset against `firmware/candidate.sha256` and the matching manifest under `downloads/`. Retest the final numbered build after approval. The automated publisher currently accepts numeric tags only.
 
 For a numeric tag, in Actions open **Publish verified FM-1 firmware or attach checksum** on main. Enter the existing tag and choose `release` for an official release, `prerelease` for a test build or `checksum` to attach a missing manifest. The publishing workflow checks the tagged package against both manifests before uploading the firmware, City Designer and SHA256SUMS. Run **Firmware download** afterwards to compare the public files with the repository.

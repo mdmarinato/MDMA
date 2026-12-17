@@ -1,6 +1,6 @@
 # MDMA · Performance tools
 
-[Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.8.0/README.md) · [Roadmap](roadmap.md)
+[Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.8.1/README.md) · [Roadmap](roadmap.md)
 
 Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](hardware.md).
 
@@ -61,39 +61,39 @@ The mixer repaints individual columns and parameter cards. Melody SEQ refreshes 
 
 ## Emulator results
 
-The 612,218-byte [firmware package](../downloads/v0.8.0/README.md) matches the [recorded SHA-256](../firmware/release.sha256). [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) ran with JIT and simulated LCD timing. The [budget tests](../firmware/tests/audio-budget.mjs) use the device timer. Each 256-frame block has 5,802.67 µs. Across all ten cases, 45,497 measured blocks met their deadlines. The test checks the setup and editing intervals separately.
+The 612,218-byte [firmware package](../downloads/v0.8.1/README.md) matches the [recorded SHA-256](../firmware/release.sha256). [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) ran with JIT and simulated LCD timing. The [budget tests](../firmware/tests/audio-budget.mjs) use the device timer. Each 256-frame block has 5,802.67 µs. Across all ten cases, 45,497 measured blocks met their deadlines. The test checks the setup and editing intervals separately.
 
-| Clock | Case | Blocks | Late | Late during edits | Peak µs | Margin |
-| ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 60 MHz | Dry, 9 × 4 s | 6,206 | 0 | 0 | 4,423.25 | 23.77% |
-| 60 MHz | EQ, 9 × 4 s | 6,205 | 0 | 0 | 4,463.75 | 23.07% |
-| 60 MHz | Rolls, 8 s | 1,379 | 0 | 0 | 4,220.83 | 27.26% |
-| 60 MHz | Stress, 40 s | 6,891 | 0 | 0 | 5,591.12 | 3.65% |
-| 60 MHz | Mod Routes and Scope, 12 s | 2,068 | 0 | 0 | 5,559.29 | 4.19% |
-| 100 MHz | Dry, 9 × 4 s | 6,205 | 0 | 0 | 4,582.79 | 21.02% |
-| 100 MHz | EQ, 9 × 4 s | 6,206 | 0 | 0 | 4,701.04 | 18.98% |
-| 100 MHz | Rolls, 8 s | 1,378 | 0 | 0 | 4,546.38 | 21.65% |
-| 100 MHz | Stress, 40 s | 6,891 | 0 | 0 | 4,136.00 | 28.72% |
-| 100 MHz | Mod Routes and Scope, 12 s | 2,068 | 0 | 0 | 4,200.88 | 27.60% |
+| Clock | Case | Blocks | Peak µs | Margin |
+| ---: | --- | ---: | ---: | ---: |
+| 60 MHz | Dry, 9 × 4 s | 6,204 | 4,689.71 | 19.18% |
+| 60 MHz | EQ, 9 × 4 s | 6,205 | 4,413.25 | 23.94% |
+| 60 MHz | Rolls, 8 s | 1,379 | 4,220.83 | 27.26% |
+| 60 MHz | Stress, 40 s | 6,891 | 5,591.12 | 3.65% |
+| 60 MHz | Mod Routes and Scope, 12 s | 2,068 | 5,555.88 | 4.25% |
+| 100 MHz | Dry, 9 × 4 s | 6,206 | 4,561.83 | 21.38% |
+| 100 MHz | EQ, 9 × 4 s | 6,206 | 4,701.04 | 18.98% |
+| 100 MHz | Rolls, 8 s | 1,379 | 4,546.42 | 21.65% |
+| 100 MHz | Stress, 40 s | 6,891 | 4,136.00 | 28.72% |
+| 100 MHz | Mod Routes and Scope, 12 s | 2,068 | 4,201.42 | 27.60% |
 
-At 60 MHz, stress headroom rose from 2.50% on RC2 to 3.65%. With all 24 routes and Scope, it rose from 2.71% to 4.19%. These are individual emulator runs. They do not verify browser scheduling, analog quality or sustained physical playback.
+These runs measure simulated firmware timing. Browser scheduling, analog output and sustained performance on the physical device require separate checks.
 
 ### Audio comparison
 
-Búzios in FM-1 Emu, before loudness matching. The test renders the same two arrangements on RC2 and this build. The WAV exports match the quieter take for listening.
+Búzios in FM-1 Emu at 100 MHz, before loudness matching.
 
 | Layers | Version | RMS dBFS | Peak dBFS | Clipped samples |
 | --- | --- | ---: | ---: | ---: |
-| 2 | RC2 | -23.76 | -8.32 | 0 |
 | 2 | 0.8.0 | -23.78 | -8.5 | 0 |
-| 6 | RC2 | -22.03 | -8.45 | 0 |
+| 2 | 0.8.1 | -23.78 | -8.5 | 0 |
 | 6 | 0.8.0 | -22.1 | -8.76 | 0 |
+| 6 | 0.8.1 | -22.08 | -8.79 | 0 |
 
 The [host suite](../firmware/tests/run-all.sh) passed all 608 pattern comparisons, 65,536 EQ settings, 64 mute masks, MIDI, saving and rebooting after a factory reset with edited generated cities, City Designer round trips and the performance tools. Emulator checks covered both skins, [safe boot](screens/safe.png), POINT migration from 0.5.7 and non-silent stereo captures. The two-layer and six-layer captures had zero clipped samples with modulation off and on. [Reproduce the tests and export the WAVs](build.md#run-the-tests).
 
 | Linker region | Used bytes | Capacity | Available |
 | --- | ---: | ---: | ---: |
-| Application | 296,876 | 581,564 | 49.0% |
+| Application | 329,028 | 581,564 | 43.4% |
 | RAM code | 2,924 | 24,576 | 88.1% |
 | Data and BSS | 58,816 | 98,304 | 40.2% |
 | Pool | 144,992 | 344,064 | 57.9% |

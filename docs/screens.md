@@ -1,9 +1,15 @@
-# FM-1 visual guide · MDMA 0.8.0
+# FM-1 visual guide · MDMA 0.8.1
 
 Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold EDIT for half a second** for the current controls, then release to return. Tap EDIT briefly to edit the sound. Count black and white keys separately from the left. ALGO stands for ALGORITHM. SELECT is the encoder. SEL is the button.
 
 [Playing live](#playing-live) · [Arpeggiator](#arpeggiator) · [Sequencer](#sequencer) · [Tone and scale](#tone-and-scale) · [Performance tools](#performance-tools) · [Cities and storage](#cities-and-storage) · [Safe boot](#safe-boot) · [Menu help](#menu-help) · [City Designer](#city-designer)
 
+
+## Startup
+
+![MDMA startup in FM-1 Emu](screens/boot.gif)
+
+The silent animation plays once for 1.2 seconds. A key, button or encoder skips it and still performs its normal action. Hold HOME at power-on for [safe boot](#safe-boot).
 
 ## Playing live
 
