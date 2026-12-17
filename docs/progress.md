@@ -7,7 +7,7 @@ The work started at `8d36e8e`. The internal 0.9.0 release candidates below led t
 ## Resume
 
 [PR #26](https://github.com/mdmarinato/MDMA/pull/26) · 0.8.2 · [software report](qualification.md) · [device checklist](hardware.md)
-[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) · 0.9.1-rc1 · Next · run the FM-1 trial in MGR6 with an external backup. Keep 0.8.2 published.
+[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) · 0.9.1-rc1 baseline · Next · make MGR7 the default for the firmware and editor, finish pattern transfers and run device simulations. Keep 0.8.2 published.
 Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks.
 Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
 
@@ -115,3 +115,9 @@ Studio recovered to 11.09% margin at 60 MHz. City 16 held 11.07% at the same clo
 ## 23. Device handoff
 
 [Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) keeps the [candidate](../downloads/v0.9.1-rc1/README.md) separate from the published releases. The raw firmware from commit `a5d3007` matched the fresh JieLi build. The full emulator suite passed 20 jobs with zero late blocks across 60,660 timed blocks. Both skins passed the LCD tour. The editor passed in Chromium and Firefox. Headless Firefox emulation remained below real time. See the [candidate results](qualification.md#candidate-timing-and-memory) and [FM-1 trial](hardware.md#091-rc1-trial). Keep the release unchanged until physical testing.
+
+## 24. Live performance controls
+
+Hold Record on MAP for 350 milliseconds to adjust motion without stopping playback. Select and Algorithm choose the horizontal and vertical destinations. Knobs 1 through 4 set path, cycles per eight beats, size and reverb. Release to see the assigned axes. Tap Record for Scope. Levels follows the audible bar through step 16 and distinguishes a full-scale layer from master limiting. The performance, panel and Studio host tests passed. The LCD tour now captures the new controls on both skins.
+
+The next checkpoint starts with MGR7 as the default for new projects. Read existing sets into memory and require Save All before automatically writing a converted set. Keep the official release at 0.8.2.

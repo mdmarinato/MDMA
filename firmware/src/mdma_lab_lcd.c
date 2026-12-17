@@ -95,7 +95,7 @@ static void studio_draw(uint16_t ink)
         "SOURCE","TARGET","VELOCITY","TRANSIENT",
         "INTRO","GROOVE","TENSION","PEAK",
         "TIMING","VELOCITY","SEED","MORPH BARS",
-        "XY PATH","SPEED","SIZE","ROOM SEND",
+        "XY PATH","CYCLES / 8 BEATS","SIZE","ROOM SEND",
         "HIGH PASS","MONO BASS","AIR","TRIM",
         "HAT","OPEN","CLAP","PERCUSSION",
         "LANE","PULSES","LENGTH","ROTATE",
@@ -117,7 +117,10 @@ static void studio_draw(uint16_t ink)
         char number[]="KNOB 1"; number[5]+=(char)k;
         panel_text(15,y+18,1,ink,ALIGN_LEFT,number);
         panel_text(58,y+18,1,C_WHITE,ALIGN_LEFT,labels[p]);
-        if(p==PHRASE_MODE || p==BASS_CYCLE){
+        if((p>=XY_PATH && p<=XY_SIZE) || p==XY_X || p==XY_Y){
+            char digits[12];
+            panel_text(221,y+18,1,ink,ALIGN_RIGHT,motion_value(p,digits));
+        }else if(p==PHRASE_MODE || p==BASS_CYCLE){
             static const char *const cycles[]={"OFF","4 BARS","2 BARS","1 BAR","CITY 4","CITY 8","CITY 16"};
             panel_text(221,y+18,1,ink,ALIGN_RIGHT,cycles[studio[p]]);
         }else if(p==PHRASE_DENSITY && !studio[p])
@@ -132,21 +135,35 @@ static void studio_draw(uint16_t ink)
         panel_text(120,229,1,PANEL_OFF,ALIGN_CENTER,"ALL LAYERS  FILTER / REVERB / DRIVE");
     }
 }
+/* The sequencer advances its counter as soon as it schedules step 16. */
+static unsigned audible_bar(unsigned bar,unsigned position)
+{
+    return (bar-(bar && (position&15)==15))%1000+1;
+}
 static void live_draw(uint16_t ink)
 {
-    panel_text(12,64,2,ink,ALIGN_LEFT,scene_names[live_scene]);
-    panel_text(158,64,1,PANEL_OFF,ALIGN_LEFT,"BAR");
-    lab_value(227,64,groove_bar%1000+1,2,C_WHITE);
+    const unsigned position=panel_drum_position;
+    const bool running=groove_enabled && position!=~0u;
+    const unsigned scene=running?(position>>4)&3:groove_edits[active_city].scene;
+    panel_text(12,64,2,ink,ALIGN_LEFT,scene_names[scene]);
+    if(running){
+        panel_text(141,64,1,PANEL_OFF,ALIGN_LEFT,"BAR");
+        lab_value(227,64,audible_bar(groove_bar,position),2,C_WHITE);
+    }else panel_text(227,64,1,PANEL_OFF,ALIGN_RIGHT,"STOPPED");
+    bool full_scale=false;
     for(unsigned l=0;l<6;l++){
         unsigned peak=panel_pcm_peaks[l];
+        if(peak>=32767)full_scale=true;
         int y=78+19*l;
         panel_text(12,y+9,1,C_WHITE,ALIGN_LEFT,layer_label[l]);
         cv_rect(73,y,153,9,PANEL_ROW);
         cv_rect(73,y,peak>=32767?153:(int)(peak*153/32768),9,peak>=32767?layer_ink[0]:layer_ink[l]);
     }
     for(unsigned i=0;i<16;i++)
-        cv_rect(10+14*i,196,11,8,(panel_drum_position&15)==i?ink:PANEL_DIM);
+        cv_rect(10+14*i,196,11,8,running && (position&15)==i?ink:PANEL_DIM);
     if(peak_hold)panel_hint("MASTER LIMITER ACTIVE",layer_ink[0]);
+    else if(full_scale)panel_hint("LAYER AT FULL SCALE",layer_ink[0]);
+    else panel_hint("RECORD FOR NEXT TOOL",PANEL_OFF);
 }
 
 static void panel_lab(void)

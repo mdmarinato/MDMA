@@ -52,7 +52,11 @@ static void panel_key_map(uint16_t ink)
         seq?"NEXT STEP BANK":"CHOOSE LAYER",seq?(held?"CLEAR STEP EDIT":"UNDO LAST EDIT"):
         page==PAGE_HOME?"SWITCH SKIN":page==PAGE_STAGE?"OPEN SCOPE":"CHECK ENCODERS",
         seq?"EXIT":page==PAGE_HOME?"OPEN MAP":page==PAGE_STAGE?"OPEN MIXER":"OPEN LIST"};
-    if(page==PAGE_STAGE){keys[3]="SELECT BUTTON";actions[3]=map_static?"SHOW MOTION":"STATIC VIEW";}
+    if(page==PAGE_STAGE){
+        keys[0]="SELECT BUTTON";actions[0]=map_static?"SHOW MOTION":"STATIC VIEW";
+        keys[2]="TAP RECORD";
+        keys[3]="HOLD RECORD";actions[3]="EDIT MOTION";
+    }
     if(arp){
         keys[0]="WHITE KEYS";actions[0]="PLAY NOTES";
         keys[1]="OCTAVE +/-";actions[1]="CHOOSE LAYER";

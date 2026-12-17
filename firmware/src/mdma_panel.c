@@ -2,10 +2,10 @@
 enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB };
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
-enum { REC_IDLE, REC_SKIN, REC_TOOL };
+enum { REC_IDLE, REC_SKIN, REC_TOOL, REC_MAP };
 enum { SKIN_HOLD_MS=600, TOOL_HOLD_MS=350 };
 static unsigned rec_gesture,tool_choice;
-static bool tool_menu;
+static bool tool_menu,motion_menu;
 static uint32_t rec_at;
 static unsigned page, selected_layer = 1;
 static const char *const layer_label[6]={"DRUMS","BASS","PLUCK","LEAD","AMB","SPARKS"};
@@ -300,6 +300,18 @@ static int32_t panel_knob_motion(unsigned knob,int32_t motion,bool editing)
 static void panel_scan_knobs(void)
 {
     const int32_t select=fm1_enc_take(ENC_SELECT);
+    if(page==PAGE_STAGE && rec_gesture==REC_MAP){
+        /* Keep the mix and city stationary while the hold is recognized. */
+        int turns[]={select,fm1_enc_take(ENC_ALGORITHM),fm1_enc_take(ENC_KNOB1),
+            fm1_enc_take(ENC_KNOB2),fm1_enc_take(ENC_KNOB3),fm1_enc_take(ENC_KNOB4)};
+        fm1_enc_take(ENC_PRESETS);
+        for(unsigned i=0;i<6;i++)if(motion_menu && turns[i]){
+            unsigned param=motion_control[i];
+            studio[param]=groove_adjust(studio[param],turns[i],0,studio_limit[param]);
+            panel_show();
+        }
+        return;
+    }
     if(page==PAGE_LAB && tool_menu){
         if(select){
             tool_choice=panel_cycle(tool_choice,select,LAB_COUNT);
@@ -463,19 +475,19 @@ static bool panel_buttons(uint32_t b, uint32_t released)
 {
     /* A hold belongs to the page where it started. Other buttons cancel it. */
     const uint32_t rec=1u<<BTN_REC;
-    if(rec_gesture && ((b&~rec) || page!=(rec_gesture==REC_SKIN?PAGE_HOME:PAGE_LAB))){
+    if(rec_gesture && ((b&~rec) || page!=(rec_gesture==REC_SKIN?PAGE_HOME:rec_gesture==REC_MAP?PAGE_STAGE:PAGE_LAB))){
         rec_gesture=REC_IDLE;
-        tool_menu=false;
+        motion_menu=tool_menu=false;
         panel_show();
     }
-    if((b&rec) && (page==PAGE_EDIT || page==PAGE_STAGE)){
+    if((b&rec) && page==PAGE_EDIT){
         tempo_direction=0;
-        lab_tab=page==PAGE_STAGE?LAB_SCOPE:LAB_MATRIX;
+        lab_tab=LAB_MATRIX;
         page=PAGE_LAB;stage_enabled=false;panel_show();return false;
     }
-    if(b==rec && !edit_held && (page==PAGE_HOME || (page==PAGE_LAB && lab_tab!=LAB_SYSTEM))){
+    if(b==rec && !edit_held && (page==PAGE_HOME || page==PAGE_STAGE || (page==PAGE_LAB && lab_tab!=LAB_SYSTEM))){
         rec_at=fm1_ms;
-        rec_gesture=page==PAGE_HOME?REC_SKIN:REC_TOOL;
+        rec_gesture=page==PAGE_HOME?REC_SKIN:page==PAGE_STAGE?REC_MAP:REC_TOOL;
     }
     if(rec_gesture==REC_SKIN && fm1_ms-rec_at>=SKIN_HOLD_MS){
         prisma=!prisma;
@@ -487,7 +499,21 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         tool_menu=true;
         panel_show();
     }
+    if(rec_gesture==REC_MAP && !motion_menu && fm1_ms-rec_at>=TOOL_HOLD_MS){
+        motion_menu=true;
+        panel_show();
+    }
     if(released&rec){
+        if(rec_gesture==REC_MAP){
+            if(!motion_menu){
+                tempo_direction=0;
+                lab_tab=LAB_SCOPE;
+                page=PAGE_LAB;
+                stage_enabled=false;
+            }
+            motion_menu=false;
+            panel_show();
+        }
         if(rec_gesture==REC_TOOL){
             lab_tab=tool_menu?tool_choice:(lab_tab+1u)%LAB_COUNT;
             tool_menu=false;

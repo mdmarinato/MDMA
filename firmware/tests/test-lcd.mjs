@@ -467,6 +467,10 @@ for (const skin of ['prisma', 'classic']) {
   assert.notDeepEqual(box(55,150),fixedMap,'Static MAP ignored manual pan');
   const panned=box(55,150);
   tap(3);level(.61);assert.notDeepEqual(box(55,150),panned,'Motion did not resume');
+  x.fm1_key(13,1);level(.52);turn(2,2);turn(0,2);turn(6,3);
+  assert(level(.26)>.001,'MAP hold interrupted playback');
+  shot('motion');x.fm1_key(13,0);level(.42);shot('motion-map');
+  tap(13);level(.4);shot('motion-scope');
   tap(27);boot();level(1.8);if(skin==='classic')changeSkin();tap(8);
   tap(8);shot('mixer');tap(12);level(.38);shot('levels');tap(12);level(.3);tap(13);turn(2,4);shot('calibration');tap(13);tap(8);
   shortEdit();shot('edit');
