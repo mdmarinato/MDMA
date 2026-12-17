@@ -1,14 +1,14 @@
-# MDMA 0.8.1 · FM-1 hardware checklist
+# MDMA 0.8.2 · FM-1 hardware checklist
 
-**Testing 0.9.0-rc4?** See the [candidate guide](production.md) for Studio, Live, MGR7, offline export and the device checklist.
+[Studio, project mode and export](production.md) · [Software report](qualification.md)
 
-A user confirmed that the animated startup works on a physical FM-1 running MDMA 0.8.1. The report did not include timing counters, flash ID or test duration. Use this checklist for repeatable follow-up tests.
+Startup was previously confirmed on a physical FM-1 with 0.8.1. Physical installation of 0.8.2 and the checks below are still pending.
 
 ## Before installing
 
-1. Export the original cities with [City Designer](backup.md). Keep your JSON and previous firmware file. The separate POINT and session-only settings are outside this export.
-2. Check `mdma-0.8.1.fwsc` against [the package SHA-256](../firmware/release.sha256). In PowerShell, run `Get-FileHash .\mdma-0.8.1.fwsc -Algorithm SHA256`. Stop if the hash differs.
-3. Follow the [USB installation guide](install.md#install-over-usb). Open GLO, select SYSTEM and press OCT+ to confirm version 0.8.1. Record the flash ID and LATE BLOCKS. Press GLO to return.
+1. Export the original cities with [City Designer](backup.md). Keep your JSON and previous firmware file. The separate CITY BACKUP and session-only settings are outside this export.
+2. Check `mdma-0.8.2.fwsc` against [the package SHA-256](../firmware/release.sha256). In PowerShell, run `Get-FileHash .\mdma-0.8.2.fwsc -Algorithm SHA256`. Stop if the hash differs.
+3. Follow the [USB installation guide](install.md#install-over-usb). Open GLO, select SYSTEM and press OCT+ to confirm version 0.8.2. Record the flash ID and LATE BLOCKS. Press GLO to return.
 
 ## Try both skins
 
@@ -18,16 +18,18 @@ Start with the master volume low. Use HOME to return to LIST, the six-layer view
 | --- | --- |
 | Startup | Check the silent 1.2-second animation. Press GLO during startup and confirm that it opens immediately. Hold HOME during a separate boot to enter diagnostics. |
 | LIST, MAP, MIXER | HOME cycles through the three views. PLAY/STOP from silence starts drums and bass. The triangle beside BPM indicates playback. Switching skins keeps the groove and the selected layer. |
+| Pending city | During playback turn PRESETS. Visit MAP and MIXER. NEXT must show the destination until the next bar. Reverse the turn before the bar to cancel. |
+| GLOBAL | Check all eleven settings in both directions. Verify the scroll indicator, legibility and separation between the last row and footer. |
 | Scene keys | Start playback. Tap black keys 2, 4, 3 and 1 in one bar. The filled label and LED should follow each press immediately. End on a different scene and listen for the switch at the next bar. |
 | EDIT | Tap to edit the sound. Turn each knob and watch the corresponding value and bar. Hold EDIT for half a second on any normal page to see the current controls. Release to return. |
-| REC tools | In EDIT press REC. Pick slot 3 with SELECT. Use OCT−/+ through all six layers in MOD ROUTES, tap REC and repeat in ENVELOPE. Verify the slot on return and check the BPM. Hold REC, turn SELECT to SCOPE and release. Open SYSTEM separately from GLO with OCT+. |
-| Colors | Compare the three cities, then a generated city in a spare slot. Change PALETTE in one city. Check the other cities, switch skins and return to AUTO. A restart restores Prisma and automatic colors. |
+| REC tools | In EDIT press REC. Pick slot 3 with SELECT. Use OCT−/+ through all six layers in ROUTES, tap REC and repeat in ENVELOPE. Verify the slot on return and check the BPM. Hold REC, turn SELECT to SCOPE and release. Open SYSTEM separately from GLO with OCT+. |
+| Colors | Compare the three cities, then a generated city in a spare slot. Change CITY COLOR in one city. Check the other cities, switch skins and return to DEFAULT. A restart restores Prisma and automatic colors. |
 | ARP | Hold a chord. The strip shows held keys and the sounding step. Release the keys, then try the last black key for DIRECT. |
-| SEQ | Toggle a hit. Hold a step to adjust it. Release it and press REC to undo. With the step released, K4 and OCT−/+ select another layer. A dash means AUTO. |
-| MIXER | Check that only the selected MIX card shows VOL. Listen for clicks or dropouts while changing banks, moving between pages and switching skins. Check the late block counter in SYSTEM. |
+| SEQ | Toggle a hit. Hold a step to adjust it. Release it and press REC to undo. With the step released, knob 4 and OCT−/+ select another layer. A dash means AUTO. |
+| MIXER | Check that only the selected MIX card shows VOLUME. Listen for clicks or dropouts while changing banks, moving between pages and switching skins. Check the late block counter in SYSTEM. |
 | SAVE and GLOBAL | Review the target with OCT+ and cancel with OCT−. Holding EDIT must leave the confirmation visible. Avoid destructive changes during review. |
 
-**Storage reminder.** Saving CURRENT CITY pauses autosave. The SAVE page shows AUTOSAVE PAUSED. Save ALL CITIES to resume after reviewing the other cities. Wait for CITY SAVED or SAVED AND VERIFIED before switching off.
+**Storage reminder.** Saving CURRENT CITY pauses autosave. The SAVE page shows AUTOSAVE OFF. Save ALL CITIES to resume after reviewing the other cities. Wait for CITY SAVED or SAVED AND VERIFIED before switching off.
 
 ## Sustained audio
 
@@ -42,7 +44,7 @@ Record device revision, previous firmware, package digest, host OS and result fo
 | Order | Test | Evidence to collect |
 | --- | --- | --- |
 | 1 | Backup and recovery | Export cities. On a test unit verify rescue mode and a return to the exact stock revision. |
-| 2 | Installation and upgrades | Test a first installation and upgrades from 0.5.7 and 0.6.2. Confirm USB name, updater ID, cities and POINT after power cycling. |
+| 2 | Installation and upgrades | Test a first installation and upgrades from 0.5.7 and 0.6.2. Confirm USB name, updater ID, cities and CITY BACKUP after power cycling. |
 | 3 | Storage and safe boot | Test HOME startup and write protection on each supported flash revision. Restore JSON, save one city and check the others after 33 seconds of silence and restart. Repeat the generated-city reset on disposable data. |
 | 4 | Live performance | Switch skins, use arbitrary drum subsets, chains, rolls and scene changes. Check legibility, peak audio time, stack use and display transfer time. |
 | 5 | MIDI and audio | Check USB and TRS clock, CC learn and timing under load. Compare level-matched analog recordings with 0.5.7 for clicks, lost steps, cymbal brightness, room tails, EQ and phaser changes. |

@@ -32,9 +32,9 @@ def check(engine, folder):
     page.click("#phrase")
     assert page.locator("#bank").input_value() == "12"
     assert page.locator("#bars").input_value() == "4"
-    assert "RC2 required" in page.locator("#summary").inner_text()
+    assert "Phrase settings included" in page.locator("#summary").inner_text()
     page.click("#clearPhrase")
-    assert "RC2 required" not in page.locator("#summary").inner_text()
+    assert "Phrase settings included" not in page.locator("#summary").inner_text()
     page.click("#undo")
     page.click("#redo")
     page.click("#undo")
@@ -55,9 +55,9 @@ def check(engine, folder):
     assert off.evaluate("a=>a.paused") and on.evaluate("a=>a.currentTime>=1")
     page.click("#bass")
     assert page.locator("#bank").input_value() == "13"
-    assert "RC3 required" in page.locator("#summary").inner_text()
+    assert "Bass settings included" in page.locator("#summary").inner_text()
     page.click("#clearBass")
-    assert "RC2 required" in page.locator("#summary").inner_text()
+    assert "Phrase settings included" in page.locator("#summary").inner_text()
     page.click("#undo")
     page.click("#compareBass")
     page.wait_for_function("!document.querySelector('#work').disabled", timeout=90000)

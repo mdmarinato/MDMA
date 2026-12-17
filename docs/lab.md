@@ -1,16 +1,16 @@
 # MDMA · Performance tools
 
-**Testing 0.9.0-rc4?** See the [candidate guide](production.md) for Studio, Live, MGR7, offline export and the device checklist.
+[Studio, project mode and export](production.md) · [Software report](qualification.md)
 
-[Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.8.1/README.md) · [Roadmap](roadmap.md)
+[Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.8.2/README.md) · [Roadmap](roadmap.md)
 
 Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](hardware.md).
 
 ## First minute
 
-1. Start playback. Tap EDIT and release it, then press REC to open MOD ROUTES. Use OCT− or OCT+ until BASS appears.
-2. Select slot 1 with SELECT. Set K1 to SINE, K2 to FLT, K3 to +24 and K4 to 1.0 Hz. The cutoff moves at 1 Hz. Set K3 to zero to hear the base sound again.
-3. Tap REC to cycle through ENVELOPE, FINE TUNE, DRUM MUTES, SCOPE and back to MOD ROUTES. HOME exits to LIST. From MAP, REC opens SCOPE directly and leaves the stage modulation page.
+1. Start playback. Tap EDIT and release it, then press REC to open ROUTES. Use OCT− or OCT+ until BASS appears.
+2. Select slot 1 with SELECT. Set knob 1 to SINE, knob 2 to FLT, knob 3 to +24 and knob 4 to 1.0 Hz. The cutoff moves at 1 Hz. Set knob 3 to zero to hear the base sound again.
+3. Tap REC to cycle through ENVELOPE, TUNING, MUTES, SCOPE, STUDIO, LEVELS and back to ROUTES. HOME exits to LIST. From MAP, REC opens SCOPE directly and leaves the stage modulation page.
 4. To check the overload protection during a set, open MIXER and press REC. This resets the peak timer. Check the late block counter in SYSTEM before and after the set.
 
 | Mod Routes | Envelope | Fine Tune |
@@ -21,31 +21,31 @@ Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](
 | --- | --- | --- |
 | ![Four drum mute groups](screens/prisma-groups.png) | ![Live stereo meters and spectrum](screens/prisma-scope.png) | ![Firmware and device diagnostics](screens/prisma-system.png) |
 
-**Jump to a tool.** From any of the five tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. In MOD ROUTES and ENVELOPE, use OCT− or OCT+ to change the layer without leaving the page or changing the tempo. PRESETS also works. In FINE TUNE, DRUM MUTES, SCOPE and SYSTEM, OCT and PRESETS are inactive.
+**Jump to a tool.** From any of the seven tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. In ROUTES and ENVELOPE, use OCT− or OCT+ to change the layer without leaving the page or changing the tempo. PRESETS also works. In TUNING, MUTES, SCOPE and SYSTEM, OCT and PRESETS are inactive.
 
 ## Modulation and tuning
 
-Each of the six layers has four routes. RESETS ON POWER OFF means that routes, envelopes, tuning offsets and drum mute groups are temporary. SAVE does not write them to the city. The audio service advances them once per 256-frame block. Routes start disabled and leave the stored mixer values intact.
+Each layer has four routes. In MGR6 these and the other tool settings are temporary. To retain them, use [project mode and save all cities](production.md#step-memory-and-migration).
 
 | Control | Range or behavior |
 | --- | --- |
 | OCT− / OCT+ or PRESETS | Choose a layer. |
 | SELECT | Choose one of four slots on that layer. |
-| K1 | OFF, sine LFO, triangle LFO, envelope or velocity. |
-| K2 | Volume, pan, filter, resonance, reverb send, delay send, phaser, saturation or pitch. Pitch acts on pitched oscillators. Noise remains unpitched. |
-| K3 | Signed depth from −127 to +127. The mixer sums the routes and clamps each control. Pitch is limited to approximately ±11.6% in frequency. |
-| K4 | LFO rate from 0.1 to 12.0 Hz in 0.1 Hz steps. Envelope and velocity ignore rate. |
+| Knob 1 | OFF, sine LFO, triangle LFO, envelope or velocity. |
+| Knob 2 | Volume, pan, filter, resonance, reverb send, delay send, phaser, saturation or pitch. Pitch acts on pitched oscillators. Noise remains unpitched. |
+| Knob 3 | Signed depth from −127 to +127. The mixer sums the routes and clamps each control. Pitch is limited to approximately ±11.6% in frequency. |
+| Knob 4 | LFO rate from 0.1 to 12.0 Hz in 0.1 Hz steps. Envelope and velocity ignore rate. |
 
-In ENVELOPE, K1–K4 set attack, decay, sustain and release. SELECT sets curvature and ALGORITHM sets amount. Set an ENV route with nonzero depth to hear it. A time setting specifies the number of control blocks for a full-range ramp, plus one block. Shorter level changes finish sooner. Manual gates sustain while held. Percussive triggers have a bounded hold. The graph is a schematic of the control envelope.
+In ENVELOPE, knobs 1–4 set attack, decay, sustain and release. SELECT sets curvature and ALGORITHM sets amount. Set an ENV route with nonzero depth to hear it. A time setting specifies the number of control blocks for a full-range ramp, plus one block. Shorter level changes finish sooner. Manual gates sustain while held. Percussive triggers have a bounded hold. The graph is a schematic of the control envelope.
 
-In FINE TUNE, SELECT chooses one of twelve pitch classes and K1 adjusts it by up to 50 cents in either direction. Offsets repeat by octave. Incoming notes keep their MIDI note numbers. The outgoing MIDI stream does not transmit a tuning table.
+In TUNING, SELECT chooses one of twelve pitch classes and knob 1 adjusts it by up to 50 cents in either direction. Offsets repeat by octave. Incoming notes keep their MIDI note numbers. The outgoing MIDI stream does not transmit a tuning table.
 
 ## Live edits
 
-- **Mute groups.** Set lane mutes on drum SEQ. In DRUM MUTES, SELECT chooses a scene. Turn K1 clockwise to capture its six mute bits, counterclockwise to forget the group, or turn K2 to recall immediately. Stored groups apply at the start of a bar, including chained scenes. EMPTY leaves the current mutes in place. Drum Mutes follow the four scene names across cities during the session.
+- **Mute groups.** Set lane mutes on drum SEQ. In MUTES, SELECT chooses a scene. Turn knob 1 clockwise to capture its six mute bits, counterclockwise to forget the group, or turn knob 2 to recall immediately. Stored groups apply at the start of a bar, including chained scenes. EMPTY leaves the current mutes in place. Drum Mutes follow the four scene names across cities during the session.
 - **Undo.** On SEQ with no step held, press REC to undo the last step edit, applied draft, variation change or chain edit for the current city. On ARP, LFO undoes the last chain edit and stops the chain. Held-step REC keeps its original clear action. One gesture is retained. A load or reset invalidates undo.
-- **Step memory.** MGR6 still reserves 16 persistent records across all cities. In SYSTEM turn K1 clockwise to enable 48 additional records in RAM. The first 16 slots remain persistent. RAM+ appears in SEQ. The number on SYSTEM counts overflow records. Clear those records before disabling expansion. Edits that toggle drum hits can still change the persistent pattern mask.
-- **Session limits.** The extra 48 records are excluded from saves, POINT and JSON. Loading a set, restoring a POINT or rebuilding the city list can discard them. Modulation, tuning, mute groups and undo also stay outside the file format. Restarting clears all session settings. Export the original set before migration.
+- **Step memory.** MGR6 still reserves 16 persistent records across all cities. In SYSTEM turn knob 1 clockwise to enable 48 additional records in RAM. The first 16 slots remain persistent. RAM+ appears in SEQ. The number on SYSTEM counts overflow records. Clear those records before disabling expansion. Edits that toggle drum hits can still change the persistent pattern mask.
+- **Session limits.** MGR6 excludes the 48 extra records from saves and backups. MGR7 can store all 64 records. Undo history and uncommitted drafts are always temporary.
 
 ## Scope and diagnostics
 
@@ -53,7 +53,7 @@ SCOPE takes a 512-frame mono average before the device master control. The audio
 
 Open **GLO → SYSTEM → OCT+**. Press GLO to return. SYSTEM reports the detected flash, firmware version, maximum audio service time, late blocks since boot, static RAM and pool use, longest display pass, maximum MIDI clock gap, largest difference between adjacent intervals and count of intervals over 1.5 times their predecessor. A MIDI Start resets the timing history. Continue excludes the pause. Rapid tempo changes can count as long intervals. These counters cannot identify the cause of a gap.
 
-**Safe boot.** Hold HOME while starting the emulator, then release it when SYSTEM appears. This bypasses city loading, blocks city saves, POINT operations and USB city transfers, and leaves the existing flash contents intact. Restart normally to return. The platform's OCT− rescue path remains separate. The pinned Dinghy flash allow-list includes Puya P25Q80 and UC25HQ80. Unknown chips stay blocked.
+**Safe boot.** Hold HOME while starting the emulator, then release it when SYSTEM appears. This bypasses city loading, blocks city saves, CITY BACKUP operations and USB city transfers, and leaves the existing flash contents intact. Restart normally to return. The platform's OCT− rescue path remains separate. The pinned Dinghy flash allow-list includes Puya P25Q80 and UC25HQ80. Unknown chips stay blocked.
 
 ## Processing under pressure
 
@@ -63,44 +63,7 @@ The mixer repaints individual columns and parameter cards. Melody SEQ refreshes 
 
 ## Emulator results
 
-The 612,218-byte [firmware package](../downloads/v0.8.1/README.md) matches the [recorded SHA-256](../firmware/release.sha256). [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) ran with JIT and simulated LCD timing. The [budget tests](../firmware/tests/audio-budget.mjs) use the device timer. Each 256-frame block has 5,802.67 µs. Across all ten cases, 45,497 measured blocks met their deadlines. The test checks the setup and editing intervals separately.
-
-| Clock | Case | Blocks | Peak µs | Margin |
-| ---: | --- | ---: | ---: | ---: |
-| 60 MHz | Dry, 9 × 4 s | 6,204 | 4,689.71 | 19.18% |
-| 60 MHz | EQ, 9 × 4 s | 6,205 | 4,413.25 | 23.94% |
-| 60 MHz | Rolls, 8 s | 1,379 | 4,220.83 | 27.26% |
-| 60 MHz | Stress, 40 s | 6,891 | 5,591.12 | 3.65% |
-| 60 MHz | Mod Routes and Scope, 12 s | 2,068 | 5,555.88 | 4.25% |
-| 100 MHz | Dry, 9 × 4 s | 6,206 | 4,561.83 | 21.38% |
-| 100 MHz | EQ, 9 × 4 s | 6,206 | 4,701.04 | 18.98% |
-| 100 MHz | Rolls, 8 s | 1,379 | 4,546.42 | 21.65% |
-| 100 MHz | Stress, 40 s | 6,891 | 4,136.00 | 28.72% |
-| 100 MHz | Mod Routes and Scope, 12 s | 2,068 | 4,201.42 | 27.60% |
-
-These runs measure simulated firmware timing. Browser scheduling, analog output and sustained performance on the physical device require separate checks.
-
-### Audio comparison
-
-Búzios in FM-1 Emu at 100 MHz, before loudness matching.
-
-| Layers | Version | RMS dBFS | Peak dBFS | Clipped samples |
-| --- | --- | ---: | ---: | ---: |
-| 2 | 0.8.0 | -23.78 | -8.5 | 0 |
-| 2 | 0.8.1 | -23.78 | -8.5 | 0 |
-| 6 | 0.8.0 | -22.1 | -8.76 | 0 |
-| 6 | 0.8.1 | -22.08 | -8.79 | 0 |
-
-The [host suite](../firmware/tests/run-all.sh) passed all 608 pattern comparisons, 65,536 EQ settings, 64 mute masks, MIDI, saving and rebooting after a factory reset with edited generated cities, City Designer round trips and the performance tools. Emulator checks covered both skins, [safe boot](screens/safe.png), POINT migration from 0.5.7 and non-silent stereo captures. The two-layer and six-layer captures had zero clipped samples with modulation off and on. [Reproduce the tests and export the WAVs](build.md#run-the-tests).
-
-| Linker region | Used bytes | Capacity | Available |
-| --- | ---: | ---: | ---: |
-| Application | 329,028 | 581,564 | 43.4% |
-| RAM code | 2,924 | 24,576 | 88.1% |
-| Data and BSS | 58,816 | 98,304 | 40.2% |
-| Pool | 144,992 | 344,064 | 57.9% |
-
-The canvas occupies 115,200 bytes within the pool. The linker reserves 24,320 bytes for the user stack and 7,936 for the system stack. Actual stack peaks require hardware measurements.
+The [0.8.2 report](qualification.md) lists measured margins, sound comparisons, memory use and browser limits. Run [the full benchmark](build.md#run-the-tests) before comparing a change. The emulator checks software behavior. Physical flash, audio timing and stack peaks remain separate device checks.
 
 ### Emulator input checksums
 

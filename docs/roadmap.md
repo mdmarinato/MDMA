@@ -1,37 +1,37 @@
 # MDMA roadmap
 
-[Current release](../downloads/v0.8.1/README.md) · [Changelog](../CHANGELOG.md) · [Build and test](build.md) · [FM-1 checklist](hardware.md)
+[Current release](../downloads/v0.8.2/README.md) · [Changelog](../CHANGELOG.md) · [Build and test](build.md) · [FM-1 checklist](hardware.md)
 
-**Current checkpoint.** The [0.9.0-rc4 test build](production.md) combines the software work across the ten priorities below. [Qualification](qualification.md) records the results and [the development log](progress.md) tracks each checkpoint. Keep 0.8.1 available until device testing and rollback are complete.
+**Current checkpoint.** [0.8.2](production.md) brings together save protection, the performance tools, Studio, optional MGR7 projects, two revised skins and offline export. [Qualification](qualification.md) records the software results. [Device checks](hardware.md) remain open.
 
 ## Release plan
 
-The versions below are proposed milestones. The [changelog](../CHANGELOG.md) records what has shipped.
+The first row is shipped. Later milestones describe follow-up work. The [changelog](../CHANGELOG.md) records what has shipped.
 
 | Version | Focus | Expected outcome |
 | --- | --- | --- |
-| 0.8.2 | Save safety | Preserve the last good copy, recover older sets and verify backups. |
+| 0.8.2 | Save safety and controls | Protected saves, a shared display layout, Studio and project support. |
 | 0.8.3 | Playback reliability | Increase processing headroom and isolate Firefox audio dropouts. |
 | 0.9.0 | City arrangements | Give the 16 recipes distinct musical identities while preserving existing sets. |
 | 0.9.1 | Sound quality | Improve clarity and dynamics within the measured audio budget. |
 | 0.9.2 | Live performance | Extend MAP, simplify stage controls and make temporary edits visible. |
-| 0.10.0 | Persistent projects | Migrate existing cities safely and save more performance settings. |
-| 0.11.0 | Production tools | Edit, measure and export arrangements from City Designer. |
+| 0.10.0 | Persistent projects | Validate MGR7 migration and rollback on physical units. |
+| 0.11.0 | Production tools | Extend scene comparisons and stem export to complete arrangements. |
 | 1.0.0 | Device validation | Verify sustained playback, storage, MIDI, recovery and distribution on physical units. |
 
-## RC4 checkpoint and next work
+## 0.8.2 checkpoint and next work
 
-The [four-bar comparison](qualification.md#four-bar-timing-and-accents) covers 16 recipes in each scene with common tempo, key and swing. With both banks enabled, Groove has 16 distinct Bass rhythms and 16 distinct Lead rhythms. Check the [RC4 controls](production.md#rc4-controls) on both skins. The candidate includes independent Bass phrasing, editable glide and two timbre controls. Keep the new generators opt-in. The [MGR7 compatibility table](production.md#step-memory-and-migration) lists each extension.
+The [four-bar comparison](qualification.md#four-bar-timing-and-accents) covers 16 recipes in each scene with common tempo, key and swing. With both banks enabled, Groove has 16 distinct Bass rhythms and 16 distinct Lead rhythms. Check the [performance controls](production.md#performance-controls) on both skins. The candidate includes independent Bass phrasing, editable glide and two timbre controls. Keep the new generators opt-in. The [MGR7 compatibility table](production.md#step-memory-and-migration) lists each extension.
 
 | Order | Next test | Evidence to keep |
 | --- | --- | --- |
 | 1 | Protect the 60 MHz Studio margin before adding more DSP. Test the full 56-control workload with adaptive processing. | Unrounded peak below 90% of a block, zero late blocks and unchanged neutral PCM. |
 | 2 | Use Compare scenes for Groove and Tension in Babilônia and São Paulo. Listen to both banks separately and together. | City, scene, layer and two level-matched loops. Keep manual notes and saved variations intact. |
-| 3 | Check the candidate on an FM-1 with an external MGR6 backup. Reproduce the original Firefox playback path. | [Device checklist](hardware.md), version, flash ID, audio interface, counters, rollback and USB results. |
+| 3 | Check 0.8.2 on an FM-1 with an external MGR6 backup. Reproduce the original Firefox playback path. | [Device checklist](hardware.md), version, flash ID, audio interface, counters, rollback and USB results. |
 
 Start with `make resume` and [focused checks](build.md#short-edit-cycle). Use the full suite before a handoff. The items below describe the longer-term scope.
 
-## Next priorities
+## Acceptance criteria and follow-up
 
 The original ten priorities remain the acceptance criteria. Steps 1–5 have automated coverage, including synthetic recovery. Steps 6–10 now have measurements and prototypes. Open items include the original 0.6.2 image, the reported Firefox device setup, physical playback and listening comparisons. Proposed version numbers below group work by topic.
 
@@ -96,7 +96,7 @@ After these comparisons, audition optional high-pass filtering, mono bass, drum 
 
 ### Persistent projects · 0.10.0
 
-- Design a versioned successor to MGR6 after the eight-city tests pass. Preserve old backups and document migration and downgrade limits. On 0.8.1, 16 edit records persist and 48 optional records remain [session-only](lab.md#live-edits).
+- Verify the MGR7 format and downgrade path on physical devices. Keep MGR6 available, with clear feedback when temporary records exceed its 16 saved slots.
 - Budget storage for additional edits, 24 modulation routes, envelopes, tuning, mute groups and instrument presets. Test pattern copy and paste, multi-level undo and redo, and expanded parameter automation.
 
 ### Production tools · 0.11.0

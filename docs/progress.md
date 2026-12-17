@@ -1,13 +1,13 @@
 # MDMA development log
 
-[Roadmap](roadmap.md) · [Build](build.md) · [Published 0.8.1](../downloads/v0.8.1/README.md)
+[Roadmap](roadmap.md) · [Build](build.md) · [Published 0.8.2](../downloads/v0.8.2/README.md)
 
-Work on `feature/fm1-production-lab` starts at `8d36e8e`. The public release remains 0.8.1. Keep the development build separate until device validation.
+The work started at `8d36e8e`. The internal 0.9.0 release candidates below led to the numbered 0.8.2 release.
 
 ## Resume
 
-PR #26 · feature/fm1-production-lab · 0.9.0-rc4 ready for FM-1 testing. Keep 0.8.1 stable.
-Next · back up MGR6 externally. Test the RC4 controls, SAVE scopes, USB, MIDI and rollback on an FM-1. Record late blocks under load.
+[PR #26](https://github.com/mdmarinato/MDMA/pull/26) · 0.8.2 · [software report](qualification.md) · [device checklist](hardware.md)
+Next · run the physical checklist on an FM-1. Record save and recovery behavior, USB, MIDI and long-session audio margins. Retain an external MGR6 backup.
 Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks.
 Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
 
@@ -76,4 +76,10 @@ The old Studio workload moved to the next bank before every encoder step had arr
 
 ## 14. RC4 device candidate
 
-Commit `2f8361a` updates drum scenes, ARP, MAP, kit mute and the two SAVE rows. The [test package](../downloads/v0.9.0-rc4/mdma-0.9.0-rc4.fwsc) matches the pinned SHA-256. The offline editor includes the rebuilt renderer. The Lab benchmark now verifies 24 routes before playback. All 18 emulator jobs passed with zero late blocks across 49,637 timed blocks. See [measurements and browser limits](qualification.md) and [controls](production.md#rc4-controls). Physical device testing is pending.
+Commit `2f8361a` updates drum scenes, ARP, MAP, kit mute and the two SAVE rows. The [test package](https://github.com/mdmarinato/MDMA/blob/51d475d/downloads/v0.9.0-rc4/mdma-0.9.0-rc4.fwsc) matches the pinned SHA-256. The offline editor includes the rebuilt renderer. The Lab benchmark now verifies 24 routes before playback. All 18 emulator jobs passed with zero late blocks across 49,637 timed blocks. See [measurements and browser limits](https://github.com/mdmarinato/MDMA/blob/51d475d/docs/qualification.md) and [controls](production.md#performance-controls). Physical device testing is pending.
+
+## 15. MDMA 0.8.2
+
+The numbered build at `2056d00` uses the stable USB identity and includes the previous candidate features. Both skins show NEXT across screens. The review closes when a queued city arrives. GLOBAL scrolls through eleven settings, with six rows above a dedicated footer. The help panels spell out the controls and the drum sequencer lists the current knob assignments.
+
+The [release](../downloads/v0.8.2/README.md) includes the firmware, checksum and offline City Designer. The public download list retains 0.5.7 for comparison and migration. [Measurements](qualification.md) cover software tests. Hardware validation remains open.

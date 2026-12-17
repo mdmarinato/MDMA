@@ -99,7 +99,7 @@ fieldset,section,.bank label,.bank>div,.row label{min-width:0;max-width:100%}#tr
 </section>
 <section>
 <h2>Project controls</h2>
-<p id="compat">MGR6 opens on firmware 0.8.1. MGR7 adds 48 saved edits and project-wide sound controls. Keep a separate MGR6 backup before upgrading.</p>
+<p id="compat">MGR6 is the default format. MGR7 adds 48 saved edits and project-wide sound controls. Keep a separate MGR6 backup before upgrading.</p>
 <button id="upgrade">Enable MGR7 for this set</button>
 <div id="project" hidden>
 <p id="capacity" role="status"></p>
@@ -110,7 +110,7 @@ fieldset,section,.bank label,.bank>div,.row label{min-width:0;max-width:100%}#tr
 <div class="row"><button id="compare">Compare off / on · 4 bars</button><button id="clearPhrase">Reset phrasing</button></div>
 </div>
 <div id="bassHelp" hidden>
-<p>The Bass cycle follows the selected sound and scene. Glide connects neighbouring notes. Bass body brings out the fundamental. Lead triangle blends a softer waveform into the detuned saws. These settings apply to every city. Any nonzero value here requires RC3.</p>
+<p>The Bass cycle follows the selected sound and scene. Glide connects neighbouring notes. Bass body brings out the fundamental. Lead triangle blends a softer waveform into the detuned saws. These settings apply to every city. Use firmware 0.8.2 to save these controls in an MGR7 project.</p>
 <div class="row"><button id="compareBass">Compare Bass / Synth · 4 bars</button><button id="clearBass">Reset Bass / Synth</button></div>
 </div>
 <div class="bank" id="macros"></div>
@@ -447,7 +447,7 @@ function summary(){
     el('capacity').textContent=used+' / 4072 bytes · '+(free>=0?free+' free':
       (-free)+' over capacity. Undo or simplify edits before exporting or restoring.');
   }
-  el('summary').textContent=bytes[5]+' of 8 cities · '+stepCount(bytes)+' of '+(extended(bytes)?64:16)+' shared step records · '+(extended(bytes)?bytes.subarray(bassAt).some(Boolean)?'MGR7 · RC3 required':bytes.subarray(phraseAt).some(Boolean)?'MGR7 · RC2 required':'MGR7 project':'MGR6 compatible');
+  el('summary').textContent=bytes[5]+' of 8 cities · '+stepCount(bytes)+' of '+(extended(bytes)?64:16)+' shared step records · '+(extended(bytes)?bytes.subarray(bassAt).some(Boolean)?'MGR7 · Bass settings included':bytes.subarray(phraseAt).some(Boolean)?'MGR7 · Phrase settings included':'MGR7 project':'MGR6 compatible');
 }
 function drawLayer(){
   const r=row(bytes),l=layer;

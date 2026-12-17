@@ -2,11 +2,11 @@
 
 Hold **REC in LIST** for 600 ms or use **GLO → SKIN** to switch skins while playing. The FM-1 starts in Prisma. The single firmware image gives both skins the same menus, buttons, knobs, MIDI mapping and sound engine. Only the display changes. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC still opens encoder calibration.
 
-Both skins start with a black background. Prisma uses the city color on filled selections and subtly tinted rows. Classic keeps neutral rows and a colored border. Text and shape identify the selected layer, ON, OFF and MUTE. Red is reserved for warnings in GLOBAL. Look for SAVE LOCKED, SAVE PAUSED, LOAD GUARD or MIDI WAIT beside the transport. If multiple conditions apply, save status takes priority.
+Prisma highlights the selection with a tinted row. Classic uses a border and a solid marker. Both keep the same title size, help controls and footer positions. **NEXT** replaces the current city while a change waits for the next bar. **SAFE**, **LOCK**, **WAIT**, **USB** and **TRS** share the tempo label position. Check SAVE for write protection and autosave details.
 
 ## City colors
 
-Choose **GLO → PALETTE**. PRESETS selects the city. Turn ALGORITHM to choose AUTO or a named color. AUTO follows the city even if its slot changes. A manual choice stays with that city's identity across both skins for this session. Power cycling restores Prisma and AUTO. Display preferences stay out of MGR6, POINT and JSON.
+Choose **GLO → CITY COLOR**. PRESETS selects the city. Turn ALGORITHM to choose DEFAULT or a named color. DEFAULT follows the city even if its slot changes. A manual choice stays with that city's identity across both skins for this session. Power cycling restores Prisma and DEFAULT. Display preferences stay out of MGR6, MGR7, CITY BACKUP and JSON.
 
 Each of the three factory cities and 16 generator recipes has an automatic accent. Up to five generated cities fit alongside the factory set. The host test measured a minimum contrast ratio of 6.10:1 across the text and background pairs it checks at RGB565 precision. Check the physical panel in daylight before a live set.
 
@@ -42,8 +42,8 @@ Prisma uses a hand-drawn seven-column display alphabet, graphite rows tinted by 
 | --- | --- | --- |
 | ![Mixer strips and active bank](screens/prisma-mixer.png) | ![Four labeled knob rows](screens/prisma-edit.png) | ![Global settings](screens/prisma-global.png) |
 
-LIST highlights the manual selection immediately and shows V1–V8 alongside each layer state. A running chain highlights the playing scene and outlines the next one. The triangle beside BPM marks a running transport. A small arrow shows the next change. MIXER shows VOL once in the MIX bank and an exclamation mark when the measured layer reaches full scale. In EDIT, a turn shows the previous and current value on a 0–127 scale. SAVE identifies the scope before confirmation and reports the verification result.
+LIST highlights the manual selection immediately and shows V1–V8 alongside each layer state. A running chain highlights the playing scene and outlines the next one. The triangle beside BPM marks a running transport. A small arrow shows the next change. MIXER shows VOLUME once in the MIX bank and an exclamation mark when the measured layer reaches full scale. In EDIT, a turn shows the previous and current value on a 0–127 scale. SAVE identifies the scope before confirmation and reports the verification result.
 
-[All screens and shortcuts](screens.md) · [Controls](controls.md) · [Published 0.8.1](../downloads/v0.8.1/README.md) · [Documentation](README.md)
+[All screens and shortcuts](screens.md) · [Controls](controls.md) · [Published 0.8.2](../downloads/v0.8.2/README.md) · [Documentation](README.md)
 
 MDMA by [mdmarinato](https://github.com/mdmarinato)

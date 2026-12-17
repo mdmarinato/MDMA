@@ -1,10 +1,10 @@
 # Build and test MDMA
 
-Run commands from the repository root. This branch builds [0.9.0-rc4](production.md). The published version is [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
+Run commands from the repository root. This checkout builds [MDMA 0.8.2](../downloads/v0.8.2/README.md). Check out the matching tag to reproduce a published package.
 
 ## Short edit cycle
 
-Run `make resume` first. It prints the latest local commit, the stable and candidate digests, the open work and the next checks. Use `make quick` after a batch of edits. It generates fresh tables in a temporary directory and runs eight offline smoke tests. It needs Python 3, Node.js 22+ and a C compiler. No GitHub token, SDK or emulator is needed for that step.
+Run `make resume` first. It prints the latest local commit, the release digest and any candidate digest, the open work and the next checks. Use `make quick` after a batch of edits. It generates fresh tables in a temporary directory and runs eight offline smoke tests. It needs Python 3, Node.js 22+ and a C compiler. No GitHub token, SDK or emulator is needed for that step.
 
 | Change | Focused command |
 | --- | --- |
@@ -26,7 +26,7 @@ The quick suites use unoptimized host builds. Run `make verify` for sanitizer co
 | `make doctor` | Local tools, sanitizers and cached dependencies. No downloads. |
 | `make test` | Host tests for controls, audio, MIDI and saves. No JieLi compiler or SDK required. |
 | `make build` | A new firmware package, SHA-256 manifest and memory report in `build/`. |
-| `make verify` | Runs `make check`, builds the firmware, compares the [candidate SHA-256](../firmware/candidate.sha256) and runs host tests. |
+| `make verify` | Runs `make check`, builds the firmware, compares the [release SHA-256](../firmware/release.sha256) and runs host tests. |
 | `make emulator EMU_DIR=/path/to/web/dist` | Builds the current sources, runs host tests and exercises the resulting image in FM-1 Emu. |
 
 On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar, xz and sha256sum. For a clean reproduction, run `make doctor` followed by `make verify`. A failed build can leave earlier output in `build/`. Check the exit status.
@@ -43,7 +43,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.9.0-rc4.fwsc
+fw=build/mdma-0.8.2.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```
