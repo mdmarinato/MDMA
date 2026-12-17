@@ -460,3 +460,29 @@ assert.equal(pixel(50,107),hat,'Safe mode loaded the edited hat');
 tap(9);tap(1);tap(1);
 assert.equal(x.fm1_flash_revision(),safeRevision,'Safe mode modified a save');
 console.log('Lab pages, audio trace and HOME boot passed.');
+
+// Extra guide captures only when a destination is requested.
+if(captureDir)for(const skin of ['prisma','classic']){
+  boot();level(1.8);if(skin==='classic')tap(13);
+  const shot=name=>capture(skin+'-'+name);
+  const help=name=>{x.fm1_key(6,1);level(.7);shot(name+'-help');x.fm1_key(6,0);level(.25)};
+  help('list');tap(8);help('map');tap(8);help('mixer');tap(8);
+  shortEdit(); help('edit');
+  for(const layer of ['bass','amb','pluck','lead','sparks','drums']){shot('edit-'+layer);tap(1)}
+  shortEdit();tap(3);help('scale');tap(3);
+  tap(7);help('global');turn(0,6);shot('reset');tap(1);shot('review');tap(0);tap(8);
+  tap(9);help('save');turn(0,1);shot('point');turn(0,1);shot('delete');tap(8);
+  tap(11);help('sequence');
+  for(const mode of ['shape','rules','locks']){
+    x.fm1_key(14,1);level(.5);shot(mode);x.fm1_key(14,0);level(.25);tap(4);
+  }
+  turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
+  turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
+  tap(10);tap(3);shot('learn');tap(3);turn(1,1);shot('fill');tap(24);shot('snapshot');tap(10);
+  tap(12);shortEdit();tap(13);turn(2,1);turn(3,2);turn(4,24);
+  for(const name of ['matrix','contour','tuning','groups','scope','system']){
+    if(name==='tuning')turn(2,-12);
+    if(name==='groups')turn(2,1);
+    level(.5);shot(name);help(name);tap(13)
+  }
+}

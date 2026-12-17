@@ -1,6 +1,6 @@
-# FM-1 controls · MDMA 0.7.0 lab
+# FM-1 controls · MDMA 0.7.7
 
-**Emulator shortcuts.** Tap EDIT, release it and press REC to open MATRIX. Press REC to advance through the six [lab pages](lab.md). From MAP, press REC for SCOPE. On SEQ, release all steps before pressing REC to undo. Hold HOME at startup for safe mode. [Controls for the public 0.6.2 build](https://github.com/mdmarinato/MDMA/blob/v0.6.2/docs/controls.md)
+**[Visual guide](screens.md)** · Hold EDIT for half a second to see controls for the current screen. Release it to return. SELECT is the encoder. SEL is the button. Tap EDIT, release it and press REC to open MATRIX. Press REC to advance through the six [performance tools](lab.md). From MAP, press REC for SCOPE. On SEQ, release all steps before pressing REC to undo. Hold HOME at startup for safe mode.
 
 [Live performance](performance.md) · [Prisma and Classic](skins.md) · [MIDI](performance.md#midi) · [Backups](backup.md)
 
@@ -23,7 +23,7 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 | LFO / ENV | On stage, hold LFO to solo the selected layer or ENV to mute it. Release to return to the mix you had before holding the button. |
 | OCT− / OCT+ | On stage, in SCL or in SEQ, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in GLO determines what happens on release. |
 | REC | In LIST, switch between Prisma and Classic. In MIXER, toggle encoder measurement. Turn the four parameter knobs to measure encoder movement. Press REC again to resume adjusting the sound. |
-| ARP | Open or leave [ARP, scene chains, snapshots and MIDI learn](performance.md). |
+| ARP | Open [ARP](screens.md#arpeggiator) ready to play. Hold white keys. Release them to stop, or press ARP again to exit. |
 
 ## MIX, FX and EQ
 

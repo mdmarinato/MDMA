@@ -1,6 +1,6 @@
 # Historical measurements for MDMA 0.6.2
 
-The [public pre-release](../downloads/v0.6.2/README.md), PR #13 and perf-03 share a version number. Their binaries differ. The results below describe experimental builds. For current tests, see the [0.7.0 lab](lab.md).
+The [archived pre-release](https://github.com/mdmarinato/MDMA/tree/v0.6.2/downloads/v0.6.2), PR #13 and perf-03 share a version number. Their binaries differ. The results below describe experimental builds. For current tests, see the [0.7.7 measurements](lab.md).
 
 To repeat the perf-03 tests, use a separate checkout of [01fbde4](https://github.com/mdmarinato/MDMA/tree/01fbde47deb5534e3798d0abba23692abc22fdf6) and its build guide. Earlier results are archived below.
 

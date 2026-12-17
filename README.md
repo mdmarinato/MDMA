@@ -5,23 +5,25 @@
 
 Play six sound layers on the M-VAVE FM-1. Each city stores its own sounds, settings and four drum scenes. Switch scenes, mute individual drums and shape a 16-step pattern while it plays.
 
-**[Play MDMA in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F69382d4fcd066850598ab26030126efa0f5dff74%2Fdownloads%2Flab%2Fmdma-0.7.0.fwsc&name=MDMA%200.7.0%20Lab&mhz=100)** · [Controls](docs/controls.md) · [Guides](docs/README.md) · [Roadmap](docs/roadmap.md)
+**[Download 0.7.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.7.7)** · **[Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F4081eb40fcb8e4cac70e40640637e46baa7daed1%2Fdownloads%2Fv0.7.7%2Fmdma-0.7.7.fwsc&name=MDMA%200.7.7&mhz=100)** · [Visual guide](docs/screens.md) · [Controls](docs/controls.md) · [All guides](docs/README.md)
 
-| Version | Use | Start here |
+| ARP | Hold EDIT for help | Drum mutes |
 | --- | --- | --- |
-| [0.7.0 lab](downloads/lab/README.md) | Emulator only, 100 MHz recommended | [Modulation, envelopes and Scope](docs/lab.md) |
-| [0.6.2 pre-release](downloads/v0.6.2/README.md) | Hardware evaluation | [Installation](docs/install.md) · [Reset warning](docs/backup.md#reset-warning-for-062) |
-| [0.5.7 stable](downloads/v0.5.7/README.md) | Latest regular release | [Downloads](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7) |
+| ![Ready to play](docs/screens/prisma-performance.png) | ![ARP key map](docs/screens/prisma-help.png) | ![Drum sequencer](docs/screens/prisma-drums.png) |
+
+[What changed](downloads/v0.7.7/README.md) · [Install and recover](docs/install.md) · [Earlier 0.5.7](downloads/v0.5.7/README.md) · [Roadmap](docs/roadmap.md)
 
 ## First groove
 
 1. Open the emulator link above and press **Start**. Press **HOME** until **LIST** appears.
 2. Turn **PRESETS** to choose a city. With all layers off, press **PLAY/STOP** to start DRUMS and BASS. The second black key selects GROOVE.
-3. Tap **EDIT**, release it and press **REC** for MATRIX. Press **REC** again to cycle through the lab pages. **HOME** returns to LIST.
+3. Press **ARP** and hold a chord on the white keys. Release to stop. The last black key toggles direct play. Press **ARP** again to exit.
+4. Hold **EDIT** for half a second to see the controls on the current page. Release to return.
+5. Tap **EDIT**, release it and press **REC** for MATRIX. Press **REC** again to cycle through the lab pages. **HOME** returns to LIST.
 
 | Modulation | Envelope | Scope |
 | --- | --- | --- |
-| ![Matrix on bass](docs/screens/lab-matrix.png) | ![Contour controls](docs/screens/lab-contour.png) | ![Live trace and spectrum](docs/screens/lab-scope.png) |
+| ![Matrix on bass](docs/screens/prisma-matrix.png) | ![Contour controls](docs/screens/prisma-contour.png) | ![Live trace and spectrum](docs/screens/prisma-scope.png) |
 
 ## Play live
 
@@ -37,7 +39,7 @@ Open **SEQ → DRUMS**. Use black keys 5–10 to mute individual lanes. Hold **L
 
 ## Back up and restore cities
 
-Download [City Designer for 0.6.2](https://github.com/mdmarinato/MDMA/releases/download/v0.6.2/MDMA-City-Designer-0.6.2.html) and open the HTML file in your browser to edit cities offline. Keep your original JSON file. Restoring a set replaces the main save and deletes any cities missing from the new set. The separate POINT save stays intact.
+Shape all six layers, edit melodic steps or try **Vary all melodies** without changing the drums. Download [City Designer for 0.7.7](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/MDMA-City-Designer-0.7.7.html) and open the HTML file in your browser to edit cities offline. Keep your original JSON file. Restoring a set replaces the main save and deletes any cities missing from the new set. The separate POINT save stays intact.
 
 [Backup and restore guide](docs/backup.md) · [Recovery](docs/install.md#recovery)
 

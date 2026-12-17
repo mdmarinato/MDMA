@@ -1,8 +1,8 @@
-# MDMA 0.7.0 · FM-1 emulator lab
+# MDMA 0.7.7 · Performance tools
 
-[Overview](../README.md) · [Build](build.md) · [Test image](../downloads/lab/README.md) · [Roadmap](roadmap.md)
+[Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.7.7/README.md) · [Roadmap](roadmap.md)
 
-**Emulator evaluation only.** Use 100 MHz for interactive testing. The 0.7.0 image has a distinct updater ID, `FM-1_63700001`. Its [checksum](../firmware/release.sha256) covers only this branch build. The public 0.6.2 download and existing releases retain their own identities.
+Use 100 MHz in FM-1 Emu. The 0.7.7 updater ID is `FM-1_63770001`. The measurements below cover the emulator. A physical installation was reported for 0.6.2. Hardware validation of 0.7.7 is pending.
 
 ## First minute
 
@@ -13,11 +13,11 @@
 
 | Matrix | Contour | Tuning |
 | --- | --- | --- |
-| ![Four modulation slots](screens/lab-matrix.png) | ![Envelope controls](screens/lab-contour.png) | ![Independent pitch class offsets](screens/lab-tuning.png) |
+| ![Four modulation slots](screens/prisma-matrix.png) | ![Envelope controls](screens/prisma-contour.png) | ![Independent pitch class offsets](screens/prisma-tuning.png) |
 
 | Groups | Scope | System |
 | --- | --- | --- |
-| ![Four drum mute groups](screens/lab-groups.png) | ![Live stereo meters and spectrum](screens/lab-scope.png) | ![Firmware and device diagnostics](screens/lab-system.png) |
+| ![Four drum mute groups](screens/prisma-groups.png) | ![Live stereo meters and spectrum](screens/prisma-scope.png) | ![Firmware and device diagnostics](screens/prisma-system.png) |
 
 ## Modulation and tuning
 
@@ -58,28 +58,28 @@ The mixer repaints individual columns and parameter cards. Melody SEQ refreshes 
 
 ## Emulator results
 
-The 612,218-byte [lab package](../downloads/lab/README.md) matches the [recorded SHA-256](../firmware/release.sha256). [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) ran with JIT and simulated LCD timing. The [budget tests](../firmware/tests/audio-budget.mjs) use the device timer. Each 256-frame block has 5,802.67 µs. Across all ten cases, 45,495 measured blocks met their deadlines. The test checks the setup and editing intervals separately.
+The 612,218-byte [firmware package](../downloads/v0.7.7/README.md) matches the [recorded SHA-256](../firmware/release.sha256). [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) ran with JIT and simulated LCD timing. The [budget tests](../firmware/tests/audio-budget.mjs) use the device timer. Each 256-frame block has 5,802.67 µs. Across all ten cases, 45,494 measured blocks met their deadlines. The test checks the setup and editing intervals separately.
 
 | Clock | Case | Blocks | Late | Late during edits | Peak µs | Margin |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 60 MHz | Dry, 9 × 4 s | 6,205 | 0 | 0 | 4,944.88 | 14.78% |
-| 60 MHz | EQ, 9 × 4 s | 6,204 | 0 | 0 | 4,471.88 | 22.93% |
-| 60 MHz | Rolls, 8 s | 1,379 | 0 | 0 | 4,286.12 | 26.14% |
-| 60 MHz | Stress, 40 s | 6,891 | 0 | 0 | 5,707.79 | 1.64% |
-| 60 MHz | Matrix and Scope, 12 s | 2,068 | 0 | 0 | 5,714.88 | 1.51% |
-| 100 MHz | Dry, 9 × 4 s | 6,205 | 0 | 0 | 4,621.62 | 20.35% |
-| 100 MHz | EQ, 9 × 4 s | 6,206 | 0 | 0 | 4,515.50 | 22.18% |
-| 100 MHz | Rolls, 8 s | 1,378 | 0 | 0 | 3,627.50 | 37.49% |
-| 100 MHz | Stress, 40 s | 6,891 | 0 | 0 | 4,326.92 | 25.43% |
-| 100 MHz | Matrix and Scope, 12 s | 2,068 | 0 | 0 | 4,289.75 | 26.07% |
+| 60 MHz | Dry, 9 × 4 s | 6,205 | 0 | 0 | 4,963.71 | 14.46% |
+| 60 MHz | EQ, 9 × 4 s | 6,204 | 0 | 0 | 4,470.75 | 22.95% |
+| 60 MHz | Rolls, 8 s | 1,379 | 0 | 0 | 4,288.00 | 26.10% |
+| 60 MHz | Stress, 40 s | 6,891 | 0 | 0 | 5,705.46 | 1.68% |
+| 60 MHz | Matrix and Scope, 12 s | 2,068 | 0 | 0 | 5,689.50 | 1.95% |
+| 100 MHz | Dry, 9 × 4 s | 6,205 | 0 | 0 | 4,831.96 | 16.73% |
+| 100 MHz | EQ, 9 × 4 s | 6,205 | 0 | 0 | 4,527.67 | 21.97% |
+| 100 MHz | Rolls, 8 s | 1,378 | 0 | 0 | 3,621.25 | 37.59% |
+| 100 MHz | Stress, 40 s | 6,891 | 0 | 0 | 4,358.00 | 24.90% |
+| 100 MHz | Matrix and Scope, 12 s | 2,068 | 0 | 0 | 4,265.33 | 26.49% |
 
-The [perf-03 baseline](release-0.6.2.md) recorded 260 late blocks out of 6,629 in the 60 MHz stress case. This build recorded zero in 6,891. The smallest remaining margin was 1.51% with 24 routes and Scope at 60 MHz. Prefer 100 MHz for evaluation. These runs measure simulated firmware execution. Host scheduling, analog output and sustained physical playback remain unverified.
+The [perf-03 baseline](release-0.6.2.md) recorded 260 late blocks out of 6,629 in the 60 MHz stress case. This build recorded zero in 6,891. The smallest remaining margin was 1.68% in the stress case at 60 MHz. Prefer 100 MHz for evaluation. These runs measure simulated firmware execution. Host scheduling, analog output and sustained physical playback remain unverified.
 
-The [host suite](../firmware/tests/run-all.sh) passed all 608 pattern comparisons, 65,536 EQ settings, 64 mute masks, MIDI, saving and rebooting after a factory reset with edited generated cities, City Designer round trips and the lab controls. Emulator checks covered both skins, [safe boot](screens/lab-safe.png), POINT migration from 0.5.7 and non-silent stereo captures. The two-layer and six-layer captures had zero clipped samples with modulation off and on. [Reproduce the tests and export the WAVs](build.md#run-the-tests).
+The [host suite](../firmware/tests/run-all.sh) passed all 608 pattern comparisons, 65,536 EQ settings, 64 mute masks, MIDI, saving and rebooting after a factory reset with edited generated cities, City Designer round trips and the performance tools. Emulator checks covered both skins, [safe boot](screens/safe.png), POINT migration from 0.5.7 and non-silent stereo captures. The two-layer and six-layer captures had zero clipped samples with modulation off and on. [Reproduce the tests and export the WAVs](build.md#run-the-tests).
 
 | Linker region | Used bytes | Capacity | Available |
 | --- | ---: | ---: | ---: |
-| Application | 288,884 | 581,564 | 50.3% |
+| Application | 292,932 | 581,564 | 49.6% |
 | RAM code | 2,924 | 24,576 | 88.1% |
 | Data and BSS | 58,688 | 98,304 | 40.3% |
 | Pool | 144,992 | 344,064 | 57.9% |

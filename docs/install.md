@@ -1,14 +1,12 @@
 # Install MDMA on the M-VAVE FM-1
 
-**This guide covers the public 0.6.2 pre-release.** Keep the [0.7.0 lab](lab.md) in the emulator. Its checksum and updater ID are different.
+[Download MDMA 0.7.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.7.7) · [Visual guide](screens.md)
 
-## Download MDMA 0.6.2
+**Before updating**, export the original cities with [City Designer](backup.md). Keep that JSON and your previous firmware package. POINT is stored separately. If upgrading from 0.6.2, [avoid resetting edited generated cities](backup.md#reset-warning-for-062).
 
-**One firmware includes both display skins.** Use **REC in LIST** to change the appearance after installation. The sound engine, menus, controls and saves are shared.
+## Download MDMA 0.7.7
 
-If you already use MDMA, [back up your cities](backup.md) and keep the original JSON. POINT is stored separately. Read the [0.6.2 reset warning](backup.md#reset-warning-for-062) before resetting generated cities.
-
-Download [mdma-0.6.2.fwsc](https://raw.githubusercontent.com/mdmarinato/MDMA/v0.6.2/downloads/v0.6.2/mdma-0.6.2.fwsc) and [release.sha256](https://raw.githubusercontent.com/mdmarinato/MDMA/v0.6.2/firmware/release.sha256) into a new folder. Use **Save link as** if the checksum opens in the browser. Both files come from the published v0.6.2 tag.
+Save [mdma-0.7.7.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/mdma-0.7.7.fwsc) and [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/SHA256SUMS) in the same folder. Use **Save link as** if the checksum opens in the browser. The [HTML editor](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/MDMA-City-Designer-0.7.7.html) is optional.
 
 ## Verify the download
 
@@ -17,22 +15,22 @@ Open a terminal in the folder containing both files. Run the command for your sy
 ### Windows PowerShell
 
 ```powershell
-Get-FileHash -Path .\mdma-0.6.2.fwsc -Algorithm SHA256
-Get-Content -Path .\release.sha256
+Get-FileHash -Path .\mdma-0.7.7.fwsc -Algorithm SHA256
+Get-Content -Path .\SHA256SUMS
 ```
 
-Compare the hash for the firmware file with the hash beside the same filename in `release.sha256`. Uppercase and lowercase letters are equivalent.
+Compare the hash for the firmware file with the hash beside the same filename in `SHA256SUMS`. Uppercase and lowercase letters are equivalent.
 
 ### macOS
 
 ```sh
-shasum -a 256 -c release.sha256
+shasum -a 256 -c SHA256SUMS
 ```
 
 ### Linux
 
 ```sh
-sha256sum -c release.sha256
+sha256sum -c SHA256SUMS
 ```
 
 On macOS and Linux, look for the firmware filename followed by `OK`. **Stop if verification fails** on any system. Download both files again using the links above.
@@ -41,9 +39,9 @@ On macOS and Linux, look for the firmware filename followed by `OK`. **Stop if v
 
 1. Connect the FM-1 over USB and open the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/mdma).
 2. Follow the updater prompts with the verified `.fwsc` file.
-3. After installation, check for the USB product name `MDMA FM-1` and updater ID `FM-1_63620001`.
+3. After installation, check for the USB product name `MDMA FM-1` and updater ID `FM-1_63770001`.
 
-USB detection, first-time installation and upgrades still need testing on a physical FM-1.
+A user reported a successful installation of 0.6.2 on a physical FM-1. Installation, upgrade, USB and recovery tests for 0.7.7 are still pending.
 
 ## Recovery
 

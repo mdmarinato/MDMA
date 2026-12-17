@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. The working tree builds the [0.7.0 emulator image](../downloads/lab/README.md). Use the corresponding release tag to work on a published version.
+Run commands from the repository root. The working tree builds the [0.7.7 package](../downloads/v0.7.7/README.md). Use the corresponding release tag to work on a published version.
 
 ## Choose a command
 
@@ -9,8 +9,8 @@ Run commands from the repository root. The working tree builds the [0.7.0 emulat
 | `make check` | Offline checks for local links, GitHub headings, the Firmware Hub cover, the emulator URL and package checksums. |
 | `make doctor` | Local tools, sanitizers and cached dependencies. No downloads. |
 | `make test` | Host tests for controls, audio, MIDI and saves. No JieLi compiler or SDK required. |
-| `make build` | A new lab package, SHA-256 manifest and memory report in `build/`. |
-| `make verify` | Runs `make check`, builds the lab, compares the [expected SHA-256](../firmware/release.sha256) and runs host tests. |
+| `make build` | A new firmware package, SHA-256 manifest and memory report in `build/`. |
+| `make verify` | Runs `make check`, builds the firmware, compares the [expected SHA-256](../firmware/release.sha256) and runs host tests. |
 | `make emulator EMU_DIR=/path/to/web/dist` | Builds the current sources, runs host tests and exercises the resulting image in FM-1 Emu. |
 
 On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar, xz and sha256sum. For a clean reproduction, run `make doctor` followed by `make verify`. A failed build can leave earlier output in `build/`. Check the exit status.
@@ -27,7 +27,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.7.0.fwsc
+fw=build/mdma-0.7.7.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```
@@ -40,7 +40,7 @@ Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d0
 
 Every build or test uses a fresh temporary checkout of the pinned Dinghy commit. GitHub access is required. The first firmware build downloads the compiler archive and three SDK files into `$XDG_CACHE_HOME/mdma` or `~/.cache/mdma`. The [build script](../firmware/build.py) checks their SHA-256 digests before use. To use existing installations, set `JIELI_TOOLCHAIN` and `AC79_SDK` to their root directories. You are responsible for the provenance of a supplied compiler.
 
-If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the lab digest. Keep published packages and their manifests unchanged. When replacing the lab, commit the verified binary and its digest together, then pin the README launch link to that commit. A checkout with the pinned commit can compare its bytes offline.
+If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. For a new version, commit the verified binary and its digest together, then pin the README launch link to that commit. A checkout with the pinned commit can compare its bytes offline.
 
 For debugging, run `./firmware/prepare-dinghy.sh ../dinghy` with an unused destination. The [preparation script](../firmware/prepare-dinghy.sh) applies the platform patch and generates the tables in that checkout.
 
@@ -64,4 +64,4 @@ node firmware/tests/city-data.mjs build/mdma-city-data --update
 make test
 ```
 
-[Lab guide](lab.md) · [Documentation](README.md)
+[Performance tools](lab.md) · [Documentation](README.md)
