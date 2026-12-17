@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* A single reversible gesture. Copies only the step pool and the affected
+ * drum slot, so undo cannot replace unrelated cities or mixer controls. */
+enum { UNDO_NONE, UNDO_STEP, UNDO_VARIATION, UNDO_CHAIN };
+static struct {
+    unsigned kind,city,slot,layer,old,generation;
+    StepShape shapes[LIVE_CAP];
+    uint16_t masks[6];
+    uint8_t chain[8];
+} undo;
+static bool held_recorded;
+static void remember(unsigned kind,unsigned layer,unsigned slot)
+{
+    undo.kind=kind;undo.city=active_city;undo.generation=edit_generation;
+    undo.slot=slot;undo.layer=layer;
+    if(kind==UNDO_STEP){
+        memcpy(undo.shapes,step_shapes,sizeof step_shapes);
+        for(unsigned l=0;l<6;l++)undo.masks[l]=drum_edit_mask(active_city,l,slot);
+    }else if(kind==UNDO_VARIATION)undo.old=layer_variation[active_city][layer];
+    else{
+        undo.old=chain_length;
+        for(unsigned i=0;i<8;i++)undo.chain[i]=scene_chain[i];
+    }
+}
+static void undo_apply(void)
+{
+    if(!undo.kind || undo.city!=active_city || edit_generation!=undo.generation)return;
+    if(undo.kind==UNDO_CHAIN){
+        chain_run=false;chain_cursor=0;
+        for(unsigned i=0;i<8;i++)scene_chain[i]=undo.chain[i];
+        chain_length=undo.old;
+    }else if(undo.kind==UNDO_VARIATION){
+        layer_variation[active_city][undo.layer]=undo.old;
+        groove_publish();
+    }else{
+        memcpy(step_shapes,undo.shapes,sizeof step_shapes);
+        if(extra_steps())live_expand=true;
+        panel_kick[active_city][undo.slot]=undo.masks[0];
+        for(unsigned l=1;l<6;l++)panel_drum[active_city][l-1][undo.slot]=undo.masks[l];
+        draft.preview=draft.ready=shape_full=false;
+    }
+    undo.kind=UNDO_NONE;
+    panel_show();
+}
+
+static void lab_knobs(int sel)
+{
+    int bank=fm1_enc_take(ENC_PRESETS),opt=fm1_enc_take(ENC_ALGORITHM);
+    if(bank)panel_select_layer(panel_layer_turn(selected_layer,bank));
+    const unsigned l=selected_layer;
+    volatile ModContour *c=contours+l;
+    if(lab_tab==LAB_MATRIX)lab_slot=panel_cycle(lab_slot,sel,4);
+    if(lab_tab==LAB_ENV){
+        c->curve=groove_adjust(c->curve,sel,0,127);
+        c->amount=groove_adjust(c->amount,opt,0,127);
+    }
+    if(lab_tab==LAB_TUNE)lab_pitch=panel_cycle(lab_pitch,sel,12);
+    if(lab_tab==LAB_GROUPS)lab_scene=panel_cycle(lab_scene,sel,4);
+    if(sel || opt || bank)panel_show();
+    for(unsigned k=0;k<4;k++){
+        int motion=fm1_enc_take(ENC_KNOB1+k);
+        if(!motion)continue;
+        if(lab_tab==LAB_MATRIX){
+            volatile ModRoute *r=&routes[l][lab_slot];
+            if(k==0)r->source=panel_cycle(r->source,motion,MOD_SOURCES);
+            if(k==1)r->target=panel_cycle(r->target,motion,MOD_TARGETS);
+            if(k==2)r->depth=(int)groove_adjust(r->depth+127,motion,0,254)-127;
+            if(k==3)r->rate=groove_adjust(r->rate,motion,1,120);
+            unsigned active=0;
+            for(unsigned i=0;i<4;i++)if(routes[l][i].source && routes[l][i].depth)active=1;
+            mod_mask=(mod_mask&~(1u<<l))|(active<<l);
+        }else if(lab_tab==LAB_ENV){
+            volatile uint8_t *v=k==0?&c->a:k==1?&c->d:k==2?&c->s:&c->r;
+            *v=groove_adjust(*v,motion,0,127);
+        }else if(lab_tab==LAB_TUNE && !k){
+            cents[lab_pitch]=(int)groove_adjust(cents[lab_pitch]+50,motion,0,100)-50;
+        }else if(lab_tab==LAB_GROUPS){
+            if(k==0)scene_mutes[lab_scene]=motion>0?(64u|drum_mutes):0;
+            if(k==1 && (scene_mutes[lab_scene]&64u))drum_mutes=scene_mutes[lab_scene]&63u;
+        }else if(lab_tab==LAB_SYSTEM && !k){
+            if(motion>0 || !extra_steps())live_expand=motion>0;
+        }
+        panel_show();
+    }
+}

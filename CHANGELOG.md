@@ -2,7 +2,27 @@
 
 [Install and verify](docs/install.md) · [Roadmap](docs/roadmap.md)
 
-## 0.6.2 · pre-release
+## 0.7.7 · stable
+
+- ARP opens enabled. Hold EDIT for half a second to see shortcuts for the current page. [Visual guide](docs/screens.md)
+- City Designer edits sound, source, mix, effects and EQ on all six layers. Added four melodic step editors and a variation selector for the whole melodic arrangement.
+
+- Fixed ALL CITIES reset after step edits in generated cities. Saves, autosaves, reset writes and USB imports now validate the record before staging a write. [Advice for 0.6.2 users](docs/backup.md#reset-warning-for-062)
+- Added 24 modulation slots, curved ADSR envelopes, pitch-class tuning, one-step undo, scene mute groups and optional RAM for 48 additional step records. MGR6 and the City Designer format stay unchanged.
+- Added a waveform, 12 spectrum bands, stereo peaks, transport position, memory and clock diagnostics, and a HOME startup mode with city writes disabled.
+- Reduced display transfers during live edits and added overload protection for drum bursts, EQ and phaser. Processing can change under load.
+- Added build memory reports and emulator checks for editing, six-layer playback, matrix audio and safe boot. [Guide and results](docs/lab.md)
+- [Download 0.7.7](downloads/v0.7.7/README.md). The earlier 0.6.2 pre-release remains in Git history.
+
+## 0.6.2 · unpublished performance experiments
+
+- Reduced repeated mixer calculations, cached stereo pan per SPARKS hit and reduced idle work.
+- Added checks for identical audio, menus and save data when switching skins, plus delay timing and effect tails.
+- Smoothed bass retriggers and kick ducking and reduced effect buffer memory.
+
+[Historical measurements](docs/release-0.6.2.md)
+
+## 0.6.2 · archived pre-release
 
 - Added per-lane drum mutes, solo, programmable steps, ARP, scene chains, A/B snapshots and MIDI learn.
 - Added Prisma and updated Classic with shared controls, playback indicators and verified save feedback.
@@ -12,7 +32,7 @@
 - Removed duplicate mono processing and added two load thresholds. The new stress test combines six layers, EQ, rolls, FX and a held tempo sweep.
 - Matched the 0–40% swing range across the FM-1 and City Designer. Fixed tempo measurement on MIDI Continue and added cross-checks for malformed edit records.
 
-[Release notes](docs/release-0.6.2.md) · [Controls](docs/controls.md) · [Native screens](docs/skins.md)
+[Release notes](https://github.com/mdmarinato/MDMA/tree/v0.6.2/downloads/v0.6.2) · [Controls](https://github.com/mdmarinato/MDMA/blob/v0.6.2/docs/controls.md) · [Native screens](docs/skins.md)
 
 ## 0.5.7
 

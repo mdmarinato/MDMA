@@ -3,35 +3,51 @@
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Firmware download](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml)
 
-Play six sound layers and a 16-step drum sequencer on the M-VAVE FM-1. Each city stores its own settings and four drum scenes for live switching.
+Play six sound layers on the M-VAVE FM-1. Each city stores its own sounds, settings and four drum scenes. Switch scenes, mute individual drums and shape a 16-step pattern while it plays.
 
-**[Play MDMA 0.6.2 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fv0.6.2%2Fdownloads%2Fv0.6.2%2Fmdma-0.6.2.fwsc&name=MDMA%200.6.2&mhz=100)** · [Download 0.6.2](https://github.com/mdmarinato/MDMA/releases/tag/v0.6.2) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.6.2/MDMA-City-Designer-0.6.2.html)
+**[Download 0.7.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.7.7)** · **[Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F4081eb40fcb8e4cac70e40640637e46baa7daed1%2Fdownloads%2Fv0.7.7%2Fmdma-0.7.7.fwsc&name=MDMA%200.7.7&mhz=100)** · [Visual guide](docs/screens.md) · [Controls](docs/controls.md) · [All guides](docs/README.md)
 
-Press **Start** in the emulator, then **PLAY/STOP** on the FM-1 to hear DRUMS and BASS. Tap the second black key for GROOVE. The firmware loads directly at 100 MHz.
+| ARP | Hold EDIT for help | Drum mutes |
+| --- | --- | --- |
+| ![Ready to play](docs/screens/prisma-performance.png) | ![ARP key map](docs/screens/prisma-help.png) | ![Drum sequencer](docs/screens/prisma-drums.png) |
 
-**0.6.2 is a pre-release.** Physical FM-1 testing is pending. [Back up your cities](docs/backup.md) before installing. For the previous version, use [0.5.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7) and its [controls](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md).
+[What changed](downloads/v0.7.7/README.md) · [Install and recover](docs/install.md) · [Earlier 0.5.7](downloads/v0.5.7/README.md) · [Roadmap](docs/roadmap.md)
 
-[Install and verify](docs/install.md) · [Controls](docs/controls.md) · [Live performance](docs/performance.md) · [Firmware Hub](https://thefirmwarehub.com/firmware/mdma)
+## First groove
+
+1. Open the emulator link above and press **Start**. Press **HOME** until **LIST** appears.
+2. Turn **PRESETS** to choose a city. With all layers off, press **PLAY/STOP** to start DRUMS and BASS. The second black key selects GROOVE.
+3. Press **ARP** and hold a chord on the white keys. Release to stop. The last black key toggles direct play. Press **ARP** again to exit.
+4. Hold **EDIT** for half a second to see the controls on the current page. Release to return.
+5. Tap **EDIT**, release it and press **REC** for MATRIX. Press **REC** again to cycle through the lab pages. **HOME** returns to LIST.
+
+| Modulation | Envelope | Scope |
+| --- | --- | --- |
+| ![Matrix on bass](docs/screens/prisma-matrix.png) | ![Contour controls](docs/screens/prisma-contour.png) | ![Live trace and spectrum](docs/screens/prisma-scope.png) |
 
 ## Play live
+
+**One firmware, two skins.** Press **REC in LIST** to switch between Prisma and Classic while playing. Only the display changes. The sound engine, menus, controls, MIDI mapping and saved cities stay the same. The FM-1 starts in Prisma.
 
 | Prisma | Classic |
 | --- | --- |
 | ![Prisma drum sequencer](docs/screens/prisma-drums.png) | ![Classic drum sequencer](docs/screens/classic-drums.png) |
 
-In **SEQ → DRUMS**, black keys 5–10 mute individual lanes. Hold **LFO** and tap a lane to isolate it. Release LFO and add any other lanes. Black key 11 restores all six. **REC** on LIST switches skins without changing the performance.
+Open **SEQ → DRUMS**. Use black keys 5–10 to mute individual lanes. Hold **LFO** and tap a lane to isolate it. Release LFO and add any other lanes. Black key 11 restores all six.
 
-<a name="back-up-and-restore-cities"></a>
+[Live performance](docs/performance.md) · [Compare skins](docs/skins.md) · [MIDI](docs/performance.md#midi)
 
-[City backup and restore](docs/backup.md) · [Compare skins](docs/skins.md) · [Recovery](docs/install.md#recovery)
+## Back up and restore cities
+
+Shape all six layers, edit melodic steps or try **Vary all melodies** without changing the drums. Download [City Designer for 0.7.7](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/MDMA-City-Designer-0.7.7.html) and open the HTML file in your browser to edit cities offline. Keep your original JSON file. Restoring a set replaces the main save and deletes any cities missing from the new set. The separate POINT save stays intact.
+
+[Backup and restore guide](docs/backup.md) · [Recovery](docs/install.md#recovery)
 
 ## Project
 
-[Release notes](docs/release-0.6.2.md) · [Build and test](docs/build.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md)
+[Build and test](docs/build.md) · [Measurements](docs/lab.md#emulator-results) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md) · [Firmware Hub](https://thefirmwarehub.com/firmware/mdma)
 
-## Support
-
-[Discussions](https://github.com/mdmarinato/MDMA/discussions) · [Report a bug](https://github.com/mdmarinato/MDMA/issues/new) · [Security and privacy](.github/SECURITY.md) · [Documentation](docs/README.md)
+[Discussions](https://github.com/mdmarinato/MDMA/discussions) · [Report a bug](https://github.com/mdmarinato/MDMA/issues/new) · [Security and privacy](.github/SECURITY.md)
 
 ## Attribution and use
 

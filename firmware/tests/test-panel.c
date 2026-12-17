@@ -208,11 +208,20 @@ int main(void){
     simulated_ticks_per_read=5000u*FM1_TICKS_PER_US;
     groove_audio(block,256,false);
     assert(audio_lite && drum_stride==2);
+    groove_audio(block,256,false);
+    assert(audio_lite && drum_stride==4 && !compact_fx);
+    /* Let the room fade out before the emergency FX tier. */
+    for(unsigned i=0;i<10;++i){
+        mix_delay_send=100;
+        tail_frames=100;
+        groove_audio(block,256,false);
+    }
+    assert(compact_fx);
     simulated_ticks_per_read=100u*FM1_TICKS_PER_US;
     for(unsigned i=0;i<1378u;++i)groove_audio(block,256,false);
     assert(audio_lite);
     groove_audio(block,256,false);
-    assert(!audio_lite && drum_stride==1);
+    assert(!audio_lite && drum_stride==1 && !compact_fx);
 
     /* Exercise both synth targets on the audio path at real sequencer steps. */
     active_city=0;panel_reset_city(0);qa_source=1;qa_running=1;

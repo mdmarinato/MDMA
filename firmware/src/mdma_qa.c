@@ -1,5 +1,6 @@
 static int32_t lead_sin(uint32_t phase);
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "mdma_mod.c"
 /* Lab controls, clock handoff and bounded stereo echo. */
 static volatile unsigned qa_source, qa_running;
 static volatile uint32_t qa_ticks, qa_start_serial, qa_external_bpm = 132;
@@ -7,6 +8,17 @@ static unsigned qa_ready_mask = 63;
 static bool learn_armed;
 static unsigned learn_target;
 static uint8_t learned_cc[8]; /* CC + 1, zero means unassigned. */
+static unsigned clock_gap_max,clock_jitter_max,clock_gaps,clock_previous_gap;
+static void clock_measure(unsigned gap)
+{
+    if(gap>clock_gap_max)clock_gap_max=gap;
+    if(clock_previous_gap){
+        unsigned delta=gap>clock_previous_gap?gap-clock_previous_gap:clock_previous_gap-gap;
+        if(delta>clock_jitter_max)clock_jitter_max=delta;
+        if(gap>clock_previous_gap+clock_previous_gap/2)++clock_gaps;
+    }
+    clock_previous_gap=gap;
+}
 static uint32_t qa_last_clock, qa_beat_clock;
 static unsigned qa_beat_count;
 static bool qa_clock_seen, qa_save_pending;
@@ -52,6 +64,7 @@ static void panel_publish(void)
 }
 static void panel_defaults(void)
 {
+    mod_defaults();
     for(unsigned city=0;city<CITY_COUNT;city++) {
         city_ghost_grid[city]=1;
         for(unsigned layer=0;layer<6;layer++){
@@ -68,18 +81,38 @@ static void panel_defaults(void)
 
 #include "mdma_mix_tables.h"
 static volatile bool stage_enabled;
-static volatile bool audio_lite;
+static volatile bool audio_lite,compact_fx;
+/* The last guard is entered only after the regular compact path has
+ * been measured. Crossfade the insert phaser to dry over 8 blocks. */
+static volatile unsigned phase_relief;
 static unsigned drum_stride=1;
 static uint32_t stage_mix[LAYER_COUNT], stage_fx[LAYER_COUNT];
 static volatile unsigned listen_mask=63;
 static uint32_t heard_mix[6],heard_fx[6];
-static bool slew_ready;
+static bool slew_ready, mixer_moving;
 static int8_t drum_lock[4];
+static const int eq_gain[16]={1453,1631,1830,2053,2303,2584,2900,3254,3651,4096,4596,5157,5786,6492,7284,8173};
+/* Compute the differences between adjacent band gains at control rate.
+ * The two channels share coefficients but keep independent split states. */
+typedef struct { int32_t low,mid,high,direct; } EqWeights;
+static EqWeights heard_eq[LAYER_COUNT];
+static EqWeights eq_weights(uint32_t controls)
+{
+    int g0=eq_gain[controls&15], g1=eq_gain[(controls>>8)&15];
+    int g2=eq_gain[(controls>>16)&15], g3=eq_gain[(controls>>24)&15];
+    return (EqWeights){g0-g1,g1-g2,g2-g3,g3};
+}
 static void mixer_slew(void)
 {
-    static uint32_t state[6][8],previous[6][2];
+    static uint32_t state[6][8],previous[6][2],previous_eq[LAYER_COUNT];
     static bool moving[6];
+    mixer_moving=false;
     for(unsigned l=0;l<6;++l){
+        const uint32_t eq=eq_controls[l];
+        if(!slew_ready || eq!=previous_eq[l]){
+            previous_eq[l]=eq;
+            heard_eq[l]=eq==0x09090909u?(EqWeights){0}:eq_weights(eq);
+        }
         uint32_t target[]={stage_enabled?stage_mix[l]:mix_controls[l],stage_enabled?stage_fx[l]:fx_controls[l]};
         if(!l && (groove_enabled&1u)){
             for(unsigned k=0;k<4;k++)if(drum_lock[k]){
@@ -89,6 +122,7 @@ static void mixer_slew(void)
                 *word=(*word&~(255u<<shift))|((unsigned)(v<0?0:v>127?127:v)<<shift);
             }
         }
+        if(mod_mask&(1u<<l))mod_mix(l,target);
         if(!(listen_mask&(1u<<l)))target[0]&=~255u;
         if(slew_ready && !moving[l] && previous[l][0]==target[0] && previous[l][1]==target[1])continue;
         previous[l][0]=target[0];previous[l][1]=target[1];moving[l]=false;
@@ -97,7 +131,7 @@ static void mixer_slew(void)
             unsigned shift=(k&3u)*8u, goal=((target[k>>2]>>shift)&127u)<<12;
             int diff=(int)goal-(int)state[l][k];
             if(!slew_ready || (diff<32 && diff> -32))state[l][k]=goal;
-            else {state[l][k]+=diff*977/32768;moving[l]=true;}
+            else {state[l][k]+=diff*977/32768;mixer_moving=moving[l]=true;}
             result[k>>2]|=((state[l][k]+2048u)>>12)<<shift;
         }
         heard_mix[l]=result[0];heard_fx[l]=result[1];
@@ -143,36 +177,40 @@ static volatile unsigned panel_pcm_peaks[LAYER_COUNT];
 static volatile unsigned panel_drum_position = ~0u;
 #endif
 
-static void qa_effects(LayerEffects *fx, uint32_t effects, int32_t *left, int32_t *right);
+static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, uint32_t effects, int32_t *left, int32_t *right);
 
 /* Three complementary one-pole splits at 11.025 kHz. At unity their
  * four components sum to the input sample exactly. */
-static const int eq_gain[16]={1453,1631,1830,2053,2303,2584,2900,3254,3651,4096,4596,5157,5786,6492,7284,8173};
 static int32_t eq_state[LAYER_COUNT][2][3];
-static int32_t layer_eq(unsigned layer,unsigned channel,int32_t input,uint32_t controls)
+static inline __attribute__((always_inline)) int32_t layer_eq(unsigned layer,unsigned channel,int32_t input,const EqWeights *w)
 {
-    const int coefficients[]={2740,10548,24576};
     int32_t *state=eq_state[layer][channel];
-    int32_t lower=0;
-    int64_t sum=0;
-    for(unsigned band=0;band<3;++band){
-        state[band]+=(int32_t)(((int64_t)(input-state[band])*coefficients[band])>>15);
-        sum+=(int64_t)(state[band]-lower)*eq_gain[(controls>>(8*band))&15];
-        lower=state[band];
-    }
-    sum+=(int64_t)(input-lower)*eq_gain[(controls>>24)&15];
+    state[0]+=(int32_t)(((int64_t)(input-state[0])*2740)>>15);
+    state[1]+=(int32_t)(((int64_t)(input-state[1])*10548)>>15);
+    state[2]+=(int32_t)(((int64_t)(input-state[2])*24576)>>15);
+    int64_t sum=(int64_t)state[0]*w->low+(int64_t)state[1]*w->mid
+        +(int64_t)state[2]*w->high+(int64_t)input*w->direct;
     return (int32_t)(sum>>12);
 }
 
-static void qa_layer(unsigned layer, int32_t l, int32_t r, int32_t *left, int32_t *right)
+static inline __attribute__((always_inline)) void qa_layer(unsigned layer, int32_t l, int32_t r, int32_t *left, int32_t *right)
 {
     const uint32_t values=slew_ready?heard_mix[layer]:mix_controls[layer];
     const unsigned vol=values&127u, pan=(values>>8)&127u, filter=(values>>16)&127u, res=values>>24;
     /* Only SPARKS has independent left and right inputs. Process each mono
      * strip once, then split it before panning and the stereo returns. */
     const bool stereo=layer==5;
-    const uint32_t eq=eq_controls[layer];
-    if(eq!=0x09090909u){
+    const EqWeights *eq=&heard_eq[layer];
+    if(eq->direct && phase_relief==8){
+        /* A low shelf retains the outer bands at the emergency tier. */
+        const int gain=eq_gain[eq_controls[layer]&15]-eq->direct;
+        for(unsigned c=0;c<1u+stereo;++c){
+            int32_t *x=c?&r:&l, *v=eq_state[layer][c];
+            v[0]+=(*x-v[0])>>3;
+            v[1]=v[2]=*x;
+            *x=(int32_t)(((int64_t)*x*eq->direct+(int64_t)v[0]*gain)>>12);
+        }
+    }else if(eq->direct){
         l=layer_eq(layer,0,l,eq);
         if(stereo)r=layer_eq(layer,1,r,eq);
     }
@@ -181,12 +219,12 @@ static void qa_layer(unsigned layer, int32_t l, int32_t r, int32_t *left, int32_
     l=l*(int32_t)vol/127;
     r=stereo?r*(int32_t)vol/127:l;
     const uint32_t effects = slew_ready?heard_fx[layer]:fx_controls[layer];
-    if ((effects || layer_effects[layer].phase_active) && ((groove_enabled & (1u<<layer)) || l || r || layer_effects[layer].phase_active))
+    if ((effects || layer_effects[layer].phase_active) && (l || r || layer_effects[layer].phase_active || (groove_enabled & (1u<<layer))))
         qa_effects(&layer_effects[layer],effects,&l,stereo?&r:0);
     if(!stereo)r=l;
     static const int base_r[]={0,14,25,30,35,23},base_d[]={0,20,45,20,0,0};
-    const int32_t mono=layer==5?(l+r)*181/256:(l+r)/2;
-    mix_room_send+=mono*(base_r[layer]*127+65*(int32_t)(effects&127))/12700;
+    const int32_t mono=stereo?(l+r)*181/256:l;
+    if(!compact_fx)mix_room_send+=mono*(base_r[layer]*127+65*(int32_t)(effects&127))/12700;
     mix_delay_send+=mono*(base_d[layer]*127+65*(int32_t)(effects>>8&127))/12700;
     if(pan>64){
         if(layer==5) r+=l*(int32_t)(pan-64)*181/(63*256);
@@ -215,16 +253,26 @@ static int16_t qa_clip16(int32_t value)
 /* Oversample only the nonlinear residual. Dry audio stays sample aligned. */
 static int32_t sat_residual(int32_t x,unsigned drive)
 {
+    /* At full drive the input and table step have a common factor of
+     * three. Reduce it before interpolation, preserving integer rounding. */
+    if(drive==127){
+        const unsigned mag=x<0?0u-(unsigned)x:(unsigned)x;
+        const unsigned index=mag>>8;
+        const int32_t curve=index>=128u?32767:mix_tanh[index]+
+            (mix_tanh[index+1]-mix_tanh[index])*(int32_t)(mag&255u)/256;
+        return (x<0?-curve:curve)-x;
+    }
     int32_t driven=x+x*(int32_t)drive*2/127;
     unsigned mag=(unsigned)(driven<0?-driven:driven);
     unsigned index=mag/768u,rem=mag%768u;
     int32_t curve=index>=128u?32767:mix_tanh[index]+(mix_tanh[index+1]-mix_tanh[index])*(int32_t)rem/768;
     return (driven<0?-curve:curve)-x;
 }
-static void qa_effects(LayerEffects *fx, uint32_t effects, int32_t *left, int32_t *right)
+static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, uint32_t effects, int32_t *left, int32_t *right)
 {
     const unsigned phs=(effects>>16)&127u, sat=effects>>24;
-    if(phs){
+    const bool compact=compact_fx;
+    if(phs && phase_relief<8){
         if(!fx->phase_active){
             static const uint32_t initial[]={0,715827883u,2147483648u,2863311531u,1431655765u,3579139413u};
             fx->phase=initial[fx-layer_effects];
@@ -238,12 +286,19 @@ static void qa_effects(LayerEffects *fx, uint32_t effects, int32_t *left, int32_
         int32_t *channels[]={left,right};
         for(unsigned c=0;c<(right?2u:1u);c++){
             int32_t x=*channels[c];
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
             for(unsigned i=0;i<4u;i++){
+                /* Keep both modes on the same LFO and delay states. */
+                if(i==1 && compact)break;
                 const int32_t y=fx->phase_state[c][i]+(int32_t)(((int64_t)x*fx->phase_coeff)>>15);
                 fx->phase_state[c][i]=x-(int32_t)(((int64_t)y*fx->phase_coeff)>>15);
                 x=y;
             }
-            *channels[c]+=(x-*channels[c])*(int32_t)phs/254;
+            const int32_t delta=x-*channels[c];
+            const int wet=phs==127?delta/2:delta*(int32_t)phs/254;
+            *channels[c]+=phase_relief?wet*(8-(int)phase_relief)/8:wet;
         }
     } else if(fx->phase_active){
         memset(fx->phase_state,0,sizeof fx->phase_state);
@@ -254,8 +309,14 @@ static void qa_effects(LayerEffects *fx, uint32_t effects, int32_t *left, int32_
         for(unsigned c=0;c<(right?2u:1u);c++){
             const int32_t x=*channels[c];
             const int32_t residual=sat_residual(x,sat);
+            if(compact){
+                *channels[c]+=sat==127?residual:residual*(int32_t)sat/127;
+                fx->sat_input[c]=x;
+                fx->sat_residual[c]=residual;
+                continue;
+            }
             /* Use the endpoint average when the second guard is active. */
-            const int32_t mid=drum_stride==2?(fx->sat_residual[c]+residual)/2:
+            const int32_t mid=drum_stride>=2?(fx->sat_residual[c]+residual)/2:
                 sat_residual((x+fx->sat_input[c])/2,sat);
             *channels[c]+=(fx->sat_residual[c]+2*mid+residual)*(int32_t)sat/508;
             fx->sat_input[c]=x;

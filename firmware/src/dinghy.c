@@ -7,6 +7,7 @@ static void app_idle(void);
 #define APP_NAME "MDMA"
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
 #define MDMA_PANEL_LCD
+#define MDMA_TARGET
 #define CV_MAX (240u * 240u)
 #endif
 #include "platform.c"
@@ -39,6 +40,16 @@ static void lead_cutoff_turn(int32_t detents)
 
 static void app_audio(int32_t *out, uint32_t n)
 {
+#ifdef MDMA_PANEL_LCD
+    /* The platform already zeroed this buffer. Never skip a note release,
+     * transport event, load recovery or a delay/reverb tail. */
+    if (!voice.gate && !groove_enabled && !groove_sounding && !key_pending &&
+        !qa_source && !tail_frames && !audio_lite && !groove_remaining){
+        if(scope_active)scope_capture(out,n);
+        if(mod_mask)mod_advance(0,n);
+        return;
+    }
+#endif
     lead_hand_pitch = (uint32_t)(((uint64_t)voice.inc * bend_q16) >> 16);
 #ifndef MDMA_PANEL_LCD
     lead_hand_brightness = (lead_cutoff_position - LEAD_CUTOFF_DEFAULT) * 1024;
@@ -177,6 +188,8 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
         }
     }
     if (!qa_source || src != qa_source || qa_save_pending) return;
+    if(st==0xFAu || st==0xFBu)clock_previous_gap=0;
+    if(st==0xFAu)clock_gap_max=clock_jitter_max=clock_gaps=0;
     if (st == 0xFAu) {
         qa_ticks = 0;
         qa_clock_count = qa_beat_count = 0;
@@ -195,6 +208,7 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
         qa_running = 0;
         groove_enabled = 0;
     } else if (st == 0xF8u) {
+        if(qa_running && qa_clock_seen && qa_beat_count)clock_measure(fm1_ms-qa_last_clock);
         qa_last_clock = fm1_ms;
         qa_clock_seen = true;
         if (qa_beat_count == 24) {
@@ -236,7 +250,7 @@ static void midi_in(void)
             const unsigned id=(source<<8)+d1;
             if(ty==0x90u&&d2&&!qa_save_pending){
                 const unsigned inc=INC_C9[d1%12u]>>(10u-d1/12u);
-                key_press(id,st&15u,d1,inc);midi_src=(uint32_t)src;
+                key_press_velocity(id,st&15u,d1,tuned_inc(inc,d1),d2);midi_src=(uint32_t)src;
             }else key_release(id);
             continue;
         }
@@ -247,7 +261,13 @@ static void midi_in(void)
 }
 static void app_idle(void)
 {
-    if (idle_ok) midi_in();
+    if (idle_ok) {
+        midi_in();
+#ifdef MDMA_PANEL_LCD
+        /* DMA is independent. Keep reading MIDI during a large transfer. */
+        if (!fm1_lcd_done()) fm1_delay_us(20);
+#endif
+    }
 }
 
 #ifdef MDMA_PANEL_LCD
@@ -293,6 +313,16 @@ static void app_main(void)
 
 #ifdef MDMA_PANEL_LCD
     qa_ready_mask = 0;
+    /* Allow the key scanner to debounce HOME before reading any city.
+     * Platform rescue on OCT- remains independent. */
+    const uint32_t boot_at=fm1_ms;
+    while(fm1_ms-boot_at<80u)fm1_wdt_feed();
+    safe_boot=(fm1_in.buttons&(1u<<BTN_HOME))!=0;
+    if(safe_boot){
+        uint32_t released;
+        (void)fm1_input_edges(&released);
+        page=PAGE_LAB; lab_tab=LAB_SYSTEM;
+    }
     save_probe_boot();groove_autosave_boot();
 #else
     lcd_fill(0, 0, 240, 240, C_BLACK);
@@ -301,6 +331,9 @@ static void app_main(void)
 #endif
 
     for (;;) {
+#ifdef MDMA_PANEL_LCD
+        const uint32_t poll_started=fm1_ticks();
+#endif
         uint32_t keys, down, up, rel, b, lit = 0, out_ch = set.ch ? set.ch - 1u : 0u;
         int32_t oct = (int8_t)set.oct;
 #ifndef MDMA_PANEL_LCD
@@ -338,7 +371,7 @@ static void app_main(void)
         down = keys & ~prev;
         up = prev & ~keys;
         prev = keys;
-        for (k = 0; k < 27u; k++) {                 /* (a key stops the note it started: the octave may change meanwhile) */
+        for (k = 0; (down || up) && k < 27u; k++) { /* (a key stops the note it started: the octave may change meanwhile) */
 #if BOARD_SMK37
             uint32_t vel = fm1_in.key_vel[SMK_KEY_F3 + k];   /* the SMK's keys feel the velocity */
 #else
@@ -370,7 +403,7 @@ static void app_main(void)
                 if(held_seq_step==16){
                     held_seq_step=step;held_seq_key=k;held_seq_lane=drum_lane;held_seq_slot=seq_current_slot();
                     held_seq_layer=seq_layer;held_seq_variation=layer_variation[active_city][seq_layer];
-                    held_seq_city=active_city;held_seq_at=fm1_ms;shape_full=false;panel_show();
+                    held_recorded=false;held_seq_city=active_city;held_seq_at=fm1_ms;shape_full=false;panel_show();
                 }
                 continue;
             }
@@ -446,6 +479,9 @@ static void app_main(void)
         groove_autosave();
         if(page!=PAGE_PERF)learn_armed=false;
         stage_enabled=page==PAGE_STAGE;
+        const bool viewing=page==PAGE_LAB && lab_tab==LAB_SCOPE;
+        if(!viewing)scope.count=0;
+        scope_active=viewing;
         if(page!=PAGE_SEQ){draft.ready=draft.preview=false;held_seq_step=16;}
         panel_meter_active = page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
         if (qa_source && qa_running && qa_clock_seen && fm1_ms - qa_last_clock > 500u) {
@@ -511,7 +547,10 @@ static void app_main(void)
 
         idle_ok = 1;                            /* the drawing below may read MIDI meanwhile (LCD_IDLE) */
 #ifdef MDMA_PANEL_LCD
+        const unsigned lcd_at=fm1_ticks();
         panel_render();
+        const unsigned duration=(fm1_ticks()-lcd_at)/FM1_TICKS_PER_US;
+        if(duration>lcd_peak_us)lcd_peak_us=duration;
 #else
         if (lit != lit_drawn) { lit_drawn = lit; draw_keys(lit); }
         if (last_note != note_drawn) { note_drawn = last_note; draw_note(); }
@@ -531,5 +570,11 @@ static void app_main(void)
             /* Probe: native SAVE flash writes are deferred. */
             dirty = 0;
         }
+#ifdef MDMA_PANEL_LCD
+        /* Keys are scanned every 100 us in the timer ISR. Poll the panel
+         * once per millisecond, with interrupts enabled, and never add a
+         * delay after a long redraw. TIMER4 is also the emulator idle clock. */
+        while ((uint32_t)(fm1_ticks()-poll_started)<1000u*FM1_TICKS_PER_US) {}
+#endif
     }
 }

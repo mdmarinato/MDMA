@@ -7,6 +7,7 @@ typedef struct {
 } MixSnapshot;
 static MixSnapshot snapshots[2];
 static const char *performance_status;
+static enum {PERF_PLAY,PERF_CHAIN,PERF_FILL,PERF_MIDI} perf_focus;
 static bool arp_on;
 static uint8_t arp_direction,arp_rate=2,arp_octaves=1,arp_gate=65;
 static unsigned arp_keys,arp_step,arp_note,arp_channel;
@@ -16,6 +17,8 @@ enum { ARP_KEY_ID=1024 };
 static void performance_key(unsigned i)
 {
     performance_status=0;
+    perf_focus=(i<4 || i==8 || i==9)?PERF_CHAIN:PERF_PLAY;
+    if((i<4 && !chain_run && chain_length<8) || i==8)remember(UNDO_CHAIN,0,0);
     if(i<4){
         if(chain_run)performance_status="STOP CHAIN FIRST";
         else if(chain_length<8){scene_chain[chain_length]=i;++chain_length;}
@@ -40,6 +43,7 @@ static void performance_key(unsigned i)
         chain_run=false;chain_length=chain_cursor=0;
     }else if(i==9){
         chain_cursor=0;chain_run=chain_length && !chain_run;
+        if(!chain_length)performance_status="ADD SCENES WITH BLACK 1-4";
     }else arp_on=!arp_on;
 }
 static void performance_knobs(int select)
@@ -48,10 +52,15 @@ static void performance_knobs(int select)
     if(select)learn_target=panel_cycle(learn_target,select,8);
     if(length)fill_length=groove_adjust(fill_length,length,1,16);
     if(layer)panel_select_layer(panel_layer_turn(selected_layer,layer));
-    if(length || layer || select)panel_show();
+    if(length || layer || select){
+        performance_status=0;
+        perf_focus=select?PERF_MIDI:length?PERF_FILL:PERF_PLAY;
+        panel_show();
+    }
     for(unsigned k=0;k<4;k++){
         int v=fm1_enc_take(ENC_KNOB1+k);
         if(!v)continue;
+        perf_focus=PERF_PLAY;performance_status=0;
         if(!k)arp_direction=panel_cycle(arp_direction,v,3);
         if(k==1)arp_rate=groove_adjust(arp_rate,v,0,3);
         if(k==2)arp_octaves=groove_adjust(arp_octaves,v,1,3);
@@ -59,16 +68,24 @@ static void performance_knobs(int select)
         panel_show();
     }
 }
+static bool arp_waiting(void)
+{
+    return arp_on && qa_source && !qa_running;
+}
+
 static void arp_poll(void)
 {
-    const bool ready=page==PAGE_PERF && arp_on && !qa_save_pending && (!qa_source || qa_running);
-    if(!ready)arp_keys=0;
-    if(arp_note && (!arp_keys || (int32_t)(fm1_ms-arp_off)>=0)){
+    if(page!=PAGE_PERF)arp_on=false;
+    if(!arp_on || qa_save_pending)arp_keys=0;
+    /* Keep physically held keys while waiting for external transport.
+     * A stop still releases the sounding voice and its MIDI note. */
+    const bool play=arp_keys && !arp_waiting();
+    if(arp_note && (!play || (int32_t)(fm1_ms-arp_off)>=0)){
         key_release(ARP_KEY_ID);
         melody_midi_step(4,STEP_REST);
         arp_note=0;
     }
-    if(!arp_keys){arp_step=0;arp_due=fm1_ms;return;}
+    if(!play){arp_step=0;arp_due=fm1_ms;return;}
     if((int32_t)(fm1_ms-arp_due)<0)return;
     unsigned notes[16],count=0;
     for(unsigned k=0;k<16;k++)if(arp_keys&(1u<<k))notes[count++]=k;

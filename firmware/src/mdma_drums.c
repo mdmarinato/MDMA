@@ -11,7 +11,8 @@ static DrumVoice drum_pool[36];
 static volatile unsigned drum_mutes;
 static unsigned drum_source,drum_live;
 static int32_t drum_previous,previous_room,previous_delay;
-static bool drum_second;
+static unsigned drum_pending;
+static int32_t drum_prior,room_prior,delay_prior;
 static unsigned drum_filter_hz(unsigned hz){return hz*drum_stride;}
 static bool drum_muted(unsigned lane){return (drum_mutes & (1u<<lane))!=0;}
 static uint8_t active_drums[36];
@@ -67,6 +68,7 @@ static void drum_start(unsigned kind,unsigned f,unsigned end,unsigned q,unsigned
 static void drum_hit(unsigned lane,unsigned step,unsigned delay,unsigned velocity)
 {
     if(drum_muted(lane))return;
+    mod_trigger(0,velocity*127u/1000u);
     drum_source=lane;
     const bool kit=voice_bank[0]!=0;
     const unsigned root=groove_inc(9+(harmonic_controls&15))/97392;
@@ -138,18 +140,43 @@ static void drum_mute_tails(void)
         else v->fade=64;
     }
 }
+/* Keep envelope and sweep calculations outside the per-voice sample loop. */
+static __attribute__((noinline)) void drum_control(DrumVoice *v,unsigned age)
+{
+    unsigned u=age>=v->len?65536u:age*65536u/v->len;
+    unsigned amp=voice_scale((unsigned)v->volume,voice_exp((int32_t)((int64_t)v->amp_log*u>>16)));
+    v->amplitude=amp*v->gain/100;
+    v->age_step=16777216u/voice_scale(voice_gain[0][1],v->release);
+    unsigned hz;
+    if(v->target){
+        unsigned t=age>=v->transition?65536u:age*65536u/v->transition;
+        hz=voice_exp(v->start_log-16*65536+(int32_t)((int64_t)v->freq_log*t>>16));
+        if(v->kind<3)voice_filter_set(&v->filter,v->kind,drum_filter_hz(hz),voice_inv_q(v->q,65536,false,v->kind==2));
+        else v->inc=hz*97392u;
+    }
+}
+
 static int32_t drum_sample_run(void)
 {
     if(rolling)drum_roll_tick();
     /* Keep triggers and the output clock at 44.1 kHz. In dense mixes
      * interpolate between half-rate drum samples, including their sends. */
-    if(drum_stride==2 && drum_second){
-        drum_second=false;drum_send_r=previous_room;drum_send_d=previous_delay;
-        return drum_previous;
+    if(drum_pending){
+        if(!--drum_pending){
+            drum_send_r=previous_room;drum_send_d=previous_delay;
+            return drum_previous;
+        }
+        const int t=(int)drum_pending;
+        drum_send_r=previous_room+(room_prior-previous_room)*t/4;
+        drum_send_d=previous_delay+(delay_prior-previous_delay)*t/4;
+        return drum_previous+(drum_prior-drum_previous)*t/4;
     }
-    drum_second=drum_stride==2;
+    drum_pending=drum_stride-1;
     drum_send_r=drum_send_d=0;
-    if(!drum_live){previous_room=previous_delay=drum_previous=0;return 0;}
+    if(!drum_live){drum_pending=0;previous_room=previous_delay=drum_previous=0;return 0;}
+    const uint32_t edits=city_voice_edit[playing_city][0];
+    const int punch=lead_edit_detent(edits,2);
+    const unsigned window=(voice_mode[0]&4)?265:1102;
     int32_t sum=0;
     for(unsigned i=0;i<drum_live;){
         DrumVoice *v=&drum_pool[active_drums[i++]];
@@ -157,25 +184,13 @@ static int32_t drum_sample_run(void)
         unsigned age=v->age>>8;
         if(age>=v->stop){v->len=0;active_drums[--i]=active_drums[--drum_live];continue;}
         if(!(v->control++&15u)){
-        unsigned u=age>=v->len?65536u:age*65536u/v->len;
-        unsigned amp=voice_scale((unsigned)v->volume,voice_exp((int32_t)((int64_t)v->amp_log*u>>16)));
-        v->amplitude=amp*v->gain/100;
-        v->age_step=16777216u/voice_scale(voice_gain[0][1],v->release);
-        unsigned hz;
-        if(v->target){
-            unsigned t=age>=v->transition?65536u:age*65536u/v->transition;
-            hz=voice_exp(v->start_log-16*65536+(int32_t)((int64_t)v->freq_log*t>>16));
-            if(v->kind<3)voice_filter_set(&v->filter,v->kind,drum_filter_hz(hz),voice_inv_q(v->q,65536,false,v->kind==2));
-            else v->inc=hz*97392u;
-        }
+            drum_control(v,age);
         }
         int32_t wave;
-        if(v->kind==3){v->phase+=v->inc*drum_stride;wave=lead_sin(v->phase);}
+        if(v->kind==3){v->phase+=mod_pitch(0,v->inc)*drum_stride;wave=lead_sin(v->phase);}
         else wave=voice_filter(&v->filter,(int32_t)melody_random()-32768);
         int32_t val=(int32_t)((int64_t)wave*v->amplitude>>15);
-        unsigned window=(voice_mode[0]&4)?265:1102;
         if(age<window){
-            int punch=lead_edit_detent(city_voice_edit[playing_city][0],2);
             val+=((val*punch/20)*(int)(window-age)/(int)window)*((voice_mode[0]&4)?13:8)/10;
         }
         if(v->attack && age<v->attack)val=val*(int32_t)age/(int32_t)v->attack;
@@ -196,7 +211,6 @@ static int32_t drum_sample_run(void)
     }
     static VoiceFilter tone;
     static uint32_t previous=~0u,previous_stride;
-    uint32_t edits=city_voice_edit[playing_city][0];
     if(lead_edit_detent(edits,0)){
         if(previous!=edits || previous_stride!=drum_stride){
             voice_filter_set(&tone,voice_mode[0]&1,drum_filter_hz(voice_scale(1600,voice_gain[0][0])),32768);
@@ -211,7 +225,12 @@ static int32_t drum_sample_run(void)
     if(drive>0)sum=(voice_mode[0]&8)?qa_clip16((int32_t)((int64_t)sum*voice_gain[0][3]>>16)):drum_drive(sum,voice_gain[0][3]/2);
     int32_t output=sum;
     const int32_t r=drum_send_r,d=drum_send_d;
-    if(drum_stride==2){
+    if(drum_stride==4){
+        drum_prior=drum_previous;room_prior=previous_room;delay_prior=previous_delay;
+        output=drum_previous+(sum-drum_previous)/4;
+        drum_send_r=previous_room+(r-previous_room)/4;
+        drum_send_d=previous_delay+(d-previous_delay)/4;
+    }else if(drum_stride==2){
         output=(sum+drum_previous)/2;
         drum_send_r=(previous_room+r)/2;drum_send_d=(previous_delay+d)/2;
     }
@@ -224,7 +243,7 @@ static void drum_rate(unsigned stride)
 {
     if(drum_stride==stride)return;
     drum_stride=stride;
-    drum_second=false;
+    drum_pending=0;
     for(unsigned i=0;i<drum_live;++i){
         DrumVoice *v=&drum_pool[active_drums[i]];
         if(v->kind<3){

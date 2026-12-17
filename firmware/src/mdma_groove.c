@@ -68,6 +68,18 @@ static volatile bool fill_queued, fill_active;
 static volatile unsigned fill_length=4,live_scene;
 static volatile uint8_t scene_chain[8],chain_length,chain_cursor;
 static volatile bool chain_run;
+static volatile uint8_t scene_mutes[4]; /* bit 6 marks a stored group */
+static volatile int8_t cents[12];
+static uint32_t tuned_inc(uint32_t inc,unsigned pitch)
+{
+    const int fine=cents[pitch%12];
+    if(!fine)return inc;
+    /* Third-order exp2 in Q24 over +/-50 cents, at note onset only. */
+    const int x=fine*9691;
+    const int square=(int)(((int64_t)x*x)>>24);
+    const int factor=x+square/2+(int)(((int64_t)x*square)>>24)/6;
+    return inc+(int32_t)(((int64_t)inc*factor)>>24);
+}
 static uint8_t active_city;
 static volatile uint32_t groove_command, groove_enabled, groove_sounding;
 static uint32_t groove_rng = 1, groove_remaining, groove_step, groove_bar;
@@ -101,7 +113,7 @@ static int32_t groove_triangle(uint32_t p)
 }
 static uint32_t groove_inc(unsigned semitone)
 {
-    return inc_octave[semitone % 12] << (semitone / 12);
+    return tuned_inc(inc_octave[semitone % 12] << (semitone / 12),semitone);
 }
 static unsigned groove_pitch(unsigned semitone)
 {
@@ -124,6 +136,7 @@ static unsigned groove_pitch(unsigned semitone)
 #include "mdma_timbres.h"
 static unsigned voice_bank[6];
 #include "mdma_qa.c"
+#include "mdma_scope.c"
 #include "mdma_lead.c"
 #include "mdma_voice.c"
 #include "mdma_drone.c"
@@ -183,7 +196,7 @@ static void groove_lead_controls(unsigned city, unsigned origin)
 
 
 /* Link both outputs above the soft knee so a hot kick cannot pull the image sideways. */
-static void stereo_peak(int32_t pair[2])
+static inline __attribute__((always_inline)) void stereo_peak(int32_t pair[2])
 {
     int32_t a=pair[0]<0?-pair[0]:pair[0],b=pair[1]<0?-pair[1]:pair[1];
     int32_t peak=a>b?a:b;
@@ -204,6 +217,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     if (queued_city == CITY_COUNT) playing_city = active_city;
     voice_edits(playing_city);
     const unsigned enabled = groove_enabled;
+    const bool stage=stage_enabled, breaking=mix_break;
     const unsigned external = qa_source, running = qa_running;
     const unsigned bpm = external ? qa_external_bpm : cfg & 255u;
     const unsigned step_frames = 661500u / (bpm ? bpm : 132u);
@@ -222,6 +236,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     bool bass_alien_active = city_bass_alien[playing_city] != 0;
     groove_lead_controls(playing_city, lead_city);
     keys_audio();
+    unsigned held=enabled&GROOVE_AMB;
+    if(mod_mask)for(unsigned l=0;l<6;++l)if(key_gate[l])held|=1u<<l;
+    mod_advance(held,n);
     manual |= key_gate[3]!=0;
     unsigned drum_vol = (cfg >> 13) & 127u, bass_vol = (cfg >> 20) & 127u;
     if (!enabled && !manual_bass_inc && !external) early_lanes=groove_remaining=groove_step=groove_bar=0;
@@ -235,10 +252,33 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     if (!(enabled & 1u)) fill_queued = fill_active = false;
     if (!(enabled & 2u) || !bass_alien_active) bass_gate_frames = 0;
 
+    /* Control targets can change at a block boundary, a stage update or a
+     * drum lock. Once a ramp settles, skip the intervening six-strip scans. */
+    bool refresh_mix=true;
     bool emitted=false;
+    /* Recheck the glide mode at a city change. Keep hand notes on the
+     * full-rate path, including the last block of their release. */
+    const bool group_allowed=audio_lite && !manual && !lead_hand.gain && !lead_hand_previous_gate;
+    bool grouped=group_allowed && !(lead_edits & (1u<<(24+LEAD_EDIT_GLIDE)));
     static unsigned stage_clock, elapsed;
     static bool was_stage;
+    static int32_t drum_gain[2];
+    static bool gain_pending;
+    /* With the highest load guard, drums and the mixer share one tick.
+     * Batch four DAC frames only when no sequencer boundary falls inside. */
+    static unsigned break_volume=353;
+    const bool compact=!breaking && break_volume==353 && drum_stride==4 && group_allowed && !(stage_clock&3u);
     for (uint32_t i = 0; i < n; ++i) {
+#ifdef MDMA_TARGET
+        /* A simultaneous burst of hits can exceed the deadline before the
+         * end-of-block guard reacts. Check once halfway through the DMA half.
+         * Only reduce the drum rate if the first half spent over 45%. */
+        if(i==128u && n==256u && drum_stride<4u &&
+           fm1_ticks()-render_started>256u*544u*45u/100u){
+            audio_lite=true;
+            drum_rate(drum_stride*2u);
+        }
+#endif
         const bool step_due = external ? (running && !i && tick_goal != consumed_ticks) : !groove_remaining;
         if (step_due && (enabled || manual_bass_inc || external)) {
             elapsed=0;
@@ -259,6 +299,14 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                     current_scene=scene_chain[chain_cursor];
                     chain_cursor=(chain_cursor+1u)%chain_length;
                 }else if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
+                const unsigned group=scene_mutes[current_scene];
+                if(group&64u){
+                    drum_mutes=group&63u;
+                    drum_mute_tails();
+                    for(unsigned lane=0;lane<6;++lane)if(drum_muted(lane)){
+                        rolls[lane].remaining=0;rolling&=~(1u<<lane);
+                    }
+                }
                 live_scene=current_scene;
                 if (pattern_city != active_city) {
                     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
@@ -272,6 +320,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             lead_profile = lead_city < FACTORY_COUNT ? lead_city : 0;
             bass_alien_active = city_bass_alien[pattern_city] != 0;
             groove_lead_controls(pattern_city, lead_city);
+            grouped=group_allowed && !(lead_edits & (1u<<(24+LEAD_EDIT_GLIDE)));
             for(unsigned l=0;l<6;++l)voice_bank[l]=city_pattern_bank(pattern_origin(origins,l));
             voice_edits(pattern_city);
             const unsigned drum_variation = patterns & 7u;
@@ -285,6 +334,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             if (enabled & 1u) {
                 const unsigned slot = current_scene + 4u * drum_variation;
                 step_locks(pattern_city,slot,groove_step);
+                refresh_mix=true;
                 const unsigned span=step_frames*(unsigned)(100+((groove_step&1u)?-1:1)*(int)(harmonic_controls>>8))/100u;
                 for (unsigned lane = 0; lane < 6; ++lane) {
                     uint16_t hits = drums->hit[lane] ^ live_mask(pattern_city, lane, slot);
@@ -364,6 +414,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 melody_midi_step(1,custom);
                 if(custom!=STEP_TIE){
                     lead_step_rest=custom==STEP_REST;
+                    if(!lead_step_rest)mod_trigger(3,100);
                     sequenced_lead_pitch=custom>0?groove_inc((unsigned)custom-24):0;
                 }else if(!sequenced_lead_pitch)
                     sequenced_lead_pitch=(uint32_t)lead_ghost.target_pitch;
@@ -402,53 +453,107 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             }
             memset(drum_shape,0,sizeof drum_shape);
         }
-        if ((enabled || manual_bass_inc) && !external) --groove_remaining;
-        if (stage_enabled && (!was_stage || !(stage_clock & 127u))) {
+        const bool batch=compact && grouped && !(stage_clock&3u) && n-i>=4 &&
+            (external || !groove_remaining || (groove_remaining>=4 &&
+            !(groove_remaining>706 && groove_remaining<710)));
+        const unsigned frames=batch?4:1;
+        if ((enabled || manual_bass_inc) && !external) groove_remaining-=frames;
+        if (stage && (!was_stage || !(stage_clock & 127u))) {
             const unsigned step=(16u*groove_bar+groove_step-1u)&31u;
             const uint32_t phase=(step<<27)+(uint32_t)(((elapsed<step_frames?elapsed:step_frames)*32768u/step_frames)<<12);
             stage_update(phase,enabled);
+            refresh_mix=true;
         }
-        if(!(stage_clock&15u))mixer_slew();
-        was_stage=stage_enabled;
-        ++stage_clock;
-        if(elapsed<step_frames) ++elapsed;
-        if(stage_spark_remaining) --stage_spark_remaining;
+        if(!(stage_clock&15u) && (refresh_mix || mixer_moving)){
+            mixer_slew();
+            gain_pending=true;
+            refresh_mix=false;
+        }
+        was_stage=stage;
+        stage_clock+=frames;
+        if(elapsed<step_frames)elapsed+=frames;
+        stage_spark_remaining=stage_spark_remaining>frames?stage_spark_remaining-frames:0;
         int32_t drums=drum_sample_run();
-        if(duck_left)--duck_left;
+        if(batch){
+            drums=drum_previous;
+            drum_send_r=previous_room;
+            drum_send_d=previous_delay;
+            drum_pending=0;
+            if(rolling)for(unsigned t=1;t<4;++t)drum_roll_tick();
+        }
+        duck_left=duck_left>frames?duck_left-frames:0;
         const int32_t drum_sample=drums*(int32_t)drum_vol/100;
-        const int32_t lead=lead_render((enabled&GROOVE_LEAD)!=0 && !lead_step_rest,manual,lead_profile,harmonic_controls);
-        static int32_t drum_sum,lead_sum,room_sum,delay_sum,mixed[2],slope[2],drum_gain[2];
+        int32_t lead=0;
+        if((enabled&GROOVE_LEAD) || manual || lead_hand.gain || lead_ghost.gain){
+            const bool automatic=(enabled&GROOVE_LEAD)!=0 && !lead_step_rest;
+            if(!grouped)lead=lead_render(automatic,manual,lead_profile,harmonic_controls);
+            else if(!(stage_clock&3u))lead=lead_group(lead_profile,harmonic_controls,automatic);
+        }
+        else if(!(stage_clock&31u)){
+            /* Keep the Ghost and knob smoothing alive at control rate. */
+            lead_edit_frames=0;
+            lead_update_edits();
+            if(ghost_frames<=32u){
+                lead_ghost_advance(GHOST_CONTROL_FRAMES,lead_profile,harmonic_controls);
+                ghost_frames+=GHOST_CONTROL_FRAMES;
+            }
+            ghost_frames-=32u;
+        }
+        static int32_t drum_sum,lead_sum,room_sum,delay_sum,mixed[2],slope[2];
         static int32_t dry_base,dry_step;
-        drum_sum+=drum_sample;lead_sum+=lead;
-        room_sum+=drum_send_r;delay_sum+=drum_send_d;
-        if(synth_duck_left)--synth_duck_left;
+        drum_sum+=drum_sample*(int)frames;lead_sum+=lead;
+        room_sum+=drum_send_r*(int)frames;delay_sum+=drum_send_d*(int)frames;
+        synth_duck_left=synth_duck_left>frames?synth_duck_left-frames:0;
         if(!(stage_clock&3u)){
             int32_t db[2]={0},bb[2]={0},sb[2]={0},next_out[2]={0};
             const int32_t drum_low=drum_sum/4;
             dry_step=(drum_low-dry_base)/4;
             const int32_t drum_vol_ctrl=heard_mix[0]&127;
-            mix_room_send=room_sum*drum_vol_ctrl/(4*127);
+            mix_room_send=compact_fx?0:room_sum*drum_vol_ctrl/(4*127);
             mix_delay_send=delay_sum*drum_vol_ctrl/(4*127);
             qa_layer(0,drum_low,drum_low,&db[0],&db[1]);
+            bass_duck=duck_attack(bass_duck,duck_left);
+            synth_duck=duck_attack(synth_duck,synth_duck_left);
             int32_t bass_sample=acid_render(((enabled&2u)&&!bass_step_rest)||manual_bass_inc)*(int32_t)bass_vol/100;
             if(bass_sample||acid.gain)qa_layer(1,bass_sample,bass_sample,&bb[0],&bb[1]);
             if(lead_sum)qa_layer(3,lead_sum/4,lead_sum/4,&sb[0],&sb[1]);
             if((enabled&(GROOVE_PLUCK|GROOVE_AMB|GROOVE_SPARKS)) || melody_sounding())
                 melody_sample(enabled,&sb[0],&sb[1]);
-            if(synth_duck_left){
-                const int gain=32768-(int)synth_duck_left*13107/11025;
+            if(synth_duck){
+                const int gain=32768-(int)synth_duck*13107/11025;
                 for(unsigned c=0;c<2;++c)sb[c]=sb[c]*gain>>15;
             }
             master_mix(playing_city,3u*step_frames/4u,db,bb,sb,next_out);
+            if(batch)stereo_peak(next_out);
             for(unsigned c=0;c<2;++c)slope[c]=(next_out[c]-mixed[c])/4;
             drum_sum=lead_sum=room_sum=delay_sum=0;
-            const unsigned ctl=heard_mix[0],vol=ctl&127u,pan=(ctl>>8)&127u,flt=(ctl>>16)&127u;
-            const int gain=flt>=64?vol*256/127:vol*4*(int)flt/127;
-            const int hi=eq_gain[(eq_controls[0]>>24)&15];
-            drum_gain[0]=pan>64?gain*(127-(int)pan)/63:gain;
-            drum_gain[1]=pan<64?gain*(int)pan/64:gain;
-            drum_gain[0]=drum_gain[0]*hi/4096;
-            drum_gain[1]=drum_gain[1]*hi/4096;
+            /* At the mixer rate the dry drum detail is already in next_out.
+             * Interpolate the limited stereo pair to the four DAC frames. */
+            if(batch){
+                dry_base=drum_low;
+                for(unsigned c=0;c<2;++c){
+                    int32_t start=mixed[c], step=slope[c];
+                    out[2*i+c]+=start+step;
+                    out[2*i+c+2]+=start+2*step;
+                    out[2*i+c+4]+=start+3*step;
+                    out[2*i+c+6]+=next_out[c];
+                    emitted|=next_out[c]>3 || next_out[c]<-3;
+                    mixed[c]=next_out[c];
+                }
+                i+=3;
+                continue;
+            }
+            /* Apply a changed strip on the next mixer tick. */
+            if(gain_pending){
+                gain_pending=false;
+                const unsigned ctl=heard_mix[0],vol=ctl&127u,pan=(ctl>>8)&127u,flt=(ctl>>16)&127u;
+                const int gain=flt>=64?vol*256/127:vol*4*(int)flt/127;
+                const int hi=eq_gain[(eq_controls[0]>>24)&15];
+                drum_gain[0]=pan>64?gain*(127-(int)pan)/63:gain;
+                drum_gain[1]=pan<64?gain*(int)pan/64:gain;
+                drum_gain[0]=drum_gain[0]*hi/4096;
+                drum_gain[1]=drum_gain[1]*hi/4096;
+            }
         }
         dry_base+=dry_step;
         int32_t result[2];
@@ -458,13 +563,15 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             result[c]=x;
         }
         stereo_peak(result);
-        static unsigned break_volume=353;
-        if(mix_break && break_volume)--break_volume;
-        if(!mix_break && break_volume<353)++break_volume;
+        if(breaking){
+            if(break_volume)--break_volume;
+        }else if(break_volume<353)++break_volume;
+        if(break_volume!=353){
+            for(unsigned c=0;c<2;++c)result[c]=result[c]*(int32_t)break_volume/353;
+        }
         for(unsigned c=0;c<2;++c){
-            int32_t value=result[c]*(int32_t)break_volume/353;
-            emitted|=value>3 || value< -3;
-            out[i*2+c]+=value;
+            emitted|=result[c]>3 || result[c]<-3;
+            out[i*2+c]+=result[c];
         }
     }
 #ifdef MDMA_PANEL_LCD
@@ -474,15 +581,21 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     }
 #endif
 #ifdef MDMA_PANEL_LCD
+    if(scope_active)scope_capture(out,n);
     static uint32_t quiet_frames;
     const uint32_t used=fm1_ticks()-render_started;
     /* The FM-1 DAC advances one frame per 544 timer ticks at 24 MHz.
      * Preserve full-rate drums until the first load guard is insufficient. */
     const uint32_t budget=n*544u;
-    if(used>budget*82u/100u)drum_rate(2);
+    if(compact_fx && (phase_relief || used>budget*82u/100u)){
+        if(phase_relief<8)++phase_relief;
+    }else if(phase_relief)--phase_relief;
+    if(drum_stride==4 && !room_gain && used>budget*74u/100u)compact_fx=true;
+    if(drum_stride==2 && used>budget*77u/100u)drum_rate(4);
+    else if(drum_stride==1 && used>budget*82u/100u)drum_rate(2);
     if(used>budget*3u/4u){audio_lite=true;quiet_frames=0;}
     else if(audio_lite && used>budget*3u/5u)quiet_frames=0;
-    else if(audio_lite && (quiet_frames+=n)>=44100u*8u){audio_lite=false;quiet_frames=0;drum_rate(1);}
+    else if(audio_lite && (quiet_frames+=n)>=44100u*8u){audio_lite=compact_fx=false;quiet_frames=0;drum_rate(1);}
 #endif
     if(emitted)++audio_activity_serial;
     city_ghost_time_q12[audio_lead_city] = (uint32_t)(ghost_time_q24 >> 12);

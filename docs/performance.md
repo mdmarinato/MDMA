@@ -14,7 +14,7 @@ Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with knob
 - Hold **LFO**, tap one lane, then release LFO to keep only that lane. Tap any other lanes to add them. For example, solo CLAP and add PERC and NOISE.
 - Key 11 restores all six lanes. The DRUMS layer has its own on/off switch in LIST.
 - Mutes apply to fills, delayed hits, repeats and manual hits. The extra shaker follows HAT. Reverb and delay already in the returns can decay after a mute.
-- Mutes follow you across pages and cities until you clear them or restart. They leave every step in place.
+- Mutes follow you across pages and cities. With [mute groups](lab.md#live-edits), an assigned mute group recalls the scene mask at the bar boundary. They leave every step in place.
 
 ## Edit a drum step
 
@@ -36,7 +36,12 @@ Step memory holds **16 shared records** in the main save. A group of four adjace
 
 ## ARP and performance controls
 
-Press ARP to open or leave performance controls. Select a layer with PRESETS. Black key 11 toggles the arpeggiator. Hold white keys to play. Knobs 1–4 set direction, subdivision, octaves and gate. A sustained voice follows gate length. Drums and plucked voices use their envelopes. External clock mode uses the incoming tempo and transport.
+1. Tap **ARP**. It opens enabled. Select a sound with **PRESETS**.
+2. Hold a chord on the white keys. Release the keys to stop. With an external clock, start the MIDI transport on the source.
+3. Turn K1 for note order, K2 for speed, K3 for octaves and K4 for note length. Percussive sounds still decay naturally.
+4. Tap the last black key for direct play. Tap it again to resume arpeggiation. Press **ARP** to exit.
+
+Hold **EDIT** for a [shortcut map](screens.md#arpeggiator). Black keys count from the left.
 
 | Gesture on the ARP page | Action |
 | --- | --- |
@@ -47,7 +52,7 @@ Press ARP to open or leave performance controls. Select a layer with PRESETS. Bl
 | ALGORITHM and REC | Set a fill length of 1–16 steps and queue or cancel a fill. Enable DRUMS first. |
 | SELECT and SEL | Choose a MIDI target and arm learning. Move one controller. Press ENV to clear the selected assignment. |
 
-A highlighted A or B indicates a stored snapshot. The four cards show direction, rate, octave span and gate.
+The lower readout shows the last snapshot action, chain, fill or MIDI assignment. Press LFO to undo the last chain edit.
 
 ARP settings, the chain, fill length, learned CCs and A/B snapshots last for the session. Recalling a snapshot changes actual mixer values, which can be saved. Use POINT for a persistent return point.
 

@@ -36,10 +36,5 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Check local references
-        run: python3 .github/check-references.py
-      - name: Verify the firmware package checksum
-        run: |
-          sha256sum -c downloads/v0.5.7/SHA256SUMS
-          sha256sum -c downloads/v0.6.2/SHA256SUMS
-          sed 's|  downloads/v0.6.2/|  |' downloads/v0.6.2/SHA256SUMS | diff - firmware/release.sha256
+      - name: Verify guides, emulator link and release checksums
+        run: make check

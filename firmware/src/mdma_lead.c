@@ -44,7 +44,7 @@ static int32_t lead_edit_detent(uint32_t packed, unsigned parameter)
     return code >= 32 ? code - 64 : code;
 }
 
-static int32_t lead_sin(uint32_t phase)
+static inline __attribute__((always_inline)) int32_t lead_sin(uint32_t phase)
 {
     const unsigned index = phase >> 24;
     const unsigned fraction = (phase >> 16) & 255u;
@@ -218,7 +218,7 @@ static void lead_voice_coefficients(LeadVoice *v, unsigned profile)
         lead_biquad_multiply(one - alpha, reciprocal)};
 }
 
-static int32_t lead_saw(uint32_t phase, uint32_t increment)
+static inline __attribute__((always_inline)) int32_t lead_saw(uint32_t phase, uint32_t increment)
 {
     int32_t signal = (int32_t)(phase >> 16) - 32768;
     const uint32_t distance = phase < increment ? phase : 0u - phase;
@@ -231,8 +231,26 @@ static int32_t lead_saw(uint32_t phase, uint32_t increment)
     return signal;
 }
 
+static inline __attribute__((always_inline)) int32_t lead_oscillators(LeadVoice *v)
+{
+    int32_t sum = 0;
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
+    for (unsigned oscillator = 0; oscillator < 3; ++oscillator) {
+        v->phase[oscillator] += v->increment[oscillator];
+        sum += lead_saw(v->phase[oscillator], v->increment[oscillator]);
+    }
+    const int32_t input = (sum * 1966) >> 5; /* 0.12 per oscillator, Q24 from Q15 */
+    const int32_t weighted = lead_biquad_multiply(input, v->filter.b0);
+    const int32_t output = weighted + v->z1;
+    v->z1 = (v->bandpass ? 0 : weighted * 2) - lead_biquad_multiply(output, v->filter.a1) + v->z2;
+    v->z2 = (v->bandpass ? -weighted : weighted) - lead_biquad_multiply(output, v->filter.a2);
+    return (int32_t)(((int64_t)output * v->gain) >> 33);
+}
+
 static int32_t lead_voice_run(LeadVoice *v, unsigned profile, int32_t gain, unsigned pitch_glide,
-                              unsigned cutoff_glide, unsigned envelope, unsigned default_glide)
+                              unsigned cutoff_glide, unsigned envelope, unsigned default_glide, unsigned frames)
 {
     if (!gain && v->gain < LEAD_SILENCE) {
         v->gain = 0;
@@ -265,22 +283,48 @@ static int32_t lead_voice_run(LeadVoice *v, unsigned profile, int32_t gain, unsi
     }
     v->cutoff = lead_smooth(v->cutoff, v->target_cutoff, cutoff_glide, &v->cutoff_remainder);
     v->gain = lead_smooth(v->gain, gain, envelope, &v->gain_remainder);
-    if ((v->update++ & 7u) == 0) lead_voice_coefficients(v, profile);
+    if ((v->update & 7u) < frames) lead_voice_coefficients(v, profile);
+    v->update+=frames;
+#ifdef MDMA_MOD_PITCH
+    const uint32_t pitch = mod_pitch(3,(uint32_t)v->pitch);
+#else
     const uint32_t pitch = (uint32_t)v->pitch;
+#endif
     v->increment[0] = pitch - (uint32_t)(((uint64_t)pitch * 16925u) >> 22);
     v->increment[1] = pitch;
     v->increment[2] = pitch + (uint32_t)(((uint64_t)pitch * 16993u) >> 22);
-    int32_t sum = 0;
-    for (unsigned oscillator = 0; oscillator < 3; ++oscillator) {
-        v->phase[oscillator] += v->increment[oscillator];
-        sum += lead_saw(v->phase[oscillator], v->increment[oscillator]);
+    int32_t sum=lead_oscillators(v);
+    if(frames==4){
+        sum+=lead_oscillators(v);
+        sum+=lead_oscillators(v);
+        sum+=lead_oscillators(v);
     }
-    const int32_t input = (sum * 1966) >> 5; /* 0.12 per oscillator, Q24 from Q15 */
-    const int32_t weighted = lead_biquad_multiply(input, v->filter.b0);
-    const int32_t output = weighted + v->z1;
-    v->z1 = (v->bandpass ? 0 : weighted * 2) - lead_biquad_multiply(output, v->filter.a1) + v->z2;
-    v->z2 = (v->bandpass ? -weighted : weighted) - lead_biquad_multiply(output, v->filter.a2);
-    return (int32_t)(((int64_t)output * v->gain) >> 33);
+    return sum;
+}
+
+/* During dense playback only, advance the slow Ghost controls once per
+ * mixer sample. Keep all four oscillator and biquad samples at 44.1 kHz.
+ * HAND and linear pitch ramps still use the full-rate path. */
+static int32_t lead_group(unsigned profile, unsigned tuning, bool automatic)
+{
+    if(lead_edit_frames<4){
+        unsigned pending=lead_edit_frames;
+        lead_edit_frames=0;
+        lead_update_edits();
+        lead_edit_frames=28+pending;
+    }else lead_edit_frames-=4;
+    if(ghost_frames<4){
+        lead_ghost_advance(GHOST_CONTROL_FRAMES,profile,tuning);
+        ghost_frames+=GHOST_CONTROL_FRAMES;
+    }
+    ghost_frames-=4;
+    const int32_t target=automatic?(int32_t)(((int64_t)3355443*lead_alien_mix)>>15):0;
+    unsigned glide=ghost_grid?lead_glide_ghost*6u:lead_glide_ghost;
+    /* 1 - (1 - a)^4 in Q30. The cubic term is below one unit for
+     * the cutoff and envelope coefficients. */
+    unsigned pitch=4*glide-(unsigned)(((uint64_t)glide*glide*6)>>30);
+    return lead_voice_run(&lead_ghost,profile,target,pitch,486849,
+                          automatic?243451:194767,ghost_grid?2205u:13230u,4);
 }
 
 static int32_t lead_render(bool automatic, bool manual, unsigned profile, unsigned tuning)
@@ -305,12 +349,12 @@ static int32_t lead_render(bool automatic, bool manual, unsigned profile, unsign
             lead_hand.update = 0;
         }
     }
-    const int32_t ghost = lead_voice_run(&lead_ghost, profile, target, ghost_grid?lead_glide_ghost*6u:lead_glide_ghost, 121733,
-                                         automatic ? 60868 : 48695, ghost_grid?2205u:13230u);
+    const int32_t ghost = !target && !lead_ghost.gain ? 0 : lead_voice_run(&lead_ghost, profile, target, ghost_grid?lead_glide_ghost*6u:lead_glide_ghost, 121733,
+                                         automatic ? 60868 : 48695, ghost_grid?2205u:13230u,1);
     const bool hand_on = manual && lead_hand_pitch;
     lead_hand_previous_gate = hand_on;
     lead_hand_previous_pitch = lead_hand_pitch;
-    const int32_t hand = lead_voice_run(&lead_hand, profile, hand_on ? 9227469 : 0,
-                                        lead_glide_hand, 304305, hand_on ? 405721 : 54105, 3087u);
+    const int32_t hand = !hand_on && !lead_hand.gain ? 0 : lead_voice_run(&lead_hand, profile, hand_on ? 9227469 : 0,
+                                        lead_glide_hand, 304305, hand_on ? 405721 : 54105, 3087u,1);
     return ghost + hand;
 }

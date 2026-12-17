@@ -22,7 +22,7 @@ assert.equal(data.length,19);
 const file=source.replace(/^const factory=.*;$/m,'const factory='+JSON.stringify(data)+';');
 if(process.argv.includes('--update'))writeFileSync(target,file);
 else assert(source===file,'Regenerate the city table with --update');
-const api=vm.runInNewContext(file.split('<script>')[1].split('// Browser controls')[0]+'\n({fresh,addCity,hit,toggle,decode,encode})',{atob,btoa,Uint8Array});
+const api=vm.runInNewContext(file.split('<script>')[1].split('// Browser controls')[0]+'\n({fresh,addCity,hit,toggle,decode,encode,step,variation,origin,tone,mode,mixer,eq,row,vary,stepCount})',{atob,btoa,Uint8Array});
 const bytes=api.fresh();
 const verify=()=>assert.deepEqual(execFileSync(executable,['--verify'],{input:bytes}),Buffer.from(bytes));
 verify();
@@ -33,6 +33,43 @@ for(let bank=3;bank<8;bank++){api.addCity(bytes,bank);verify()}
 assert.throws(()=>api.addCity(bytes,8));
 assert.deepEqual(api.decode(api.encode(bytes)),bytes);
 assert.throws(()=>api.decode({...api.encode(bytes),crc32:0}));
+// Changing sound, EQ or a variation must preserve unrelated packed fields.
+const original=bytes.slice(),r=api.row(bytes);
+for(let l=0;l<6;l++){
+  api.origin(bytes,l,1);
+  api.variation(bytes,l,7);
+  for(let k=0;k<4;k++){
+    api.eq(r,l,k,k%2?6:-9);
+    api.tone(bytes,l,k,k%2?20:-20);
+    api.mode(bytes,l,k,1);
+    api.mixer(r,l,k,11+k);
+    api.mixer(r,l,k+4,127-k);
+    assert.equal(api.eq(r,l,k),k%2?6:-9);
+    assert.equal(api.tone(bytes,l,k),k%2?20:-20);
+  }
+  verify();
+}
+api.vary(bytes);
+verify();
+for(const l of [1,2,3,5])for(let i=0;i<16;i++){
+  const note=[-1,-2,24,96][i%4];
+  api.step(bytes,l,i,note);
+  assert.equal(api.step(bytes,l,i),note);
+}
+assert.equal(api.stepCount(bytes),16);
+assert.deepEqual(api.decode(api.encode(bytes)),bytes);
+verify();
+const full=bytes.slice();
+bytes[4]=0;
+assert.throws(()=>api.step(bytes,1,0,48),/full/);
+bytes[4]=7;
+assert.deepEqual(bytes,full);
+for(let i=0;i<4;i++)api.step(bytes,5,i,0);
+assert.equal(api.stepCount(bytes),15);
+for(let l=0;l<6;l++)for(let k=0;k<4;k++)api.eq(r,l,k,0);
+assert.equal(r[34],0);
+verify();
+bytes.set(original);
 // Check both decoders with a valid CRC, including the last slot.
 const start=8+8*496;
 bytes.set([1,128,24,96,254,255,129,128,156,3,3,246,129,131,10,246,0,0],start);

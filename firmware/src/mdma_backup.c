@@ -12,7 +12,8 @@ static int mdma_backup_service(void)
     uint8_t reply[160]={0xf0,0x7d,77,68,77,65,0,0,0,0};
     unsigned size=10,status=0;
     reply[6]=(uint8_t)op;reply[8]=at&127;reply[9]=(at>>7)&127;
-    if(op==1 && n==6){
+    if(safe_boot)status=1;
+    else if(op==1 && n==6){
         groove_encode(snapshot);session=1;
         reply[size++]=GROOVE_RECORD&127;reply[size++]=(GROOVE_RECORD>>7)&127;
         uint32_t crc=mdma_crc32(snapshot,GROOVE_RECORD);
@@ -31,9 +32,8 @@ static int mdma_backup_service(void)
     }else if(op==5 && n==11 && session==2 && offset==GROOVE_RECORD){
         uint32_t crc=0;
         for(unsigned k=0;k<5;++k)crc|=(uint32_t)msg[6+k]<<(7*k);
-        if(msg[10]>15||!groove_save_ready||!quiet()||mdma_store_pending(&groove_store)||mdma_crc32(snapshot,offset)!=crc||
-           !groove_decode(snapshot,offset,false))status=1;
-        else if(mdma_store_request(&groove_store,0,snapshot,offset)){
+        if(msg[10]>15||!groove_save_ready||!quiet()||mdma_store_pending(&groove_store)||mdma_crc32(snapshot,offset)!=crc)status=1;
+        else if(request_city_write(0,snapshot,offset)){
             restore_pending=true;restore_failed=false;
             qa_save_pending=true;panel_show();session=3;
         }else status=1;

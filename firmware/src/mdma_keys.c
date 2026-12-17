@@ -1,5 +1,5 @@
 /* The panel and MIDI poll on the main thread. Voices consume events in the audio interrupt. */
-typedef struct {uint8_t layer,key;uint32_t inc;} KeyHit;
+typedef struct {uint8_t layer,key,velocity;uint32_t inc;} KeyHit;
 static volatile KeyHit key_hits[32];
 static volatile unsigned key_in,key_out;
 static volatile uint32_t key_gate[6];
@@ -19,20 +19,25 @@ static void key_release(unsigned id)
         return;
     }
 }
-static void key_press(unsigned id,unsigned layer,unsigned key,unsigned inc)
+static void key_press_velocity(unsigned id,unsigned layer,unsigned key,unsigned inc,unsigned velocity)
 {
     if(layer==0 || layer==2 || layer==5){
         unsigned next=(key_in+1)&31;
         if(next==key_out)return;
-        key_hits[key_in]=(KeyHit){layer,key,inc};
+        key_hits[key_in]=(KeyHit){layer,key,velocity,inc};
         key_in=next;
     }else{
         key_release(id);
         if(key_used==64)key_release(key_stack[0].id);
         key_stack[key_used].id=id;key_stack[key_used].layer=layer;key_stack[key_used++].inc=inc;
+        mod_trigger(layer,velocity);
         key_gate[layer]=inc;
     }
     key_pending=1;
+}
+static void key_press(unsigned id,unsigned layer,unsigned key,unsigned inc)
+{
+    key_press_velocity(id,layer,key,inc,100);
 }
 static void keys_audio(void)
 {
@@ -43,6 +48,7 @@ static void keys_audio(void)
             drum_hit(hit.key%6,hit.key,0,1000);
         }else if(hit.layer==2)hit_start(false,hit.inc,14112,1000,64,bank);
         else hit_start(true,voice_scale(hit.inc,23831),8820,650,64,bank);
+        mod_velocity[hit.layer]=hit.velocity;
     }
     manual_amb_inc=key_gate[4]/2;
     manual_bass_inc=key_gate[1]/2;

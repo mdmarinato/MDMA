@@ -1,48 +1,46 @@
 # MDMA roadmap
 
-[Documentation](README.md) · [Build and test](build.md)
+[Current 0.7.7 release](../downloads/v0.7.7/README.md) · [Previous 0.5.7 release](../downloads/v0.5.7/README.md) · [Visual guide](screens.md) · [Build and test](build.md)
 
-**Current milestone · 0.6.2 hardware evaluation**
+**Field testing for 0.7.7.** A player reported a successful installation of 0.6.2 on an FM-1. The [reset warning](backup.md#reset-warning-for-062) still applies to that version. The checks below distinguish emulator results from physical testing.
 
-The [0.6.2 pre-release](release-0.6.2.md) records the package, design references and test results for [PR #12](https://github.com/mdmarinato/MDMA/pull/12). The previous package is [0.5.7](../downloads/v0.5.7/README.md).
+## Verified in software
 
-**Resume here.** Reproduce the 40-second six-layer stress case on a physical device first after backing up and checking the installation. Only 41.58 µs remained at the emulator peak. Record AUDIO MAX and guard status in MIXER → REC. Repeat with MIDI clock, scene changes and both skins during a sustained set. Listen for changes in cymbal brightness, note tails and room level as the guard enters and exits.
+- [x] Open ARP enabled, play a held chord, stop with the last black key and return from the EDIT help card on both skins.
+- [x] Edit all six layers in City Designer. Check exported notes, tone, source, mixer, effects and EQ with both the 0.6.2 and 0.7.7 save decoders. Test Chromium at 360 and 1,100 CSS pixels.
+- [x] Rebuild the [firmware](../downloads/v0.7.7/README.md) with `make verify`. Check the README download against the rebuilt bytes. Record static memory and pool usage.
+- [x] Exercise six layers, EQ, rolls, effects, editing, 24 modulation routes and Scope. All [45,494 measured blocks](lab.md#emulator-results) met the deadline across ten runs at 60 and 100 MHz.
+- [x] Verify both skins, partial redraws, all 64 drum mute combinations, solo and HOME startup. Confirm that changing skins preserves audio, menus and saved data.
+- [x] Test modulation, contours, tuning, undo and mute groups. Keep 16 shared step records in MGR6 and 48 optional records in [session memory](lab.md#live-edits).
+- [x] Test City Designer round trips, MIDI counters, flash ID checks, blocked writes and migration of a POINT from 0.5.7.
+- [x] Reproduce the ALL CITIES failure with simulated flash. Confirm that a saved generated city with edited steps can be reset, saved and rebooted with three writable factory cities. Reject invalid records before staging writes.
 
-## 1. Reproduce the pre-release
+## Next software priorities
 
-- [x] Separate the FM-1 sources, platform patch, table generators and tests.
-- [x] Verify the compiler archive and SDK inputs before compilation.
-- [x] Run `make verify` to reproduce the 612,218-byte package and check its [SHA-256](../firmware/release.sha256).
-- [x] Check both skins, all 64 drum mute combinations, saved data, MIDI and dense roll timing in the host and emulator suites.
+1. **Protect existing saves.** Test recovery from a 0.6.2 snapshot with a valid older sector and an invalid newer one. Verify that users can export the last valid set and keep unknown flash contents intact. The current fix prevents new invalid writes and leaves damaged sectors untouched.
+2. **Increase timing margin.** Investigate the 1.95% margin for Matrix and Scope and 1.68% for stress at 60 MHz. Repeat all ten workloads and compare peak time, late blocks and audio before and after each change. Use 100 MHz for interactive testing.
+3. **Check browser playback.** Reproduce the reported Firefox audio overload on the original setup. Record host, browser, clock and audio settings alongside firmware timing and starvation counters.
+4. **Differentiate city arrangements.** Compare generated bass, lead and pluck patterns across recipes. Evaluate distinct default arrangements on new cities while keeping older saves reproducible.
 
-## 2. Validate on a physical FM-1
+## Physical FM-1 validation
 
-Record the device revision, previous firmware, pre-release digest, host OS and result for each test. Keep original city backups private.
+All checks below are pending. Record device revision, previous firmware, package digest, host OS and result for each test. Keep city backups private.
 
-| Priority | Pending check | Evidence of success |
+| Order | Test | Evidence to collect |
 | --- | --- | --- |
-| 1 | Back up and identify the device | Export the current cities. Confirm USB name `MDMA FM-1` and updater ID `FM-1_63620001` after the update. |
-| 2 | Install and upgrade | Check a first installation and an upgrade from 0.5.7 separately. Verify cities and POINT after power cycling. |
-| 3 | Perform a live set | Switch skins, mute and solo lanes, run chains and rolls, and check legibility from an angle. Record any dropouts and peak block time. |
-| 4 | Exercise MIDI and flash | Check USB and TRS clock, learn a CC and restore JSON. Save one city and confirm other cities remain untouched after 33 seconds of silence and a restart. |
-| 5 | Verify recovery | On a test device, confirm rescue mode and document return to stock firmware, including the exact revision. |
+| 1 | Backup and recovery | Export cities. On a test unit verify rescue mode and a return to the exact stock revision. |
+| 2 | Installation and upgrades | Test a first installation and upgrades from 0.5.7 and 0.6.2. Confirm USB name, updater ID, cities and POINT after power cycling. |
+| 3 | Storage and safe boot | Test HOME startup and write protection on each supported flash revision. Restore JSON, save one city and check the others after 33 seconds of silence and restart. Repeat the generated-city reset on disposable data. |
+| 4 | Live performance | Switch skins, use arbitrary drum subsets, chains, rolls and scene changes. Check legibility, peak audio time, stack use and display transfer time. |
+| 5 | MIDI and audio | Check USB and TRS clock, CC learn and timing under load. Compare level-matched analog recordings with 0.5.7 for clicks, lost steps, cymbal brightness, room tails, EQ and phaser changes. |
 
-## 3. Before marking a build stable
+## Release and follow-up
 
-- [ ] Record hardware results, resolve regressions and repeat the affected tests.
-- [ ] Compare matched-level analog captures with 0.5.7. Investigate any clicks, lost steps or unexpected changes under load.
-- [ ] Verify the tested digest against the public package, FM-1 Emu and Firmware Hub. If the binary changes, issue a new version and keep the existing package available.
+- [ ] Resolve regressions, repeat affected checks and attach the hardware results to the release record.
+- [ ] Before marking a build stable, compare the tested SHA-256 with the public download, FM-1 Emu and Firmware Hub. Publish changed binaries under a new version.
+- [ ] For a future save format, test a full eight-city round trip before migrating extra step records or modulation settings.
+- [ ] Evaluate tiled rendering if physical measurements show memory pressure.
 
-[Installation and recovery](install.md) · [City backups](backup.md)
-
-## 4. Five proposals after 0.6.2
-
-1. **Mute groups.** Store a drum subset per scene and recall it on the next bar.
-2. **Undo.** Keep one previous step, variation or chain in RAM so a performer can recover from a bad edit without stopping.
-3. **Step capacity.** Prototype a versioned compact format and test migration from a full eight-city save.
-4. **Clock diagnostics.** Measure incoming USB and TRS jitter, dropped pulses and transport recovery over a long set.
-5. **Hardware listening tests.** Capture the analog output on the same FM-1 before and after each DSP change and compare level, noise and aliasing at matched gain.
-
-These proposals are separate from the [0.6.2 pre-release](release-0.6.2.md).
+[Historical timing baseline](release-0.6.2.md) · [Installation and recovery](install.md) · [Changelog](../CHANGELOG.md)
 
 MDMA by [mdmarinato](https://github.com/mdmarinato)

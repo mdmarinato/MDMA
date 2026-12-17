@@ -4,6 +4,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import platform
@@ -12,6 +13,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+from memory_report import measure
 
 FIRMWARE = Path(__file__).resolve().parent
 OUT = FIRMWARE.parent / "build"
@@ -32,7 +35,7 @@ SDK_FILES = {
 
 def release():
     entry = (FIRMWARE / "release.sha256").read_text().strip()
-    match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d\.\d\.\d)\.fwsc", entry)
+    match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d+\.\d+\.\d+)\.fwsc", entry)
     if not match:
         raise SystemExit("Expected one SHA-256 and mdma-X.Y.Z.fwsc in firmware/release.sha256")
     return match.groups()
@@ -146,6 +149,7 @@ def main():
             subprocess.run(["./build.sh", "--release", version], cwd=source, env=env, check=True)
             package = source / "build" / f"mdma-{version}.fwsc"
             actual = digest(package)
+            memory = measure(compiler, source / "build")
             if mode == "verify" and actual != expected:
                 raise SystemExit(f"Release mismatch. Expected {expected}, built {actual}.")
             if mode == "emulator":
@@ -159,7 +163,9 @@ def main():
                 shutil.copyfile(package, staged)
                 sums = staged.parent / "SHA256SUMS"
                 sums.write_text(f"{actual}  {package.name}\n")
-                for item in (staged, sums):
+                report = staged.parent / "memory.json"
+                report.write_text(json.dumps(dict(sha256=actual, **memory), indent=2) + "\n")
+                for item in (staged, sums, report):
                     item.replace(OUT / item.name)
             print(f"{actual}  {OUT / package.name}")
 

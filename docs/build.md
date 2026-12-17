@@ -1,67 +1,48 @@
-# Build MDMA 0.6.2
+# Build and test MDMA
 
-Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d08155602aaa0b505e`, the JieLi Linux 20260730.1 compiler and [AC79NN SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) commit `d179b4484759423312073f5fbb232501aa491047`. The repackaged compiler archive has SHA-256 `d3fc3be92cfc07ccb0ac682b3b2e41e4d14593426067e6c3c6e908db2f90c0e0`. [Compiler mirror](https://github.com/DimmKirr/setup-fm1-toolchain/releases/tag/toolchain-20260730.1)
+Run commands from the repository root. The working tree builds the [0.7.7 package](../downloads/v0.7.7/README.md). Use the corresponding release tag to work on a published version.
 
-## Build from the repository root
+## Choose a command
 
-On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar and xz. Run these commands from the MDMA checkout.
-
-```sh
-make doctor
-make verify
-(cd build && sha256sum -c SHA256SUMS)
-```
-
-| Command | Result |
+| Command | What it checks or creates |
 | --- | --- |
-| `make doctor` | Checks local tools, sanitizer support and any existing managed downloads without network access. |
-| `make build` | Compiles the working tree for FM-1 and writes the package and its SHA-256 to `build/`. Use this while changing firmware. |
-| `make test` | Runs host tests without the JieLi compiler or SDK. |
-| `make verify` | Compares the compiled package with [the release fingerprint](../firmware/release.sha256) and runs host tests before copying output. |
-| `make emulator EMU_DIR=/path/to/web/dist` | Compiles the working tree, runs host tests and checks the new package in the FM-1 emulator. |
+| `make check` | Offline checks for local links, GitHub headings, the Firmware Hub cover, the emulator URL and package checksums. |
+| `make doctor` | Local tools, sanitizers and cached dependencies. No downloads. |
+| `make test` | Host tests for controls, audio, MIDI and saves. No JieLi compiler or SDK required. |
+| `make build` | A new firmware package, SHA-256 manifest and memory report in `build/`. |
+| `make verify` | Runs `make check`, builds the firmware, compares the [expected SHA-256](../firmware/release.sha256) and runs host tests. |
+| `make emulator EMU_DIR=/path/to/web/dist` | Builds the current sources, runs host tests and exercises the resulting image in FM-1 Emu. |
 
-Every build or test uses a fresh temporary checkout of the pinned Dinghy commit. GitHub access is required. The first firmware build downloads the compiler archive and three SDK files into `$XDG_CACHE_HOME/mdma` or `~/.cache/mdma`. The [build script](../firmware/build.py) checks their SHA-256 digests before use. To use existing installations, set `JIELI_TOOLCHAIN` and `AC79_SDK` to their root directories. You are responsible for the provenance of a supplied compiler.
-
-After a failure the previous successful package may still be in `build/`. Check the command exit status. If a cached file fails verification, remove that specific file and retry. Investigate any release mismatch before updating the reference digest.
-
-## Manual build for debugging
-
-Install Git, Node.js 22, Python 3 with Pillow, and a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer. From the MDMA repository root, run the preparation script to fetch the pinned Dinghy revision, apply the small platform patch, copy the MDMA sources and tools and generate the tables. Choose a new directory for Dinghy.
-
-```sh
-export PKG="$PWD"
-"$PKG/firmware/prepare-dinghy.sh" ../dinghy
-cd ../dinghy
-```
-
-## Build the firmware package
-
-Install the JieLi toolchain and AC79NN SDK specified above. Replace the paths with your local installations and run from the prepared Dinghy checkout.
-
-```sh
-JIELI_TOOLCHAIN=/path/to/toolchain AC79_SDK=/path/to/sdk ./build.sh --release 0.6.2
-echo "06a11eaccc32647f5495429f0b2e7b2afa289601b578f36d100d68f3bde5334d  build/mdma-0.6.2.fwsc" | sha256sum -c -
-```
+On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar, xz and sha256sum. For a clean reproduction, run `make doctor` followed by `make verify`. A failed build can leave earlier output in `build/`. Check the exit status.
 
 ## Run the tests
 
-From the same patched Dinghy checkout, run the host tests for patterns, synthesis, controls, storage and MIDI. GitHub Actions uses the same preparation script and test runner. This step needs no JieLi toolchain, SDK or FM-1.
+Use [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) with `jit.js` and `fm1_web.wasm` in the same directory. The [test runner](../firmware/tests/run-all.sh) uses 0.5.7 for audio comparison and POINT migration. It checks dry playback, EQ, rolls, six-layer stress and 24 modulation routes with Scope at both 60 and 100 MHz. Late blocks during editing or playback fail the run.
 
 ```sh
-"$PKG/firmware/tests/run-all.sh"
+export EMU_DIR=/path/to/emulator/web/dist
+make emulator
 ```
 
-The optional [FM-1 emulator](https://github.com/joakimeriksson/fm1-emu) checks run against the new build. Pass the directory with `jit.js` and `fm1_web.wasm`. The runner uses the previous 0.5.7 package only as a source of saved POINT data for the upgrade test.
+To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-"$PKG/firmware/tests/run-all.sh" /path/to/emulator/web/dist build/mdma-0.6.2.fwsc
+fw=build/mdma-0.7.7.fwsc
+node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
+node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```
 
-To record the native 240 × 240 screens, run the LCD test directly.
+See [emulator results](lab.md#emulator-results) for measured limits. The stack reservations in `build/memory.json` do not measure peak use.
 
-```sh
-node "$PKG/firmware/tests/test-lcd.mjs" /path/to/emulator/web/dist build/mdma-0.6.2.fwsc /tmp/mdma-screens
-```
+## Reproduce the build
+
+Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d08155602aaa0b505e`, the JieLi Linux 20260730.1 compiler and [AC79NN SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) commit `d179b4484759423312073f5fbb232501aa491047`. The repackaged compiler archive has SHA-256 `d3fc3be92cfc07ccb0ac682b3b2e41e4d14593426067e6c3c6e908db2f90c0e0`. [Compiler mirror](https://github.com/DimmKirr/setup-fm1-toolchain/releases/tag/toolchain-20260730.1)
+
+Every build or test uses a fresh temporary checkout of the pinned Dinghy commit. GitHub access is required. The first firmware build downloads the compiler archive and three SDK files into `$XDG_CACHE_HOME/mdma` or `~/.cache/mdma`. The [build script](../firmware/build.py) checks their SHA-256 digests before use. To use existing installations, set `JIELI_TOOLCHAIN` and `AC79_SDK` to their root directories. You are responsible for the provenance of a supplied compiler.
+
+If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. For a new version, commit the verified binary and its digest together, then pin the README launch link to that commit. A checkout with the pinned commit can compare its bytes offline.
+
+For debugging, run `./firmware/prepare-dinghy.sh ../dinghy` with an unused destination. The [preparation script](../firmware/prepare-dinghy.sh) applies the platform patch and generates the tables in that checkout.
 
 ## Source layout
 
@@ -72,11 +53,15 @@ node "$PKG/firmware/tests/test-lcd.mjs" /path/to/emulator/web/dist build/mdma-0.
 | [firmware/tools](../firmware/tools) | Pattern and DSP table generators |
 | [firmware/tests](../firmware/tests) | C host suites, reference comparisons, emulator checks and City Designer fixtures |
 
-Edit the sources in this repository. The generated checkout is disposable. After changing city defaults or drum tables, regenerate the data embedded in City Designer and run the suite again.
+Edit the sources in this repository. The generated checkout is disposable. After changing city defaults or drum tables, regenerate the data embedded in City Designer. Use a fresh destination so the generated headers match your edits.
 
 ```sh
-cc -O1 -std=gnu11 -Ifirmware/src "$PKG/firmware/tests/city-data.c" -o /tmp/mdma-city-data
-node "$PKG/firmware/tests/city-data.mjs" /tmp/mdma-city-data --update
+mkdir -p build
+work=$(mktemp -d)
+./firmware/prepare-dinghy.sh "$work/dinghy"
+cc -O1 -std=gnu11 -I"$work/dinghy/firmware/src" firmware/tests/city-data.c -o build/mdma-city-data
+node firmware/tests/city-data.mjs build/mdma-city-data --update
+make test
 ```
 
-[Release notes](release-0.6.2.md) · [Documentation](README.md)
+[Performance tools](lab.md) · [Documentation](README.md)

@@ -341,6 +341,11 @@ console.log('Calibration, held-step editing, generation, preview and apply check
 boot();level(1.8);
 tap(10);
 assert(level(.35)<.0001,'ARP activated a layer');
+x.fm1_key(14,1);x.fm1_key(18,1);
+assert(level(.55)>.001,'ARP did not play a held chord on entry');
+tap(39);level(2);
+assert(level(.4)<.001,'Disabling ARP left a sounding note');
+x.fm1_key(14,0);x.fm1_key(18,0);level(.25);
 shortEdit();
 const bassEditTitle=box(0,21);
 const tempo=area(175,2,57,17);
@@ -378,8 +383,106 @@ for(const skin of ['prisma','classic']){
   tap(27);capture(skin+'-drums');
   tap(39);tap(11);
   assert.deepEqual(box(3,19),header);
-  tap(10);tap(15);tap(17);capture(skin+'-arp');tap(34);tap(10);
+  tap(10);tap(15);tap(17);capture(skin+'-chain');tap(34);tap(10);
   tap(13);
   assert.notDeepEqual(box(3,19),header,'REC did not switch skins');
 }
 console.log('Prisma and Classic passed live skin changes, mute, solo, custom subsets and restore all.');
+
+// Use the same menu tour and compare the readouts across display skins.
+const readings = new Map();
+for (const skin of ['prisma', 'classic']) {
+  boot(); level(1.8);
+  if (skin==='classic') tap(13);
+  const shot = name => capture(skin+'-'+name);
+  const reading = (name,left,top,width,height) => {
+    const pixels = area(left,top,width,height);
+    // Compare the white glyphs, independent of each skin's background.
+    const glyphs = Uint8Array.from(pixels, p=>p===0xffff?1:0);
+    assert(glyphs.some(Boolean),name+' is empty');
+    if(skin==='prisma')readings.set(name,glyphs);
+    else assert.deepEqual(glyphs,readings.get(name),name+' differs across skins');
+  };
+  shot('home');tap(2);shot('fx');
+  reading('FX off',35,215,18,9);
+  tap(2);shot('eq');reading('EQ gain',16,226,38,7);
+  tap(2);tap(8);shot('map');
+  tap(8);shot('mixer');tap(13);turn(2,4);shot('calibration');tap(13);tap(8);
+  shortEdit();shot('edit');
+  for(let k=0;k<4;k++)reading('K'+(k+1),188,61+38*k,38,16);
+  const before = area(188,61,38,16);
+  turn(2,3);level(1.5);
+  assert.notDeepEqual(before,area(188,61,38,16),'EDIT value disappeared or failed to change');
+  reading('Edited K1',188,61,38,16);
+  shortEdit();tap(3);shot('scale');tap(3);
+  tap(7);shot('global');tap(7);
+  tap(9);shot('save');tap(1);shot('confirm');tap(0);tap(8);
+  tap(11);shot('sequence');turn(5,1);shot('melody');tap(11);
+  tap(10);shot('performance');
+  const playPrompt=box(56,40);
+  x.fm1_key(6,1);level(.75);shot('help');
+  assert.notDeepEqual(box(56,40),playPrompt,'Hold EDIT to open help');
+  x.fm1_key(6,0);level(.35);
+  assert.deepEqual(box(56,40),playPrompt,'Help changed page on release');
+  tap(39);shot('direct');
+  assert.notDeepEqual(box(56,40),playPrompt,'Last black key did not disable ARP');
+  tap(10);tap(10);
+  assert.deepEqual(box(56,40),playPrompt,'ARP did not reopen ready to play');
+}
+console.log('Both display skins passed the menu tour and persistent value checks.');
+// Matrix, envelope, tuning, groups, scope and diagnostics on the real panel.
+boot();level(1.5);tap(12);shortEdit();tap(13);
+turn(2,1);turn(3,2);turn(4,24);
+const titles=[];
+for(const name of ['matrix','contour','tuning','groups','scope','system']){
+  if(name==='tuning')turn(2,-12);
+  if(name==='groups')turn(2,1);
+  level(.6);
+  capture(name);
+  const title=box(0,21);
+  for(const prev of titles)assert.notDeepEqual(title,prev,'duplicate '+name);
+  titles.push(title);
+  if(name==='scope'){
+    const wave=box(48,76);
+    assert(level(.38)>.0001);
+    assert.notDeepEqual(box(48,76),wave,'static trace');
+  }
+  tap(13);
+}
+boot();
+assert.equal(x.fm1_flash_restore(copy(restore),restore.length),0);
+x.fm1_key(8,1);level(1.5);x.fm1_key(8,0);level(.4);
+capture('safe');
+assert.deepEqual(area(8,0,110,21),Uint16Array.from({length:110*21},(_,i)=>titles[5][Math.floor(i/110)*224+i%110]),'HOME boot did not reach diagnostics');
+const safeRevision=x.fm1_flash_revision();
+tap(11);
+assert.equal(pixel(50,107),hat,'Safe mode loaded the edited hat');
+tap(9);tap(1);tap(1);
+assert.equal(x.fm1_flash_revision(),safeRevision,'Safe mode modified a save');
+console.log('Lab pages, audio trace and HOME boot passed.');
+
+// Extra guide captures only when a destination is requested.
+if(captureDir)for(const skin of ['prisma','classic']){
+  boot();level(1.8);if(skin==='classic')tap(13);
+  const shot=name=>capture(skin+'-'+name);
+  const help=name=>{x.fm1_key(6,1);level(.7);shot(name+'-help');x.fm1_key(6,0);level(.25)};
+  help('list');tap(8);help('map');tap(8);help('mixer');tap(8);
+  shortEdit(); help('edit');
+  for(const layer of ['bass','amb','pluck','lead','sparks','drums']){shot('edit-'+layer);tap(1)}
+  shortEdit();tap(3);help('scale');tap(3);
+  tap(7);help('global');turn(0,6);shot('reset');tap(1);shot('review');tap(0);tap(8);
+  tap(9);help('save');turn(0,1);shot('point');turn(0,1);shot('delete');tap(8);
+  tap(11);help('sequence');
+  for(const mode of ['shape','rules','locks']){
+    x.fm1_key(14,1);level(.5);shot(mode);x.fm1_key(14,0);level(.25);tap(4);
+  }
+  turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
+  turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
+  tap(10);tap(3);shot('learn');tap(3);turn(1,1);shot('fill');tap(24);shot('snapshot');tap(10);
+  tap(12);shortEdit();tap(13);turn(2,1);turn(3,2);turn(4,24);
+  for(const name of ['matrix','contour','tuning','groups','scope','system']){
+    if(name==='tuning')turn(2,-12);
+    if(name==='groups')turn(2,1);
+    level(.5);shot(name);help(name);tap(13)
+  }
+}

@@ -19,8 +19,19 @@ button,.file{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:de
 #grid button:nth-of-type(4n+1){border-left:2px solid #8f96af}#grid button[aria-pressed=true]{background:var(--ink);color:#111222;font-weight:800}
 #grid button:hover{border-color:white}output{display:block;min-height:2.6rem;margin:.8rem 0;color:#ffe761}#restore{color:#ffadbf}
 h2{font-size:1.2rem;margin:0 0 .7rem}#summary{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+#tabs,.bank,#steps{display:grid;gap:.65rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+#tabs{grid-template-columns:repeat(6,minmax(0,1fr));margin:1rem 0}
+#tabs button{padding:.6rem .25rem;color:var(--ink)}
+#tabs [aria-pressed=true]{background:var(--ink);color:#111222;border-color:transparent}
+#steps select,.bank select{width:100%;min-width:0}
+#steps .edited select{border-color:#56f1c7;color:#56f1c7}
+.bank label{grid-template-columns:1fr auto}.bank b{color:#f5f5ff}
+.bank input{grid-column:1/-1;width:100%;margin:.5rem 0;accent-color:#56f1c7;padding:0}
+h3{font-size:1rem;margin:1.2rem 0 .5rem}#summary{color:#ffe761}
+@media(max-width:620px){#tabs{grid-template-columns:repeat(3,1fr)}.bank,#steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<header><small>M-VAVE FM-1 &nbsp; / &nbsp; 0.6.2</small><h1><span>MDMA</span> City Designer</h1></header>
+<header><small>M-VAVE FM-1 &nbsp; / &nbsp; 0.7.7</small><h1><span>MDMA</span> City Designer</h1></header>
 <main>
 <fieldset id="work">
 <div class="row">
@@ -41,10 +52,18 @@ h2{font-size:1.2rem;margin:0 0 .7rem}#summary{font-variant-numeric:tabular-nums}
 <label>Scale<select id="mode"><option>Minor</option><option>Major</option></select></label>
 <label>Swing (%)<input type="number" min="0" max="40" id="swing" required></label>
 <label>Scene<select id="scene"></select></label>
-<label>Drum variation<select id="variation"></select></label>
 </div>
+<div id="tabs" role="group" aria-label="Sound layers"></div>
+<div class="row">
+<label>Sound from<select id="origin"></select></label>
+<label>Variation<select id="variation"></select></label>
+<button id="vary" title="Switch Bass, Pluck, Lead and Sparks to other variations">Vary all melodies</button>
+</div>
+<p id="description"></p>
+<div id="steps"></div>
 <div id="grid" aria-label="16-step drum sequencer"></div>
-<p id="summary"></p>
+<p id="summary" role="status"></p>
+<div id="controls"></div>
 </section>
 <section>
 <h2>FM-1 transfer</h2>
@@ -141,6 +160,106 @@ function decode(obj){
   stepCount(b);
   return b;
 }
+// Native MGR6 layer order. Keep the EQ nibbles and mixer high bits when editing.
+const layers=['Drums','Bass','Pluck','Lead','Amb','Sparks'];
+const melodic=[1,2,3,5];
+const toneNames=[
+  ['Tone','Decay','Punch','Drive'],['Cutoff','Resonance','Envelope','Env decay'],
+  ['Cutoff','Resonance','Decay','Detune'],['Cutoff','Resonance','Glide','Ghost rate'],
+  ['Cutoff','Mist','Drift','Fade'],['Cutoff','Resonance','Decay','Sweep']
+];
+const toneModes=[
+  ['Shelf/Tilt','Natural/Gated','Body/Click','Soft clip/Hard clip'],
+  ['Low pass/Band pass','Classic/Soft','Rise/Dip','Natural/Short'],
+  ['Low pass/Band pass','Classic/Soft','Natural/Short','Narrow/Wide'],
+  ['Low pass/Band pass','Classic/Soft','Smooth/Linear','Free/Sync'],
+  ['Low pass/High pass','Steady/Breath','Sine/Triangle','Slow/Quick'],
+  ['Low pass/Band pass','Classic/Soft','Natural/Short','Rise/Fall']
+];
+function voice(b,l){
+  const r=row(b),offset=l===3?((r[108]&15)===b[4]?459:463):476+4*(l>3?l-1:l);
+  return new DataView(r.buffer,r.byteOffset+offset,4);
+}
+function tone(b,l,k,value){
+  const v=voice(b,l),word=v.getUint32(0,true),shift=k*6;
+  if(value===undefined)return ((word>>>shift)&63)<<26>>26;
+  v.setUint32(0,(word&~(63<<shift))|((value&63)<<shift),true);
+}
+function mode(b,l,k,value){
+  const v=voice(b,l),word=v.getUint32(0,true),bit=1<<(24+k);
+  if(value===undefined)return Number(!!(word&bit));
+  v.setUint32(0,value?word|bit:word&~bit,true);
+}
+function origin(b,l,city){
+  const r=row(b),pos=105+l;
+  if(city===(r[pos]&15))return;
+  if(l===3)r.set(row(b,city).subarray(459,463),463);
+  r[pos]=(r[pos]&240)|city;
+}
+function variation(b,l,v){
+  const r=row(b);
+  r[99+l]=(r[99+l]&248)|v;
+  if(!l)r[2]=v;
+}
+// Switch pattern banks together without allocating notes or erasing other variations.
+function vary(b){
+  const bank=bankOf(b,b[4]);
+  for(const [i,l] of melodic.entries()){
+    const current=row(b)[99+l]&7;
+    variation(b,l,1+((current || (bank*(i+1)+2*i)%7)%7));
+  }
+}
+function mixer(r,l,k,value){
+  const i=(k<4?7:435)+4*l+(k%4);
+  if(value===undefined)return r[i]&127;
+  r[i]=(r[i]&128)|value;
+}
+function eq(r,l,k,value,init=false){
+  // A flat city omits the packed EQ bits. Initialize every layer on first edit.
+  if(r[34]!==2){
+    if(value===undefined)return 0;
+    r[34]=2;
+    for(let i=0;i<6;i++)for(let band=0;band<4;band++)eq(r,i,band,0,true);
+  }
+  let gain=0;
+  if(k<2){
+    const pos=(k?105:99)+l;
+    if(value===undefined)return (r[pos]>>4)-9;
+    r[pos]=(r[pos]&15)|((value+9)<<4);
+  }else for(let bit=0;bit<4;bit++){
+    const pos=(k===2?7:435)+4*l+bit;
+    gain|=(r[pos]>>7)<<bit;
+    if(value!==undefined)r[pos]=(r[pos]&127)|((((value+9)>>bit)&1)<<7);
+  }
+  if(value===undefined)return gain-9;
+  if(!init && Array.from({length:24},(_,i)=>eq(r,i>>2,i%4)).every(v=>v===0)){
+    r[34]=0;
+    for(let i=99;i<111;i++)r[i]&=15;
+    for(let i=0;i<24;i++){r[7+i]&=127;r[435+i]&=127}
+  }
+}
+function step(b,l,n,value){
+  const base=[null,0,64,32,null,96][l];
+  if(base==null || n<0 || n>=16)throw Error('Choose a melodic step.');
+  const key=32768+1+3072*b[4]+base+4*(row(b)[99+l]&7)+(n>>2);
+  let free=0,pos=0;
+  for(let i=3976;i<b.length;i+=6){
+    const id=b[i]+256*b[i+1];
+    if(id===key){pos=i;break}
+    if(!id && !free)free=i;
+  }
+  const byte=2+(n&3);
+  if(value===undefined)return pos?(b[pos+byte]<<24>>24):0;
+  if(!Number.isInteger(value) || !((value>=-2 && value<=0)||(value>=24 && value<=96)))throw Error('Invalid note.');
+  if(!pos){
+    if(!value)return;
+    if(!free)throw Error('Step memory full. Set a group of four steps to Auto to free a record.');
+    pos=free;b.fill(0,pos,pos+6);b[pos]=key;b[pos+1]=key>>8;
+  }
+  b[pos+byte]=value;
+  if(!b.subarray(pos+2,pos+6).some(Boolean))b.fill(0,pos,pos+6);
+}
+
 // Browser controls
 const el=id=>document.getElementById(id);
 const choices=(id,list)=>el(id).replaceChildren(...list.map((name,i)=>new Option(name,i)));
@@ -149,6 +268,83 @@ const progress=text=>el('progress').textContent=text;
 const cityNames=b=>Array.from({length:b[5]},(_,i)=>nameOf(b,i));
 let bytes=fresh(),dirty=false,midi,busy=false;
 function changed(){dirty=true;status('Edited locally. Export JSON to keep a copy.')}
+let layer=0;
+const pitches=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const noteList=[['Auto',0],['Rest',-1],['Tie',-2],...Array.from({length:73},(_,i)=>{
+  const n=i+24;return [pitches[n%12]+(Math.floor(n/12)-1)+' · '+n,n];
+})];
+function summary(){
+  el('summary').textContent=bytes[5]+' of 8 cities · '+stepCount(bytes)+' of 16 shared step records';
+}
+function drawLayer(){
+  const r=row(bytes),l=layer;
+  el('tabs').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',+btn.value===l));
+  choices('origin',cityNames(bytes));el('origin').selectedIndex=r[105+l]&15;
+  el('variation').selectedIndex=r[99+l]&7;
+  el('variation').parentElement.hidden=l===4;
+  el('grid').hidden=l!==0;
+  el('steps').replaceChildren();
+  el('description').textContent=!l?'Tap a hit to toggle it in this scene and variation.':
+    l===4?'Amb is a continuous drone. Shape its texture below.':
+    'Auto follows the city. Pick a note, Rest or Tie to override it in this variation across all scenes. Each group of four steps uses one shared record when edited.';
+  if(melodic.includes(l))for(let i=0;i<16;i++){
+    const label=document.createElement('label'),sel=document.createElement('select');
+    label.textContent='Step '+(i+1);
+    sel.add(new Option('Auto',0));
+    for(const [name,value] of noteList.slice(1))sel.add(new Option(name,value));
+    const sync=()=>{sel.value=step(bytes,l,i);label.classList.toggle('edited',sel.value!=='0')};
+    sync();sel.onchange=()=>{
+      try{step(bytes,l,i,Number(sel.value));changed();summary()}
+      catch(e){status(e.message);el('summary').textContent=e.message}
+      sync();
+    };
+    label.append(sel);el('steps').append(label);
+  }
+  const sections=[
+    ['Sound',toneNames[l],-20,20,(k,v)=>tone(bytes,l,k,v)],
+    ['Mix',['Volume','Pan','Filter','Resonance'],0,127,(k,v)=>mixer(r,l,k,v)],
+    ['Effects',['Reverb','Delay','Phaser','Saturation'],0,127,(k,v)=>mixer(r,l,k+4,v)],
+    ['EQ',['Low','Low mid','High mid','High'],-9,6,(k,v)=>eq(r,l,k,v)]
+  ];
+  el('controls').replaceChildren();
+  for(const [title,names,min,max,control] of sections){
+    const group=document.createElement('div'),heading=document.createElement('h3');
+    heading.textContent=title;group.className='bank';
+    el('controls').append(heading,group);
+    names.forEach((name,k)=>{
+      const cell=document.createElement('div'),label=document.createElement('label');
+      const input=document.createElement('input'),value=document.createElement('b');
+      input.type='range';input.min=min;input.max=max;input.value=control(k);
+      const show=()=>{value.textContent=input.value+(title==='EQ'?' dB':'')};
+      input.oninput=()=>{control(k,+input.value);show();changed()};show();
+      label.append(name,value,input);cell.append(label);
+      if(title==='Sound'){
+        const sel=document.createElement('select');
+        sel.setAttribute('aria-label',name+' mode');
+        const modes=toneModes[l][k].split('/');
+        if(l===3 && k===3 && r[33])modes[0]='Grid';
+        modes.forEach((name,j)=>sel.add(new Option(name,j)));
+        sel.selectedIndex=mode(bytes,l,k);
+        sel.onchange=()=>{mode(bytes,l,k,sel.selectedIndex);changed()};
+        cell.append(sel);
+      }
+      group.append(cell);
+    });
+  }
+  summary();
+}
+for(const l of [0,1,4,2,3,5]){
+  const btn=document.createElement('button');btn.value=l;btn.textContent=layers[l];
+  btn.style.setProperty('--ink',colors[l]);
+  btn.onclick=()=>{layer=l;drawLayer()};el('tabs').append(btn);
+}
+el('origin').onchange=()=>{origin(bytes,layer,el('origin').selectedIndex);changed();draw()};
+el('variation').onchange=()=>{variation(bytes,layer,el('variation').selectedIndex);changed();draw()};
+el('vary').onclick=()=>{
+  vary(bytes);changed();draw();
+  status(melodic.map(l=>layers[l]+' '+(1+(row(bytes)[99+l]&7))).join(' · ')+' · Previous steps stay in their variations.');
+};
+
 function draw(){
   const r=row(bytes);
   choices('city',cityNames(bytes));el('city').selectedIndex=bytes[4];
@@ -157,8 +353,8 @@ function draw(){
   el('add').disabled=bytes[5]>=8;
   el('bpm').value=r[0];el('swing').value=r[113];
   el('root').selectedIndex=r[111];el('mode').selectedIndex=r[112];
-  el('scene').selectedIndex=r[1];el('variation').selectedIndex=r[99]&7;
-  el('summary').textContent=bytes[5]+' of 8 cities · Drums from '+nameOf(bytes,r[105]&15)+' · '+stepCount(bytes)+' of 16 shared edit records';
+  el('scene').selectedIndex=r[1];
+  drawLayer();
   el('grid').replaceChildren(...lanes.map((name,lane)=>{
     const line=document.createElement('div');
     line.style.setProperty('--ink',colors[lane]);line.textContent=name;
@@ -175,12 +371,12 @@ function draw(){
 choices('root','A A# B C C# D D# E F F# G G#'.split(' '));
 choices('scene',['Intro','Groove','Tension','Peak']);
 choices('variation',Array.from({length:8},(_,i)=>i+1));
-for(const [id,index] of Object.entries({bpm:0,root:111,mode:112,swing:113,scene:1,variation:99})){
+for(const [id,index] of Object.entries({bpm:0,root:111,mode:112,swing:113,scene:1})){
   el(id).onchange=()=>{
     if(!el(id).checkValidity()){draw();status('Value outside the supported range. Previous value kept.');return}
     const r=row(bytes);
     const v=id==='mode'?el(id).selectedIndex:Number(el(id).value);
-    if(index===99){r[99]=(r[99]&248)|v;r[2]=v}else r[index]=v;
+    r[index]=v;
     changed();draw();
   };
 }

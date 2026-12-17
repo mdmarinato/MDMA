@@ -1,4 +1,6 @@
-# FM-1 controls · MDMA 0.6.2
+# FM-1 controls · MDMA 0.7.7
+
+**[Visual guide](screens.md)** · Hold EDIT for half a second to see controls for the current screen. Release it to return. SELECT is the encoder. SEL is the button. Tap EDIT, release it and press REC to open MATRIX. Press REC to advance through the six [performance tools](lab.md). From MAP, press REC for SCOPE. On SEQ, release all steps before pressing REC to undo. Hold HOME at startup for safe mode.
 
 [Live performance](performance.md) · [Prisma and Classic](skins.md) · [MIDI](performance.md#midi) · [Backups](backup.md)
 
@@ -21,7 +23,7 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 | LFO / ENV | On stage, hold LFO to solo the selected layer or ENV to mute it. Release to return to the mix you had before holding the button. |
 | OCT− / OCT+ | On stage, in SCL or in SEQ, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in GLO determines what happens on release. |
 | REC | In LIST, switch between Prisma and Classic. In MIXER, toggle encoder measurement. Turn the four parameter knobs to measure encoder movement. Press REC again to resume adjusting the sound. |
-| ARP | Open or leave [ARP, scene chains, snapshots and MIDI learn](performance.md). |
+| ARP | Open [ARP](screens.md#arpeggiator) ready to play. Hold white keys. Release them to stop, or press ARP again to exit. |
 
 ## MIX, FX and EQ
 
@@ -35,7 +37,7 @@ On stage, press FX to cycle through the three knob banks in the current view. HO
 
 In MIX and FX, a slow click moves one unit. Fast turns build up to ten units per click. Reversing direction or changing banks resets acceleration. EQ moves in 1 dB steps from −9 to +6 dB. To check the low end of BASS, hold LFO as you adjust LO, then release to hear it with the drums.
 
-**Check audio load.** Press REC in MIXER to reset the peak timer and read AUDIO MAX in microseconds. LOAD GUARD shows OFF, REVERB OFF or DRUMS 22K. The last state includes the reverb reduction. Reduce dense rolls or effects to let full processing return. Press REC again to leave calibration. [What changes under load](release-0.6.2.md#audio-under-load)
+**Check audio load.** Press REC in MIXER to reset the peak timer and read AUDIO MAX in microseconds. LOAD GUARD shows OFF, REVERB OFF, DRUMS 22K, DRUMS 11K, 11K + FX LITE or SHELF / DRY PHS. The last stage simplifies EQ and fades out the phaser. Reduce dense rolls or effects to let full processing return. Press REC again to leave calibration. [What changes under load](lab.md#processing-under-pressure)
 
 ## EDIT · tone controls
 

@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Measure the linked image. Report static allocation, never runtime stack depth."""
+
+import subprocess
+
+
+def measure(compiler, build):
+    table = subprocess.check_output(
+        [compiler / "common/bin/objdump", "-t", build / "dinghy.elf"], text=True)
+    addresses, sizes = {}, {}
+    for line in table.splitlines():
+        fields = line.split()
+        if len(fields) >= 4 and fields[-3] in (".data", ".bss", ".pool", ".ram_text", "*ABS*"):
+            addresses[fields[-1]] = int(fields[0], 16)
+            sizes[fields[-1]] = int(fields[-2], 16)
+
+    def span(end, start):
+        return addresses["_" + end] - addresses["_" + start]
+
+    limits = {}
+    for line in (build / "mdma.map").read_text().splitlines():
+        fields = line.split()
+        if len(fields) == 4 and fields[0] in ("XIP", "RAMTEXT", "RAM", "POOL"):
+            limits[fields[0]] = int(fields[2], 16)
+    regions = {
+        "Application": ((build / "dinghy.bin").stat().st_size, limits["XIP"]),
+        "RAM code": (span("rt_end", "rt_start"), limits["RAMTEXT"]),
+        "Data and BSS": (span("bss_end", "data_start"), limits["RAM"]),
+        "Pool": (span("pool_end", "pool_start"), limits["POOL"]),
+    }
+    for name, (used, capacity) in regions.items():
+        if not 0 < used <= capacity:
+            raise ValueError(f"{name} exceeds budget or is missing")
+        print(f"{name:<16} {used:>7} / {capacity:>7} B  {100 * (1 - used / capacity):.1f}% available")
+    groups = {
+        "LCD canvas": ["cv_px"],
+        "Delay and room": ["delay_line", "room_lines"],
+        "Audio buffers": ["abuf", "ua_ring"],
+        "Voice pools": ["drum_pool", "plucks", "sparks_pool"],
+        "Storage": ["groove_store", "save_merge_city.live", "point_restore.saved",
+                    "point_restore.current", "mdma_backup_service.snapshot", "groove_autosave.work"],
+        "Scope capture": ["scope", "lab_scope.trace"],
+        "Drum masks": ["panel_drum", "panel_kick"],
+    }
+    return {
+        "regions": {k: {"bytes": v, "limit": limit} for k, (v, limit) in regions.items()},
+        "selected_symbols": {group: {k: sizes[k] for k in keys} for group, keys in groups.items()},
+        "stack_reserved": {s: span(s + "_top", s + "_lo") for s in ("ustack", "sstack")},
+    }

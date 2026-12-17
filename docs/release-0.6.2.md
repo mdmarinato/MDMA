@@ -1,76 +1,44 @@
-# MDMA 0.6.2 for M-VAVE FM-1
+# Historical measurements for MDMA 0.6.2
 
-**Pre-release for hardware evaluation.** This build includes the unpublished 0.6.0 work in [PR #12](https://github.com/mdmarinato/MDMA/pull/12). [0.5.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7) remains available.
+The [archived pre-release](https://github.com/mdmarinato/MDMA/tree/v0.6.2/downloads/v0.6.2), PR #13 and perf-03 share a version number. Their binaries differ. The results below describe experimental builds. For current tests, see the [0.7.7 measurements](lab.md).
 
-[Controls](controls.md) · [Performance guide](performance.md) · [Compare skins](skins.md) · [City Designer](backup.md) · [Build and test](build.md)
-
-## First minute
-
-Start DRUMS in LIST. Tap SEQ and select DRUMS with knob 4. Tap any of black keys 5–10 to mute its row, or hold LFO and tap one to isolate it. Release LFO and add other rows freely. Black key 11 unmutes all six. Return to LIST and press REC to switch the display while the beat continues.
-
-## Changes
-
-| Area | What to try |
-| --- | --- |
-| Drum sequencer | Independent live mutes and solo. The extra shaker follows HAT. Muting OPEN lets the closed hat play when they coincide. |
-| Display | Prisma and Classic share navigation, state and controls. The active bank, per-knob values, K1–K4 labels, GLOBAL prompts and A/B status make the current action visible. |
-| Knobs | Slow turns step by one, fast MIX and FX turns reach ten units per click, and EQ stays at 1 dB. Swing covers 0–40% on the device and in City Designer. |
-| Arpeggiator | Hold notes and adjust direction, subdivision, octave span and gate. |
-| Melodic steps | Enter notes, rests and ties on BASS, PLUCK, LEAD and SPARKS. Return a step to AUTO to hear the original phrase. |
-| Parameter locks | Offset the drum filter, resonance, reverb and delay for a single step. Shape tone per lane. |
-| Step rules | Set probability, bar condition and up to four strikes per step. Rolls retrigger the main voice on demand. |
-| Scene chains | Loop up to eight bars in any order, with changes on bar boundaries. |
-| Performance | Combine lane solos, fills of 1–16 steps, layer breaks and queued city changes. |
-| Sound | At normal load SAT evaluates the nonlinear residual at the sample and midpoint. A linked soft knee preserves the stereo ratio on peaks. Under load the engine can reduce reverb, omit the extra shaker and simplify overlapping drum hits. |
-| MIDI | Eight mixer and effect CCs, session learn, sequenced notes and arp output. Continue resumes position with a fresh tempo measurement. |
-| Snapshots | Store two live mixes and recall their layers, drum mutes, EQ and effects. |
-| City Designer | Edit a set offline, create cities, send a backup over USB or share JSON. The editor checks shared step records and shows their count. |
-
-## Saves and compatibility
-
-- The main save still occupies 4,072 bytes. An MGR6 set holds 16 shared records for step shapes, melodic groups, rules and locks. The panel reports when the pool is full.
-- CURRENT CITY now pauses autosave so other cities stay untouched after 33 seconds of silence. SAVE ALL or restart to resume. A restart discards unsaved edits.
-- USB restore now waits for the committed data to match the staged bytes before applying it in memory or reporting success. An interrupted flash write can leave a protected slot. Keep the original backup.
-- New step types can make a save unreadable to older firmware. Export the original JSON before upgrading. POINT is separate from the JSON backup. The skins, mutes, ARP, chain, MIDI assignments and mixer snapshots are session settings.
-
-## Audio under load
-
-MDMA still uses its own six layers. Mono strips run EQ, filtering and insert effects once before panning. SPARKS keeps separate left and right paths. The output and sequencer keep the DAC clock throughout.
-
-The renderer checks its elapsed time after each block. Press **REC in MIXER** to read the current guard and reset the displayed peak measurement.
-
-| Display | Trigger | Audible trade-off |
-| --- | --- | --- |
-| OFF | Normal operation | Full drum rate and normal voice pools. |
-| REVERB OFF | Above 75% of the block time | Fade out the room return, skip the auxiliary shaker and simplify overlapping drum hits. New PLUCK and SPARKS hits each reuse two voices while older tails decay. Their filters update less often. |
-| DRUMS 22K | Above 82% | Also render drum voices and sends every other frame with interpolation. SAT uses the mean of the endpoint residuals at the midpoint. High frequencies and tails can change. |
-
-Both guards clear after about eight consecutive seconds at or below 60% load. The thresholds use render time. The test counter includes the surrounding audio service work, so the measured peak can exceed a threshold before the next block adapts.
+To repeat the perf-03 tests, use a separate checkout of [01fbde4](https://github.com/mdmarinato/MDMA/tree/01fbde47deb5534e3798d0abba23692abc22fdf6) and its build guide. Earlier results are archived below.
 
 ## Verification
 
-Two clean Dinghy builds produced the same 612,218-byte package for updater ID `FM-1_63620001`. [Build instructions](build.md) · [Checksum](../firmware/release.sha256)
+The 612,218-byte package still carries updater ID `FM-1_63620001`. Check the full digest before interpreting a test. [Build instructions](https://github.com/mdmarinato/MDMA/tree/01fbde47deb5534e3798d0abba23692abc22fdf6/docs/build.md) · [Branch checksum](https://github.com/mdmarinato/MDMA/tree/01fbde47deb5534e3798d0abba23692abc22fdf6/firmware/release.sha256)
 
-```text
-06a11eaccc32647f5495429f0b2e7b2afa289601b578f36d100d68f3bde5334d  mdma-0.6.2.fwsc
-```
+| Source | SHA-256 |
+| --- | --- |
+| Public v0.6.2 | `06a11eaccc32647f5495429f0b2e7b2afa289601b578f36d100d68f3bde5334d` |
+| PR #13 at `5b9f9179b54447fb08e229c966149b8910a96151` | `dd543fc6e183097096313fefd0955910995e89ae69a8ebba7839594a65a42036` |
+| perf-03 | `0e6b52c13ef5a2e5b1c8d9c1717b4c63f673f24080664eea1596a0e7b20942b7` |
+
+The final overload guard now uses one all-pass stage per channel instead of two. Normal operation still uses four stages. Full-drive saturation reduces the common factor in the table index and remainder, keeping integer interpolation. Check the audible phaser change on hardware before promotion.
+
+### Earlier verification
 
 - `make verify` passed 608 pattern comparisons, 64 mute masks, control and MIDI checks, PCM tests, saved data, failed writes and editor round trips. The C and browser decoders rejected the same malformed step fixtures, including duplicate keys.
 - FM-1 Emu at 100 MHz exercised both skins, keys, LCD updates, saves, reboot, fills and a POINT created on 0.5.7.
-- Chromium at 360 and 1,100 CSS pixels passed city creation, BPM and swing changes, a step toggle, JSON export and re-import, and simulated MIDI permission denial.
+- The [skin test](../firmware/tests/test-skins.c) compared a performance in Prisma with the same performance switching to Classic and back. The menu state, 106,496 stereo frames and serialized cities matched byte for byte. The delay test checked the first echo at 8,268 mixer samples at 60 BPM, the second echo and the return to idle.
+- The unchanged City Designer was previously tested in Chromium at 360 and 1,100 CSS pixels for city creation, BPM and swing changes, a step toggle, JSON export and re-import, and simulated MIDI permission denial.
 
 ### Timing evidence
 
-Early probes of the previous development build found 309 late blocks while holding the tempo sweep and 1,498 with heavy FX. These were separate exploratory runs with different control inputs. The [regression test](../firmware/tests/audio-budget.mjs) now combines both loads and checks for non-silent PCM and late blocks during setup and measurement.
+[FM-1 Emu](https://github.com/joakimeriksson/fm1-emu) revision `59842ca`, JIT enabled, timed LCD. The [audio tests](../firmware/tests/audio-budget.mjs) check for non-silent output and missed deadlines. Each 256-frame block has 5,802.67 µs at 544 timer ticks per frame and a 24 MHz timer.
 
-| 100 MHz scenario | Measurement | Peak service time | Late blocks |
-| --- | --- | ---: | ---: |
-| Default EQ | 9 × 4 s | 4,459.42 µs | 0 |
-| Adjusted EQ | 9 × 4 s | 4,886.79 µs | 0 |
-| Six drum lanes with rolls | 1,379 blocks in 8 s | 4,359.33 µs | 0 |
-| Six layers, rolls, EQ, FX and held OCT+ at 240 BPM | 6,891 blocks in 40 s | 5,761.08 µs | 0 |
+| MHz | Workload | Blocks | Peak µs | Late during edits | Late during playback |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 60 | dry | 6,205 | 4,902.79 | 0 | 0 |
+| 60 | eq | 6,205 | 4,483.21 | 0 | 0 |
+| 60 | roll | 1,379 | 4,350.58 | 0 | 0 |
+| 60 | stress | 6,629 | 6,164.00 | 0 | 260 |
+| 100 | dry | 6,205 | 4,472.83 | 0 | 0 |
+| 100 | eq | 6,206 | 4,536.42 | 0 | 0 |
+| 100 | roll | 1,378 | 4,971.46 | 0 | 0 |
+| 100 | stress | 6,891 | 4,281.12 | 0 | 0 |
 
-At 544 ticks per frame and a 24 MHz timer, 256 frames allow 5,802.67 µs. The heaviest measured block left only **41.58 µs (0.72%)**. This margin needs physical testing. These results cover the scripted workloads and do not establish analog quality or long-set reliability.
+In the same Node and WebAssembly setup the PR #13 stress baseline had 878 late blocks out of 6,011 at 60 MHz and 11 during edits. The candidate reduced the late fraction from 14.6% to 3.9%. At 100 MHz the baseline peaked at 4,278.50 µs and the candidate at 4,281.13 µs, leaving **26.22%** headroom. Use 100 MHz for emulator testing. These firmware timer counts exclude browser audio scheduling and cannot certify a physical FM-1. Keep six-layer testing, both skins, USB and TRS MIDI, backup, restore and rollback on the [hardware checklist](roadmap.md).
 
 The emulator inputs can be identified with SHA-256.
 
@@ -78,6 +46,27 @@ The emulator inputs can be identified with SHA-256.
 02b623a0d59d280ccbd37dc0d491f9b2295bee9f2ed71562fb1d79de61a34de6  fm1_web.wasm
 0ed468667f668f3c471038ce6ba5cb4ac10bff51cb05b3b459552210e5d531d1  jit.js
 ```
+
+## Earlier stabilization runs
+
+These measurements predate perf-03. The original notes did not identify a package digest for this table.
+
+The mixer updates drum gains on the original audio tick and calculates SPARKS pan once per hit. The candidate also reduces idle work, smooths bass retriggers and kick ducking and uses smaller effect buffers. On the host, the scripted performance produced the same stereo samples, navigation state and city records as commit `9a2ace1`. Switching skins during that performance also gave an identical result.
+
+FM-1 Emu `59842ca` with JIT enabled produced zero late blocks across the four 100 MHz workloads. The stress margin rose from 4.75% to 9.10%. The proposed 20% margin remains open.
+
+| 60 MHz workload | Blocks | Peak service time | Late blocks |
+| --- | ---: | ---: | ---: |
+| Default EQ | 6,204 | 5,783.92 µs | 0 |
+| Adjusted EQ | 6,169 | 5,881.00 µs | 35 |
+| Six drum lanes with rolls | 862 | 6,763.04 µs | 517 |
+| Stress with EQ, rolls, FX and tempo sweep | 5,416 | 6,446.04 µs | 1,471 |
+
+The table shows measurement windows. At 60 MHz the roll and stress setup phases also recorded 90 and 660 late blocks respectively. The separate playback profile passed at both clocks in silence, with PLAY and with six layers. It detected no short buffers or starvation. At 100 MHz the emulator skipped 81% idle time in silence, 49% with PLAY and 39% with all six layers.
+
+Across nine four-second windows, adjusted EQ dropped from 102 late blocks at `9a2ace1` to 35. The adjusted EQ misses were one with drums, ten with six layers and 24 in PEAK.
+
+Firefox previously reported audio thread overload despite zero firmware starvation. Browser scheduling and emulated firmware service time need separate checks.
 
 ## Design references
 
