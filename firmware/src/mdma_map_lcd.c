@@ -28,7 +28,7 @@ static void panel_stage(void)
     unsigned boxes_used = 4;
     panel_header("MAP",display_palette->accent);
     panel_footer(51,false);
-    panel_text(201,51,1,map_static?display_palette->accent:PANEL_OFF,ALIGN_RIGHT,map_static?"STATIC":"MOTION");
+    panel_text(170,51,1,map_static?display_palette->accent:PANEL_OFF,ALIGN_RIGHT,map_static?"STATIC":"MOTION");
     if(queued_city>=CITY_COUNT){
         if(listen_mask==63u)panel_fill_banner(95,34,ALIGN_CENTER);
         else panel_listen_note(34,ALIGN_CENTER,95);

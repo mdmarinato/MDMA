@@ -10,11 +10,11 @@ static uint32_t rec_at;
 static unsigned page, selected_layer = 1;
 static const char *const layer_label[6]={"DRUMS","BASS","PLUCK","LEAD","AMB","SPARKS"};
 
-static const char *const mix_label[] = {"VOL", "PAN", "FLT", "RES"};
+static const char *const mix_label[] = {"VOLUME", "PAN", "FILTER", "RESONANCE"};
 enum { BANK_MIX, BANK_FX, BANK_EQ };
 static unsigned knob_bank;
 static bool mix_page(void){return page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX;}
-static const char *const fx_label[] = {"REV", "DLY", "PHS", "SAT"};
+static const char *const fx_label[] = {"REVERB", "DELAY", "PHASER", "DRIVE"};
 static bool panel_dirty = true, save_confirm,mix_calibration;
 static unsigned audition_buttons;
 static bool map_static;

@@ -112,7 +112,7 @@ static void panel_seq(void)
             cv_rect(49 + 1115 * visible_playhead / 100, y + 15, 8, 2, colour);
     }
     if(held_seq_step<16){
-        static const char *const names[][4]={{"VELOCITY","TIMING","ATTACK","RELEASE"},{"CHANCE %","EVERY","REPEAT","TONE"},{"FILTER","RESONANCE","REVERB","DELAY"}};
+        static const char *const names[][4]={{"VELOCITY","TIMING","ATTACK","RELEASE"},{"CHANCE %","INTERVAL","REPEAT","TONE"},{"FILTER","RESONANCE","REVERB","DELAY"}};
         unsigned s=held_seq_slot,l=held_seq_lane,t=held_seq_step;
         unsigned key=step_bank==1?rule_key(active_city,s,l,t):step_bank?lock_key(active_city,s,t):step_key(active_city,s,l,t);
         int idx=shape_index(key);
@@ -138,7 +138,7 @@ static void panel_seq(void)
                 "CHANCE / EVERY / REPEAT / TONE",
                 "FILTER / RESONANCE / REVERB / DELAY"};
             panel_text(120,221,1,colour,ALIGN_CENTER,banks[step_bank]);
-            panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,"HOLD STEP + K1-K4    ENV NEXT BANK");
+            panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,"HOLD STEP + KNOBS   ENVELOPE BANK");
         }
     }
 }

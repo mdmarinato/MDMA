@@ -198,11 +198,11 @@ static void panel_confirm(bool notice,uint16_t accent)
 {
     const int x=notice?69:15;
     panel_box(x,165,102,21,PANEL_OFF);
-    panel_text(x+51,178,1,C_WHITE,ALIGN_CENTER,notice?"OCT- BACK":"OCT- CANCEL");
+    panel_text(x+51,178,1,C_WHITE,ALIGN_CENTER,notice?"OCTAVE - BACK":"OCTAVE - CANCEL");
     if(notice)return;
     if(prisma)soft_rect(123,165,102,21,accent);
     else panel_box(123,165,102,21,accent);
-    panel_text(174,178,1,prisma?C_BLACK:accent,ALIGN_CENTER,"OCT+ CONFIRM");
+    panel_text(174,178,1,prisma?C_BLACK:accent,ALIGN_CENTER,"OCTAVE + CONFIRM");
 }
 
 static void panel_footer(int y, bool right)
@@ -229,40 +229,29 @@ static void panel_card(unsigned i,int x,int y)
     const uint16_t colour = layer_ink[selected_layer];
     const bool eq=knob_bank==BANK_EQ;
     const bool off=!eq && (fx || i==MIX_VOL) && !values[i];
-    if(prisma)soft_rect(x,y,53,26,PANEL_ROW);
+    if(prisma)soft_rect(x,y,55,26,PANEL_ROW);
     else{
-        cv_rect(x,y+1,54,24,PANEL_ROW);
-        panel_box(x,y+1,54,24,off?PANEL_DIM:colour);
+        cv_rect(x,y+1,55,24,PANEL_ROW);
+        panel_box(x,y+1,55,24,off?PANEL_DIM:colour);
     }
-    if(eq){
-        static const char *const bands[]={"LO","L-MID","H-MID","HI"};
-        int db=(int)panel_eq[active_city][selected_layer][i]-EQ_FLAT;
-        char value[9],*end=value;
-        if(db)*end++=db<0?'-':'+';
-        panel_uint(end,(unsigned)(db<0?-db:db));
-        panel_text(x+5,y+12,1,colour,ALIGN_LEFT,bands[i]);
-        panel_text(x+49,y+12,1,C_WHITE,ALIGN_RIGHT,value);
-        cv_rect(x+5,y+17,44,3,PANEL_DIM);
-        const int delta=db*22/9;
-        cv_rect(x+27+(delta<0?delta:0),y+17,delta<0?-delta:delta,3,colour);
-        cv_rect(x+27,y+16,1,5,PANEL_OFF);
-        return;
-    }
-    char value[5];
-    panel_uint(value,values[i]);
-    panel_text(x+5,y+12,1,off?PANEL_OFF:colour,ALIGN_LEFT,names[i]);
-    panel_text(x+49,y+12,1,C_WHITE,ALIGN_RIGHT,off?"OFF":value);
-    if(off){cv_rect(x+5,y+17,44,3,PANEL_DIM);return;}
-    const int start = fx || i == MIX_VOL ? 0 : 22;
-    const int end = (44 * values[i] + 63) / 127;
-    cv_rect(x + 5, y+17, 44, 3, PANEL_DIM);
-    cv_rect(x + 5 + (start < end ? start : end), y+17, start < end ? end - start : start - end, 3, colour);
-    if (start) cv_rect(x + 5 + start, y+16, 1, 5, PANEL_OFF);
-    cv_rect(x + 5 + (end == 44 ? 43 : end), y+16, 1, 5, colour);
+    static const char *const bands[]={"LOW","LOW MID","HIGH MID","HIGH"};
+    panel_text(x+27,y+10,1,off?PANEL_OFF:colour,ALIGN_CENTER,eq?bands[i]:names[i]);
+    char value[9],*digits=value;
+    const int db=(int)panel_eq[active_city][selected_layer][i]-EQ_FLAT;
+    if(eq && db)*digits++=db<0?'-':'+';
+    panel_uint(digits,eq?(unsigned)(db<0?-db:db):values[i]);
+    panel_text(x+51,y+21,1,C_WHITE,ALIGN_RIGHT,off?"OFF":value);
+    const int start=eq || (!fx && i!=MIX_VOL)?12:0;
+    const int end=eq?12+db*12/9:(24*values[i]+63)/127;
+    cv_rect(x+4,y+17,24,3,PANEL_DIM);
+    if(off)return;
+    cv_rect(x+4+(start<end?start:end),y+17,start<end?end-start:start-end,3,colour);
+    if(start)cv_rect(x+4+start,y+16,1,5,PANEL_OFF);
+    cv_rect(x+4+(end==24?23:end),y+16,1,5,colour);
 }
 static void panel_cards(void)
 {
-    static const char *const bank[]={"MIX","FX","EQ"};
+    static const char *const bank[]={"MIX","EFFECTS","EQUALIZER"};
     panel_text(232,page==PAGE_HOME||page==PAGE_FX?204:51,1,layer_ink[selected_layer],ALIGN_RIGHT,bank[knob_bank]);
     for(unsigned i=0;i<4;i++)panel_card(i,8+56*i,210);
 }
@@ -334,7 +323,7 @@ static void panel_home(void)
         cv_rect(171,y+7,visible_levels[layer],6,prisma || selected?accent:C_WHITE);
     }
     panel_footer(204,false);
-    if(chain_run)panel_text(191,204,1,scene_ink[scene],ALIGN_RIGHT,"CHAIN");
+    if(chain_run)panel_text(171,204,1,scene_ink[scene],ALIGN_RIGHT,"CHAIN");
     panel_cards();
 }
 
@@ -351,7 +340,7 @@ static void panel_scl(void)
     const unsigned root = city_tonic[active_city], major = city_major[active_city];
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("SCALE", colour);
-    panel_hint("K1 ROOT    K2 MAJOR / MINOR",PANEL_OFF);
+    panel_hint("KNOB 1 ROOT    KNOB 2 MAJOR / MINOR",PANEL_OFF);
     char heading[20];
     const unsigned prefix = panel_text_length(note_names[root]);
     memcpy(heading, note_names[root], prefix);
@@ -377,15 +366,15 @@ static void panel_edit(void)
         const int y = 44 + 42 * (int)i;
         const bool selected = i == edit_row;
         static const char *const names[6][4]={
-            {"TONE","DECAY","PUNCH","DRIVE"},{"CUTOFF","RES","ENV AMT","ENV DECAY"},
-            {"CUTOFF","RES","DECAY","DETUNE"},{"CUTOFF","RES","GLIDE","GHOST SPD"},
-            {"CUTOFF","MIST","DRIFT","FADE"},{"CUTOFF","RES","DECAY","SWEEP"}
+            {"TONE","DECAY","PUNCH","DRIVE"},{"CUTOFF","RESONANCE","ENVELOPE AMOUNT","ENVELOPE DECAY"},
+            {"CUTOFF","RESONANCE","DECAY","DETUNE"},{"CUTOFF","RESONANCE","GLIDE","GHOST RATE"},
+            {"CUTOFF","MIST","DRIFT","FADE"},{"CUTOFF","RESONANCE","DECAY","SWEEP"}
         };
         static const char *const types[6][4][2]={
             {{"SHELF","TILT"},{"NATURAL","GATED"},{"BODY","CLICK"},{"SOFT CLIP","HARD CLIP"}},
             {{"LOW PASS","BAND PASS"},{"CLASSIC","SOFT"},{"RISE","DIP"},{"NATURAL","SHORT"}},
             {{"LOW PASS","BAND PASS"},{"CLASSIC","SOFT"},{"NATURAL","SHORT"},{"NARROW","WIDE"}},
-            {{"LOW PASS","BAND PASS"},{"CLASSIC","SOFT"},{"SMOOTH","LINEAR"},{"FREE","SYNC"}},
+            {{"LOW PASS","BAND PASS"},{"CLASSIC","SOFT"},{"SMOOTH","LINEAR"},{"FREE","SYNCED"}},
             {{"LOW PASS","HIGH PASS"},{"STEADY","BREATH"},{"SINE","TRIANGLE"},{"SLOW","QUICK"}},
             {{"LOW PASS","BAND PASS"},{"CLASSIC","SOFT"},{"NATURAL","SHORT"},{"RISE","FALL"}}
         };
@@ -396,10 +385,11 @@ static void panel_edit(void)
         panel_row(y,38,selected,colour);
         char number[5];
         panel_uint(number,value);
-        const char knob[]={'K',(char)('1'+i),0};
-        panel_text(15,y+18,1,selected?colour:PANEL_OFF,ALIGN_LEFT,knob);
-        panel_text(34,y+20,2,selected?colour:C_WHITE,ALIGN_LEFT,label);
-        panel_text(184,y+19,1,selected?colour:PANEL_OFF,ALIGN_RIGHT,mode);
+        char knob[]="KNOB 1";
+        knob[5]+=(char)i;
+        panel_text(15,y+11,1,selected?colour:PANEL_OFF,ALIGN_LEFT,knob);
+        panel_text(15,y+22,1,C_WHITE,ALIGN_LEFT,label);
+        panel_text(179,y+22,1,selected?colour:PANEL_OFF,ALIGN_RIGHT,mode);
         panel_text(225,y+20,2,C_WHITE,ALIGN_RIGHT,number);
         cv_rect(14,y+27,211,5,PANEL_DIM);
         cv_rect(14,y+27,(211*value+63)/127,5,colour);
@@ -413,7 +403,7 @@ static void panel_edit(void)
         panel_text(8,225,1,colour,ALIGN_LEFT,value);
     }else panel_fill_banner(8,225,ALIGN_LEFT);
     if(layer_origin[active_city][layer]!=active_city)panel_footer(225,true);
-    else if(!edit_until && !fill_active && !fill_queued)panel_hint("ALGO MODE    REC TOOLS",PANEL_OFF);
+    else if(!edit_until && !fill_active && !fill_queued)panel_hint("ALGORITHM MODE    RECORD OPEN TOOLS",PANEL_OFF);
 }
 
 static void panel_global(void)
@@ -421,9 +411,6 @@ static void panel_global(void)
     static const char *const names[GLO_COUNT]={
         "BPM RELEASE","CLOCK","SWING","BASS MODE","LEAD MODE","SKIN","CITY COLOR",
         "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES"};
-    static const char *const headings[GLO_COUNT]={
-        [GLO_RELEASE]="TEMPO",[GLO_BASS]="SOUND / DISPLAY",
-        [GLO_CREATE]="CITIES",[GLO_DELETE]="DANGER"};
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("GLOBAL", colour);
@@ -448,7 +435,7 @@ static void panel_global(void)
             reset_all_cities?"RESTORE 3 FACTORY CITIES":"DISCARD CITY EDITS");
         if(!notice && !create && !remove && reset_all_cities && groove_save_ready)
             panel_text(120,157,1,accent,ALIGN_CENTER,autosave_suspended==AUTO_NEW_PROJECT?
-                "SAVE ALL TO KEEP RESET":"AUTOSAVE AFTER 33S OF SILENCE");
+                "SAVE ALL TO KEEP RESET":"AUTOSAVE AFTER 33 SECONDS OF SILENCE");
         panel_confirm(notice,accent);
         return;
     }
@@ -467,36 +454,46 @@ static void panel_global(void)
     const char *const values[GLO_COUNT]={
         tempo_manual[active_city]?"MANUAL":"AUTO",sources[qa_source],swing,
         city_bass_alien[active_city]?"ALIEN":"HOLD",city_lead_alien[active_city]?"ALIEN":"HOLD",
-        prisma?"PRISMA":"CLASSIC",palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
+        prisma?"PRISMA":"CLASSIC",palette,"OCTAVE +",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
         reset_all_cities?"ALL CITIES":"CURRENT CITY"};
-    int y=38;
-    for(unsigned i=0;i<GLO_COUNT;i++){
-        const bool selected=i==global_row, danger=i==GLO_DELETE || i==GLO_RESET;
-        const uint16_t accent=danger?ALERT:colour;
-        if(headings[i]){
-            panel_text(8,y+8,1,danger?ALERT:prisma?colour:PANEL_OFF,ALIGN_LEFT,headings[i]);
-            y+=10;
-        }
-        panel_row(y,13,selected,accent);
-        panel_text(14,y+10,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
-        panel_text(216,y+10,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
+    /* SELECT keeps the focus near the center. The rail and list end
+     * together, leaving a clear gap before the fixed hint at y=215. */
+    enum { VISIBLE=6, TOP=57, PITCH=26, HEIGHT=23, TRACK=(VISIBLE-1)*PITCH+HEIGHT };
+    _Static_assert(TOP+TRACK<215 && GLO_COUNT>VISIBLE,"GLOBAL viewport");
+    unsigned first=global_row>2?global_row-2:0;
+    if(first>GLO_COUNT-VISIBLE)first=GLO_COUNT-VISIBLE;
+    const bool danger=global_row>=GLO_DELETE;
+    const char *section=global_row<GLO_BASS?"TEMPO":global_row<GLO_SKIN?"SOUND":
+        global_row<GLO_SYSTEM?"DISPLAY":global_row==GLO_SYSTEM?"DEVICE":"CITIES";
+    char position[12];
+    char *end=panel_uint(position,global_row+1);
+    *end++='/';
+    panel_uint(end,GLO_COUNT);
+    panel_text(10,50,1,danger?ALERT:colour,ALIGN_LEFT,section);
+    panel_text(229,50,1,PANEL_OFF,ALIGN_RIGHT,position);
+    const unsigned thumb=TRACK*VISIBLE/GLO_COUNT;
+    cv_rect(235,TOP,3,TRACK,PANEL_DIM);
+    cv_rect(235,TOP+first*(TRACK-thumb)/(GLO_COUNT-VISIBLE),3,thumb,colour);
+    for(unsigned line=0;line<VISIBLE;line++){
+        const unsigned i=first+line;
+        const int y=TOP+line*PITCH;
+        const bool selected=i==global_row;
+        const uint16_t accent=i>=GLO_DELETE?ALERT:colour;
+        panel_row(y,HEIGHT,selected,accent);
+        panel_text(15,y+14,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
+        panel_text(214,y+14,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
         if(selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_SYSTEM){
-            panel_text(205-6*panel_text_length(values[i]),y+10,1,accent,ALIGN_LEFT,"<");
-            panel_text(226,y+10,1,accent,ALIGN_RIGHT,">");
+            panel_text(204-6*panel_text_length(values[i]),y+14,1,accent,ALIGN_LEFT,"<");
+            panel_text(225,y+14,1,accent,ALIGN_RIGHT,">");
         }
-        y+=13;
     }
-    if(global_row==GLO_SYSTEM || global_row==GLO_CREATE)
-        panel_text(120,234,1,colour,ALIGN_CENTER,global_row==GLO_SYSTEM?"OCT+ OPEN SYSTEM":"OCT+ REVIEW NEW CITY");
-    else if(global_row<GLO_SKIN)panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,"SELECT ROW    ALGO VALUE");
-    if(global_row==GLO_SKIN || global_row==GLO_PALETTE)
-        panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,global_row==GLO_PALETTE && palette==automatic?
-            "DEFAULT COLOR FOR THIS CITY":"TEMPORARY UNTIL POWER OFF");
-    if(global_row==GLO_RESET || global_row==GLO_DELETE){
-        const char *scope=global_row==GLO_DELETE?(active_city<FACTORY_COUNT?"FACTORY CITY PROTECTED":"REMOVE CITY AND EDITS"):
-            reset_all_cities?"RESTORE 3 FACTORY CITIES":"DISCARD EDITS TO THIS CITY";
-        panel_text(120,234,1,ALERT,ALIGN_CENTER,scope);
-    }
+    const char *hint="SELECT ROW    ALGORITHM VALUE";
+    if(global_row==GLO_SYSTEM)hint="OCTAVE + OPEN SYSTEM";
+    if(global_row==GLO_CREATE)hint="OCTAVE + REVIEW NEW CITY";
+    if(global_row==GLO_SKIN || global_row==GLO_PALETTE)hint="ALGORITHM CHANGE    SESSION ONLY";
+    if(global_row==GLO_DELETE)hint=active_city<FACTORY_COUNT?"FACTORY CITY PROTECTED":"OCTAVE + REVIEW DELETION";
+    if(global_row==GLO_RESET)hint="ALGORITHM SCOPE    OCTAVE + REVIEW";
+    panel_hint(hint,danger?ALERT:PANEL_OFF);
 }
 
 static void panel_save(void)
@@ -544,7 +541,7 @@ static void panel_save(void)
     }
     const char *mode=!groove_save_ready?"MAIN SAVE PROTECTED":
         autosave_suspended==AUTO_NEW_PROJECT?"SAVE ALL TO ENABLE PROJECT SAVES":
-        autosave_suspended?"AUTOSAVE OFF. SAVE ALL TO RESUME":"AUTOSAVE AFTER 33S OF SILENCE";
+        autosave_suspended?"AUTOSAVE OFF. SAVE ALL TO RESUME":"AUTOSAVE AFTER 33 SECONDS OF SILENCE";
     panel_text(120,169,1,C_WHITE,ALIGN_CENTER,mode);
     const char *detail=save_kind?(save_action==2?"DELETE ONLY THE BACKUP":save_action==1?
         "RESTORE THIS CITY FROM BACKUP":present?"SAVE REPLACES THE BACKUP":"BACK UP THE CURRENT CITY"):
@@ -553,7 +550,7 @@ static void panel_save(void)
     if(extra_steps() && !project_mode)panel_text(120,204,1,ALERT,ALIGN_CENTER,"RAM STEPS EXCLUDED FROM SAVE");
     if(panel_notice)panel_hint(panel_notice,colour);
     else panel_hint(save_kind && !(present && writable)?
-        "OCT+ REVIEW":save_kind?"ALGO ACTION    OCT+ REVIEW":"ALGO SCOPE     OCT+ REVIEW",colour);
+        "OCTAVE + REVIEW":save_kind?"ALGORITHM ACTION    OCTAVE + REVIEW":"ALGORITHM SCOPE     OCTAVE + REVIEW",colour);
 }
 
 static void panel_set_notice(const char *text)
@@ -629,7 +626,7 @@ static void panel_mix_page(void)
         unsigned percent=used>=256u*544u?100u:used*100u/(256u*544u);
         cv_rect(132,202,96,6,PANEL_DIM);
         cv_rect(132,202,percent*96/100,6,percent>=100?RGB(255,75,85):percent>=80?scene_ink[1]:SUCCESS);
-        panel_hint(phase_relief?"CPU GUARD: SIMPLE EQ / NO PHASER":compact_fx?"CPU GUARD: DRUMS 11K / REDUCED FX":drum_stride==4?"CPU GUARD: DRUMS 11K":drum_stride==2?"CPU GUARD: DRUMS 22K":audio_lite?"CPU GUARD: REVERB OFF":"CPU GUARD: OFF",audio_lite?layer_ink[1]:PANEL_OFF);
+        panel_hint(phase_relief?"SIMPLE EQUALIZER / PHASER OFF":compact_fx?"DRUMS 11 KHZ / FEWER EFFECTS":drum_stride==4?"PROCESSOR GUARD / DRUMS 11 KHZ":drum_stride==2?"PROCESSOR GUARD / DRUMS 22 KHZ":audio_lite?"PROCESSOR GUARD / REVERB OFF":"PROCESSOR GUARD OFF",audio_lite?layer_ink[1]:PANEL_OFF);
         return;
     }
     static const char *const tags[]={"DRUMS","BASS","PLUCK","LEAD","AMB","SPARK"};
@@ -748,14 +745,14 @@ static void panel_performance(bool header_only)
     if(panel_event){
         panel_hint(panel_event,ink);
     }else if(learn_armed || perf_focus==PERF_MIDI){
-        char cc[8]="CC ";
-        panel_uint(cc+3,learned_cc[learn_target]?learned_cc[learn_target]-1:0);
+        char cc[20]="CONTROLLER ";
+        panel_uint(cc+11,learned_cc[learn_target]?learned_cc[learn_target]-1:0);
         static const char *const targets[]={"VOLUME","PAN","FILTER","RESONANCE","REVERB","DELAY","PHASER","DRIVE"};
         panel_text(8,216,1,ink,ALIGN_LEFT,targets[learn_target]);
         panel_text(232,216,1,C_WHITE,ALIGN_RIGHT,learn_armed?"MOVE A MIDI KNOB":
             learned_cc[learn_target]?cc:"NO MIDI ASSIGNMENT");
-        panel_text(120,232,1,PANEL_OFF,ALIGN_CENTER,learn_armed?"SEL CANCEL":
-            learned_cc[learn_target]?"SEL LEARN   ENV CLEAR":"SEL LEARN MIDI");
+        panel_text(120,232,1,PANEL_OFF,ALIGN_CENTER,learn_armed?"SELECT BUTTON CANCEL":
+            learned_cc[learn_target]?"SELECT BUTTON LEARN   ENVELOPE CLEAR":"SELECT BUTTON LEARN CONTROLLER");
     }else if(perf_focus==PERF_FILL || fill_active || fill_queued){
         char fill[23]="DRUM FILL  ";
         char *unit=panel_uint(fill+11,fill_length);
@@ -763,7 +760,7 @@ static void panel_performance(bool header_only)
         if(fill_length==1)unit[5]=0;
         panel_text(120,216,1,ink,ALIGN_CENTER,fill);
         panel_text(120,232,1,C_WHITE,ALIGN_CENTER,fill_active?"PLAYING THIS BAR":
-            fill_queued?"NEXT BAR   REC CANCEL":(groove_enabled&GROOVE_DRUMS)?"REC QUEUE FOR NEXT BAR":"START DRUMS FIRST");
+            fill_queued?"NEXT BAR    RECORD CANCEL":(groove_enabled&GROOVE_DRUMS)?"RECORD QUEUE FOR NEXT BAR":"START DRUMS FIRST");
     }else if(chain_length){
         panel_text(120,205,1,PANEL_OFF,ALIGN_CENTER,chain_run?"PLAYING DRUM SCENES":"DRUM SCENE CHAIN");
         for(unsigned i=0;i<8;i++){
@@ -844,7 +841,7 @@ static void panel_render(void)
        groove_enabled && fm1_ms-full_at>=(audio_lite?250u:125u))panel_dirty=true;
     if(card_updates && !panel_dirty){
         for(unsigned i=0;i<4;i++)if(card_updates&(1u<<i)){
-            cv_begin(54,26,PANEL_BG);
+            cv_begin(55,26,PANEL_BG);
             panel_card(i,0,0);
             cv_blit(8+i*56,210);
         }

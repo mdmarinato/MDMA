@@ -5,7 +5,7 @@ static void panel_key_map(uint16_t ink)
     const bool arp=page==PAGE_PERF,seq=page==PAGE_SEQ,drums=seq && !seq_layer;
     const bool held=seq && held_seq_step<16;
     panel_header(arp?"ARP":seq?"SEQ":page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST",ink);
-    panel_context("CONTROLS",ink);
+    panel_context(arp?"ARPEGGIATOR":seq?"SEQUENCER":"CONTROLS",ink);
     panel_text(8,54,1,PANEL_OFF,ALIGN_LEFT,"BLACK KEYS");
     for(unsigned i=0;i<11;i++){
         const int x=8+i*20;
@@ -21,55 +21,59 @@ static void panel_key_map(uint16_t ink)
     if(arp){
         cv_rect(88,84,78,2,ink);
         cv_rect(168,84,38,2,ink);
-        panel_text(127,98,1,C_WHITE,ALIGN_CENTER,"SAVE/LOAD AB");
+        panel_text(127,98,1,C_WHITE,ALIGN_CENTER,"SAVE / LOAD");
         panel_text(187,98,1,C_WHITE,ALIGN_CENTER,"CHAIN");
     }else{
         cv_rect(88,84,118,2,ink);
         panel_text(147,98,1,C_WHITE,ALIGN_CENTER,drums?"DRUM MUTES":"LAYERS");
     }
     cv_rect(208,84,18,2,ink);
-    panel_text(217,98,1,C_WHITE,ALIGN_CENTER,arp?"ARP":"ALL");
+    panel_text(217,98,1,C_WHITE,ALIGN_CENTER,arp?"ON":"ALL");
 
     static const char *const knobs[][4]={
-        {"VOL","PAN","FLT","RES"},{"REV","DLY","PHS","SAT"},{"LO","L-MID","H-MID","HI"},
-        {"ORDER","RATE","OCTAVES","GATE"},{"DRAFT","PREVIEW","APPLY","LAYER"},
-        {"VEL","TIME","ATK","REL"},{"HIT %","EVERY","REPEAT","TONE"},{"FLT","RES","REV","DLY"},
-        {"NOTE","MODE","OCTAVE","RESET"},{"-","-","-","LAYER"}};
+        {"VOLUME","PAN","FILTER","RESONANCE"},{"REVERB","DELAY","PHASER","DRIVE"},
+        {"LOW","LOW MID","HIGH MID","HIGH"},{"ORDER","RATE","OCTAVES","GATE"},
+        {"DRAFT","PREVIEW","APPLY","LAYER"},{"VELOCITY","TIMING","ATTACK","RELEASE"},
+        {"CHANCE","INTERVAL","REPEAT","TONE"},{"FILTER","RESONANCE","REVERB","DELAY"},
+        {"NOTE","MODE","OCTAVE","RESET"},{"","","","LAYER"}};
     unsigned bank=arp?3:!seq?knob_bank:drums?(held?5+step_bank:4):held?8:9;
     for(int i=0;i<4;i++){
-        const int x=8+56*i;
-        const char key[]={'K',(char)('1'+i),0};
-        cv_rect(x,110,53,34,PANEL_ROW);
-        panel_text(x+26,122,1,ink,ALIGN_CENTER,key);
-        panel_text(x+26,137,1,C_WHITE,ALIGN_CENTER,knobs[bank][i]);
+        const int x=8+113*(i%2),y=106+21*(i/2);
+        const char key[]={'K','N','O','B',' ',(char)('1'+i),0};
+        if(prisma)soft_rect(x,y,110,19,PANEL_ROW);
+        else cv_rect(x,y,110,19,PANEL_ROW);
+        if(!knobs[bank][i][0])continue;
+        panel_text(x+5,y+12,1,ink,ALIGN_LEFT,key);
+        panel_text(x+105,y+12,1,C_WHITE,ALIGN_RIGHT,knobs[bank][i]);
     }
-    const char *keys[]={seq?"WHITE":"PRESETS",seq?"ENV":"SELECT",
-        page==PAGE_HOME?"HOLD REC":"REC",seq?"SEQ":"HOME"};
-    const char *actions[]={seq?(seq_layer==4?"DRONE":"STEPS"):"CITY",seq?"STEP BANK":"LAYER",
-        seq?(held?"CLEAR":"UNDO"):page==PAGE_HOME?"SKIN":page==PAGE_STAGE?"SCOPE":"ENCODERS",
-        seq?"EXIT":page==PAGE_HOME?"MAP":page==PAGE_STAGE?"MIXER":"LIST"};
-    if(page==PAGE_STAGE){keys[3]="SEL";actions[3]=map_static?"SHOW MOTION":"STATIC VIEW";}
+    const char *keys[]={seq?"WHITE KEYS":"PRESETS",seq?"ENVELOPE":"SELECT KNOB",
+        page==PAGE_HOME?"HOLD RECORD":"RECORD",seq?"SEQUENCER":"HOME"};
+    const char *actions[]={seq?(seq_layer==4?"PLAY DRONE":"EDIT STEPS"):"CHANGE CITY",
+        seq?"NEXT STEP BANK":"CHOOSE LAYER",seq?(held?"CLEAR STEP EDIT":"UNDO LAST EDIT"):
+        page==PAGE_HOME?"SWITCH SKIN":page==PAGE_STAGE?"OPEN SCOPE":"CHECK ENCODERS",
+        seq?"EXIT":page==PAGE_HOME?"OPEN MAP":page==PAGE_STAGE?"OPEN MIXER":"OPEN LIST"};
+    if(page==PAGE_STAGE){keys[3]="SELECT BUTTON";actions[3]=map_static?"SHOW MOTION":"STATIC VIEW";}
     if(arp){
-        keys[0]="WHITE";actions[0]="PLAY";
-        keys[1]="OCT +/-";actions[1]="LAYER";
-        keys[2]="PRESETS";actions[2]="CITY";
-        keys[3]="SELECT / SEL";actions[3]="MIDI TARGET / LEARN";
+        keys[0]="WHITE KEYS";actions[0]="PLAY NOTES";
+        keys[1]="OCTAVE +/-";actions[1]="CHOOSE LAYER";
+        keys[2]="PRESETS";actions[2]="CHANGE CITY";
+        keys[3]="SELECT BUTTON";actions[3]="LEARN CONTROLLER";
     }
-    if(drums && !held){keys[3]="OCT +/-";actions[3]="LAYER";}
-    if(seq && !drums){keys[1]=held?"SELECT":"OCT +/-";actions[1]="LAYER";}
+    if(drums && !held){keys[3]="OCTAVE +/-";actions[3]="CHOOSE LAYER";}
+    if(seq && !drums){keys[1]=held?"SELECT KNOB":"OCTAVE +/-";actions[1]="CHOOSE LAYER";}
     if(arp && perf_focus==PERF_CHAIN){
-        keys[0]="9 / 10";actions[0]="CLEAR / RUN";
-        keys[1]="LFO";actions[1]="UNDO";
+        keys[0]="KEYS 9 / 10";actions[0]="CLEAR / PLAY CHAIN";
+        keys[1]="LOW FREQUENCY OSCILLATOR";actions[1]="UNDO CHAIN";
     }else if(arp && (learn_armed || perf_focus==PERF_MIDI)){
-        keys[0]="ENV";actions[0]="CLEAR CC";
-        keys[1]="SELECT";actions[1]="MIDI TARGET";
-        keys[2]="MIDI KNOB";actions[2]="ASSIGN CC";
-        keys[3]="SEL";actions[3]=learn_armed?"CANCEL":"LEARN";
+        keys[0]="ENVELOPE";actions[0]="CLEAR ASSIGNMENT";
+        keys[1]="SELECT KNOB";actions[1]="CHOOSE TARGET";
+        keys[2]="CONTROLLER";actions[2]="TURN TO ASSIGN";
+        keys[3]="SELECT BUTTON";actions[3]=learn_armed?"CANCEL":"START LEARNING";
     }else if(arp && (perf_focus==PERF_FILL || fill_active || fill_queued)){
-        keys[2]="ALGO";actions[2]="FILL LENGTH";
-        keys[3]="REC";actions[3]="QUEUE / CANCEL";
+        keys[2]="ALGORITHM";actions[2]="SET FILL LENGTH";
+        keys[3]="RECORD";actions[3]="QUEUE OR CANCEL FILL";
     }else if(arp){
-        keys[0]="ALGO / REC";actions[0]="FILL LENGTH / QUEUE";
+        keys[0]="ALGORITHM / RECORD";actions[0]="SET / QUEUE FILL";
     }
     for(unsigned i=0;i<4;i++){
         int y=151+i*21;
@@ -100,87 +104,87 @@ static void panel_help(void)
     case PAGE_MIX:
         if(!mix_calibration){panel_key_map(ink);return;}
         title="ENCODERS";
-        TIP("K1 - K4","MEASURE");
-        TIP("CPU GUARD","FX LIMIT");
-        TIP("REC","MIXER");
+        TIP("KNOBS 1 TO 4","COUNT CLICKS");
+        TIP("PROCESSOR GUARD","LIMIT EFFECTS");
+        TIP("RECORD","RETURN TO MIXER");
         break;
     case PAGE_EDIT:
         title="EDIT";
-        TIP("SELECT","ROW");
-        TIP("K1 - K4","VALUES");
-        TIP("ALGO","MODE");
-        TIP("OCT +/-","LAYER");
-        TIP("REC","ROUTES");
-        TIP("EDIT","LIST");
+        TIP("SELECT KNOB","CHOOSE PARAMETER");
+        TIP("KNOBS 1 TO 4","CHANGE VALUES");
+        TIP("ALGORITHM","SWITCH MODE");
+        TIP("OCTAVE +/-","CHANGE LAYER");
+        TIP("RECORD","MODULATION ROUTES");
+        TIP("EDIT","RETURN TO LIST");
         break;
     case PAGE_GLO:
         title="GLOBAL";
-        TIP("SELECT","ROW");
-        TIP("PRESETS","CITY");
-        if(global_row==GLO_SYSTEM)TIP("OCT+","SYSTEM");
+        TIP("SELECT KNOB","SCROLL THROUGH ROWS");
+        TIP("PRESETS","CHANGE CITY");
+        if(global_row==GLO_SYSTEM)TIP("OCTAVE +","OPEN SYSTEM");
         else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
-            TIP("ALGO",global_row==GLO_RESET?"SCOPE":"VALUE");
-        if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW");
-        TIP("GLO","EXIT");
+            TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");
+        if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCTAVE +","REVIEW CHANGE");
+        TIP("GLOBAL","RETURN TO LIST");
         break;
     case PAGE_SAVE:
         title="SAVE";
-        TIP("SELECT","ROW");
-        TIP("PRESETS","CITY");
-        if(save_row==SAVE_MAIN)TIP("ALGO","SCOPE");
+        TIP("SELECT KNOB","CHOOSE ROW");
+        TIP("PRESETS","CHANGE CITY");
+        if(save_row==SAVE_MAIN)TIP("ALGORITHM","ONE OR ALL CITIES");
         if(save_row==SAVE_POINT && point_present[RETURN_POINT_KIND] && point_available[RETURN_POINT_KIND])
-            TIP("ALGO","ACTION");
-        TIP("OCT+","REVIEW");
-        TIP("SAVE ALL","AUTOSAVE");
-        TIP("SAVE","EXIT");
+            TIP("ALGORITHM","CHOOSE ACTION");
+        TIP("OCTAVE +","REVIEW ACTION");
+        TIP("SAVE ALL","RESUME AUTOSAVE");
+        TIP("SAVE","RETURN TO LIST");
         break;
     case PAGE_SCL:
         title="SCALE";
-        TIP("K1","ROOT");
-        TIP("K2","MAJ / MIN");
-        TIP("WHITE","ROOT");
-        TIP("SEL","EXIT");
+        TIP("KNOB 1","SET ROOT NOTE");
+        TIP("KNOB 2","MAJOR OR MINOR");
+        TIP("WHITE KEYS","SET ROOT NOTE");
+        TIP("SELECT BUTTON","RETURN TO LIST");
         break;
     case PAGE_LAB:
         title=lab_names[lab_tab];
         if(lab_tab==LAB_MATRIX){
-            TIP("SELECT","SLOT");
-            TIP("OCT +/-","LAYER");
-            TIP("K1 / K2","FROM / TO");
-            TIP("K3 / K4","AMT / HZ");
+            TIP("SELECT KNOB","CHOOSE SLOT");
+            TIP("OCTAVE +/-","CHANGE LAYER");
+            TIP("KNOBS 1 / 2","SOURCE / TARGET");
+            TIP("KNOBS 3 / 4","DEPTH / RATE");
         }else if(lab_tab==LAB_ENV){
-            TIP("OCT +/-","LAYER");
-            TIP("K1 - K4","ADSR");
-            TIP("SELECT","CURVE");
-            TIP("ALGO","AMOUNT");
+            TIP("OCTAVE +/-","CHANGE LAYER");
+            TIP("KNOBS 1 TO 4","SHAPE ENVELOPE");
+            TIP("SELECT KNOB","CHANGE CURVE");
+            TIP("ALGORITHM","CHANGE AMOUNT");
         }else if(lab_tab==LAB_TUNE){
-            TIP("SELECT","NOTE");
-            TIP("K1","CENTS");
+            TIP("SELECT KNOB","CHOOSE NOTE");
+            TIP("KNOB 1","TUNE IN CENTS");
         }else if(lab_tab==LAB_GROUPS){
-            TIP("SELECT","SCENE");
-            TIP("K1 +","STORE");
-            TIP("K1 -","CLEAR");
-            TIP("K2","RECALL");
+            TIP("SELECT KNOB","CHOOSE SCENE");
+            TIP("KNOB 1 RIGHT","STORE MUTES");
+            TIP("KNOB 1 LEFT","CLEAR GROUP");
+            TIP("KNOB 2","RECALL MUTES");
         }else if(lab_tab==LAB_STUDIO){
-            TIP("SELECT","BANK");
-            TIP("K1-K4","ADJUST");
-            TIP("SEQ K1","DRAFT");
+            TIP("SELECT KNOB","CHANGE BANK");
+            TIP("KNOBS 1 TO 4","CHANGE VALUES");
+            TIP("SEQUENCER KNOB 1","DRAFT RHYTHM");
         }else if(lab_tab==LAB_LIVE){
-            TIP("METERS","STRIP LEVELS");
-            TIP("PEAK","MASTER LIMIT");
+            TIP("METERS","LAYER LEVELS");
+            TIP("PEAK","MASTER LIMITER");
         }else if(lab_tab==LAB_SYSTEM){
-            TIP("K1 +","RAM STEPS");
-            TIP("K1 -","SAVED");
-            TIP("K2 +","PROJECT");
-            TIP("GLO","BACK");
+            TIP("KNOB 1 RIGHT","TEMPORARY STEPS");
+            TIP("KNOB 1 LEFT","SAVED STEPS ONLY");
+            TIP("KNOB 2 RIGHT","ENABLE PROJECT");
+            TIP("GLOBAL","GO BACK");
             break;
         }else{
-            TIP("TRACE","WAVE");
-            TIP("BARS","SPECTRUM");
-            TIP("L / R","PEAKS");
+            TIP("TRACE","WAVEFORM");
+            TIP("BARS","FREQUENCY SPECTRUM");
+            TIP("LEFT / RIGHT","PEAK LEVELS");
         }
-        TIP("REC","NEXT");
-        TIP("HOLD REC","TOOLS");
+        TIP("RECORD","NEXT TOOL");
+        TIP("HOLD RECORD","CHOOSE TOOL");
         break;
     }
 #undef TIP
@@ -189,7 +193,7 @@ static void panel_help(void)
     for(unsigned i=0;i<count;i++){
         const int y=45+31*i;
         panel_row(y,28,false,ink);
-        panel_text(13,y+20,2,ink,ALIGN_LEFT,rows[i].control);
-        panel_text(227,y+20,2,C_WHITE,ALIGN_RIGHT,rows[i].action);
+        panel_text(15,y+17,1,ink,ALIGN_LEFT,rows[i].control);
+        panel_text(225,y+17,1,C_WHITE,ALIGN_RIGHT,rows[i].action);
     }
 }

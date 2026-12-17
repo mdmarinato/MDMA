@@ -97,16 +97,16 @@ static void studio_draw(uint16_t ink)
         "TIMING","VELOCITY","SEED","MORPH BARS",
         "XY PATH","SPEED","SIZE","ROOM SEND",
         "HIGH PASS","MONO BASS","AIR","TRIM",
-        "HAT","OPEN","CLAP","PERC",
+        "HAT","OPEN","CLAP","PERCUSSION",
         "LANE","PULSES","LENGTH","ROTATE",
         "ACCENT","CHANCE","BASS FILTER","ROOM TYPE",
         "DRUM BODY","BASS BITE","PLUCK","LEAD",
-        "AMB WIDTH","SPARKS","SYNC BEATS","LIMIT MS",
+        "AMBIENCE WIDTH","SPARKS","SYNC BEATS","LIMIT MILLISECONDS",
         "X TARGET","Y TARGET","SMOOTH","DITHER",
         "LEAD CYCLE","DENSITY","ACCENT","PLUCK REPLY",
-        "BASS CYCLE","GLIDE","BASS BODY","LEAD TRI"};
+        "BASS CYCLE","GLIDE","BASS BODY","LEAD TRIANGLE"};
     static const char *const groups[]={"DUCK","DYNAMICS","ENERGY","HUMANIZE","MAP",
-        "MASTER","SWING","EUCLIDEAN","RHYTHM / FX","COLOR","SPACE","OUTPUT","PHRASE","BASS / SYNTH"};
+        "MASTER","SWING","EUCLIDEAN","RHYTHM / EFFECTS","COLOR","SPACE","OUTPUT","PHRASE","BASS / SYNTH"};
     _Static_assert(sizeof groups/sizeof *groups==STUDIO_COUNT/4,"missing Studio page");
     panel_text(12,58,2,ink,ALIGN_LEFT,groups[studio_page]);
     lab_value(227,58,studio_page+1,2,C_WHITE);
@@ -114,9 +114,9 @@ static void studio_draw(uint16_t ink)
         unsigned p=studio_page*4+k;
         int y=66+33*k;
         panel_row(y,30,false,ink);
-        char number[]={'K',(char)('1'+k),0};
+        char number[]="KNOB 1"; number[5]+=(char)k;
         panel_text(15,y+18,1,ink,ALIGN_LEFT,number);
-        panel_text(43,y+18,1,C_WHITE,ALIGN_LEFT,labels[p]);
+        panel_text(58,y+18,1,C_WHITE,ALIGN_LEFT,labels[p]);
         if(p==PHRASE_MODE || p==BASS_CYCLE){
             static const char *const cycles[]={"OFF","4 BAR","2 BAR","1 BAR"};
             panel_text(221,y+18,1,ink,ALIGN_RIGHT,cycles[studio[p]]);
@@ -124,7 +124,7 @@ static void studio_draw(uint16_t ink)
             panel_text(221,y+18,1,ink,ALIGN_RIGHT,"AUTO");
         else lab_value(221,y+20,studio[p],2,ink);
     }
-    if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK    K1-K4 ADJUST",PANEL_OFF);
+    if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK    KNOBS 1 TO 4 ADJUST",PANEL_OFF);
     else{
         panel_text(120,213,1,ink,ALIGN_CENTER,"EXTRA HATS AND PERCUSSION");
         panel_text(120,229,1,PANEL_OFF,ALIGN_CENTER,"ALL LAYERS  FILTER / REVERB / DRIVE");
@@ -161,11 +161,11 @@ static void panel_lab(void)
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
     if(lab_tab==LAB_SYSTEM){
         lab_system(ink);
-        panel_hint(project_mode?"SAVE ALL TO KEEP PROJECT SETTINGS":"K1 EXTRA STEPS    K2 PROJECT MODE",PANEL_OFF);
+        panel_hint(project_mode?"SAVE ALL TO KEEP PROJECT SETTINGS":"KNOB 1 EXTRA STEPS   KNOB 2 PROJECT",PANEL_OFF);
         return;
     }
     if(lab_tab==LAB_MATRIX){
-        panel_hint("SELECT SLOT    OCT +/- LAYER",PANEL_OFF);
+        panel_hint("SELECT SLOT    OCTAVE +/- LAYER",PANEL_OFF);
         panel_text(14,58,1,PANEL_OFF,ALIGN_LEFT,"FROM");
         panel_text(75,58,1,PANEL_OFF,ALIGN_LEFT,"TO");
         panel_text(171,58,1,PANEL_OFF,ALIGN_RIGHT,"DEPTH");
@@ -207,7 +207,7 @@ static void panel_lab(void)
             panel_text(12+i*56,160,1,ink,ALIGN_LEFT,tags[i]);
             lab_value(38+i*56,176,i==2?c.s:lengths[i],1,C_WHITE);
         }
-        panel_hint("SELECT CURVE    ALGO AMOUNT",PANEL_OFF);
+        panel_hint("SELECT CURVE    ALGORITHM AMOUNT",PANEL_OFF);
         panel_text(12,197,1,PANEL_OFF,ALIGN_LEFT,"CURVE");
         lab_value(96,197,c.curve,1,C_WHITE);
         panel_text(124,197,1,PANEL_OFF,ALIGN_LEFT,"AMOUNT");
@@ -220,7 +220,7 @@ static void panel_lab(void)
             panel_text(x+6,y+13,1,i==lab_pitch?C_BLACK:ink,ALIGN_LEFT,note_names[i]);
             lab_value(x+43,y+36,cents[i],2,i==lab_pitch?C_BLACK:C_WHITE);
         }
-        panel_hint("SELECT NOTE    K1 CENTS",PANEL_OFF);
+        panel_hint("SELECT NOTE    KNOB 1 CENTS",PANEL_OFF);
     }
     if(lab_tab==LAB_GROUPS){
         for(unsigned i=0;i<4;i++){
@@ -231,7 +231,7 @@ static void panel_lab(void)
             if(!(mask&64u))panel_text(216,y,1,PANEL_OFF,ALIGN_RIGHT,"EMPTY");
             else for(unsigned k=0;k<6;k++)cv_rect(106+k*19,y-9,14,9,mask&(1u<<k)?PANEL_DIM:ink);
         }
-        panel_hint("K1+ SAVE    K1- CLEAR    K2 RECALL",PANEL_OFF);
+        panel_hint("KNOB 1 SAVE / CLEAR   KNOB 2 RECALL",PANEL_OFF);
         for(unsigned k=0;k<6;k++){
             char name[3]={drum_names[k][0],drum_names[k][1],0};
             panel_text(113+19*k,54,1,ink,ALIGN_CENTER,name);

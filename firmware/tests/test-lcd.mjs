@@ -164,9 +164,9 @@ const global = box(46, 185);
 capture('glo');
 turn(0, 2);
 assert.notDeepEqual(box(46,185), global, 'SELECT did not change the GLO row');
-const highlighted = box(78,13);
+const highlighted = box(109,23);
 turn(1, 1);
-assert.notDeepEqual(box(78,13), highlighted, 'ALGORITHM did not change the GLO setting');
+assert.notDeepEqual(box(109,23), highlighted, 'ALGORITHM did not change the GLO setting');
 tap(7);
 
 tap(3);
@@ -281,9 +281,9 @@ console.log('GHOST RATE/SYNC updated and restored on the emulated FM-1.');
 
 tap(7);
 turn(0, 3);
-const hold = box(104,13);
+const hold = box(109,23);
 turn(1, 1);
-assert.notDeepEqual(box(104,13), hold, 'BASS MODE did not switch to ALIEN');
+assert.notDeepEqual(box(109,23), hold, 'BASS MODE did not switch to ALIEN');
 turn(0, 5);
 const beforeCreate = headerCity();
 tap(1);
@@ -456,8 +456,8 @@ for (const skin of ['prisma', 'classic']) {
   x.fm1_key(6,0);level(.25);
   assert.deepEqual(box(0,238),list,'Help release failed to restore LIST');
   tap(2);shot('fx');
-  reading('FX off',35,215,18,9);
-  tap(2);shot('eq');reading('EQ gain',45,215,14,9);
+  reading('FX off',41,225,19,8);
+  tap(2);shot('eq');reading('EQ gain',45,225,15,8);
   tap(2);tap(8);shot('map');
   tap(27);level(.3);tap(3);level(.26);shot('static');
   const fixedMap=box(55,150);
@@ -477,10 +477,26 @@ for (const skin of ['prisma', 'classic']) {
   reading('Edited K1',188,50,38,16);
   shortEdit();tap(3);shot('scale');tap(3);
   tap(7);shot('global');
+  const top=box(57,153);
+  const rail=()=>area(235,57,3,153);
+  const start=rail();
+  for(let row=0;row<11;row++){
+    if(row)turn(0,1,.18);
+    assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
+    assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
+    if(row===5)shot('scroll');
+    if(row===10){
+      assert.notDeepEqual(rail(),start);
+      assert.notDeepEqual(box(57,153),top);
+    }
+  }
+  turn(0,1);
+  assert.deepEqual(rail(),start);
+  assert.deepEqual(box(57,153),top);
   turn(0,5);
-  const skinRow=box(123,13);
-  turn(1,1);assert.notDeepEqual(box(123,13),skinRow,'GLO skin switch failed');
-  turn(1,-1);assert.deepEqual(box(123,13),skinRow);
+  const skinRow=box(109,23);
+  turn(1,1);assert.notDeepEqual(box(109,23),skinRow,'GLO skin switch failed');
+  turn(1,-1);assert.deepEqual(box(109,23),skinRow);
   turn(0,-5);tap(7);
   tap(9);shot('save');tap(1);shot('confirm');
   const dialog=box(82,104);
