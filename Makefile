@@ -1,13 +1,21 @@
 # SPDX-License-Identifier: GPL-3.0-only
-.PHONY: help doctor build test verify emulator
+.PHONY: help check doctor build test verify emulator
 
 help:
 	@printf '%s\n' \
+	  'make check     Check documentation, emulator link and package checksums offline' \
 	  'make doctor    Check the Linux build environment without downloading anything' \
 	  'make build     Compile the FM-1 firmware into build/' \
 	  'make test      Run the host tests without the JieLi compiler or SDK' \
 	  'make verify    Compile, compare the release checksum and run host tests' \
 	  'make emulator  Build and run the full suite with EMU_DIR=/path/to/web/dist'
+
+check:
+	@python3 .github/check-references.py
+	@sha256sum -c downloads/v*/SHA256SUMS
+	@cd downloads/lab && sha256sum -c ../../firmware/release.sha256
+
+verify: check
 
 doctor build test verify emulator:
 	@python3 firmware/build.py $@

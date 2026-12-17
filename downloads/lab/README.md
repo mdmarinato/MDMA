@@ -1,7 +1,11 @@
-# MDMA 0.7.0 · Emulator build
+# MDMA 0.7.0 · Emulator only
 
-Use [FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F94e3c66ffe736076de570c641a8bac96916e483c%2Fdownloads%2Flab%2Fmdma-0.7.0.fwsc&name=MDMA%200.7.0%20Lab&mhz=100) at 100 MHz. Press Start and then PLAY. If automatic loading fails, open the [test image](mdma-0.7.0.fwsc) manually. Tap EDIT followed by REC for Matrix. The updater identifier is `FM-1_63700001`. This build has no hardware sign-off. Keep it off physical instruments until installation and recovery have been checked.
+[Launch FM-1 Emu from the project page](../../README.md) or load [mdma-0.7.0.fwsc](mdma-0.7.0.fwsc) manually at 100 MHz. Press **Start**, then **PLAY/STOP**. Tap **EDIT**, release it and press **REC** for MATRIX.
 
-Verify the package from this directory with `sha256sum -c ../../firmware/release.sha256`. Rebuild it from this commit with [make verify](../../docs/build.md). The [published 0.6.2 pre-release](../v0.6.2/README.md) has its own checksum and its original updater identifier.
+This package uses updater ID `FM-1_63700001`. Keep it off physical instruments until installation and recovery have been tested. The [public 0.6.2 pre-release](../v0.6.2/README.md) retains its original ID and checksum.
+
+Run `make check` from the repository root to verify all packages or [rebuild the lab](../../docs/build.md) with `make verify`.
 
 [Controls and measurements](../../docs/lab.md) · [Hardware checklist](../../docs/roadmap.md) · [License](../../LICENSE)
+
+MDMA by mdmarinato

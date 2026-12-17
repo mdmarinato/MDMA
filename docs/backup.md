@@ -4,6 +4,12 @@
 
 City Designer is a single HTML file. It runs locally and has no dependencies. Keep a copy of your original JSON before changing any city, installing a new version or returning to an earlier release.
 
+## Reset warning for 0.6.2
+
+On the public 0.6.2 pre-release, avoid **GLO → FACTORY RESET → ALL CITIES** after editing steps in a generated city. Leftover step records can cause **SAVE VERIFY FAIL**. On restart the previous save may load and further writes may be blocked. Export a backup before making changes. If writes are blocked, preserve the original backup and report the message and firmware version. Do not erase flash.
+
+The 0.7.0 emulator build clears the removed cities’ step records and validates new saves before writing. It does not repair previously damaged saves.
+
 ## Edit without a device
 
 1. Download [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.6.2/MDMA-City-Designer-0.6.2.html) or save [backup.html](backup.html) with the GitHub **Download raw file** button. Open the saved HTML in a browser.

@@ -18,6 +18,6 @@ Prisma uses a hand-drawn seven-column display alphabet, three waveform traces an
 
 The scene title follows playback. A small arrow shows the next change. MIXER uses segmented meters and an exclamation mark when the measured layer reaches full scale. In EDIT, a turn shows the previous and current value on a 0–127 scale. SAVE identifies the scope before confirmation and reports the verification result.
 
-[Controls](controls.md) · [Release notes](release-0.6.2.md) · [Documentation](README.md)
+[Controls](controls.md) · [Published 0.6.2](../downloads/v0.6.2/README.md) · [Documentation](README.md)
 
 MDMA by [mdmarinato](https://github.com/mdmarinato)

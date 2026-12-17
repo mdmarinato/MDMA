@@ -1,33 +1,73 @@
-"""Check local inline Markdown links and the cover in fmhub.json."""
+"""Check Markdown links, the Firmware Hub cover and the pinned emulator image."""
 
-import json
 from pathlib import Path
+import json
 import re
 import subprocess
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 
 root = Path(__file__).resolve().parents[1]
-tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
-files = [root / name for name in tracked.decode().split("\0") if name]
-links = re.compile(r"\]\(<?([^\s)>]+)")
 errors = []
 
-for source in sorted(path for path in files if path.suffix == ".md"):
+
+def headings(path):
+    for title in re.findall(r"^#{1,6} +(.+)$", path.read_text(), re.M):
+        yield re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+
+
+def check_link(source, link):
+    target = urlsplit(link)
+    if target.scheme or target.netloc:
+        return
+    path = unquote(target.path)
+    destination = source
+    if path:
+        destination = root / path.lstrip("/") if path.startswith("/") else source.parent / path
+    destination = destination.resolve()
+    if not destination.is_relative_to(root) or not destination.exists():
+        errors.append(f"{source.relative_to(root)}: {link}")
+    elif target.fragment and destination.suffix == ".md":
+        if unquote(target.fragment) not in headings(destination):
+            errors.append(f"{source.relative_to(root)}: missing heading in {link}")
+
+
+# A downloaded source archive has no Git metadata.
+checkout = (root / ".git").exists()
+if checkout:
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "*.md"], cwd=root)
+    files = [root / name for name in tracked.decode().split("\0") if name]
+else:
+    files = root.rglob("*.md")
+
+for source in sorted(files):
     prose = re.sub(r"(?ms)^ *```[^\n]*\n.*?^ *```[^\n]*", "", source.read_text())
-    for link in links.findall(prose):
-        target = urlsplit(link)
-        if not target.scheme and not target.netloc and target.path:
-            path = unquote(target.path)
-            destination = root / path.lstrip("/") if path.startswith("/") else source.parent / path
-            if not destination.exists():
-                errors.append(f"{source.relative_to(root)}: {link}")
+    for link in re.findall(r"\]\(<?([^\s)>]+)", prose):
+        check_link(source, link)
 
 manifest = json.loads((root / "fmhub.json").read_text())
 cover = (root / manifest["image"]).resolve()
 if not cover.is_relative_to(root) or not cover.is_file():
     errors.append(f"fmhub.json: {manifest['image']}")
 
+# Require a single immutable launch URL. Compare bytes when the commit is
+# available locally. Shallow CI clones still check the URL and package name.
+urls = re.findall(r"\((https://joakimeriksson.github.io/fm1-emu/\?[^)]+)\)",
+                  (root / "README.md").read_text())
+query = parse_qs(urlsplit(urls[0]).query) if len(urls) == 1 else {}
+image = "downloads/lab/" + (root / "firmware/release.sha256").read_text().split()[1]
+pin = re.fullmatch(r"https://raw\.githubusercontent\.com/mdmarinato/MDMA/([a-f0-9]{40})/"
+                   + re.escape(image), query.get("package", [""])[0])
+if not pin or query.get("mhz") != ["100"]:
+    errors.append("README.md: expected one pinned FM-1 Emu link to the lab at 100 MHz")
+elif checkout:
+    # Shallow and squash-merged checkouts may lack the source commit.
+    commit = subprocess.run(["git", "cat-file", "-e", pin[1]], cwd=root, capture_output=True)
+    if commit.returncode == 0:
+        package = subprocess.run(["git", "show", f"{pin[1]}:{image}"], cwd=root, capture_output=True)
+        if package.returncode or package.stdout != (root / image).read_bytes():
+            errors.append("README.md: pinned emulator image differs from the lab package")
+
 if errors:
-    raise SystemExit("Missing local references:\n" + "\n".join(errors))
-print("Local Markdown links and Firmware Hub cover verified.")
+    raise SystemExit("Invalid references:\n" + "\n".join(errors))
+print("Markdown links, Firmware Hub cover and emulator link verified.")

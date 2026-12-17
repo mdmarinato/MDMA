@@ -58,7 +58,7 @@ The mixer repaints individual columns and parameter cards. Melody SEQ refreshes 
 
 ## Emulator results
 
-The 612,218-byte [lab package](../downloads/lab/README.md) has SHA-256 `3ade2b065821de0bb9bd3b3297220f6e858438008da17f6cecccd30f2f486328`. [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) ran with JIT and simulated LCD timing. The [budget tests](../firmware/tests/audio-budget.mjs) use the device timer. Each 256-frame block has 5,802.67 µs. Counts cover the measurement windows. The test checks the setup and editing intervals separately.
+The 612,218-byte [lab package](../downloads/lab/README.md) matches the [recorded SHA-256](../firmware/release.sha256). [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) ran with JIT and simulated LCD timing. The [budget tests](../firmware/tests/audio-budget.mjs) use the device timer. Each 256-frame block has 5,802.67 µs. Across all ten cases, 45,495 measured blocks met their deadlines. The test checks the setup and editing intervals separately.
 
 | Clock | Case | Blocks | Late | Late during edits | Peak µs | Margin |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -75,11 +75,11 @@ The 612,218-byte [lab package](../downloads/lab/README.md) has SHA-256 `3ade2b06
 
 The [perf-03 baseline](release-0.6.2.md) recorded 260 late blocks out of 6,629 in the 60 MHz stress case. This build recorded zero in 6,891. The smallest remaining margin was 1.51% with 24 routes and Scope at 60 MHz. Prefer 100 MHz for evaluation. These runs measure simulated firmware execution. Host scheduling, analog output and sustained physical playback remain unverified.
 
-The [host suite](../firmware/tests/run-all.sh) passed all 608 pattern comparisons, 65,536 EQ settings, 64 mute masks, MIDI, persistence, City Designer round trips and the lab controls. Emulator checks covered both skins, [safe boot](screens/lab-safe.png), POINT migration from 0.5.7 and non-silent stereo captures. The two-layer and six-layer captures had zero clipped samples with modulation off and on. [Reproduce the tests and export the WAVs](build.md#run-the-tests).
+The [host suite](../firmware/tests/run-all.sh) passed all 608 pattern comparisons, 65,536 EQ settings, 64 mute masks, MIDI, saving and rebooting after a factory reset with edited generated cities, City Designer round trips and the lab controls. Emulator checks covered both skins, [safe boot](screens/lab-safe.png), POINT migration from 0.5.7 and non-silent stereo captures. The two-layer and six-layer captures had zero clipped samples with modulation off and on. [Reproduce the tests and export the WAVs](build.md#run-the-tests).
 
 | Linker region | Used bytes | Capacity | Available |
 | --- | ---: | ---: | ---: |
-| Application | 288,820 | 581,564 | 50.3% |
+| Application | 288,884 | 581,564 | 50.3% |
 | RAM code | 2,924 | 24,576 | 88.1% |
 | Data and BSS | 58,688 | 98,304 | 40.3% |
 | Pool | 144,992 | 344,064 | 57.9% |

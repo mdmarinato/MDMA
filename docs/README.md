@@ -1,16 +1,13 @@
-# MDMA documentation
+# MDMA guides
 
-Start with the [0.7.0 emulator guide](lab.md) for modulation, tuning, undo, mute groups, step memory, Scope, diagnostics and measured limits. Hardware validation remains open.
+| I want to… | Guide |
+| --- | --- |
+| Play a first groove | [Start in FM-1 Emu](../README.md#first-groove) · [Controls](controls.md) |
+| Perform live | [Drum mutes, scenes and MIDI](performance.md) · [Prisma and Classic](skins.md) |
+| Explore 0.7.0 | [Lab controls, session limits and measurements](lab.md) |
+| Keep my cities safe | [City Designer, backups and reset warning](backup.md) |
+| Choose a public build | [0.5.7 stable](../downloads/v0.5.7/README.md) · [0.6.2 pre-release](../downloads/v0.6.2/README.md) · [Install and recover](install.md) |
+| Work on the firmware | [Build and test](build.md) · [Contribute](../.github/CONTRIBUTING.md) · [Security](../.github/SECURITY.md) |
+| Follow development | [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Historical benchmarks](release-0.6.2.md) |
 
-MDMA 0.6.2 includes Prisma and Classic in a single firmware image. Both skins share the same menus, controls and audio engine.
-
-- [Historical 0.6.2 perf-03 results](release-0.6.2.md) cover the build, measurements, design references and remaining hardware checks.
-- [Prisma and Classic](skins.md) compares the two skins at native resolution.
-- [Live performance](performance.md) maps drum mutes, step rules, arp, snapshots, chains and MIDI.
-- [Install and verify](install.md) covers downloads, checksum verification and recovery status.
-- [Controls](controls.md) covers stage views, synthesis, sequencing, city saves and MIDI.
-- [Build and test](build.md) covers the pinned Dinghy setup, the firmware build and the host suite.
-- [City Designer, backup and restore](backup.md) explains how to export a backup and what restoring it overwrites.
-- [Contributing](../.github/CONTRIBUTING.md) explains which checks to include in a pull request.
-- [Roadmap](roadmap.md) tracks the current build, hardware tests, publication and proposed features. [Changelog](../CHANGELOG.md) records release evidence.
-- [Security and privacy](../.github/SECURITY.md) covers private reports and city backups.
+[MDMA](../README.md) by [mdmarinato](https://github.com/mdmarinato)

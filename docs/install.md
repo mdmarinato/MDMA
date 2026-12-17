@@ -6,7 +6,7 @@
 
 **One firmware includes both display skins.** Use **REC in LIST** to change the appearance after installation. The sound engine, menus, controls and saves are shared.
 
-If you already use MDMA, [back up your cities](backup.md) and keep the original JSON. POINT is stored separately.
+If you already use MDMA, [back up your cities](backup.md) and keep the original JSON. POINT is stored separately. Read the [0.6.2 reset warning](backup.md#reset-warning-for-062) before resetting generated cities.
 
 Download [mdma-0.6.2.fwsc](https://raw.githubusercontent.com/mdmarinato/MDMA/v0.6.2/downloads/v0.6.2/mdma-0.6.2.fwsc) and [release.sha256](https://raw.githubusercontent.com/mdmarinato/MDMA/v0.6.2/firmware/release.sha256) into a new folder. Use **Save link as** if the checksum opens in the browser. Both files come from the published v0.6.2 tag.
 

@@ -3,25 +3,25 @@
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Firmware download](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml)
 
-**Performance firmware for the M-VAVE FM-1**
+Play six sound layers on the M-VAVE FM-1. Each city stores its own sounds, settings and four drum scenes. Switch scenes, mute individual drums and shape a 16-step pattern while it plays.
 
-Play six sound layers with a 16-step drum sequencer. A city stores your sounds, settings and four drum scenes for live switching.
+**[Play MDMA in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F69382d4fcd066850598ab26030126efa0f5dff74%2Fdownloads%2Flab%2Fmdma-0.7.0.fwsc&name=MDMA%200.7.0%20Lab&mhz=100)** · [Controls](docs/controls.md) · [Guides](docs/README.md) · [Roadmap](docs/roadmap.md)
 
-**[Play the 0.7.0 lab in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F94e3c66ffe736076de570c641a8bac96916e483c%2Fdownloads%2Flab%2Fmdma-0.7.0.fwsc&name=MDMA%200.7.0%20Lab&mhz=100)** · [Controls](docs/controls.md) · [Measurements](docs/lab.md#emulator-results) · [All downloads](https://github.com/mdmarinato/MDMA/releases)
+| Version | Use | Start here |
+| --- | --- | --- |
+| [0.7.0 lab](downloads/lab/README.md) | Emulator only, 100 MHz recommended | [Modulation, envelopes and Scope](docs/lab.md) |
+| [0.6.2 pre-release](downloads/v0.6.2/README.md) | Hardware evaluation | [Installation](docs/install.md) · [Reset warning](docs/backup.md#reset-warning-for-062) |
+| [0.5.7 stable](downloads/v0.5.7/README.md) | Latest regular release | [Downloads](https://github.com/mdmarinato/MDMA/releases/tag/v0.5.7) |
 
-**0.7.0 is for the emulator only.** Explore four modulation routes per layer, shape an envelope and watch the stereo levels while the sequencer runs. Use **EDIT → REC** to open the [lab](docs/lab.md). Session controls and extra step records disappear on restart.
+## First groove
+
+1. Open the emulator link above and press **Start**. Press **HOME** until **LIST** appears.
+2. Turn **PRESETS** to choose a city. With all layers off, press **PLAY/STOP** to start DRUMS and BASS. The second black key selects GROOVE.
+3. Tap **EDIT**, release it and press **REC** for MATRIX. Press **REC** again to cycle through the lab pages. **HOME** returns to LIST.
 
 | Modulation | Envelope | Scope |
 | --- | --- | --- |
 | ![Matrix on bass](docs/screens/lab-matrix.png) | ![Contour controls](docs/screens/lab-contour.png) | ![Live trace and spectrum](docs/screens/lab-scope.png) |
-
-For the published versions, see [0.6.2 pre-release](downloads/v0.6.2/README.md), [0.5.7 release](downloads/v0.5.7/README.md) and [installation and recovery](docs/install.md). [Back up your cities](docs/backup.md) before updating.
-
-## First groove
-
-1. Press **Start** in the emulator. The link loads the test build at 100 MHz.
-2. On the virtual FM-1, press **HOME** until you see **LIST**. Turn **PRESETS** to choose a city.
-3. With all layers off, press **PLAY/STOP** to start DRUMS and BASS. Tap the second black key to switch to GROOVE.
 
 ## Play live
 
@@ -43,11 +43,9 @@ Download [City Designer for 0.6.2](https://github.com/mdmarinato/MDMA/releases/d
 
 ## Project
 
-[Firmware Hub](https://thefirmwarehub.com/firmware/mdma) · [Build and test](docs/build.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md)
+[Build and test](docs/build.md) · [Measurements](docs/lab.md#emulator-results) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md) · [Firmware Hub](https://thefirmwarehub.com/firmware/mdma)
 
-## Support
-
-[Discussions](https://github.com/mdmarinato/MDMA/discussions) · [Report a bug](https://github.com/mdmarinato/MDMA/issues/new) · [Security and privacy](.github/SECURITY.md) · [Documentation](docs/README.md)
+[Discussions](https://github.com/mdmarinato/MDMA/discussions) · [Report a bug](https://github.com/mdmarinato/MDMA/issues/new) · [Security and privacy](.github/SECURITY.md)
 
 ## Attribution and use
 

@@ -35,7 +35,7 @@ SDK_FILES = {
 
 def release():
     entry = (FIRMWARE / "release.sha256").read_text().strip()
-    match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d\.\d\.\d)\.fwsc", entry)
+    match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d+\.\d+\.\d+)\.fwsc", entry)
     if not match:
         raise SystemExit("Expected one SHA-256 and mdma-X.Y.Z.fwsc in firmware/release.sha256")
     return match.groups()
