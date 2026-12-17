@@ -42,9 +42,14 @@ A host simulation of 0.8.1 reproduced a data-loss risk. With one valid copy and 
 
 The 0.8.1 emulator baseline met all 45,497 measured deadlines. The smallest margins were 3.65% at 60 MHz and 18.98% at 100 MHz. Reducing mix level alone cannot recover CPU time.
 
+**Check the time and frequency units first.** The [mixer](../firmware/src/mdma_groove.c) runs once per four output frames. Review these two details before changing the sound.
+
+- The [effect timer](../firmware/src/mdma_returns.c) counts 132,300 mixer ticks, about 12 seconds at 11.025 kHz. In a Búzios host test, a single delay send of 16,000 at 60 BPM still produced a peak of 239 out of 32,768 after three seconds. Measure the decay and idle CPU cost across recipes before shortening the timer. Test that quiet repeats survive and old echoes never return on restart.
+- Document the DC blocker's approximately 27 Hz corner at the mixer rate. Make the [filter](../firmware/src/mdma_voice.c) sample rate explicit and check the delay low-pass, Acid and Sparks high-pass filters and drum cutoffs at each rate. Preserve existing tuning until sweeps and listening tests justify a change.
+
 ### Musical prototypes · 0.9 series
 
-8. **Measure each instrument.** Capture isolated layers and full mixes at matched levels. Compare bandwidth, aliasing, peaks, stereo phase and effect tails with load protection active and inactive. The nominal output is 44.1 kHz. The main mixer and effect returns run at 11.025 kHz.
+8. **Measure each instrument.** Add sine sweeps and impulse tests to the [audio comparisons](../firmware/tests/compare-audio.mjs). Capture individual layers and full mixes. Record raw peaks before matching levels for listening. Compare bandwidth, aliasing, stereo phase and effect tails across load protection modes. Repeat the [timing tests](../firmware/tests/audio-budget.mjs) for each change.
 9. **Compare the 16 recipes.** Start with the default Bass, Lead and Pluck phrases across all four scenes. Compare rhythm, rests, pitch intervals and accents independently of tempo and key. Apply new defaults only to newly generated cities. Replay saved sets to check compatibility.
 10. **Prototype live controls.** Try adjustable kick ducking, scene energy macros and MAP XY motion independently. Compare sound, control response and worst-case timing against 0.8.1 before combining them.
 
@@ -55,13 +60,22 @@ The 0.8.1 emulator baseline met all 45,497 measured deadlines. The smallest marg
 - Give each recipe its own bass movement, drum groove, lead responses, pluck rhythm, ambience and Sparks accents. Allow repeatable regeneration of one layer while retaining manual edits elsewhere.
 - Shape Intro, Groove, Tension and Peak with a scene macro for filter, drum density, reverb and saturation. Keep manual control available.
 - Add per-layer swing and repeatable timing and velocity variation. Start Euclidean patterns on drums and percussion with pulses, length, rotation, accents, probability, preview and undo. Evaluate Bass and Pluck next.
-- Try gradual transitions between city parameters over a set number of bars before considering two simultaneous engines.
+- Try transitions over a set number of bars using the [MAP controls](../firmware/src/mdma_stage.c). Interpolate continuous parameters such as pan, filter and sends. Switch pattern variations on bar boundaries to avoid stepping through unrelated patterns.
+- Prototype tempo-synced sample and hold with its own random sequence. Enabling a modulation route must leave generated notes and drum patterns reproducible.
 
 ### Sound quality · 0.9.1
 
-- Test higher internal rates one stage at a time. Compare 22.05 kHz for bass and delay, up to 44.1 kHz for lead and bright transients, and 11.025 versus 22.05 kHz for reverb. Keep changes that improve listening results within the timing budget.
-- Build on the existing PolyBLEP saws, saturation processing and kick ducking. Test selective oversampling, configurable sidechain source, targets, depth, attack, release and curve.
-- Review gain staging, optional high-pass filtering, mono bass and drum transient shaping. Compare a TPT state-variable filter, an acid ladder filter and a feedback delay network against the current sound. Evaluate dither on quiet fades before adding output processing.
+The 0.8.1 output runs at a nominal 44.1 kHz. The [lead](../firmware/src/mdma_lead.c) already processes its oscillators and filters at that rate before averaging four samples into the 11.025 kHz mix. The [drums](../firmware/src/mdma_drums.c) can run at full, half or quarter rate. The main mix uses linear interpolation, with a separate path for dry drum detail when available.
+
+| Experiment | What to compare |
+| --- | --- |
+| High frequencies | Compare hi-hats and clicks at drum strides 1, 2 and 4. At stride 4 the filter cutoff is capped near 5.25 kHz. Try retaining high-frequency detail at full rate for hats first, then for the lead before averaging. Check phase alignment, aliasing and CPU cost. |
+| Reconstruction | Compare linear interpolation with two half-band stages from 11.025 to 22.05 to 44.1 kHz. Measure imaging, passband loss and latency. A reconstruction filter cannot recover information lost during downsampling. |
+| Processing rates | Trial 22.05 kHz for bass, delay and reverb individually before testing a faster mixer. Keep the existing PolyBLEP saws. Compare selective oversampling with the [current saturation residual](../firmware/src/mdma_qa.c) in normal and compact modes. |
+| Dynamics | Measure clipping after the dry drum detail is added. Check gain staging and the existing compressor curves before trying 1–2 ms of limiter lookahead. Measure the added delay for live playing. |
+| Expression | Extend kick ducking with adjustable source, targets, depth, attack, release and curve. Test optional velocity curves for external MIDI on Bass, Lead and Amb. Keep the FM-1 keys' fixed velocity and existing VEL routes compatible. |
+
+After these comparisons, audition optional high-pass filtering, mono bass, drum transient shaping, a TPT state-variable filter, an acid ladder filter and a feedback delay network. Evaluate dither on quiet fades. Keep changes that improve listening results within the timing budget.
 
 ### Live performance · 0.9.2
 
@@ -77,6 +91,7 @@ The 0.8.1 emulator baseline met all 45,497 measured deadlines. The smallest marg
 
 - Extend [City Designer](backup.md) with preset and backup management, macro and sidechain editing, and MIDI export.
 - Prototype synchronized WAV exports of 1, 2, 4, 8 and 16 bars, including six individual stems. Evaluate offline rendering and verify USB capture on the device. Measure LUFS, true peak, spectrum and phase on the computer.
+- For consistent recording quality, report any load protection changes during capture. Keep real-time protection active on the FM-1. Evaluate fixed full-quality processing offline where renders can take longer than playback.
 
 ## Physical FM-1 checks · 1.0.0
 
