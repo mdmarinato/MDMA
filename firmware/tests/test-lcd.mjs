@@ -537,6 +537,12 @@ for(const name of ['matrix','contour','tuning','groups','scope','studio','live',
   const title=box(0,21);
   for(const prev of titles)assert.notDeepEqual(title,prev,'duplicate '+name);
   titles.push(title);
+  if(name==='studio'){
+    const bankTitle=box(44,20);
+    turn(0,12);turn(2,1);turn(4,86);turn(5,85);level(.4);
+    assert.notDeepEqual(box(44,20),bankTitle,'missing Phrase page');
+    capture('phrase');
+  }
   if(name==='scope'){
     const wave=box(48,76);
     assert(level(.38)>.0001);

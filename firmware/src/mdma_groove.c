@@ -148,6 +148,7 @@ static unsigned voice_bank[6];
 #include "mdma_returns.c"
 #include "mdma_acid.c"
 #include "mdma_steps.c"
+#include "mdma_phrase.c"
 /* Audio publishes the latest sequenced note. MIDI I/O runs in the panel loop. */
 static volatile uint32_t melody_midi_event[5];
 static void melody_midi_step(unsigned lane,int value)
@@ -431,22 +432,37 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             const unsigned period = step_frames;
             const unsigned swing = period * (harmonic_controls >> 8) / 100u;
             groove_remaining = (groove_step & 1u) ? period - swing : period + swing;
+            int reply=0;
             if (enabled & GROOVE_LEAD) {
                 lead_step = 16u * groove_bar + groove_step;
                 unsigned variation=(patterns>>9)&7u;
                 unsigned style=variation==0?0:variation==1?1:variation==2?2:3;
-                scene_lead_gain=style==1 && !(groove_step&2u)?11796u:32768u;
-                scene_lead_degree=scene_lead_note(voice_bank[3],style,variation,lead_step,ghost_grid);
                 int custom=melody_value(pattern_city,3,variation,groove_step);
+                unsigned velocity=100,mode=studio[PHRASE_MODE];
+                if(mode && !lead_alien){
+                    scene_lead_degree=0;
+                    if(custom==STEP_AUTO){
+                        PhraseStep phrase=phrase_step(voice_bank[3],current_scene,variation,lead_step,harmonic_controls,mode);
+                        custom=phrase.note;
+                        velocity=phrase.velocity;
+                        reply=phrase.reply;
+                    }
+                    if(custom>0)scene_lead_gain=(velocity*32768u+99u)/100u;
+                }else{
+                    scene_lead_gain=style==1 && !(groove_step&2u)?11796u:32768u;
+                    scene_lead_degree=scene_lead_note(voice_bank[3],style,variation,lead_step,ghost_grid);
+                }
                 melody_midi_step(1,custom);
                 if(custom!=STEP_TIE){
                     lead_step_rest=custom==STEP_REST;
-                    if(!lead_step_rest)mod_trigger(3,100);
-                    sequenced_lead_pitch=custom>0?groove_inc((unsigned)custom-24):0;
+                    if(!lead_step_rest)mod_trigger(3,velocity);
+                    if(!mode || lead_alien || !lead_step_rest)
+                        sequenced_lead_pitch=custom>0?groove_inc((unsigned)custom-24):0;
                 }else if(!sequenced_lead_pitch)
                     sequenced_lead_pitch=(uint32_t)lead_ghost.target_pitch;
                 lead_ghost_advance(period, lead_profile, harmonic_controls);
 #ifdef MDMA_RENDER
+                if(custom!=STEP_TIE)end_lead();
                 if(!lead_step_rest && custom!=STEP_TIE)
                     note_event(3,lead_ghost.target_pitch,scene_lead_gain*100u/32768u,0);
 #endif
@@ -456,7 +472,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 unsigned layer=lane==2?2:5;
                 if(!(enabled&(1u<<layer)))continue;
                 int value=melody_value(pattern_city,layer,(patterns>>(3*layer))&7u,groove_step);
-                melody_midi_step(lane,value);
+                melody_midi_step(lane,layer==2 && value==STEP_AUTO && reply?reply:value);
                 if(value==STEP_AUTO)continue;
                 generated&=~(1u<<layer);
                 if(layer==2)pluck_delay=0;
@@ -464,6 +480,15 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             }
             melody_step(current_scene, patterns, origins, groove_step, 16u * groove_bar + groove_step,
                         step_frames, generated);
+            /* Run the stock generator first to keep Sparks and drums in sync.
+             * A reply can replace only an automatic Pluck on this step. */
+            if(reply && (generated&GROOVE_PLUCK)){
+                pending_pluck.inc=groove_inc((unsigned)reply-24);
+                pending_pluck.len=step_frames*2;
+                pending_pluck.vel=studio[PLUCK_REPLY]*7u;
+                pending_pluck.profile=voice_bank[2];
+                pluck_delay=1;
+            }
             groove_step = (groove_step + 1u) & 15u;
             if (!groove_step) ++groove_bar;
             lead_step = 16u * groove_bar + groove_step;

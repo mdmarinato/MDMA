@@ -38,6 +38,12 @@ int main(void)
     assert(active_city==7 && mod_mask==2 && studio[DUCK_DEPTH]==75 && extra_steps()==48);
     assert(project_encode(again) && !memcmp(wire,again,sizeof wire));
     uint32_t fingerprint=autosave_fingerprint(again);
+    uint8_t extended[GROOVE_RECORD];
+    studio[PHRASE_MODE]=1;studio[PLUCK_REPLY]=87;
+    assert(project_encode(extended) && autosave_fingerprint(again)!=fingerprint);
+    assert(project_load(wire,sizeof wire,true) && !studio[PHRASE_MODE] && !studio[PLUCK_REPLY]);
+    assert(project_load(extended,sizeof extended,true) && studio[PHRASE_MODE]==1 && studio[PLUCK_REPLY]==87);
+    assert(project_load(wire,sizeof wire,true) && project_encode(again) && !memcmp(again,wire,sizeof wire));
     ++city_ghost_time_q12[7];
     assert(fingerprint==autosave_fingerprint(again));
     groove_edits[7].bpm=92;

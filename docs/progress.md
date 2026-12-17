@@ -40,6 +40,12 @@ A twelfth workload enabled all Studio banks. The initial 60 MHz run missed 174 d
 
 Commit `9091e13` built the verified 0.9.0-rc1 firmware. The [qualification report](qualification.md) lists the 49,636 measured blocks, 12 workloads, host checks, Firefox throughput and offline measurements. Minimum margins were 11.20% at 60 MHz and 37.73% at 100 MHz with no late blocks. The full test guide includes [Studio and Live](production.md#studio-and-live) on both skins. The scheduled stable download check now compares the released editor with its own tag.
 
+## 9. Optional city phrasing
+
+The RC2 build adds Studio bank 13. Each of the 19 origins has a distinct rhythm and a six-note motif. One, two or four bars drive the Lead. Pluck can answer a gap. Explicit step edits take precedence. Zeroing all four controls omits the optional eight-byte PHR1 extension, preserving the previous MGR7 wire layout. Use RC2 to read projects with PHR1. Keep a separate MGR6 backup.
+
+The Studio and project sanitizer suites passed along with the C and City Designer round trips, including malformed extensions. The new renderer records Lead gate ends for MIDI. Full timing measurements and the editor handoff follow in the next checkpoint.
+
 ## Resume
 
-Start at [PR #26](https://github.com/mdmarinato/MDMA/pull/26) on `feature/fm1-production-lab`. Match the [candidate checksum](../firmware/candidate.sha256) and keep the external 0.8.1 JSON. Next, record the owner's [physical trial](production.md#physical-handoff) and compare the original Firefox playback setup. Keep the stable release in place. The original 0.6.2 flash image, extended phrase work and higher-rate target experiments remain open.
+Start at [PR #26](https://github.com/mdmarinato/MDMA/pull/26) on `feature/fm1-production-lab`. Match the [candidate checksum](../firmware/candidate.sha256) and keep the external 0.8.1 JSON. Next, record the owner's [physical trial](production.md#physical-handoff) and compare the original Firefox playback setup. Keep the stable release in place. The original 0.6.2 flash image, editor verification and higher-rate target experiments remain open.

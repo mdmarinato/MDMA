@@ -97,9 +97,11 @@ static void studio_draw(uint16_t ink)
         "ACCENT","CHANCE","BASS FILTER","ROOM TYPE",
         "DRUM BODY","BASS BITE","PLUCK","LEAD",
         "AMB WIDTH","SPARKS","SYNC BEATS","LIMIT MS",
-        "X TARGET","Y TARGET","SMOOTH","DITHER"};
+        "X TARGET","Y TARGET","SMOOTH","DITHER",
+        "LEAD CYCLE","DENSITY","ACCENT","PLUCK REPLY"};
     static const char *const groups[]={"DUCK","DYNAMICS","ENERGY","HUMANIZE","MAP",
-        "MASTER","SWING","EUCLIDEAN","RHYTHM / FX","COLOR","SPACE","OUTPUT"};
+        "MASTER","SWING","EUCLIDEAN","RHYTHM / FX","COLOR","SPACE","OUTPUT","PHRASE"};
+    _Static_assert(sizeof groups/sizeof *groups==STUDIO_COUNT/4,"missing Studio page");
     panel_text(12,58,2,ink,ALIGN_LEFT,groups[studio_page]);
     lab_value(227,58,studio_page+1,2,C_WHITE);
     for(unsigned k=0;k<4;k++){
@@ -109,7 +111,12 @@ static void studio_draw(uint16_t ink)
         char number[]={'K',(char)('1'+k),0};
         panel_text(15,y+18,1,ink,ALIGN_LEFT,number);
         panel_text(43,y+18,1,C_WHITE,ALIGN_LEFT,labels[p]);
-        lab_value(221,y+20,studio[p],2,ink);
+        if(p==PHRASE_MODE){
+            static const char *const cycles[]={"OFF","4 BAR","2 BAR","1 BAR"};
+            panel_text(221,y+18,1,ink,ALIGN_RIGHT,cycles[studio[p]]);
+        }else if(p==PHRASE_DENSITY && !studio[p])
+            panel_text(221,y+18,1,ink,ALIGN_RIGHT,"AUTO");
+        else lab_value(221,y+20,studio[p],2,ink);
     }
     panel_text(120,215,1,C_WHITE,ALIGN_CENTER,"SELECT PAGE   K1-K4 EDIT");
     panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,project_mode?"PROJECT / SAVE ALL":"SESSION ONLY");

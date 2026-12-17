@@ -60,7 +60,7 @@ if(mode==='studio'){
   const turn=(encoder,by)=>{x.fm1_enc(encoder,by);render(.13)};
   const banks=[[75,15,38,85],[0,0,80,75],[45,64,88,105],[22,30,5,1],
     [5,3,64,72],[16,88,40,12],[7,3,5,7],[4,5,16,2],[45,82,2,1],
-    [80,87,75,90],[75,84,2,2],[0,0,1,1]];
+    [80,87,75,90],[75,84,2,2],[0,0,1,1],[1,90,86,85]];
   for(const [i,values] of banks.entries()){
     if(i)turn(0,1);
     values.forEach((v,k)=>{if(v)turn(k+2,v)});

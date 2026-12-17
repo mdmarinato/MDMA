@@ -17,10 +17,56 @@ static void check_render(void)
     }
     assert(peak>100);
 }
+static void check_phrases(void)
+{
+    const uint32_t rng=melody_rng;
+    unsigned signatures[FACTORY_COUNT+RECIPE_COUNT]={0};
+    studio[PHRASE_ACCENT]=86;
+    studio[PLUCK_REPLY]=85;
+    for(unsigned bank=0;bank<FACTORY_COUNT+RECIPE_COUNT;bank++){
+        unsigned notes=0,replies=0,ties=0;
+        for(unsigned i=0;i<64;i++){
+            PhraseStep a=phrase_step(bank,1,0,i,0,1);
+            PhraseStep b=phrase_step(bank,1,0,i+64,0,1);
+            assert(a.note==b.note && a.reply==b.reply && a.velocity==b.velocity);
+            if(a.note>0){
+                if(i<16)signatures[bank]|=1u<<i;
+                assert(a.note>=57 && a.note<=96 && a.velocity>=54 && a.velocity<=100 && !a.reply);
+                ++notes;
+            }
+            if(a.note==STEP_TIE){
+                assert(i && phrase_step(bank,1,0,i-1,0,1).note>0);
+                ++ties;
+            }
+            if(a.reply){assert(a.note==STEP_REST);++replies;}
+            if(i==60)assert(a.note==57);
+        }
+        assert(notes>=12 && notes<48 && replies && ties);
+        for(unsigned j=0;j<bank;j++)assert(signatures[j]!=signatures[bank]);
+        for(unsigned mode=1;mode<=3;mode++)for(unsigned scene=0;scene<4;scene++){
+            for(unsigned i=0;i<64;i++){
+                studio[PHRASE_DENSITY]=0;
+                PhraseStep a=phrase_step(bank,scene,7,i,27,mode);
+                PhraseStep b=phrase_step(bank,scene,7,i+(128u>>mode),27,mode);
+                assert(a.note==b.note && a.reply==b.reply && a.velocity==b.velocity);
+                assert(a.note<=96 && a.reply<=96);
+                studio[PHRASE_DENSITY]=25;
+                PhraseStep thin=phrase_step(bank,scene,7,i,27,mode);
+                assert(thin.note<=0 || a.note>0);
+                if(!(i&15))assert(thin.note>0);
+            }
+        }
+        studio[PHRASE_DENSITY]=0;
+    }
+    assert(rng==melody_rng);
+    memset((void *)studio,0,sizeof studio);
+    puts("19 distinct rhythms, scale bounds, rests, ties, replies, density, cycles and RNG isolation passed");
+}
 int main(void)
 {
     panel_defaults();
     panel_reset_city(0);
+    check_phrases();
     studio[EU_PULSES]=5;studio[EU_LENGTH]=16;studio[EU_ROTATE]=3;
     panel_draft(0,1);
     const unsigned before=groove_patterns[0][0][0].hit[0];

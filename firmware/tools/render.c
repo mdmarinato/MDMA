@@ -25,10 +25,19 @@ static struct {uint32_t notes;} fm1_in;
 #define draw_text_box(...) ((void)0)
 enum { BTN_HOME,BTN_PLAY,BTN_FX,BTN_SEQ,BTN_EDIT,BTN_LFO,BTN_ENV,BTN_ARP };
 static unsigned frame,block_start,nevents;
-static uint32_t events[4096][4];
+enum { MAX_EVENTS=8192 };
+static uint32_t events[MAX_EVENTS][4],ends[MAX_EVENTS];
+static unsigned last_lead;
+static void end_lead(void)
+{
+    if(last_lead)ends[last_lead-1]=frame;
+    last_lead=0;
+}
 static void note_event(unsigned layer,unsigned pitch,unsigned velocity,unsigned offset)
 {
-    if(nevents==4096 || !pitch)return;
+    if(!pitch)return;
+    if(nevents==MAX_EVENTS)__builtin_trap();
+    if(layer==3)last_lead=nevents+1;
     uint32_t *event=events[nevents++];
     event[0]=frame+offset;event[1]=layer;event[2]=pitch;event[3]=velocity;
 }
@@ -42,6 +51,7 @@ static int32_t samples[512];
 uint8_t *record_ptr(void){return wire;}
 unsigned event_count(void){return nevents;}
 uint32_t *events_ptr(void){return events[0];}
+uint32_t *ends_ptr(void){return ends;}
 unsigned start(unsigned mask,unsigned bars,unsigned stride)
 {
     if(!mask || mask>63 || !bars || bars>16 || (stride!=1 && stride!=2 && stride!=4))return 0;

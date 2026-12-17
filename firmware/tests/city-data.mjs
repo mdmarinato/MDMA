@@ -22,7 +22,7 @@ assert.equal(data.length,19);
 const file=source.replace(/^const factory=.*;$/m,'const factory='+JSON.stringify(data)+';');
 if(process.argv.includes('--update'))writeFileSync(target,file);
 else assert(source===file,'Regenerate the city table with --update');
-const api=vm.runInNewContext(file.split('<script>')[1].split('// Browser controls')[0]+'\n({upgrade,wireBytes,fresh,addCity,hit,toggle,decode,encode,step,variation,origin,tone,mode,mixer,eq,row,vary,stepCount})',{atob,btoa,Uint8Array});
+const api=vm.runInNewContext(file.split('<script>')[1].split('// Browser controls')[0]+'\n({upgrade,wireBytes,expandProject,fresh,addCity,hit,toggle,decode,encode,step,variation,origin,tone,mode,mixer,eq,row,vary,stepCount})',{atob,btoa,Uint8Array});
 const bytes=api.fresh();
 const verify=()=>assert.deepEqual(execFileSync(executable,['--verify'],{input:bytes}),Buffer.from(bytes));
 verify();
@@ -95,7 +95,20 @@ assert.equal(api.stepCount(project),64);
 const wire=api.wireBytes(project);
 assert.deepEqual(api.decode(api.encode(project)),project);
 assert.deepEqual(execFileSync(executable,['--verify'],{input:wire}),Buffer.from(wire));
-for(const [index,value] of [[4360,6],[4362,128],[4492,70],[4504,1],[4555,2]]){
+project.set([1,100,127,85],4556);
+const phrased=api.wireBytes(project);
+assert.deepEqual(api.decode(api.encode(project)),project);
+assert.deepEqual(execFileSync(executable,['--verify'],{input:phrased}),Buffer.from(phrased));
+const tag=Buffer.from(phrased).lastIndexOf('PHR1');
+assert.ok(tag>4);
+for(const [offset,replacement] of [[0,[1]],[4,[0,0,0,0]],[8,phrased.slice(tag,tag+8)]]){
+  const bad=phrased.slice();bad.set(replacement,tag+offset);
+  assert.throws(()=>api.expandProject(bad));
+  execFileSync(executable,['--reject'],{input:bad});
+}
+project.fill(0,4556);
+assert.deepEqual(api.wireBytes(project),wire);
+for(const [index,value] of [[4556,4],[4557,101],[4558,128],[4559,128],[4360,6],[4362,128],[4492,70],[4504,1],[4555,2]]){
   const bad=project.slice();bad[index]=value;
   assert.throws(()=>api.decode(api.encode(bad)));
   execFileSync(executable,['--reject'],{input:api.wireBytes(bad)});

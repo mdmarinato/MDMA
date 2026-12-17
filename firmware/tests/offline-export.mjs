@@ -29,7 +29,7 @@ async function print(bytes,mask,bars,label,stride=1){
   return t;
 }
 const mix=await print(b,63,1,'Mix');
-const midi=Buffer.from(makeMidi(mix.events,row(b)[0],mix.frames));
+const midi=Buffer.from(makeMidi(mix.events,row(b)[0],mix.frames,mix.ends));
 assert.equal(midi.toString('ascii',0,4),'MThd');
 assert.equal(midi.readUInt32BE(18),midi.length-22);
 assert.ok(midi.length>50);

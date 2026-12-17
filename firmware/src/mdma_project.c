@@ -5,9 +5,10 @@ enum {
     PROJECT_MAGIC=0x3752474d,
     P_ROUTES=SHAPE_START+LIVE_CAP*6, P_ENV=P_ROUTES+24*4,
     P_CENTS=P_ENV+6*6, P_MUTES=P_CENTS+12, P_STUDIO=P_MUTES+4,
+    P_PHRASE=P_STUDIO+PHRASE_MODE, PHRASE_MAGIC=0x31524850, /* PHR1 */
     PROJECT_BYTES=P_STUDIO+STUDIO_COUNT
 };
-_Static_assert(PROJECT_BYTES==4556 && sizeof routes==96 && sizeof contours==36,
+_Static_assert(P_PHRASE==4556 && PROJECT_BYTES==4560 && sizeof routes==96 && sizeof contours==36,
                "project layout changed");
 static uint8_t project_work[PROJECT_BYTES] __attribute__((section(".pool")));
 static bool project_full;
@@ -29,17 +30,24 @@ static bool project_pack(uint8_t *wire,const uint8_t *raw)
 {
     unsigned src=0,dst=4;
     put32(wire,PROJECT_MAGIC);
-    while(src<PROJECT_BYTES){
+    while(src<P_PHRASE){
         unsigned start=src;
-        bool zeros=!raw[src] && src+1<PROJECT_BYTES && !raw[src+1];
+        bool zeros=!raw[src] && src+1<P_PHRASE && !raw[src+1];
         do{
             ++src;
-            if(src==PROJECT_BYTES || src-start==128)break;
-        }while(zeros?!raw[src]:(raw[src] || src+1==PROJECT_BYTES || raw[src+1]));
+            if(src==P_PHRASE || src-start==128)break;
+        }while(zeros?!raw[src]:(raw[src] || src+1==P_PHRASE || raw[src+1]));
         unsigned len=src-start;
         if(dst+1+(zeros?0:len)>GROOVE_RECORD)return false;
         wire[dst++]=(zeros?128u:0u)|(len-1);
         if(!zeros){memcpy(wire+dst,raw+start,len);dst+=len;}
+    }
+    /* Keep the original RLE stream byte-identical for unextended projects. */
+    if(get32(raw+P_PHRASE)){
+        if(dst+8>GROOVE_RECORD)return false;
+        put32(wire+dst,PHRASE_MAGIC);
+        memcpy(wire+dst+4,raw+P_PHRASE,4);
+        dst+=8;
     }
     memset(wire+dst,0,GROOVE_RECORD-dst);
     return true;
@@ -48,10 +56,10 @@ static bool project_unpack(uint8_t *raw,const uint8_t *wire)
 {
     if(get32(wire)!=PROJECT_MAGIC)return false;
     unsigned src=4,dst=0;
-    while(dst<PROJECT_BYTES){
+    while(dst<P_PHRASE){
         if(src>=GROOVE_RECORD)return false;
         unsigned tag=wire[src++],len=(tag&127u)+1;
-        if(dst+len>PROJECT_BYTES)return false;
+        if(dst+len>P_PHRASE)return false;
         if(tag&128u)memset(raw+dst,0,len);
         else{
             if(src+len>GROOVE_RECORD)return false;
@@ -59,6 +67,12 @@ static bool project_unpack(uint8_t *raw,const uint8_t *wire)
             src+=len;
         }
         dst+=len;
+    }
+    memset(raw+P_PHRASE,0,4);
+    if(src<GROOVE_RECORD && wire[src]){
+        if(src+8>GROOVE_RECORD || get32(wire+src)!=PHRASE_MAGIC || !get32(wire+src+4))return false;
+        memcpy(raw+P_PHRASE,wire+src+4,4);
+        src+=8;
     }
     while(src<GROOVE_RECORD)if(wire[src++])return false;
     return true;
