@@ -2,7 +2,7 @@
 
 Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold EDIT for half a second** for the current controls, then release to return. Tap EDIT briefly to edit the sound. Count black and white keys separately from the left. ALGO stands for ALGORITHM. SELECT is the encoder. SEL is the button.
 
-[Playing live](#playing-live) · [Arpeggiator](#arpeggiator) · [Sequencer](#sequencer) · [Tone and scale](#tone-and-scale) · [Performance tools](#performance-tools) · [Cities and storage](#cities-and-storage) · [Safe boot](#safe-boot) · [Menu help](#menu-help) · [City Designer](#city-designer)
+[Startup](#startup) · [Playing live](#playing-live) · [Arpeggiator](#arpeggiator) · [Sequencer](#sequencer) · [Tone and scale](#tone-and-scale) · [Performance tools](#performance-tools) · [Cities and storage](#cities-and-storage) · [Safe boot](#safe-boot) · [Menu help](#menu-help) · [City Designer](#city-designer)
 
 
 ## Startup
@@ -61,7 +61,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 | --- | --- | --- |
 | ![Prisma EDIT](screens/prisma-edit.png) | ![Classic EDIT](screens/classic-edit.png) | **EDIT** Tap EDIT. SELECT highlights a row. ALGORITHM changes its mode. Each knob changes its own row. OCT− and OCT+ switch layers. Tap EDIT to exit. |
 | ![Prisma Drums](screens/prisma-edit-drums.png) | ![Classic Drums](screens/classic-edit-drums.png) | **Drums** K1 tone, K2 decay, K3 punch, K4 drive. |
-| ![Prisma Bass](screens/prisma-edit-bass.png) | ![Classic Bass](screens/classic-edit-bass.png) | **Bass** K1 cutoff, K2 resonance, K3 envelope depth, K4 envelope decay. |
+| ![Prisma Bass](screens/prisma-edit.png) | ![Classic Bass](screens/classic-edit.png) | **Bass** K1 cutoff, K2 resonance, K3 envelope depth, K4 envelope decay. |
 | ![Prisma Amb](screens/prisma-edit-amb.png) | ![Classic Amb](screens/classic-edit-amb.png) | **Amb** K1 cutoff, K2 mist, K3 drift, K4 fade. |
 | ![Prisma Pluck](screens/prisma-edit-pluck.png) | ![Classic Pluck](screens/classic-edit-pluck.png) | **Pluck** K1 cutoff, K2 resonance, K3 decay, K4 detune. |
 | ![Prisma Lead](screens/prisma-edit-lead.png) | ![Classic Lead](screens/classic-edit-lead.png) | **Lead** K1 cutoff, K2 resonance, K3 glide, K4 ghost rate. |

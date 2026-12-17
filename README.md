@@ -1,26 +1,31 @@
 # MDMA for M-VAVE FM-1
 
-Play six layers, switch between four scenes and shape a groove without stopping the sequencer. Each city holds its own sounds, mix and patterns.
+Play six layers, switch between four scenes and edit patterns while the sequencer runs. Each city stores its own sounds, mix and patterns.
 
-**[Play 0.8.1 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fb2c789fd320e6fedaceb8779e250fe32d33ae815%2Fdownloads%2Fv0.8.1%2Fmdma-0.8.1.fwsc&name=MDMA%200.8.1&mhz=100)** · [Download 0.8.1](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/mdma-0.8.1.fwsc) · [Release notes and checksums](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.1)
+**[Play 0.8.1 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fb2c789fd320e6fedaceb8779e250fe32d33ae815%2Fdownloads%2Fv0.8.1%2Fmdma-0.8.1.fwsc&name=MDMA%200.8.1&mhz=100)** · **[Download 0.8.1](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/mdma-0.8.1.fwsc)** · [Verify the download](docs/install.md#verify-the-download) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.1)
 
-| Layer list | Mixer | Arpeggiator |
+| Layer list | Stage map | Mixer |
 | --- | --- | --- |
-| ![Active scene](docs/screens/prisma-home.png) | ![Six level meters](docs/screens/prisma-levels.png) | ![Held chord](docs/screens/prisma-playing.png) |
+| ![List with Bass selected](docs/screens/prisma-home.png) | ![MAP showing pan and filter positions for six layers](docs/screens/prisma-map.png) | ![Mixer with six level meters](docs/screens/prisma-levels.png) |
 
 ## First groove
 
-1. Start the emulator. Press **HOME** until you see the six layers. Turn **PRESETS** to choose a city.
-2. Press **PLAY/STOP** from silence to start drums and bass. The first four black keys select **INTRO**, **GROOVE**, **TENSION** and **PEAK**.
-3. Press **ARP** and hold a chord. Release to stop. Press **ARP** again to exit.
-4. Hold **EDIT** for help. For modulation, tap **EDIT**, release it and press **REC**. Hold **REC** and turn **SELECT** to pick another tool.
+1. In the emulator, press **Start**. On the FM-1, press **HOME** until the six layers appear. Turn **PRESETS** to choose a city.
+2. With all layers off, press **PLAY/STOP** to start drums and bass. Black keys **1–4** select Intro, Groove, Tension and Peak.
+3. Press **HOME** for **MAP**. Turn **SELECT** to follow a layer. Press **HOME** again for **MIXER**, then once more to return to **LIST**.
+4. Hold **EDIT** for help. Release it to return to the same screen.
 
-Before updating, [back up your cities](docs/backup.md) with [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/MDMA-City-Designer-0.8.1.html). Keep your original JSON and previous firmware.
+## Guides
 
-[Install and recover](docs/install.md) · [Startup](docs/screens.md#startup) · [Screen guide](docs/screens.md) · [Controls](docs/controls.md) · [Live performance](docs/performance.md) · [All guides](docs/README.md)
+| Task | Links |
+| --- | --- |
+| Update the FM-1 | [Back up cities first](docs/backup.md) · [Install over USB](docs/install.md#install-over-usb) · [Recovery](docs/install.md#recovery) |
+| Find a control | [Screen guide](docs/screens.md) · [Keys and knobs](docs/controls.md) · [Skins](docs/skins.md) |
+| Play live | [Drum mutes](docs/performance.md#choose-any-combination-of-drums) · [ARP](docs/screens.md#arpeggiator) · [MIDI](docs/performance.md#midi) |
+| Design a sound | [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/MDMA-City-Designer-0.8.1.html) · [Melodies](docs/performance.md#edit-a-melody) · [Modulation](docs/lab.md#modulation-and-tuning) |
 
-[Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Build and test](docs/build.md)
+[All guides](docs/README.md) · [Releases](downloads/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Build and test](docs/build.md)
 
 ## Attribution and use
 
-MDMA is an independent community firmware by [mdmarinato](https://github.com/mdmarinato), based on Dinghy and distributed under GPL-3.0-only. [License](LICENSE) · [Dinghy credits and third-party notices](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md)
+Independent firmware by [mdmarinato](https://github.com/mdmarinato), based on [Dinghy](https://github.com/zvenson/dinghy). [GPL-3.0-only](LICENSE) · [Third-party notices](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md)

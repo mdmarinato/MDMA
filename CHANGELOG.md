@@ -4,10 +4,10 @@
 
 ## [0.8.1](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.1)
 
-- Added a silent, skippable [startup animation](docs/screens.md#startup) and refreshed the Firmware Hub cover.
+- Added a silent, skippable [startup animation](docs/screens.md#startup) and set the [splash image](docs/screens/boot.png) as the Firmware Hub cover. Startup was confirmed on a [physical FM-1](docs/hardware.md).
 - Packed the artwork into three-byte runs. Startup reuses the display buffer and leaves the audio engine and city format unchanged.
 
-## 0.8.0
+### Changes carried forward from 0.8.0
 
 - The layer list shows the selected scene. The mixer shows the selected volume once. Hold EDIT for contextual help.
 - EDIT → REC opens five performance tools. Hold REC and turn SELECT to jump between them. Diagnostics moved to GLO → SYSTEM.
@@ -19,7 +19,7 @@
 - Fixed reset failures after editing generated cities. Added validation before writing saves and imports.
 - Added modulation, tuning, drum mute groups, undo, Scope and safe boot. City Designer gained six-layer editing and melodic steps.
 
-## [0.6.2 pre-release](https://github.com/mdmarinato/MDMA/tree/v0.6.2/downloads/v0.6.2)
+## [0.6.2 · archived pre-release](https://github.com/mdmarinato/MDMA/tree/v0.6.2/downloads/v0.6.2)
 
 Added programmable drum steps, ARP, scene chains, MIDI learn, snapshots, Prisma and offline city editing. Read the [reset warning](docs/backup.md#reset-warning-for-062) before editing generated cities.
 
