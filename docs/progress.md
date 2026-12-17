@@ -7,7 +7,7 @@ The work started at `8d36e8e`. The internal 0.9.0 release candidates below led t
 ## Resume
 
 [PR #26](https://github.com/mdmarinato/MDMA/pull/26) · 0.8.2 · [software report](qualification.md) · [device checklist](hardware.md)
-Development · feature/fm1-audio-091. Continue from the last numbered entry below. Keep 0.8.2 published and retain an external MGR6 backup.
+[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) · 0.9.1-rc1 · Next · run the FM-1 trial in MGR6 with an external backup. Keep 0.8.2 published.
 Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks.
 Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
 
@@ -111,3 +111,7 @@ The colour controls now use separate shelves for drum body and melodic presence.
 ## 22. Dynamics, stereo output and returns
 
 Studio recovered to 11.09% margin at 60 MHz. City 16 held 11.07% at the same clock across 32 seconds. Both timed runs used all 56 verified controls. The last guard keeps a one-pole cutoff and dry blend, omits extra transient shaping and uses a slower stereo detector with compensated attack and release. Changing tempo crossfades the delay over 128 mixer ticks. A reverb change fades out and retires both networks before reopening. The optional symmetric output filter adds one frame. Host impulse tests passed for both room directions, delay, stereo compression, smoothing, three filter rates and tails on 19 banks.
+
+## 23. Device handoff
+
+[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) keeps the [candidate](../downloads/v0.9.1-rc1/README.md) separate from the published releases. The raw firmware from commit `a5d3007` matched the fresh JieLi build. The full emulator suite passed 20 jobs with zero late blocks across 60,660 timed blocks. Both skins passed the LCD tour. The editor passed in Chromium and Firefox. Headless Firefox emulation remained below real time. See the [candidate results](qualification.md#candidate-timing-and-memory) and [FM-1 trial](hardware.md#091-rc1-trial). Keep the release unchanged until physical testing.

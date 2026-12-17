@@ -6,7 +6,7 @@
 
 ## Current test branch
 
-[0.9.1-rc1](../downloads/v0.9.1-rc1/README.md) combines the playback, city and sound work below. The [work log](progress.md) records checkpoints 16–22. The public firmware stays at 0.8.2. Next, test the original set in MGR6, compare the new cycles and check the processor guard on the physical FM-1. Keep a separate backup. The original Firefox audio device and the original affected 0.6.2 save remain outstanding.
+[0.9.1-rc1](../downloads/v0.9.1-rc1/README.md) combines the playback, city and sound work below. The [work log](progress.md) records checkpoints 16–23. The public firmware stays at 0.8.2. Next, test the original set in MGR6, compare the new cycles and check the processor guard on the physical FM-1. Keep a separate backup. The original Firefox audio device and the original affected 0.6.2 save remain outstanding.
 
 ## Release plan
 
@@ -25,7 +25,7 @@ The first row is shipped. Later milestones describe follow-up work. The [changel
 
 ## 0.8.2 baseline and original acceptance tests
 
-The [four-bar comparison](qualification.md#four-bar-timing-and-accents) covers 16 recipes in each scene with common tempo, key and swing. With both banks enabled, Groove has 16 distinct Bass rhythms and 16 distinct Lead rhythms. Check the [performance controls](production.md#performance-controls) on both skins. The candidate includes independent Bass phrasing, editable glide and two timbre controls. Keep the new generators opt-in. The [MGR7 compatibility table](production.md#step-memory-and-migration) lists each extension.
+The [four-bar comparison](qualification.md#four-bar-timing-and-accents) covers 16 recipes in each scene with common tempo, key and swing. With both banks enabled, Groove has 16 distinct Bass rhythms and 16 distinct Lead rhythms. Check the [performance controls](production.md#performance-controls) on both skins. The release includes independent Bass phrasing, editable glide and two timbre controls. Keep the new generators opt-in. The [MGR7 compatibility table](production.md#step-memory-and-migration) lists each extension.
 
 | Order | Next test | Evidence to keep |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ A host simulation of 0.8.1 reproduced a data-loss risk. With one valid copy and 
 
 ### Playback reliability · 0.8.3
 
-6. **Increase timing margin.** Repeat all twelve [emulator workloads](qualification.md#fm-1-emu-timing) before and after each change. Target at least 10% worst-case headroom at 60 MHz and 20% at 100 MHz, with zero late blocks during playback and edits. Record peak time, changes in load protection and level-matched audio. Use 100 MHz for interactive evaluation.
+6. **Increase timing margin.** Repeat all fourteen [emulator workloads](qualification.md#fm-1-emu-timing) before and after each change. Target at least 10% worst-case headroom at 60 MHz and 20% at 100 MHz, with zero late blocks during playback and edits. Record peak time, changes in load protection and level-matched audio. Use 100 MHz for interactive evaluation.
 7. **Investigate Firefox playback.** Reproduce the report on the original setup. Record host OS, browser version, emulator clock, audio device, sample rate and buffer settings. Compare browser starvation and short buffers with firmware late blocks using the same performance in a second browser.
 
 The 0.8.1 emulator baseline met all 45,497 measured deadlines. The smallest margins were 3.65% at 60 MHz and 18.98% at 100 MHz. Reducing mix level alone cannot recover CPU time.

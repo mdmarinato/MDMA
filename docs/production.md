@@ -8,6 +8,11 @@
 
 [0.9.1-rc1 test package](../downloads/v0.9.1-rc1/README.md) · [Test checksum](../firmware/candidate.sha256)
 
+| Skin | Lead · City 8 | Bass · City 16 |
+| --- | --- | --- |
+| Prisma | ![Prisma Lead](screens/prisma-city-lead.png) | ![Prisma Bass](screens/prisma-city-bass.png) |
+| Classic | ![Classic Lead](screens/classic-city-lead.png) | ![Classic Bass](screens/classic-city-bass.png) |
+
 1. Start with **MGR6** to test without storing the new cycles. Use EDIT, hold REC and turn SELECT to Studio. Release REC. Select bank 13 for Lead or 14 for Bass. Turn knob 1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
 2. Try Lead with density 0, accent 86 and Pluck reply 85. Add Bass with glide 72, body 82 and Lead triangle 88. Manual steps and Alien voices retain priority. The Bass cycle accents existing percussion. The Lead cycle adjusts the generated ambience and Sparks.
 3. In Babilônia and São Paulo compare Groove with Tension. Listen for the second-bar answer and the final pickup. Intro leaves space, Groove settles, Tension anticipates the beat and Peak doubles the pickup. Chains keep moving through the phrase. A queued city starts its own call at the bar line.

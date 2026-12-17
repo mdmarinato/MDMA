@@ -16,7 +16,7 @@ Since 0.7.7, MDMA clears the removed cities’ step records and validates new sa
 
 ## Edit without a device
 
-1. Download [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.2/MDMA-City-Designer-0.8.2.html). Open the saved HTML in a browser.
+1. For the candidate, save the [0.9.1-rc1 HTML file](https://raw.githubusercontent.com/mdmarinato/MDMA/a5d3007712dba3d35ed37179bb0c10391eeb287b/docs/backup.html) locally. For 0.8.2 download [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.2/MDMA-City-Designer-0.8.2.html). Open the saved HTML in a browser.
 2. Start from the factory set or choose **Open JSON**. A set holds Búzios, Rio, Ibiza and up to five additional cities. Choose an unused recipe and click **Add city** to create one.
 3. Select a city. Set BPM, root, scale, swing and scene. Choose a layer. **Sound from** borrows a source from another city. Edits stay with the active city.
 4. **Drums** has six rows of 16 hits per scene and variation. **Bass, Pluck, Lead and Sparks** have 16 note selectors per variation. Auto follows the built-in phrase. Choose a pitch, Rest or Tie to override a step across scenes. Tie skips the attack. **Amb** is a continuous drone.

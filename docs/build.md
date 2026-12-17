@@ -24,11 +24,13 @@ The City workload runs both banks at CITY 16 for 32 seconds at each emulator clo
 
 ```sh
 git show v0.8.2:docs/backup.html > build/reference.html
-MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
+MDMA_LISTEN=build/listen MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
 python3 firmware/tests/measure-audio.py build/prints > build/audio.json
 python3 firmware/tests/browser-editor.py
 python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.9.1-rc1.fwsc --diagnose
 ```
+
+The optional MDMA_LISTEN folder receives six matched Groove and Tension pairs. Each pair uses the same recipe at 132 beats per minute. Bass, Lead and Both identify which banks are enabled in the full mix.
 
 Browser tests use Python Playwright, Chromium and Firefox. Set CHROMIUM to use a local executable. Audio analysis requires NumPy, SciPy and FFmpeg.
 
@@ -40,7 +42,7 @@ Browser tests use Python Playwright, Chromium and Firefox. Set CHROMIUM to use a
 | `make doctor` | Local tools, sanitizers and cached dependencies. No downloads. |
 | `make test` | Host tests for controls, audio, MIDI and saves. No JieLi compiler or SDK required. |
 | `make build` | A new firmware package, SHA-256 manifest and memory report in `build/`. |
-| `make verify` | Runs `make check`, builds the firmware, compares the [release SHA-256](../firmware/release.sha256) and runs host tests. |
+| `make verify` | Runs `make check`, builds the firmware, compares the [candidate SHA-256](../firmware/candidate.sha256) when present or the [release SHA-256](../firmware/release.sha256) otherwise and runs host tests. |
 | `make emulator EMU_DIR=/path/to/web/dist` | Builds the current sources, runs host tests and exercises the resulting image in FM-1 Emu. |
 
 On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar, xz and sha256sum. For a clean reproduction, run `make doctor` followed by `make verify`. A failed build can leave earlier output in `build/`. Check the exit status.

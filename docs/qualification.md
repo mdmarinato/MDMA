@@ -6,6 +6,44 @@
 
 SHA-256 `9b24ba749945bc31b19c9d13adede08ba1dfe5b7f5f552cfbe9055f770b152a5`. The package contains 612,218 bytes. Physical validation is pending. The Studio workload reached 11.09% margin at 60 MHz, up from 10.13% on 0.8.2. City 16 reached 11.07% at 60 MHz and 42.95% at 100 MHz. The stress workload remains close to the threshold.
 
+### Candidate timing and memory
+
+A clean JieLi build matched the package downloaded from GitHub. All eight quick checks, the host suite and all 20 emulator jobs passed. The 14 timed workloads covered **60,660 blocks with zero late blocks**. Both Studio workloads verify all 56 controls before timing. The City test runs for 32 seconds with both cycles at 16 bars.
+
+| Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dry | 3,959.71 µs | 31.76% | 6,207 | 3,454.29 µs | 40.47% | 6,207 |
+| EQ | 4,162.38 µs | 28.27% | 6,206 | 3,489.42 µs | 39.87% | 6,206 |
+| Roll | 4,471.33 µs | 22.94% | 1,379 | 2,839.54 µs | 51.06% | 1,378 |
+| Stress | 5,215.46 µs | 10.12% | 6,891 | 3,857.75 µs | 33.52% | 6,891 |
+| Lab | 5,072.08 µs | 12.59% | 2,068 | 3,025.88 µs | 47.85% | 2,067 |
+| Studio | 5,158.96 µs | 11.09% | 2,067 | 3,931.00 µs | 32.26% | 2,068 |
+| City 16 | 5,160.25 µs | 11.07% | 5,512 | 3,310.25 µs | 42.95% | 5,513 |
+
+The smallest 60 MHz margin moved from 10.13% to 10.12%. Stress now has just 6.94 µs to spare against the 5,222.4 µs acceptance ceiling. The 100 MHz minimum rose from 32.05% to 32.26%. Keep load protection enabled. The emergency tier drops resonance, keeps the filter sweep and skips extra drum transient shaping. Recovery requires eight consecutive seconds below or at 60% of the block budget.
+
+The application uses 348,904 of 581,564 bytes, RAM code 2,924 of 24,576, data and BSS 58,640 of 98,304 and the pool 157,664 of 344,064. The linker report does not measure the stack high-water mark.
+
+### Candidate saves and arrangements
+
+- The host suite covered corrupt newer city backups in both slot orders, committed deletions, unavailable flash, an eight-city MGR7 USB round trip with 64 edits, and restoration of the MGR6 image. The project codecs agreed on PHR3 and rejected incorrectly labelled records.
+- The 19 one-bar MGR6 reference mixes, note events and gate endings matched the published 0.8.2 renderer byte for byte. With both City 4 cycles enabled, 16 recipes × 4 scenes produced 64 distinct Bass onset lists and 64 distinct Lead onset lists at 132 beats per minute with zero swing. This measures timing diversity. Listening remains a device check.
+- Twelve four-bar full mixes compare Groove and Tension in Babilônia and São Paulo with either bank alone or both. Each pair was matched to within 0.001 dB RMS. Reproduce them with the [listening commands](build.md#candidate-listening-checks).
+- All 28 measured WAV files stayed within the sample range. City 16 measured −12.25 LUFS and −0.20 dBTP. The separate processed master test measured −13.18 LUFS and −1.32 dBTP. Each colour control changed its solo waveform while keeping note events intact.
+- The hardware output remains stereo at 44.1 kHz. Offline synthetic saturation trials at 11.025, 22.05 and 44.1 kHz measured nonharmonic energy at −13.31, −24.00 and −54.99 dBc. A 750 ms mono delay alone needs about 16.5, 33.1 and 66.2 kB respectively. The instrument retains the 11.025 kHz mixer and selective oversampling. These synthetic trials do not establish on-device headroom for a faster mixer.
+
+### Candidate browser results
+
+The standalone editor passed offline rendering, MIDI, matched playback and the 375-pixel layout in Chromium 156 and Firefox 153. The separate headless emulator test used Linux x86-64, 100 MHz, 44.1 kHz, 128-frame requests and 1,024 frames of buffering. Each pass rendered 1,378 firmware blocks with zero late blocks, short renders or internal starvation. The queue estimates use elapsed render times and exclude the operating system audio device.
+
+| Browser | Speed | 99th percentile request | Estimated queue gaps |
+| --- | ---: | ---: | ---: |
+| Chromium 156 | 3.75× | 2.4 ms | 1 |
+| Firefox 153 | 0.22× | 61 ms | 1,900 |
+| Firefox 153 with optimizing compiler requested | 0.26× | 30 ms | 1,767 |
+
+The Firefox producer was too slow for sustained live playback here. Prefer Chromium at 100 MHz or offline rendering for this trial. No browser settings were changed outside disposable test profiles. Host scheduling can affect the numbers. Reproducing the original report still requires the affected browser and output device.
+
 ## 0.8.2 software qualification
 
 [Studio and project guide](production.md) · [Build instructions](build.md) · [Roadmap](roadmap.md) · [Device checks](hardware.md)

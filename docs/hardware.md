@@ -1,10 +1,16 @@
-# MDMA 0.8.2 · FM-1 hardware checklist
+# MDMA · FM-1 hardware checklist
 
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 
 Startup was previously confirmed on a physical FM-1 with 0.8.1. Physical installation of 0.8.2 and the checks below are still pending.
 
-## Before installing
+## 0.9.1-rc1 trial
+
+Use the [candidate package and checksum](../downloads/v0.9.1-rc1/README.md). Keep the original JSON offline. On MGR6, play all six layers for 30 minutes. Try CITY 8 on Lead and CITY 16 on Bass, then change tempo, scenes, room type and cities. Record the clock, peak block time, late counter before and after playback, guard level, and any unexpected sound. Check both skins and the first key after boot. Allow at least eight seconds of low processing load before checking recovery.
+
+Test power cycling, USB restore and the [downgrade path](production.md#city-cycles) separately with a disposable copy of the set. Preserve the original CITY BACKUP. Continue with the general checklist below using the candidate identity and digest above.
+
+## Before installing 0.8.2
 
 1. Export the original cities with [City Designer](backup.md). Keep your JSON and previous firmware file. The separate CITY BACKUP and session-only settings are outside this export.
 2. Check `mdma-0.8.2.fwsc` against [the package SHA-256](../firmware/release.sha256). In PowerShell, run `Get-FileHash .\mdma-0.8.2.fwsc -Algorithm SHA256`. Stop if the hash differs.

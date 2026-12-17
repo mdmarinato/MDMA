@@ -2,7 +2,7 @@
 
 **Device test only.** [0.8.2 remains the official release](../v0.8.2/README.md). This package has not been qualified on a physical FM-1.
 
-[Firmware](mdma-0.9.1-rc1.fwsc) · [SHA-256](SHA256SUMS) · [City Designer](../../docs/backup.html) · [Software tests](../../docs/qualification.md)
+[Firmware](mdma-0.9.1-rc1.fwsc) · [SHA-256](SHA256SUMS) · [Save City Designer as HTML](https://raw.githubusercontent.com/mdmarinato/MDMA/a5d3007712dba3d35ed37179bb0c10391eeb287b/docs/backup.html) · [Software tests](../../docs/qualification.md)
 
 ## Before installation
 

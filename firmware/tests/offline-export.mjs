@@ -29,6 +29,31 @@ if(process.env.MDMA_REFERENCE_EDITOR){
   }
   console.log('All 19 MGR6 mixes and event streams match the reference.');
 }
+// Print matched pairs independently of the full measurement sweep.
+if(process.env.MDMA_LISTEN){
+  const dest=process.env.MDMA_LISTEN;
+  mkdirSync(dest,{recursive:true});
+  for(const [bank,city] of [[5,'Babilonia'],[18,'Sao-Paulo']]){
+    for(const [label,banks] of [['Bass',[0,0,0,0,4,72,82,0]],['Lead',[4,0,86,85,0,0,0,88]],['Both',[4,0,86,85,4,72,82,88]]]){
+      const pair=[];
+      for(const [scene,name] of [[1,'Groove'],[2,'Tension']]){
+        const input=upgrade(fresh());addCity(input,bank);
+        row(input)[0]=132;row(input)[1]=scene;
+        input.set(banks,4556);
+        const take=await bounce(module,input,63,4);
+        assert.equal(take.clipped,0);
+        assert.ok(take.rms>0);
+        pair.push({take,name});
+      }
+      const target=Math.min(...pair.map(p=>p.take.rms));
+      for(const {take,name} of pair){
+        const scaled=take.pcm.map(v=>Math.round(v*target/take.rms));
+        writeFileSync(join(dest,city+'-'+label+'-'+name+'.wav'),Buffer.from(makeWav(scaled)));
+      }
+      console.log(city,label,target);
+    }
+  }
+}
 const b=upgrade(fresh());
 const dir=process.argv[2];
 if(dir)mkdirSync(dir,{recursive:true});
