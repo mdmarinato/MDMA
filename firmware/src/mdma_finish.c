@@ -13,13 +13,13 @@ static int32_t strip_color(unsigned l,int32_t x,unsigned amount)
 static void finish_pair(int32_t pair[2])
 {
     static int32_t lows[2],highpass[2],last[2];
-    const int mono=studio[MONO_LOW],hp=studio[HP_CUT],air=studio[AIR];
     const int trim=256-studio[TRIM];
     if(compact_fx){
         /* The emergency tier retains master attenuation on both channels. */
         pair[0]=pair[0]*trim/256;pair[1]=pair[1]*trim/256;
         return;
     }
+    const int mono=studio[MONO_LOW],hp=studio[HP_CUT],air=studio[AIR];
     for(unsigned c=0;c<2;c++){
         int32_t x=qa_clip16(pair[c]);
         highpass[c]+=(x-highpass[c])*(hp*6)/11025;
@@ -34,6 +34,14 @@ static void finish_pair(int32_t pair[2])
         last[c]=x;
         pair[c]=y*trim/256;
     }
+}
+
+static inline __attribute__((always_inline)) void delayed_pair(int32_t *pcm,int32_t *slot)
+{
+    int32_t l=pcm[0],r=pcm[1];
+    pcm[0]=slot[0]*27>>5;
+    pcm[1]=slot[1]*27>>5;
+    slot[0]=l;slot[1]=r;
 }
 
 /* Final stereo guard after the full-rate dry drum residual. A linked
@@ -55,12 +63,23 @@ static void delivery(int32_t *pcm,unsigned frames)
      * Skip the optional smoothing and dither until the guard releases. */
     if(audio_lite){
         if(!look)return;
-        for(unsigned i=0;i<frames;i++,pcm+=2){
-            int32_t l=pcm[0],r=pcm[1];
-            pcm[0]=ring[cursor][0]*27>>5;
-            pcm[1]=ring[cursor][1]*27>>5;
-            ring[cursor][0]=l;ring[cursor][1]=r;
-            if(++cursor==look)cursor=0;
+        /* Handle contiguous runs between wraps. The delay and fixed-point
+         * gain stay identical, including for partial audio blocks. */
+        while(frames){
+            unsigned count=look-cursor;
+            if(count>frames)count=frames;
+            int32_t (*slot)[2]=ring+cursor;
+            frames-=count;
+            cursor+=count;
+            if(cursor==look)cursor=0;
+            while(count>=4){
+                delayed_pair(pcm,slot[0]);
+                delayed_pair(pcm+2,slot[1]);
+                delayed_pair(pcm+4,slot[2]);
+                delayed_pair(pcm+6,slot[3]);
+                slot+=4;pcm+=8;count-=4;
+            }
+            for(unsigned i=0;i<count;i++,pcm+=2)delayed_pair(pcm,slot[i]);
         }
         return;
     }

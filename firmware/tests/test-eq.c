@@ -13,6 +13,9 @@ static void confirm_save_action(unsigned row)
 {
     page=PAGE_HOME;press(BTN_SAVE);assert(page==PAGE_SAVE);
     enc[ENC_SELECT]=row;panel_scan_knobs();
+    if(row==SAVE_POINT){
+        enc[ENC_ALGORITHM]=2;panel_scan_knobs();assert(save_action==2);
+    }
     press(BTN_OCT_UP);
     assert(save_confirm);
     if(panel_buttons(1u<<BTN_OCT_UP,0))save_probe_poll(true);
@@ -104,7 +107,8 @@ int main(void)
     save_probe_boot();
     assert(groove_save_ready);
     assert(city_count==FACTORY_COUNT && panel_eq[0][0][0]==EQ_FLAT);
-    confirm_save_action(SAVE_DELETE_POINT);
+    confirm_save_action(SAVE_POINT);
+    assert(!save_action && backup_bank==UNKNOWN_BANK);
     save_probe_boot();
     assert(point_present[1] && !point_present[2] && point_present[3] && point_present[4]);
 

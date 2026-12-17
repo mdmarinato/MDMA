@@ -100,6 +100,13 @@ static void panel_factory_reset(void)
 {
     panel_quiet_city_change();
     if (reset_all_cities) {
+        /* There are no other city edits left to protect. A format change
+         * still needs an explicit full save, even after a city reset. */
+        if(autosave_suspended==AUTO_CITY_ONLY)autosave_suspended=AUTO_ON;
+        autosave_quiet_at=fm1_ms;
+        autosave_serial=audio_activity_serial;
+        autosave_done_check=false;
+        save_current_city=false;
         /* Removed cities must leave no persistent or session-only step keys. */
         memset(step_shapes, 0, sizeof step_shapes);
         draft.ready = draft.preview = false;

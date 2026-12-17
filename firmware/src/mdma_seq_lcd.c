@@ -44,7 +44,6 @@ static void panel_seq(void)
     memcpy(context + 4, " / ", 3);
     memcpy(context + 7, layer_label[seq_layer], panel_text_length(layer_label[seq_layer]) + 1);
     panel_text(62, 60, 1, C_WHITE, ALIGN_LEFT, context);
-    if(live_expand)panel_text(140,60,1,layer_ink[0],ALIGN_LEFT,project_mode?"MGR7":"RAM+");
     if(seq_layer==4){
         panel_text(120,133,2,colour,ALIGN_CENTER,"DRONE");
         if(panel_event)panel_text(120,224,1,colour,ALIGN_CENTER,panel_event);
@@ -68,7 +67,6 @@ static void panel_seq(void)
         }
         if(shape_full || panel_event)
             panel_text(120,224,1,colour,ALIGN_CENTER,shape_full?"STEP MEMORY FULL":panel_event);
-        else if(held_seq_step==16)panel_text(120,224,1,PANEL_OFF,ALIGN_CENTER,"-  AUTO");
         return;
     }
 
@@ -114,7 +112,7 @@ static void panel_seq(void)
             cv_rect(49 + 1115 * visible_playhead / 100, y + 15, 8, 2, colour);
     }
     if(held_seq_step<16){
-        static const char *const names[][4]={{"VEL","TIME","ATK","REL"},{"HIT %","EVERY","REPEAT","TONE"},{"FLT","RES","REV","DLY"}};
+        static const char *const names[][4]={{"VELOCITY","TIMING","ATTACK","RELEASE"},{"CHANCE %","EVERY","REPEAT","TONE"},{"FILTER","RESONANCE","REVERB","DELAY"}};
         unsigned s=held_seq_slot,l=held_seq_lane,t=held_seq_step;
         unsigned key=step_bank==1?rule_key(active_city,s,l,t):step_bank?lock_key(active_city,s,t):step_key(active_city,s,l,t);
         int idx=shape_index(key);
@@ -128,8 +126,11 @@ static void panel_seq(void)
             panel_text(x,y+13,1,C_WHITE,ALIGN_CENTER,v);
         }
         if(shape_full)panel_text(120,72,1,C_WHITE,ALIGN_CENTER,"STEP MEMORY FULL");
-    }else if(draft_matches(active_city,slot))
-        panel_text(120,230,1,colour,ALIGN_CENTER,draft.preview?"DRAFT PREVIEW":"DRAFT READY");
-    else panel_text(120,230,1,colour,ALIGN_CENTER,shape_full?"STEP MEMORY FULL":panel_event?panel_event:
-        drum_solo?"SOLO":step_bank==1?"RULES":step_bank==2?"LOCKS":"SHAPE");
+    }else{
+        const char *state=shape_full?"STEP MEMORY FULL":panel_event?panel_event:
+            draft_matches(active_city,slot)?(draft.preview?"PLAYING DRAFT":"DRAFT READY"):
+            drum_solo?"DRUM SOLO":drum_mutes==63?"ALL DRUMS MUTED":
+            step_bank==1?"HIT RULES":step_bank==2?"STEP EFFECTS":"HIT SHAPE";
+        panel_text(120,230,1,colour,ALIGN_CENTER,state);
+    }
 }

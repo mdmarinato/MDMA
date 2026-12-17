@@ -135,6 +135,25 @@ int main(void)
     int32_t reduced[512]={32000,-32000};
     delivery(reduced,256);
     assert(!reduced[0] && reduced[176]==27000 && reduced[177]==-27000);
+    /* Compare the optimized delay to a scalar reference across wrap points. */
+    for(unsigned mode=1;mode<=2;mode++){
+        studio[LIMITER]=mode;
+        unsigned delay=mode*44,cursor=0;
+        int32_t expected[88][2]={{0}};
+        const unsigned blocks[]={1,43,5,23,129,256,11,88};
+        for(unsigned b=0;b<sizeof blocks/sizeof blocks[0];b++){
+            int32_t signal[512],reference[512];
+            for(unsigned i=0;i<blocks[b];i++){
+                for(unsigned c=0;c<2;c++){
+                    reference[i*2+c]=expected[cursor][c]*27>>5;
+                    expected[cursor][c]=signal[i*2+c]=(int)(pattern_hash(i*2+c+b)&65535)-32768;
+                }
+                cursor=(cursor+1)%delay;
+            }
+            delivery(signal,blocks[b]);
+            assert(!memcmp(reference,signal,blocks[b]*2*sizeof(int32_t)));
+        }
+    }
     audio_lite=false;
     for(unsigned i=0;i<STUDIO_COUNT;i++)studio[i]=studio_limit[i];
     groove_enabled=63;stage_enabled=true;

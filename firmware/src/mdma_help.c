@@ -17,7 +17,7 @@ static void panel_key_map(uint16_t ink)
         panel_text(x+9,74,1,C_BLACK,ALIGN_CENTER,digit);
     }
     cv_rect(8,84,78,2,ink);
-    panel_text(47,98,1,C_WHITE,ALIGN_CENTER,arp?"ADD SCENE":"SCENES");
+    panel_text(47,98,1,C_WHITE,ALIGN_CENTER,arp?"ADD SCENE":"DRUM SCENES");
     if(arp){
         cv_rect(88,84,78,2,ink);
         cv_rect(168,84,38,2,ink);
@@ -43,12 +43,18 @@ static void panel_key_map(uint16_t ink)
         panel_text(x+26,122,1,ink,ALIGN_CENTER,key);
         panel_text(x+26,137,1,C_WHITE,ALIGN_CENTER,knobs[bank][i]);
     }
-    const char *keys[]={arp || seq?"WHITE":"PRESETS",seq?"ENV":"SELECT",
-        page==PAGE_HOME?"HOLD REC":"REC",arp?"SEL":seq?"SEQ":"HOME"};
-    const char *actions[]={arp?"PLAY":seq?(seq_layer==4?"DRONE":"STEPS"):"CITY",
-        arp?"CC TARGET":seq?"BANK":"LAYER",
-        arp?"FILL":seq?(held?"CLEAR":"UNDO"):page==PAGE_HOME?"SKIN":page==PAGE_STAGE?"SCOPE":"ENCODERS",
-        arp?"MIDI LEARN":seq?"EXIT":page==PAGE_HOME?"MAP":page==PAGE_STAGE?"MIXER":"LIST"};
+    const char *keys[]={seq?"WHITE":"PRESETS",seq?"ENV":"SELECT",
+        page==PAGE_HOME?"HOLD REC":"REC",seq?"SEQ":"HOME"};
+    const char *actions[]={seq?(seq_layer==4?"DRONE":"STEPS"):"CITY",seq?"BANK":"LAYER",
+        seq?(held?"CLEAR":"UNDO"):page==PAGE_HOME?"SKIN":page==PAGE_STAGE?"SCOPE":"ENCODERS",
+        seq?"EXIT":page==PAGE_HOME?"MAP":page==PAGE_STAGE?"MIXER":"LIST"};
+    if(page==PAGE_STAGE){keys[3]="SEL";actions[3]=map_static?"SHOW MOTION":"STATIC VIEW";}
+    if(arp){
+        keys[0]="WHITE";actions[0]="PLAY";
+        keys[1]="OCT +/-";actions[1]="LAYER";
+        keys[2]="PRESETS";actions[2]="CITY";
+        keys[3]="SELECT / SEL";actions[3]="MIDI TARGET / LEARN";
+    }
     if(drums && !held){keys[3]="OCT +/-";actions[3]="LAYER";}
     if(seq && !drums){keys[1]=held?"SELECT":"OCT +/-";actions[1]="LAYER";}
     if(arp && perf_focus==PERF_CHAIN){
@@ -56,7 +62,14 @@ static void panel_key_map(uint16_t ink)
         keys[1]="LFO";actions[1]="UNDO";
     }else if(arp && (learn_armed || perf_focus==PERF_MIDI)){
         keys[0]="ENV";actions[0]="CLEAR CC";
-        if(learn_armed)actions[3]="CANCEL";
+        keys[1]="SELECT";actions[1]="MIDI TARGET";
+        keys[2]="MIDI KNOB";actions[2]="ASSIGN CC";
+        keys[3]="SEL";actions[3]=learn_armed?"CANCEL":"LEARN";
+    }else if(arp && (perf_focus==PERF_FILL || fill_active || fill_queued)){
+        keys[2]="ALGO";actions[2]="FILL LENGTH";
+        keys[3]="REC";actions[3]="QUEUE / CANCEL";
+    }else if(arp){
+        keys[0]="ALGO / REC";actions[0]="FILL LENGTH / QUEUE";
     }
     for(unsigned i=0;i<4;i++){
         int y=151+i*21;
@@ -88,6 +101,7 @@ static void panel_help(void)
         if(!mix_calibration){panel_key_map(ink);return;}
         title="ENCODERS";
         TIP("K1 - K4","MEASURE");
+        TIP("CPU GUARD","REDUCED FX");
         TIP("REC","MIXER");
         break;
     case PAGE_EDIT:
@@ -115,8 +129,9 @@ static void panel_help(void)
         TIP("PRESETS","CITY");
         if(save_row==SAVE_MAIN)TIP("ALGO","SCOPE");
         if(save_row==SAVE_POINT && point_present[RETURN_POINT_KIND] && point_available[RETURN_POINT_KIND])
-            TIP("ALGO","SAVE/LOAD");
+            TIP("ALGO","ACTION");
         TIP("OCT+","REVIEW");
+        TIP("SAVE ALL","AUTO ON");
         TIP("SAVE","EXIT");
         break;
     case PAGE_SCL:

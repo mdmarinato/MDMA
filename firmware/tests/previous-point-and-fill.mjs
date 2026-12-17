@@ -73,7 +73,7 @@ assert(records.includes(Buffer.from('MGR6')),'old POINT 2 missing');
 bytes=readFileSync(currentFirmware);boot();
 assert.equal(x.fm1_flash_restore(copy(records),records.length),0);
 level(2);tap(9);turn(0,1);turn(1,1);tap(1);tap(1);
-turn(0,1);tap(1);tap(1);level(1);
+turn(1,1);tap(1);tap(1);level(1);
 const raw=Buffer.from(x.memory.buffer,x.fm1_flash()+address,ss*2);
 assert(raw.includes(Buffer.from('MGR6')) && [0,ss].some(o=>raw.readUInt32LE(o+12)===1 && raw.readUInt32LE(o+ss-4)===0xc0ffee01));
 boot();level(2);tap(24);

@@ -28,6 +28,7 @@ static void panel_stage(void)
     unsigned boxes_used = 4;
     panel_header("MAP",display_palette->accent);
     panel_footer(51,false);
+    panel_text(201,51,1,map_static?display_palette->accent:PANEL_OFF,ALIGN_RIGHT,map_static?"STATIC":"MOTION");
     if(listen_mask==63u)panel_fill_banner(101,33,ALIGN_CENTER);
     else panel_listen_note(33,ALIGN_CENTER,101);
     cv_rect(5, 55, 230, 151, PANEL_ROW);
@@ -40,7 +41,7 @@ static void panel_stage(void)
     for (unsigned i = 0; i < LAYER_COUNT; ++i) {
         const unsigned layer = layer_order[i];
         const uint8_t *mix = panel_mix[active_city][layer];
-        const uint32_t live=stage_enabled&&groove_enabled?stage_mix[layer]:pack_controls(mix);
+        const uint32_t live=!map_static && stage_enabled && groove_enabled ? stage_mix[layer]:pack_controls(mix);
         const int pan=(int)(live>>8&127)-64, neutral = 30 + 36 * (int)i;
         x[layer] = neutral + pan * (pan < 0 ? neutral - 18 : 222 - neutral) / 64;
         y[layer] = 130 - ((int)(live>>16&127) - 64) * 120 / 127;

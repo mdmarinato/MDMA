@@ -35,7 +35,7 @@ static void lab_scope(uint16_t ink)
     }
     panel_text(12,232,1,PANEL_OFF,ALIGN_LEFT,"STEP");
     lab_value(57,232,groove_enabled?(panel_drum_position&15u)+1:0,1,C_WHITE);
-    panel_text(228,232,1,ink,ALIGN_RIGHT,audio_lite?"LOAD GUARD":"86 HZ - 11.6 KHZ");
+    panel_text(228,232,1,ink,ALIGN_RIGHT,"86 HZ - 11.6 KHZ");
 }
 
 static void lab_system(uint16_t ink)
@@ -61,8 +61,9 @@ static void lab_system(uint16_t ink)
     lab_value(228,185,extra_steps(),1,C_WHITE);
     panel_text(12,205,1,C_WHITE,ALIGN_LEFT,safe_boot?"SAFE MODE / WRITES OFF":
         groove_save_ready?"SAVE READY":"SAVE PROTECTED");
+    panel_text(228,205,1,PANEL_OFF,ALIGN_RIGHT,project_mode?"MGR7":"MGR6");
 }
-static const char *const lab_names[]={"MOD ROUTES","ENVELOPE","FINE TUNE","DRUM MUTES","SCOPE","STUDIO","LIVE","SYSTEM"};
+static const char *const lab_names[]={"MOD ROUTES","ENVELOPE","FINE TUNE","DRUM MUTES","SCOPE","STUDIO","LEVELS","SYSTEM"};
 static void panel_tool_menu(void)
 {
     const uint16_t ink=layer_ink[selected_layer];
@@ -119,8 +120,10 @@ static void studio_draw(uint16_t ink)
             panel_text(221,y+18,1,ink,ALIGN_RIGHT,"AUTO");
         else lab_value(221,y+20,studio[p],2,ink);
     }
-    panel_text(120,215,1,C_WHITE,ALIGN_CENTER,"SELECT PAGE   K1-K4 EDIT");
-    panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,project_mode?"PROJECT / SAVE ALL":"SESSION ONLY");
+    if(studio_page==ENERGY_INTRO/4){
+        panel_text(120,213,1,ink,ALIGN_CENTER,"EXTRA HATS AND PERCUSSION");
+        panel_text(120,229,1,PANEL_OFF,ALIGN_CENTER,"ALL LAYERS  FILTER / REVERB / DRIVE");
+    }
 }
 static void live_draw(uint16_t ink)
 {
@@ -136,9 +139,7 @@ static void live_draw(uint16_t ink)
     }
     for(unsigned i=0;i<16;i++)
         cv_rect(10+14*i,196,11,8,(panel_drum_position&15)==i?ink:PANEL_DIM);
-    panel_text(12,227,1,peak_hold?layer_ink[0]:ink,ALIGN_LEFT,audio_lite?"LOAD GUARD":peak_hold?"PEAK LIMIT":"LIVE");
-    if(peak_hold && audio_lite)panel_text(120,227,1,layer_ink[0],ALIGN_CENTER,"PEAK");
-    panel_text(228,227,1,PANEL_OFF,ALIGN_RIGHT,project_mode?"MGR7":extra_steps()?"RAM+ UNSAVED":"MGR6");
+    if(peak_hold)panel_text(12,227,1,layer_ink[0],ALIGN_LEFT,"MASTER LIMITER ACTIVE");
 }
 
 static void panel_lab(void)
@@ -155,7 +156,7 @@ static void panel_lab(void)
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
     if(lab_tab==LAB_SYSTEM){
         lab_system(ink);
-        panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,project_mode?"GLO BACK   MGR7 / SAVE ALL":"GLO BACK   K1 RAM+   K2 MGR7");
+        panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,project_mode?"PROJECT MODE":"K1 EXTRA STEPS   K2 PROJECT MODE");
         return;
     }
     if(lab_tab==LAB_MATRIX){
@@ -228,11 +229,5 @@ static void panel_lab(void)
             panel_text(113+19*k,54,1,ink,ALIGN_CENTER,name);
         }
     }
-    static const char *const controls[]={
-        "SELECT ROW   K1-K4 EDIT   OCT LAYER",
-        "SELECT CURVE   ALGO AMOUNT   K1-K4",
-        "SELECT NOTE   K1 ADJUST   +/-50 CT",
-        "K1 +STORE -CLEAR   K2 RECALL"};
-    panel_text(120,221,1,C_WHITE,ALIGN_CENTER,controls[lab_tab]);
-    panel_text(120,235,1,PANEL_OFF,ALIGN_CENTER,project_mode?"MGR7 / SAVE ALL":"RESETS ON POWER OFF");
+
 }

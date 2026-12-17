@@ -360,6 +360,26 @@ turn(4,1);assert.notDeepEqual(box(219,18),draftReady,'Draft remained active afte
 console.log('Calibration, held-step editing, generation, preview and apply checks passed.');
 
 boot();level(1.8);
+tap(27);tap(39);level(1.3);tap(10);
+assert(level(.3)<.0001,'Opening ARP resumed the muted arrangement');
+const arpLayer=area(74,24,52,12),arpTempo=area(168,2,64,17);
+tap(1);assert.notDeepEqual(area(74,24,52,12),arpLayer);
+tap(0);assert.deepEqual(area(74,24,52,12),arpLayer);
+assert.deepEqual(area(168,2,64,17),arpTempo);
+const emptyFooter=box(204,30);
+turn(1,-2);assert.notDeepEqual(box(204,30),emptyFooter);
+level(2.8);assert.deepEqual(box(204,30),emptyFooter,'Stale drum fill setting');
+tap(3);level(2.8);assert.notDeepEqual(box(204,30),emptyFooter,'MIDI learning prompt vanished');
+tap(4);level(2.8);assert.deepEqual(box(204,30),emptyFooter,'Stale MIDI assignment');
+for(const direct of [false,true]){
+  if(direct)tap(39);
+  x.fm1_key(14,1);x.fm1_key(18,1);
+  assert(level(.65)>.001,'LIST all-off silenced ARP or direct play');
+  x.fm1_key(14,0);x.fm1_key(18,0);level(.35);
+  assert(level(.3)<.0001,'ARP left the mix open after release');
+}
+tap(10);tap(39);assert(level(.5)>.001,'LIST recall was lost after ARP');
+boot();level(1.8);
 tap(10);
 assert(level(.35)<.0001,'ARP activated a layer');
 x.fm1_key(14,1);x.fm1_key(18,1);
@@ -439,6 +459,15 @@ for (const skin of ['prisma', 'classic']) {
   reading('FX off',35,215,18,9);
   tap(2);shot('eq');reading('EQ gain',45,215,14,9);
   tap(2);tap(8);shot('map');
+  tap(27);level(.3);tap(3);level(.26);shot('static');
+  const fixedMap=box(55,150);
+  assert(level(.62)>.001,'Static MAP stopped the audio');
+  assert.deepEqual(box(55,150),fixedMap,'Static MAP moved');
+  turn(3,18,.6);
+  assert.notDeepEqual(box(55,150),fixedMap,'Static MAP ignored manual pan');
+  const panned=box(55,150);
+  tap(3);level(.61);assert.notDeepEqual(box(55,150),panned,'Motion did not resume');
+  tap(27);boot();level(1.8);if(skin==='classic')changeSkin();tap(8);
   tap(8);shot('mixer');tap(12);level(.38);shot('levels');tap(12);level(.3);tap(13);turn(2,4);shot('calibration');tap(13);tap(8);
   shortEdit();shot('edit');
   for(let k=0;k<4;k++)reading('K'+(k+1),188,50+42*k,38,16);
@@ -490,7 +519,7 @@ for (const skin of ['prisma', 'classic']) {
   const footer=box(200,34);
   tap(24);
   assert.notDeepEqual(box(200,34),footer,'No snapshot feedback');
-  level(1.2);
+  level(2);
   assert.deepEqual(box(200,34),footer,'Stale snapshot feedback');
 }
 console.log('Both display skins passed the menu tour and persistent value checks.');
@@ -514,12 +543,15 @@ for(const skin of ['prisma','classic']){
   assert.notDeepEqual(scopeTitle,tuning);
   tap(13);tap(13);
   assert.deepEqual(box(0,20),scopeTitle,'REC picker failed to jump to Tuning');
-  tap(8);tap(9);tap(1);tap(1);level(2);
-  turn(1,1);tap(1);tap(1);level(2);tap(8);
+  tap(8);const normalHeader=box(0,38);
+  tap(9);tap(1);tap(1);level(2);
+  const automatic=box(157,18);
+  turn(1,1);tap(1);tap(1);level(2);
   capture(skin+'-paused');
-  const paused=area(76,6,72,14);
-  tap(9);tap(1);tap(1);level(2);tap(8);
-  assert.notDeepEqual(area(76,6,72,14),paused,'SAVE ALL failed to clear the warning');
+  assert.notDeepEqual(box(157,18),automatic,'SAVE did not explain manual mode');
+  tap(8);assert.deepEqual(box(0,38),normalHeader,'Save status leaked into LIST');
+  tap(9);tap(1);tap(1);level(2);
+  assert.deepEqual(box(157,18),automatic,'SAVE ALL failed to restore autosave');
 }
 console.log('Quick tool selection and autosave pause status passed.');
 // Matrix, envelope, tuning, groups, scope and diagnostics on the real panel.
@@ -596,14 +628,15 @@ if(captureDir)for(const skin of ['prisma','classic']){
   turn(6,1);turn(6,-1);
   turn(1,-2);assert.deepEqual(headerCity(),original,'AUTO did not restore the city palette');
   turn(0,4);shot('reset');tap(1);shot('review');tap(0);tap(8);
-  tap(9);help('save');turn(0,1);shot('point');turn(0,1);shot('delete');tap(8);
+  tap(9);help('save');turn(0,1);shot('point');
+  tap(1);tap(1);level(2);turn(1,1);shot('load');turn(1,1);shot('delete');tap(8);
   tap(11);help('sequence');
   for(const mode of ['shape','rules','locks']){
     x.fm1_key(14,1);level(.5);shot(mode);x.fm1_key(14,0);level(.25);tap(4);
   }
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
-  tap(10);tap(3);shot('learn');tap(3);turn(1,1);shot('fill');tap(24);shot('snapshot');tap(10);
+  tap(10);tap(3);shot('learn');tap(4);shot('unassigned');turn(1,-2);shot('fill');tap(24);shot('snapshot');tap(10);
   tap(11);turn(5,-2);
   x.fm1_key(14,1);level(.36);turn(2,3);tap(4);turn(2,-35);turn(4,1);tap(4);turn(2,3);
   x.fm1_key(14,0);level(.2);shot('markers');tap(8);

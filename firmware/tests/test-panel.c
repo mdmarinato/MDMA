@@ -257,7 +257,8 @@ int main(void){
     page=PAGE_SEQ;seq_layer=0;
     groove_encode(saved);
     for(unsigned mask=0;mask<64;mask++){
-        panel_key(25);
+        if(drum_mutes)panel_key(25);
+        assert(!drum_mutes);
         memset(drum_pool,0,sizeof drum_pool);drum_live=0;
         for(unsigned lane=0;lane<6;lane++){
             if(mask&(1u<<lane))panel_key(mute_keys[lane]);
@@ -272,6 +273,8 @@ int main(void){
     panel_key(22);assert(drum_mutes==23);
     drum_hit(5,0,706,900);assert(drum_live);
     panel_key(22);drum_mute_tails();drum_sample_run();assert(!drum_live);
+    panel_key(25);assert(!drum_mutes);
+    panel_key(25);assert(drum_mutes==63);
     panel_key(25);assert(!drum_mutes);
     uint8_t after[GROOVE_RECORD];groove_encode(after);assert(!memcmp(saved,after,sizeof after));
     puts("64 drum mute combinations, solo, restore all, delayed hit cancellation and unchanged save passed");
@@ -289,9 +292,10 @@ int main(void){
     enc[ENC_SELECT]=1;panel_scan_knobs();
     assert(save_row==SAVE_POINT && save_kind==2 && !point_present[2]);
     press(BTN_OCT_UP);assert(save_confirm);press(BTN_OCT_DOWN);
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    assert(save_row==SAVE_POINT && save_kind==2 && save_action==0);
     enc[ENC_SELECT]=1;panel_scan_knobs();
-    assert(save_row==SAVE_DELETE_POINT && save_kind==2);
-    press(BTN_OCT_UP);assert(!save_confirm);
+    assert(save_row==SAVE_MAIN && !save_kind && !save_confirm);
     assert(erases == 0);
     /* Keep a valid point readable when its other sector is occupied. */
     save_kind = 2;
@@ -311,5 +315,5 @@ int main(void){
     assert(save_kind == 2 && save_action == 1);
     unsigned previous_erases = erases;
     save_probe_poll(true);
-    assert(!strcmp(panel_notice, "POINT LOADED") && erases == previous_erases);
+    assert(!strcmp(panel_notice, "BACKUP LOADED") && erases == previous_erases);
 }

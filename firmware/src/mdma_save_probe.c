@@ -354,6 +354,23 @@ static void groove_show_settings(void)
     groove_show(line);
 #endif
 }
+/* Identify the backed-up city by recipe, independent of the live slot order. */
+enum { RETURN_POINT_KIND=2, UNKNOWN_BANK=FACTORY_COUNT+RECIPE_COUNT };
+static unsigned backup_bank=UNKNOWN_BANK;
+static unsigned backup_identity(const uint8_t *data,unsigned length)
+{
+    if(length!=GROOVE_RECORD)return UNKNOWN_BANK;
+    if(get32(data)==PROJECT_MAGIC){
+        if(!project_unpack(project_work,data))return UNKNOWN_BANK;
+        data=project_work;
+    }
+    unsigned city=data[4];
+    if(city<FACTORY_COUNT)return city;
+    if(city>=CITY_COUNT)return UNKNOWN_BANK;
+    unsigned recipe=data[8+city*GROOVE_CITY_BYTES+GROOVE_V4_CITY];
+    return recipe && recipe<=RECIPE_COUNT?FACTORY_COUNT+recipe-1:UNKNOWN_BANK;
+}
+
 static void save_probe_boot(void)
 {
     if(safe_boot){
@@ -379,6 +396,7 @@ static void save_probe_boot(void)
         point_available[k]=slot_writable(first) && slot_writable(second);
         point_block_reason[k]=first==FLASH_READ_ERROR || second==FLASH_READ_ERROR ? "READ ERROR" : "AREA IN USE";
         point_present[k]=(x>y?nx:ny)>1;
+        if(k==RETURN_POINT_KIND)backup_bank=backup_identity(x>y?a:b,x>y?nx:ny);
     }
     if(sa && groove_slot(0,a,&sa,&na)!=FLASH_OWNED)groove_save_ready=false;
     if(sb && groove_slot(1,b,&sb,&nb)!=FLASH_OWNED)groove_save_ready=false;
@@ -501,11 +519,7 @@ static bool save_merge_city(uint8_t *out)
     memcpy(out,dest,GROOVE_RECORD);
     return groove_decode(out,GROOVE_RECORD,false);
 }
-/* Keep the on-flash kind of POINT 2 from previous releases. */
-enum { RETURN_POINT_KIND=2 };
-enum { SAVE_MAIN, SAVE_POINT, SAVE_DELETE_POINT, SAVE_ROWS, SAVE_RESET_CITY };
-static unsigned reset_target;
-static bool reset_pending;
+enum { SAVE_MAIN, SAVE_POINT, SAVE_ROWS };
 #if defined(MDMA_PANEL_LCD) || defined(TEST_AUTOSAVE)
 static uint32_t autosave_hash;
 static uint32_t saved_fingerprint(uint8_t *work)
@@ -521,7 +535,8 @@ static uint32_t saved_fingerprint(uint8_t *work)
 }
 #endif
 /* A partial save must never promote unrelated edits on the next idle timeout. */
-static bool autosave_suspended, pending_single, restore_pending, restore_failed;
+static enum { AUTO_ON, AUTO_CITY_ONLY, AUTO_NEW_PROJECT } autosave_suspended;
+static bool pending_single, restore_pending, restore_failed;
 /* Check the same invariants as boot before staging any flash operation.
  * Only a restore point can be deleted with a one-byte tombstone. */
 static bool request_city_write(uint8_t kind, const uint8_t *record, uint32_t size)
@@ -538,7 +553,7 @@ static void save_probe_poll(bool pressed)
     if(safe_boot){if(pressed)groove_show("SAFE MODE");return;}
     if(!mdma_store_pending(&groove_store))background_save=false;
     if(pressed && save_kind && save_action==1){
-        groove_show(point_restore(save_kind)?"POINT LOADED":"POINT UNAVAILABLE");return;
+        groove_show(point_restore(save_kind)?"BACKUP LOADED":"BACKUP UNAVAILABLE");return;
     }
     if(pressed && (save_kind?!point_available[save_kind]:!groove_save_ready)) {groove_show("SAVE BLOCKED");return;}
     if(pressed && !mdma_store_pending(&groove_store)){
@@ -565,7 +580,7 @@ static void save_probe_poll(bool pressed)
         bool ok=mdma_store_load(&groove_store,kind,record,sizeof record,&n) && n==groove_store.stage_len && ((kind && n==1 && record[0]==0)||project_load(record,n,false));
         for(unsigned i=0;ok&&i<n;i++) if(record[i]!=groove_store.stage[i]) ok=false;
         if(!kind){
-            if(ok)autosave_suspended=pending_single;
+            if(ok)autosave_suspended=pending_single?AUTO_CITY_ONLY:AUTO_ON;
             pending_single=false;
             if(restore_pending){
                 restore_pending=false;
@@ -574,23 +589,20 @@ static void save_probe_poll(bool pressed)
             }
         }
         if(ok && kind)point_present[kind]=n>1;
-        if(reset_pending){
-            reset_pending=false;
-            if(ok)project_load(record,n,true);
-            groove_show(ok?"RESET SAVED":"RESET VERIFY FAILED");
-            return;
+        if(ok && kind==RETURN_POINT_KIND){
+            backup_bank=backup_identity(record,n);
+            if(n==1)save_action=0;
         }
 #if defined(MDMA_PANEL_LCD) || defined(TEST_AUTOSAVE)
-        if(ok && !kind && !autosave_suspended)autosave_hash=saved_fingerprint(record);
+        if(ok && !kind)autosave_hash=saved_fingerprint(record);
 #endif
-        const char *saved=kind?(n==1?"POINT DELETED":"POINT SAVED"):
+        const char *saved=kind?(n==1?"BACKUP DELETED":"BACKUP SAVED"):
             autosave_suspended?"CITY SAVED":"SAVED AND VERIFIED";
         groove_show(ok?saved:"SAVE VERIFY FAIL");
 #ifdef MDMA_PANEL_LCD
         if(ok)panel_save_complete();
 #endif
     } else if(status==MDMA_STORE_FAILED) {
-        reset_pending=false;
         pending_single=false;
         if(restore_pending){restore_failed=true;restore_pending=false;}
         if(groove_store.kind){point_available[groove_store.kind]=false;point_block_reason[groove_store.kind]="WRITE ERROR";}else groove_save_ready=false;
@@ -616,7 +628,8 @@ static uint32_t autosave_fingerprint(uint8_t *work)
 }
 static void groove_autosave_boot(void)
 {
-    autosave_suspended=pending_single=restore_pending=restore_failed=false;
+    autosave_suspended=AUTO_ON;
+    pending_single=restore_pending=restore_failed=false;
     uint8_t work[GROOVE_RECORD];
     autosave_hash=autosave_fingerprint(work);
     autosave_quiet_at=fm1_ms;autosave_serial=audio_activity_serial;

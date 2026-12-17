@@ -96,6 +96,28 @@ int main(void)
     assert(!request_city_write(0,wire,sizeof wire));
     assert(project_load(legacy,sizeof legacy,true) && !project_mode && !extra_steps());
     assert(project_encode(again) && !memcmp(legacy,again,sizeof legacy));
+    /* Reproduce SAVE CURRENT CITY -> GLO RESET ALL on the device. A
+     * previous all-city hash can equal the reset image, even though the
+     * single-city write changed flash since that hash was taken. */
+    panel_defaults();memset(flash,255,sizeof flash);save_probe_boot();
+    reset_all_cities=true;panel_factory_reset();groove_autosave_boot();
+    save_kind=save_action=0;
+    save_probe_poll(true);finish_write();
+    groove_edits[0].bpm=148;save_current_city=true;
+    save_probe_poll(true);finish_write();assert(autosave_suspended==AUTO_CITY_ONLY);
+    unsigned before=erases;
+    reset_all_cities=false;panel_factory_reset();
+    assert(autosave_suspended && erases==before);
+    reset_all_cities=true;fm1_ms=71000;panel_factory_reset();
+    assert(!autosave_suspended && erases==before && !save_current_city);
+    fm1_ms+=AUTOSAVE_SILENCE_MS-1;groove_autosave();assert(!mdma_store_pending(&groove_store));
+    ++fm1_ms;groove_autosave();assert(mdma_store_pending(&groove_store));
+    finish_write();save_probe_boot();
+    assert(erases==before+1 && groove_edits[0].bpm==132 && city_count==FACTORY_COUNT);
+    page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
+    panel_factory_reset();fm1_ms+=60000;groove_autosave();
+    assert(autosave_suspended==AUTO_NEW_PROJECT && !mdma_store_pending(&groove_store));
+    puts("Reset resumes city autosave after silence without migrating a pending project");
     puts("MGR7 migration, eight cities, 64 edits, POINT, boot, partial save, invalid records and downgrade passed");
     return 0;
 }

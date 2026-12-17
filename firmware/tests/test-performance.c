@@ -150,13 +150,51 @@ static void display_gestures(void)
     assert(panel_event && !strcmp(panel_event,"CHAIN CLEARED"));
     press(BTN_LFO);release(BTN_LFO);
     assert(panel_event && !strcmp(panel_event,"UNDO") && chain_length);
-    fm1_ms+=1100;panel_render();assert(!panel_event);
+    fm1_ms+=1900;panel_render();assert(!panel_event);
     panel_key(10);assert(panel_event);
     press(BTN_HOME);panel_render();assert(!panel_event);
     fm1_ms=UINT32_MAX-400u;
     panel_set_notice("CITY SAVED");panel_save_complete();
     fm1_ms+=1000;panel_render();assert(panel_notice);
     fm1_ms+=100;panel_render();assert(!panel_notice);
+}
+
+static void navigation(void)
+{
+    page=PAGE_HOME;selected_layer=1;
+    qa_source=qa_running=0;
+    panel_set_layers(3);
+    press(BTN_HOME);assert(page==PAGE_STAGE && !map_static);
+    press(BTN_SEL);assert(map_static && stage_enabled && groove_enabled==3);
+    press(BTN_HOME);assert(page==PAGE_MIX && !map_static);
+    press(BTN_HOME);
+    const unsigned bpm=groove_edits[active_city].bpm;
+    panel_key(25);assert(mix_break && !qa_ready_mask);
+    press(BTN_ARP);arp_keys=5;arp_poll();
+    assert(!mix_break && !groove_enabled && key_gate[1]);
+    press(BTN_OCT_UP);release(BTN_OCT_UP);arp_poll();
+    assert(!key_gate[1] && selected_layer==4 && !tempo_direction);
+    for(unsigned i=3;i<8;i++){
+        press(BTN_OCT_UP);release(BTN_OCT_UP);assert(selected_layer==layer_order[i%6]);
+    }
+    assert(groove_edits[active_city].bpm==bpm);
+    press(BTN_OCT_DOWN);assert(!selected_layer);
+    arp_keys=0;arp_poll();assert(mix_break && !qa_ready_mask && !arp_note);
+    const unsigned origin=active_city;
+    enc[ENC_PRESETS]=1;panel_scan_knobs();
+    assert(!selected_layer && active_city!=origin);
+    enc[ENC_PRESETS]=-1;panel_scan_knobs();assert(active_city==origin);
+    press(BTN_REC);assert(!fill_queued && panel_event);
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(perf_focus==PERF_FILL);
+    fm1_ms+=2700;panel_render();assert(perf_focus==PERF_PLAY);
+    press(BTN_SEL);fm1_ms+=4000;panel_render();assert(learn_armed && perf_focus==PERF_MIDI);
+    learned_cc[learn_target]=12;press(BTN_ENV);assert(!learn_armed && !learned_cc[learn_target]);
+    fm1_ms+=2700;panel_render();assert(perf_focus==PERF_PLAY);
+    press(BTN_HOME);arp_poll();panel_key(25);
+    assert(qa_ready_mask==3 && groove_enabled==3 && !mix_break);
+    press(BTN_ARP);press(BTN_REC);assert(fill_queued);
+    press(BTN_REC);assert(!fill_queued);
+    press(BTN_HOME);arp_poll();
 }
 
 static void quick_tools(void)
@@ -191,7 +229,7 @@ static void quick_tools(void)
 
 int main(void)
 {
-    performance();notes();drums();quick_tools();
+    performance();notes();drums();quick_tools();navigation();
     /* Preserve quiet samples and channel balance across the new knee. */
     for(int x=0;x<=65536;x+=32){
         int32_t pair[]={-x,x/2};
