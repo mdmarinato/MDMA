@@ -12,6 +12,23 @@ const shared=source.split('// Browser controls')[0];
 const audio=source.slice(source.indexOf('function makeWav'),source.indexOf('// Browser export controls'));
 const {fresh,addCity,row,step,upgrade,bounce,makeWav,makeMidi}=vm.runInNewContext(shared+audio+
   '\n({fresh,addCity,row,step,upgrade,bounce,makeWav,makeMidi})',{atob,btoa,Uint8Array,WebAssembly,setTimeout});
+// Optional published reference. Compare the actual embedded engines
+// using identical MGR6 input, including note-on and note-off timing.
+if(process.env.MDMA_REFERENCE_EDITOR){
+  const previous=readFileSync(process.env.MDMA_REFERENCE_EDITOR,'utf8');
+  const data=previous.match(/const embeddedCore='([^']+)'/)[1];
+  const reference=new WebAssembly.Module(gunzipSync(Buffer.from(data,'base64')));
+  for(let bank=0;bank<19;bank++){
+    const input=fresh();
+    if(bank<3)input[4]=bank;
+    else addCity(input,bank);
+    const a=await bounce(reference,input,63,1);
+    const b=await bounce(module,input,63,1);
+    for(const key of ['pcm','events','ends'])
+      assert.deepEqual(b[key],a[key],'MGR6 bank '+bank+' changed '+key);
+  }
+  console.log('All 19 MGR6 mixes and event streams match the reference.');
+}
 const b=upgrade(fresh());
 const dir=process.argv[2];
 if(dir)mkdirSync(dir,{recursive:true});

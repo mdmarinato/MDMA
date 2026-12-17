@@ -2,6 +2,14 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
+## Unreleased · 0.9.1-rc1
+
+- Added City 4, 8 and 16 cycles to Studio and City Designer with separate Bass and Lead choices, scene endings and six-layer accents.
+- Added PHR3 only for projects using City cycles. Existing cycle values and MGR6 retain their formats. [Rollback instructions](docs/production.md#city-cycles)
+- Fixed backup selection when the newer record has a valid checksum but contains an invalid city. Restoring the older copy keeps writes blocked.
+- Restored full drum rate after sustained spare capacity. Added a lighter emergency filter, adjusted the instrument envelopes and colour controls, and faded tempo and room changes.
+- Extended browser diagnostics, audio measurements and the timing matrix. [Test package](downloads/v0.9.1-rc1/README.md)
+
 ## [0.8.2](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.2)
 
 - Added a single **NEXT** destination on every screen while a city change waits for the next bar. Immediate selections cancel the queue. A city change closes an outdated save or reset review.

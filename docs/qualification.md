@@ -1,4 +1,12 @@
-# 0.8.2 software qualification
+# MDMA software qualification
+
+## 0.9.1-rc1 device candidate
+
+[Package and first listening test](../downloads/v0.9.1-rc1/README.md) · [Development log](progress.md)
+
+SHA-256 `9b24ba749945bc31b19c9d13adede08ba1dfe5b7f5f552cfbe9055f770b152a5`. The package contains 612,218 bytes. Physical validation is pending. The Studio workload reached 11.09% margin at 60 MHz, up from 10.13% on 0.8.2. City 16 reached 11.07% at 60 MHz and 42.95% at 100 MHz. The stress workload remains close to the threshold.
+
+## 0.8.2 software qualification
 
 [Studio and project guide](production.md) · [Build instructions](build.md) · [Roadmap](roadmap.md) · [Device checks](hardware.md)
 

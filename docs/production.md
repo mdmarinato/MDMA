@@ -1,8 +1,20 @@
-# MDMA 0.8.2 · Studio and project guide
+# MDMA Studio and project guide
 
 [Published 0.8.2](../downloads/v0.8.2/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
 
 **Back up your cities before installing.** Keep the original JSON and previous firmware. The main set and the separate CITY BACKUP use different flash slots. A JSON export covers the main set.
+
+## City cycles
+
+[0.9.1-rc1 test package](../downloads/v0.9.1-rc1/README.md) · [Test checksum](../firmware/candidate.sha256)
+
+1. Start with **MGR6** to test without storing the new cycles. Use EDIT, hold REC and turn SELECT to Studio. Release REC. Select bank 13 for Lead or 14 for Bass. Turn knob 1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
+2. Try Lead with density 0, accent 86 and Pluck reply 85. Add Bass with glide 72, body 82 and Lead triangle 88. Manual steps and Alien voices retain priority. The Bass cycle accents existing percussion. The Lead cycle adjusts the generated ambience and Sparks.
+3. In Babilônia and São Paulo compare Groove with Tension. Listen for the second-bar answer and the final pickup. Intro leaves space, Groove settles, Tension anticipates the beat and Peak doubles the pickup. Chains keep moving through the phrase. A queued city starts its own call at the bar line.
+4. In the offline editor, enable MGR7 on a copy and click **Try City 8 bars**. Compare scenes over four bars or export the full eight bars. Try the colour controls one at a time. Compare the two Bass filters with the same notes. Listen for changes in the attack of Pluck and Sparks. The Smooth setting adds one output frame.
+5. In MGR7, entering a City cycle pauses autosave. **Save All** persists the project using PHR3. The 0.8.2 firmware and editor cannot open PHR3. Avoid writing CITY BACKUP in this format if you plan to downgrade.
+
+**Returning to 0.8.2.** If you have saved PHR3, export the new project separately. While running this candidate, restore the original compatible backup and save all cities again to rotate both main sectors. Reboot and verify the recovered set before installing 0.8.2. A main restore does not replace a separate CITY BACKUP. The physical downgrade remains unverified.
 
 ## Performance controls
 
@@ -69,7 +81,7 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 
 **Match loop levels** attenuates the louder player to the lower RMS at render time. Uncheck and render again to compare original levels. WAV downloads always contain the original levels. All comparisons run locally and leave the open set unchanged. The project controls show the bank and knobs 1–4 numbers used by the FM-1.
 
-## Install and verify
+## Install and verify 0.8.2
 
 1. Use the [backup procedure](backup.md#transfer-over-usb). Reopen the exported file and check the active city and number of cities. Use a browser that supports Web MIDI and SysEx for USB.
 2. Compare the downloaded file to the [firmware digest](../firmware/release.sha256). In PowerShell use `Get-FileHash .\mdma-0.8.2.fwsc -Algorithm SHA256`.
@@ -93,8 +105,9 @@ Knob 2 arms project mode and pauses autosave. Explicitly save **all cities** to 
 | Controls in the project | Extension after the compressed base | First development build |
 | --- | --- | --- |
 | Banks 13 and 14 all zero | None | RC1 |
-| Only bank 13 has nonzero settings | PHR1 · 8 bytes | RC2 |
-| Any bank 14 setting is nonzero | PHR2 · 12 bytes including bank 13 | RC3 |
+| Only bank 13 has nonzero settings, original cycles | PHR1 · 8 bytes | RC2 |
+| Any bank 14 setting is nonzero, original cycles | PHR2 · 12 bytes including bank 13 | RC3 |
+| Either cycle is City 4, 8 or 16 | PHR3 · 12 bytes for both banks | 0.9.1-rc1 |
 
 **Rollback.** Firmware 0.8.1 and earlier cannot open MGR7. Before downgrading, export the new set, restore your original MGR6 JSON while 0.8.2 is installed and save ALL CITIES again to rotate both main sectors. Reboot, verify and export again. A separate MGR7 CITY BACKUP can still lock that slot on older firmware. Avoid downgrading with a newer backup in that slot. A main backup cannot restore a deleted city backup. Physical downgrade and recovery remain unverified.
 

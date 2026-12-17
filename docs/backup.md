@@ -2,6 +2,8 @@
 
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 
+**Testing 0.9.1-rc1.** City cycles use PHR3. Keep your original JSON and follow [the downgrade procedure](production.md#city-cycles) before reinstalling 0.8.2. An older readable city backup remains available when the newer copy has invalid city data. Writes to that pair remain blocked. A committed deletion still takes precedence.
+
 **Save formats.** MGR6 preserves 16 shared step records. Its extra 48 slots are temporary. [MGR7 project mode](production.md#step-memory-and-migration) stores up to 64 records and the Studio and performance tool settings. Keep a separate MGR6 copy for older firmware.
 
 City Designer is a single HTML file. It runs locally and has no dependencies. Keep a copy of your original JSON before changing any city, installing a new version or returning to an earlier release.

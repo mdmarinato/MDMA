@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This checkout builds [MDMA 0.8.2](../downloads/v0.8.2/README.md). Check out the matching tag to reproduce a published package.
+Run commands from the repository root. This checkout builds [MDMA 0.9.1-rc1](../downloads/v0.9.1-rc1/README.md) from the candidate manifest. The release manifest still identifies 0.8.2. Check out the matching tag to reproduce a published package.
 
 ## Short edit cycle
 
@@ -17,6 +17,20 @@ Run `make resume` first. It prints the latest local commit, the release digest a
 The quick suites use unoptimized host builds. Run `make verify` for sanitizer coverage, MIDI, the complete host suite and a reproducible firmware build. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
 
 **Reports.** The terminal shows totals and a short error excerpt. Read the failing job in `build/quick/` or `build/bench/`. Each directory has a `results.json` for its most recent run. A focused run lists just the selected tests. The full host log is `build/host.log`. Use `MDMA_JOBS=1` to run serially on a smaller machine. The default is up to three workers. Timing checks require at least 10% headroom at 60 MHz and 20% at 100 MHz, using unrounded times, plus zero late blocks.
+
+## Candidate listening checks
+
+The City workload runs both banks at CITY 16 for 32 seconds at each emulator clock. The original Studio workload remains a separate test. Run these optional checks with the browser and analysis dependencies installed.
+
+```sh
+git show v0.8.2:docs/backup.html > build/reference.html
+MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
+python3 firmware/tests/measure-audio.py build/prints > build/audio.json
+python3 firmware/tests/browser-editor.py
+python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.9.1-rc1.fwsc --diagnose
+```
+
+Browser tests use Python Playwright, Chromium and Firefox. Set CHROMIUM to use a local executable. Audio analysis requires NumPy, SciPy and FFmpeg.
 
 ## Choose a command
 
@@ -43,7 +57,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.8.2.fwsc
+fw=build/mdma-0.9.1-rc1.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```

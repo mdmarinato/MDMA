@@ -14,6 +14,10 @@ During playback, **NEXT > city** shows which city will start at the next bar. Tu
 
 **Back up your cities before updating.** The default save format stays MGR6. [Project mode](docs/production.md#step-memory-and-migration) saves more steps and sound settings. Older releases cannot read MGR7.
 
+## Device test branch
+
+[0.9.1-rc1 for the FM-1](downloads/v0.9.1-rc1/README.md) adds optional City arrangements, tone controls and revised playback protection. **0.8.2 remains the public release.** Start in MGR6 and read [compatibility and rollback](docs/production.md#city-cycles) before saving a project.
+
 ## First groove
 
 1. In the emulator, press **Start**. On the FM-1, press **HOME** until the six layers appear. Turn **PRESETS** to choose a city.
