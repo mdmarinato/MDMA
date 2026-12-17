@@ -153,6 +153,12 @@ int main(void)
     for(unsigned i=0;i<1379;i++)audio_budget(0,256);
     assert(drum_stride==1 && !audio_lite && !compact_fx && !phase_relief);
     room_gain=initial_room;
+    for(unsigned l=0;l<6;l++)if(l!=4){
+        for(unsigned i=0;i<128;i++)strip_color(l,1000,127);
+        assert(fabs((double)strip_color(l,1000,127)-1000)<4);
+        int edge=strip_color(l,-1000,127);
+        assert(l?edge< -1000:edge> -1000);
+    }
     check_phrases();check_bass();check_arrangements();
     studio[EU_PULSES]=5;studio[EU_LENGTH]=16;studio[EU_ROTATE]=3;
     panel_draft(0,1);

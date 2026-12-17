@@ -139,7 +139,10 @@ static int32_t hit_sample(HitVoice *v,bool spark,unsigned frame)
         wave=(lead_sin(v->phase[0])*52+groove_triangle(v->phase[1])*48)/100;
         wave=voice_filter(&v->f,wave);
     }
-    const unsigned attack=spark?88u:265u;
+    /* Shorten the front edge by up to one third, keeping decay time
+     * and the last quiet sample anchored to the original note end. */
+    const unsigned edge=studio[spark?SPARK_EDGE:PLUCK_EDGE];
+    const unsigned attack=spark?88u-(edge>>2):265u-(edge*3u>>2);
     const int32_t env=age<attack?v->peak*(int32_t)age/(int32_t)attack:
         (int32_t)voice_scale((unsigned)v->peak,voice_exp((int32_t)((int64_t)v->gainLog*
             (age>=len?65536u:(age-attack)*65536u/(len-attack))>>16)));

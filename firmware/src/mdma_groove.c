@@ -620,9 +620,15 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             int32_t drum_bus=drum_low;
             if(studio[DRUM_BODY])drum_bus=strip_color(0,drum_bus,studio[DRUM_BODY]);
             if(studio[TRANSIENT]){
-                static int32_t last_drum;
-                drum_bus=qa_clip16(drum_bus+(drum_low-last_drum)*(int)studio[TRANSIENT]/192);
-                last_drum=drum_low;
+                /* Emphasize the onset, not every high-frequency cycle. */
+                static int32_t fast,slow;
+                int32_t magnitude=drum_low<0?-drum_low:drum_low;
+                fast+=(magnitude-fast)>>3;
+                slow+=(magnitude-slow)>>7;
+                int32_t pulse=fast>slow?fast-slow:0;
+                if(pulse>4096)pulse=4096;
+                int32_t lift=pulse*studio[TRANSIENT]>>12;
+                drum_bus=qa_clip16(drum_bus+drum_bus*lift/256);
             }
             qa_layer(0,drum_bus,drum_bus,&db[0],&db[1]);
             bass_duck=duck_attack(bass_duck,duck_left);

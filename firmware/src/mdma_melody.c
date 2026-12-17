@@ -108,14 +108,21 @@ static void melody_sample(unsigned enabled, int32_t *left, int32_t *right)
     if(pick)qa_layer(2,pick,pick,left,right);
     if(sl||sr){
         int32_t side=(sl-sr)/16;
-        if(studio[SPARK_EDGE])side+=strip_color(5,(sl+sr)/2,studio[SPARK_EDGE])/4;
+        if(studio[SPARK_EDGE]){
+            /* Brighten the mid component equally instead of tilting pan. */
+            const int mid=(sl+sr)/2;
+            int edge=strip_color(5,mid,studio[SPARK_EDGE])-mid;
+            sl+=edge;sr+=edge;
+        }
         qa_layer(5,sl-side,sr+side,left,right);
     }
     if(amb){
         if(!compact_fx && studio[AMB_WIDTH]){
             static int32_t decorrelate[31];
             static unsigned at;
-            int32_t side=decorrelate[at]*(int)studio[AMB_WIDTH]/384;
+            static int32_t centre;
+            centre+=(decorrelate[at]-centre)>>4;
+            int32_t side=(decorrelate[at]-centre)*(int)studio[AMB_WIDTH]/384;
             decorrelate[at]=amb;
             if(++at==31)at=0;
             qa_layer(4,amb-side,amb+side,left,right);

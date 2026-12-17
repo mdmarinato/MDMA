@@ -103,3 +103,7 @@ Three factory sounds and sixteen recipes each have complementary Bass and Lead a
 ## 20. Scene turns, playback and project compatibility
 
 Studio banks 13 and 14 offer City 4, 8 and 16. City changes start a call on the next bar. Scenes share the phrase clock so short chain entries still reach the answer. The PHR3 trailer is emitted only for the new cycles. The existing MGR6, PHR1 and PHR2 formats stay unchanged. Entering a City cycle in project mode pauses automatic writes until Save All. Both codecs passed round trips and malformed trailer checks. The rebuilt editor exports all three lengths and tests manual overrides. Keep a separate 0.8.2 backup.
+
+## 21. Instrument tone and transient tests
+
+The colour controls now use separate shelves for drum body and melodic presence. Pluck and Sparks can shorten their attacks. Sparks retain their pan, and the ambience side signal rejects low frequencies. The alternate Bass filters now follow the note envelope. Drum transients follow the difference between fast and slow levels. The host tests passed. The first 60 MHz Studio run had 8.68% spare time, below the 10% target. The peak occurred in the highest protection tier. Keep this build out of distribution.

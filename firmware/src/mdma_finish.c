@@ -3,11 +3,13 @@
  * at zero. History belongs to a strip, never to the sequencer RNG. */
 static int32_t strip_color(unsigned l,int32_t x,unsigned amount)
 {
-    static int32_t previous[6];
-    int32_t high=x-previous[l];
-    previous[l]=x;
-    if(l==0)return x-high*(int32_t)amount/256;
-    return qa_clip16(x+high*(int32_t)amount/256);
+    /* One-pole shelves leave DC at unity. Keep low fundamentals out
+     * of the presence boost and roll off the edge of the drum bus. */
+    static int32_t low[6];
+    static const int split[]={42,64,112,144,0,164};
+    low[l]+=((x-low[l])*split[l])>>8;
+    int32_t edge=(x-low[l])*(int32_t)amount;
+    return qa_clip16(x+(l?edge:-edge)/256);
 }
 
 static void finish_pair(int32_t pair[2])
