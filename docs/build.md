@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This branch builds [0.9.0-rc1](production.md). The published version is [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
+Run commands from the repository root. This branch builds [0.9.0-rc2](production.md). The published version is [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
 
 ## Choose a command
 
@@ -27,7 +27,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.9.0-rc1.fwsc
+fw=build/mdma-0.9.0-rc2.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```
@@ -57,7 +57,9 @@ node firmware/tests/offline-export.mjs build/prints
 python3 firmware/tests/measure-audio.py build/prints > build/analysis.json
 ```
 
-For a headless comparison, install Python Playwright with Chromium and Firefox. Set `CHROMIUM` to use an existing Chromium executable. Run `python3 firmware/tests/browser-audio.py "$EMU_DIR" "$fw"`. This checks the producer in each browser with no audio device. Test actual Web Audio playback separately.
+For browser checks, install Python Playwright with Chromium and Firefox. Set `CHROMIUM` to use an existing Chromium executable. Run `python3 firmware/tests/browser-editor.py` to test the standalone editor with its HTML served from memory and the network disabled. It checks A/B playback, undo and redo, six stems, MIDI and mobile width.
+
+Run `python3 firmware/tests/browser-audio.py "$EMU_DIR" "$fw"`. This checks the producer in each browser with no audio device. Test actual Web Audio playback separately.
 
 ## Source layout
 

@@ -2,7 +2,14 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
-## 0.9.0-rc1 · In testing
+## 0.9.0-rc2 · In testing
+
+- Added the optional [Phrase bank](docs/production.md#try-the-phrase-bank) for 19 sound origins. Choose a one-, two- or four-bar Lead cycle, density, accents and Pluck replies. Existing sets open with phrasing off.
+- Added four-bar A/B playback and a Lead and Pluck score to City Designer. Lead MIDI follows ties and rests. Repeated notes close before retriggering.
+- Matched backup checks for voice, mixer, FX, origin and tuning data across the browser and firmware. MGR7 stores nonzero phrase controls in a tagged eight-byte extension. Keep RC2 installed while these settings are on flash.
+- See the [measured results](docs/qualification.md) and [rollback instructions](docs/production.md#step-memory-and-migration). The stable release remains 0.8.1.
+
+## 0.9.0-rc1 · Earlier test build
 
 - Protected valid saves on failed reads and added fault injection at erase, page and commit boundaries for all five storage kinds.
 - Updated the load guard, split SEQ, MAP and city modules and added Studio and Live to both skins.

@@ -2,7 +2,7 @@
 
 [Current release](../downloads/v0.8.1/README.md) · [Changelog](../CHANGELOG.md) · [Build and test](build.md) · [FM-1 checklist](hardware.md)
 
-**Current checkpoint.** The [0.9.0-rc1 test build](production.md) combines the software work across the ten priorities below. [Qualification](qualification.md) records the results and [the development log](progress.md) tracks each checkpoint. Keep 0.8.1 available until device testing and rollback are complete.
+**Current checkpoint.** The [0.9.0-rc2 test build](production.md) combines the software work across the ten priorities below. [Qualification](qualification.md) records the results and [the development log](progress.md) tracks each checkpoint. Keep 0.8.1 available until device testing and rollback are complete.
 
 ## Release plan
 
@@ -18,6 +18,12 @@ The versions below are proposed milestones. The [changelog](../CHANGELOG.md) rec
 | 0.10.0 | Persistent projects | Migrate existing cities safely and save more performance settings. |
 | 0.11.0 | Production tools | Edit, measure and export arrangements from City Designer. |
 | 1.0.0 | Device validation | Verify sustained playback, storage, MIDI, recovery and distribution on physical units. |
+
+## RC2 arrangement checkpoint
+
+The [four-bar comparison](qualification.md#four-bar-timing-and-accents) covers all 16 recipes in each scene with timing, key and variations held constant between takes. In Groove every recipe has its own Lead rhythm. The [Phrase bank](production.md#try-the-phrase-bank) is opt-in. Existing save data stays unchanged with all four controls at zero.
+
+Next, audition the overlapping scene pairs, add more Bass rhythms beyond the two observed onset sequences, then test new voicings with the same timing and backup checks. Keep the physical trial and the original Firefox setup on the validation list.
 
 ## Next priorities
 

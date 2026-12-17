@@ -38,7 +38,7 @@ A twelfth workload enabled all Studio banks. The initial 60 MHz run missed 174 d
 
 ## 8. Candidate qualification and handoff
 
-Commit `9091e13` built the verified 0.9.0-rc1 firmware. The [qualification report](qualification.md) lists the 49,636 measured blocks, 12 workloads, host checks, Firefox throughput and offline measurements. Minimum margins were 11.20% at 60 MHz and 37.73% at 100 MHz with no late blocks. The full test guide includes [Studio and Live](production.md#studio-and-live) on both skins. The scheduled stable download check now compares the released editor with its own tag.
+Commit `9091e13` built the verified 0.9.0-rc1 firmware. The [RC1 qualification report](https://github.com/mdmarinato/MDMA/blob/5c3179c/docs/qualification.md) lists the 49,636 measured blocks, 12 workloads, host checks, Firefox throughput and offline measurements. Minimum margins were 11.20% at 60 MHz and 37.73% at 100 MHz with no late blocks. The full test guide includes [Studio and Live](production.md#studio-and-live) on both skins. The scheduled stable download check now compares the released editor with its own tag.
 
 ## 9. Optional city phrasing
 
@@ -52,6 +52,10 @@ The RC2 editor compares four-bar loops without replacing the set. Both headless 
 
 The four-bar test rendered 16 recipes × four scenes twice. Lead onset sequences rose from 1 to 58. Bass stayed unchanged. With all phrase controls at zero, RC1 and RC2 produced identical JSON, PCM and note events on 19 one-bar MGR6 mixes and the RC1 eight-bar MGR7 demo.
 
+## 11. RC2 verification
+
+Commits `01cf846` and `5fa3129` contain the firmware and editor updates. The [RC2 report](qualification.md) covers all 49,638 timed blocks across twelve workloads. Minimum headroom was 11.88% at 60 MHz and 37.93% at 100 MHz. No blocks missed their deadlines. The standalone editor passed both browsers. Firefox emulation was slower than real time in the headless test. The clean JieLi build matched the candidate checksum.
+
 ## Resume
 
-Start at [PR #26](https://github.com/mdmarinato/MDMA/pull/26) on `feature/fm1-production-lab`. Match the [candidate checksum](../firmware/candidate.sha256) and keep the external 0.8.1 JSON. Next, record the owner's [physical trial](production.md#physical-handoff) and compare the original Firefox playback setup. Keep the stable release in place. The original 0.6.2 flash image, higher-rate target experiments remain open.
+Start at [PR #26](https://github.com/mdmarinato/MDMA/pull/26) on `feature/fm1-production-lab`. Match the [candidate checksum](../firmware/candidate.sha256) and keep the external 0.8.1 JSON. Next, record the owner's [physical trial](production.md#physical-handoff) and compare the original Firefox playback setup. Keep the stable release in place. The original 0.6.2 flash image, bass rhythm experiments and higher-rate target measurements remain open.
