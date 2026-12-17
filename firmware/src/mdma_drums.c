@@ -13,7 +13,7 @@ static unsigned drum_source,drum_live;
 static int32_t drum_previous,previous_room,previous_delay;
 static unsigned drum_pending;
 static int32_t drum_prior,room_prior,delay_prior;
-static unsigned drum_filter_hz(unsigned hz){return hz*drum_stride;}
+static unsigned drum_filter_hz(unsigned hz){return filter_at_rate(hz,drum_stride);}
 static bool drum_muted(unsigned lane){return (drum_mutes & (1u<<lane))!=0;}
 static uint8_t active_drums[36];
 static int32_t drum_send_r,drum_send_d;

@@ -6,6 +6,8 @@ typedef struct {
     uint16_t accent, slide;
 } GroovePattern;
 #include "mdma_groove_patterns.h"
+enum { DAC_HZ=44100, MIX_DIV=4, MIX_HZ=DAC_HZ/MIX_DIV, TICKS_PER_FRAME=544 };
+
 
 typedef struct {
     uint8_t bpm, scene, variation, drum, bass, tone, lead;
@@ -276,9 +278,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         /* A burst of simultaneous attacks can outrun the block guard.
          * At aligned quarter boundaries apply the same batching rules as
          * at entry. Never group a hand note or a glide. */
-        if(!(i&63u) && i && n==256u && drum_stride<4u){
+        if(!(i&31u) && i && n==256u && drum_stride<4u){
             const unsigned elapsed_ticks=fm1_ticks()-render_started;
-            if(elapsed_ticks>i*544u*80u/100u){
+            if(elapsed_ticks>i*(TICKS_PER_FRAME*68u/100u)){
                 audio_lite=true;
                 group_allowed=automatic_only;
                 grouped=group_allowed && !(lead_edits & (1u<<(24+LEAD_EDIT_GLIDE)));
@@ -600,13 +602,13 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     const uint32_t used=fm1_ticks()-render_started;
     /* The FM-1 DAC advances one frame per 544 timer ticks at 24 MHz.
      * Preserve full-rate drums until the first load guard is insufficient. */
-    const uint32_t budget=n*544u;
-    if(compact_fx && (phase_relief || used>budget*76u/100u)){
+    const uint32_t budget=n*TICKS_PER_FRAME;
+    if(compact_fx && (phase_relief || used>budget*69u/100u)){
         if(phase_relief<8)++phase_relief;
     }else if(phase_relief)--phase_relief;
-    if(drum_stride==4 && !room_gain && used>budget*70u/100u)compact_fx=true;
-    if(drum_stride==2 && used>budget*74u/100u)drum_rate(4);
-    else if(drum_stride==1 && used>budget*78u/100u)drum_rate(2);
+    if(drum_stride==4 && !room_gain && used>budget*65u/100u)compact_fx=true;
+    if(drum_stride==2 && used>budget*68u/100u)drum_rate(4);
+    else if(drum_stride==1 && used>budget*72u/100u)drum_rate(2);
     if(used>budget*3u/4u){audio_lite=true;quiet_frames=0;}
     else if(audio_lite && used>budget*3u/5u)quiet_frames=0;
     else if(audio_lite && (quiet_frames+=n)>=44100u*8u){audio_lite=compact_fx=false;quiet_frames=0;drum_rate(1);}

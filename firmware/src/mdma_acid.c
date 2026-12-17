@@ -74,7 +74,7 @@ static int32_t acid_render(bool enabled)
             acid.second.a1=acid.first.a1;acid.second.a2=acid.first.a2;
             acid.second.b0=acid.first.b0;acid.second.b1=acid.first.b1;acid.second.b2=acid.first.b2;
         }
-        if(!acid.hp.b0)voice_filter_set(&acid.hp,1,440,32768);
+        if(!acid.hp.b0)voice_filter_set(&acid.hp,1,filter_at_rate(110,MIX_DIV),32768);
     }
     if(age<acid.env_len)acid.env_age+=((voice_mode[1]&8)?110729624u:67108864u)/voice_gain[1][3];
     const unsigned pitch=mod_pitch(1,bass_inc);

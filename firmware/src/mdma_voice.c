@@ -13,6 +13,12 @@ static int32_t voice_log(unsigned x)
     const unsigned frac=((x<<(31u-power))>>15)&65535u, idx=frac>>8;
     return (int32_t)((power<<16)+log_fraction[idx]+((log_fraction[idx+1]-log_fraction[idx])*(frac&255u)>>8));
 }
+/* The coefficient table is referenced to the DAC. Convert physical Hz
+ * at a slower processing rate before clamping the normalized frequency. */
+static unsigned filter_at_rate(unsigned hz,unsigned stride)
+{
+    return hz>21000u/stride?21000u:hz*stride;
+}
 static void voice_filter_set(VoiceFilter *f,unsigned type,unsigned hz,unsigned inv_q)
 {
     if(hz<10) hz=10;
@@ -114,7 +120,8 @@ static int32_t hit_sample(HitVoice *v,bool spark,unsigned frame)
             voice_exp(v->cutLog-(int32_t)(((int64_t)(v->cutLog-voice_log(260))*u)>>16)-16*65536);
         voice_filter_set(&v->f,(mode&1)?2:0,4u*voice_scale(hz,voice_gain[l][0]),
             voice_inv_q(v->q100,voice_gain[l][1],mode&2,mode&1));
-        if(spark) voice_filter_set(&v->hp,1,hz*12/10,26029);
+        /* Preserve the original 0.3 × cutoff at quarter rate. */
+        if(spark) voice_filter_set(&v->hp,1,hz*3*MIX_DIV/10,26029);
     }
     int32_t wave;
     const unsigned pitch=mod_pitch(l,v->inc);

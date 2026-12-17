@@ -1,6 +1,6 @@
 /* Stereo Freeverb topology and dotted-eighth return at the FM-1 sample rate. */
 /* The longest dotted eighth is 3/4 second at 11,025 Hz. */
-enum { DELAY_CAP=11025*3/4+1 };
+enum { DELAY_CAP=MIX_HZ*3/4+1 };
 static int16_t delay_line[DELAY_CAP] __attribute__((section(".pool")));
 /* Each comb and diffuser runs at 11.025 kHz. Round the taps individually
  * and pack both banks without allocating four times the delay memory. */
@@ -63,15 +63,15 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
 {
     /* An empty network has no output. Skip it from boot and after the taps have decayed. */
     if(drums[0]||drums[1]||bass[0]||bass[1]||synth[0]||synth[1]||mix_room_send||mix_delay_send)
-        tail_frames=3u*44100u;
+        tail_frames=12u*MIX_HZ; /* mixer ticks, including late repeats */
     else if(tail_frames)--tail_frames;
     else return;
     static unsigned previous=~0u;
     const unsigned profile=city_pattern_bank(city);
     const CityTimbre *p=&city_timbres[profile];
     if(previous!=profile){
-        voice_filter_set(&return_lp[0],0,8800,29205);
-        voice_filter_set(&return_lp[1],0,(p->rvLp>>16)*4,29205);
+        voice_filter_set(&return_lp[0],0,filter_at_rate(2200,MIX_DIV),29205);
+        voice_filter_set(&return_lp[1],0,filter_at_rate(p->rvLp>>16,MIX_DIV),29205);
         previous=profile;
     }
     if(delay_frames>=DELAY_CAP)delay_frames=DELAY_CAP-1;
@@ -107,7 +107,7 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
          * zero as before. Avoid the 64-bit division helper per channel. */
         int32_t pad=(int32_t)(((int64_t)synth[c]*dyn)/8192)/5;
         int32_t dry=drums[c]+(bass[c]+delay_return+rv+pad)*7/10;
-        /* DC blocker with a 27 Hz corner at 44.1 kHz. */
+        /* DC blocker with a 27 Hz corner at 11.025 kHz. */
         static int32_t dc[2];
         dc[c]+=(dry*256-dc[c])>>6;
         pair[c]=dry-(dc[c]>>8);

@@ -10,6 +10,10 @@ Commit `eba49ee` aborts before erase on a failed read of either copy. The owners
 
 The new [storage suite](../firmware/tests/test-storage.c) and the existing integration suite passed with ASan and UBSan. Five save kinds × three generation layouts covered 455 injected read failures, 15 interrupted erases, 285 save boundaries and 1,020 failed or partial page and commit writes. A synthetic 0.6.2 orphan record allowed export of the older set with writes blocked. An original affected device image remains unavailable. These are simulated faults.
 
+## 2. Timing units and panel structure
+
+Split MAP, SEQ, city management and pattern editing into screen-specific modules. Named DAC and mixer rates keep the 27 Hz DC corner and twelve-second tail timer explicit. The first guard trial built with JieLi and measured zero late blocks in stress and Lab at 60 MHz and EQ at 100 MHz. Minimum margins of 3.42%, 3.99% and 31.66% respectively still require work at 60 MHz.
+
 ## Resume
 
 Next, build and test the performance and production controls. Continue with project migration, City Designer, export and the complete host and emulator matrix. Record results and limitations before considering a release. Physical testing belongs to the owner.
