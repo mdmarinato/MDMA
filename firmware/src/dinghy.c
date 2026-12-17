@@ -488,7 +488,7 @@ static void app_main(void)
         if(!viewing)scope.count=0;
         scope_active=viewing;
         if(page!=PAGE_SEQ){draft.ready=draft.preview=false;held_seq_step=16;}
-        panel_meter_active = page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
+        panel_meter_active = (page==PAGE_LAB && lab_tab==LAB_LIVE) || page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
         if (qa_source && qa_running && qa_clock_seen && fm1_ms - qa_last_clock > 500u) {
             qa_running = groove_enabled = 0;
             panel_show();

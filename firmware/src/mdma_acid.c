@@ -33,7 +33,18 @@ static unsigned bass_duck,synth_duck;
  * instead of cutting a sustained waveform at an arbitrary phase. */
 static unsigned duck_attack(unsigned current,unsigned target)
 {
+    if(studio[DUCK_ATTACK] && target>current)
+        return current+1+(target-current)/(1u+studio[DUCK_ATTACK]*2u);
     return target>current ? current+((target-current+7u)>>3) : target;
+}
+static unsigned duck_reduction(unsigned remaining,unsigned nominal,unsigned depth)
+{
+    const unsigned release=studio[DUCK_RELEASE]*256u;
+    const unsigned span=release?release:nominal;
+    if(remaining>span)remaining=span;
+    if(studio[DUCK_DEPTH])depth=studio[DUCK_DEPTH]*250;
+    if(studio[DUCK_CURVE])remaining-=(remaining-remaining*remaining/span)*studio[DUCK_CURVE]/127;
+    return remaining*depth/span;
 }
 static int32_t acid_render(bool enabled)
 {
@@ -85,6 +96,6 @@ static int32_t acid_render(bool enabled)
     x=signed_tanh(qa_clip16(x)*11/10)*32768/26231;
     x=voice_filter(&acid.hp,x)+lead_sin(bass_sub_phase)*9/32;
     unsigned gain=acid.gain>>9;
-    if(bass_duck)gain=gain*(32768u-bass_duck*23593u/9702u)>>15;
+    if(bass_duck)gain=gain*(32768u-duck_reduction(bass_duck,9702,23593))>>15;
     return (int32_t)(((int64_t)x*gain*city_timbres[voice_bank[1]].acidLvl)>>31);
 }

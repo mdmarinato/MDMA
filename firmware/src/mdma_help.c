@@ -146,6 +146,13 @@ static void panel_help(void)
             TIP("K1 +","STORE");
             TIP("K1 -","CLEAR");
             TIP("K2","RECALL");
+        }else if(lab_tab==LAB_STUDIO){
+            TIP("SELECT","CONTROL BANK");
+            TIP("K1-K4","ADJUST");
+            TIP("SEQ K1","DRAFT RHYTHM");
+        }else if(lab_tab==LAB_LIVE){
+            TIP("METERS","STRIP LEVELS");
+            TIP("PEAK","MASTER LIMIT");
         }else if(lab_tab==LAB_SYSTEM){
             TIP("K1 +","RAM STEPS");
             TIP("K1 -","SAVED");

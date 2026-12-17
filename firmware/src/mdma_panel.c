@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB };
-enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
+enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
 enum { REC_IDLE, REC_SKIN, REC_TOOL };
 enum { SKIN_HOLD_MS=600, TOOL_HOLD_MS=350 };
@@ -482,11 +482,14 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         }
         rec_gesture=REC_IDLE;
     }
+    if(page==PAGE_SEQ && held_seq_step==16 && history_at<history_len && (b&(1u<<BTN_SEL))){
+        history_apply(true);return false;
+    }
     if(page==PAGE_SEQ && held_seq_step==16 && (b&(1u<<BTN_REC))){
         undo_apply();return false;
     }
     if(page==PAGE_PERF && (b&(1u<<BTN_LFO))){
-        if(undo.kind==UNDO_CHAIN)undo_apply();
+        if(history_at && history[history_at-1].kind==UNDO_CHAIN)undo_apply();
         return false;
     }
     if(b&(1u<<BTN_ARP)){

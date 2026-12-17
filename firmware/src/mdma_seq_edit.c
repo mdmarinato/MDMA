@@ -8,6 +8,19 @@ static void panel_draft(unsigned knob,int direction)
         draft.preview=false;draft.ready=false;draft.city=active_city;draft.slot=slot;
         for(unsigned l=0;l<6;++l){
             draft.mask[l]=drum_edit_mask(active_city,l,slot);
+            unsigned length=studio[EU_LENGTH];
+            if(length){
+                if(l==studio[EU_LANE]){
+                    unsigned hits=0,pulses=studio[EU_PULSES];
+                    if(pulses>length)pulses=length;
+                    for(unsigned i=0;i<16;i++){
+                        unsigned pos=(i+16*length-studio[EU_ROTATE])%length;
+                        if((pos*pulses)%length<pulses)hits|=1u<<i;
+                    }
+                    draft.mask[l]=p->hit[l]^hits;
+                }
+                continue;
+            }
             if(l!=1 && l!=4)continue;
             unsigned hits=p->hit[l]^draft.mask[l],start=(fm1_ticks()>>(l+1))&15u;
             int on=-1,off=-1;

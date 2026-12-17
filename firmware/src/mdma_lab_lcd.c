@@ -62,7 +62,7 @@ static void lab_system(uint16_t ink)
     panel_text(12,205,1,C_WHITE,ALIGN_LEFT,safe_boot?"SAFE MODE / WRITES OFF":
         groove_save_ready?"SAVE READY":"SAVE PROTECTED");
 }
-static const char *const lab_names[]={"MOD ROUTES","ENVELOPE","FINE TUNE","DRUM MUTES","SCOPE","SYSTEM"};
+static const char *const lab_names[]={"MOD ROUTES","ENVELOPE","FINE TUNE","DRUM MUTES","SCOPE","STUDIO","LIVE","SYSTEM"};
 static void panel_tool_menu(void)
 {
     const uint16_t ink=layer_ink[selected_layer];
@@ -70,27 +70,79 @@ static void panel_tool_menu(void)
     for(unsigned i=0;i<LAB_COUNT;i++){
         static const char *const hint[]={
             "LINK A SOURCE TO A CONTROL","SHAPE THE ENV SOURCE",
-            "OFFSET EACH NOTE IN CENTS","STORE MUTES BY SCENE","VIEW WAVE AND SPECTRUM"};
-        int y=42+39*i;
+            "OFFSET EACH NOTE IN CENTS","STORE MUTES BY SCENE","VIEW WAVE AND SPECTRUM",
+            "GROOVE AND SOUND","SCENE AND LEVELS"};
+        int y=40+28*i;
         bool chosen=tool_choice==i;
-        panel_row(y,36,chosen,ink);
+        panel_row(y,26,chosen,ink);
         char n[]={(char)('1'+i),0};
         panel_text(18,y+18,1,PANEL_OFF,ALIGN_LEFT,n);
-        panel_text(45,y+20,2,chosen?ink:C_WHITE,ALIGN_LEFT,lab_names[i]);
-        panel_text(45,y+32,1,PANEL_OFF,ALIGN_LEFT,hint[i]);
+        panel_text(45,y+11,1,chosen?ink:C_WHITE,ALIGN_LEFT,lab_names[i]);
+        panel_text(45,y+23,1,PANEL_OFF,ALIGN_LEFT,hint[i]);
         if(i==lab_tab)cv_rect(214,y+11,6,6,ink);
     }
 }
 
+static void studio_draw(uint16_t ink)
+{
+    static const char *const labels[STUDIO_COUNT]={
+        "DUCK AMOUNT","ATTACK","RELEASE","CURVE",
+        "SOURCE","TARGET","VELOCITY","TRANSIENT",
+        "INTRO","GROOVE","TENSION","PEAK",
+        "TIMING","VELOCITY","SEED","MORPH BARS",
+        "XY PATH","SPEED","SIZE","ROOM SEND",
+        "HIGH PASS","MONO BASS","AIR","TRIM",
+        "HAT","OPEN","CLAP","PERC",
+        "LANE","PULSES","LENGTH","ROTATE",
+        "ACCENT","CHANCE","BASS FILTER","ROOM TYPE",
+        "DRUM BODY","BASS BITE","PLUCK","LEAD",
+        "AMB WIDTH","SPARKS","SYNC BEATS","LIMIT MS",
+        "X TARGET","Y TARGET","SMOOTH","DITHER"};
+    static const char *const groups[]={"DUCK","DYNAMICS","ENERGY","HUMANIZE","MAP",
+        "MASTER","SWING","EUCLIDEAN","RHYTHM / FX","COLOR","SPACE","OUTPUT"};
+    panel_text(12,58,2,ink,ALIGN_LEFT,groups[studio_page]);
+    lab_value(227,58,studio_page+1,2,C_WHITE);
+    for(unsigned k=0;k<4;k++){
+        unsigned p=studio_page*4+k;
+        int y=66+33*k;
+        panel_row(y,30,false,ink);
+        char number[]={'K',(char)('1'+k),0};
+        panel_text(15,y+18,1,ink,ALIGN_LEFT,number);
+        panel_text(43,y+18,1,C_WHITE,ALIGN_LEFT,labels[p]);
+        lab_value(221,y+20,studio[p],2,ink);
+    }
+    panel_text(120,215,1,C_WHITE,ALIGN_CENTER,"SELECT PAGE   K1-K4 EDIT");
+    panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,project_mode?"PROJECT / SAVE ALL":"SESSION ONLY");
+}
+static void live_draw(uint16_t ink)
+{
+    panel_text(12,64,2,ink,ALIGN_LEFT,scene_names[live_scene]);
+    panel_text(158,64,1,PANEL_OFF,ALIGN_LEFT,"BAR");
+    lab_value(227,64,groove_bar%1000+1,2,C_WHITE);
+    for(unsigned l=0;l<6;l++){
+        unsigned peak=panel_pcm_peaks[l];
+        int y=78+19*l;
+        panel_text(12,y+9,1,C_WHITE,ALIGN_LEFT,layer_label[l]);
+        cv_rect(73,y,153,9,PANEL_ROW);
+        cv_rect(73,y,peak>=32767?153:(int)(peak*153/32768),9,peak>=32767?layer_ink[0]:layer_ink[l]);
+    }
+    for(unsigned i=0;i<16;i++)
+        cv_rect(10+14*i,196,11,8,(panel_drum_position&15)==i?ink:PANEL_DIM);
+    panel_text(12,227,1,peak_hold?layer_ink[0]:ink,ALIGN_LEFT,peak_hold?"PEAK LIMIT":audio_lite?"LOAD GUARD":"LIVE");
+    panel_text(228,227,1,PANEL_OFF,ALIGN_RIGHT,project_mode?"MGR7":extra_steps()?"RAM+ UNSAVED":"MGR6");
+}
+
 static void panel_lab(void)
 {
-    static const char *const sources[]={"OFF","SINE","TRI","ENV","VEL"};
+    static const char *const sources[]={"OFF","SINE","TRI","ENV","VEL","HOLD"};
     static const char *const targets[]={"VOL","PAN","FLT","RES","REV","DLY","PHS","SAT","PITCH"};
     const unsigned l=selected_layer;
     const uint16_t ink=layer_ink[l];
     if(tool_menu){panel_tool_menu();return;}
     panel_header(lab_names[lab_tab],ink);
     if(lab_tab<=LAB_ENV)panel_text(98,33,1,ink,ALIGN_CENTER,layer_label[l]);
+    if(lab_tab==LAB_STUDIO){studio_draw(ink);return;}
+    if(lab_tab==LAB_LIVE){live_draw(ink);return;}
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
     if(lab_tab==LAB_SYSTEM){
         lab_system(ink);

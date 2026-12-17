@@ -57,6 +57,8 @@ static void panel_create_city(void)
     panel_quiet_city_change();
     city_recipe[city] = (uint8_t)recipe;
     panel_reset_city(city);
+    for(unsigned l=0;l<LAYER_COUNT;l++)
+        layer_variation[city][l]=(uint8_t)(1+(recipe*5+l*3+recipe/(l+1))%7);
     ++city_count;
     city_select(city, false);
     ++lead_recall_serial;

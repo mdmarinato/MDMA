@@ -1,9 +1,10 @@
 static int32_t lead_sin(uint32_t phase);
 /* SPDX-License-Identifier: GPL-3.0-only */
-#include "mdma_mod.c"
+
 /* Lab controls, clock handoff and bounded stereo echo. */
 static volatile unsigned qa_source, qa_running;
 static volatile uint32_t qa_ticks, qa_start_serial, qa_external_bpm = 132;
+#include "mdma_mod.c"
 static unsigned qa_ready_mask = 63;
 static bool learn_armed;
 static unsigned learn_target;
@@ -112,6 +113,19 @@ static SendGain send_gain(unsigned layer,uint32_t effects)
     return (SendGain){(room[layer]*127+65*(int)(effects&127))*32768/12700,
         (delay[layer]*127+65*(int)((effects>>8)&127))*32768/12700};
 }
+/* Capture the audible strip once, at a bar boundary. Pattern selection
+ * is discrete. Interpolate the continuous destinations at block rate. */
+static uint32_t morph_from[6][2];
+static unsigned morph_left,morph_span,morph_fraction;
+static void morph_begin(unsigned frames)
+{
+    for(unsigned l=0;l<6;l++){
+        morph_from[l][0]=heard_mix[l];
+        morph_from[l][1]=heard_fx[l];
+    }
+    morph_left=morph_span=frames;
+    morph_fraction=256;
+}
 static void mixer_slew(void)
 {
     static uint32_t state[6][8],previous[6][2],previous_eq[LAYER_COUNT];
@@ -132,6 +146,24 @@ static void mixer_slew(void)
                 *word=(*word&~(255u<<shift))|((unsigned)(v<0?0:v>127?127:v)<<shift);
             }
         }
+        const int energy=studio[ENERGY_INTRO+live_scene];
+        if(energy){
+            strip_add(target,2,energy/4);
+            strip_add(target,4,energy/5);
+            strip_add(target,7,energy/6);
+        }
+        if(studio[VELOCITY] && (l==1 || l==3 || l==4)){
+            const int vol=target[0]&127;
+            strip_add(target,0,vol*((int)mod_velocity[l]-100)*studio[VELOCITY]/12700);
+        }
+        if(morph_left){
+            for(unsigned k=1;k<=5;++k){
+                const unsigned shift=(k&3)*8;
+                const int start=morph_from[l][k/4]>>shift&127;
+                const int end=target[k/4]>>shift&127;
+                strip_add(target,k,(start-end)*(int)morph_fraction/256);
+            }
+        }
         if(mod_mask&(1u<<l))mod_mix(l,target);
         if(!(listen_mask&(1u<<l)))target[0]&=~255u;
         if(slew_ready && !moving[l] && previous[l][0]==target[0] && previous[l][1]==target[1])continue;
@@ -141,7 +173,7 @@ static void mixer_slew(void)
             unsigned shift=(k&3u)*8u, goal=((target[k>>2]>>shift)&127u)<<12;
             int diff=(int)goal-(int)state[l][k];
             if(!slew_ready || (diff<32 && diff> -32))state[l][k]=goal;
-            else {state[l][k]+=diff*977/32768;mixer_moving=moving[l]=true;}
+            else {state[l][k]+=diff*(audio_lite?3737:977)/32768;mixer_moving=moving[l]=true;}
             result[k>>2]|=((state[l][k]+2048u)>>12)<<shift;
         }
         heard_mix[l]=result[0];heard_fx[l]=result[1];

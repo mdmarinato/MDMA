@@ -1,16 +1,20 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* A single reversible gesture. Copies only the step pool and the affected
- * drum slot, so undo cannot replace unrelated cities or mixer controls. */
+/* Store the affected slot and shared sparse edits. Swap on undo/redo so
+ * no whole-city snapshot ever overwrites a subsequent mixer edit. */
 enum { UNDO_NONE, UNDO_STEP, UNDO_VARIATION, UNDO_CHAIN };
-static struct {
+typedef struct {
     unsigned kind,city,slot,layer,old,generation;
     StepShape shapes[LIVE_CAP];
     uint16_t masks[6];
     uint8_t chain[8];
-} undo;
+} Gesture;
+enum { HISTORY_DEPTH=6 };
+static Gesture history[HISTORY_DEPTH];
+static unsigned history_at,history_len;
 static bool held_recorded;
-static void remember(unsigned kind,unsigned layer,unsigned slot)
+static void capture(Gesture *entry,unsigned kind,unsigned layer,unsigned slot)
 {
+    Gesture undo={0};
     undo.kind=kind;undo.city=active_city;undo.generation=edit_generation;
     undo.slot=slot;undo.layer=layer;
     if(kind==UNDO_STEP){
@@ -21,10 +25,27 @@ static void remember(unsigned kind,unsigned layer,unsigned slot)
         undo.old=chain_length;
         for(unsigned i=0;i<8;i++)undo.chain[i]=scene_chain[i];
     }
+    *entry=undo;
 }
-static void undo_apply(void)
+static void remember(unsigned kind,unsigned layer,unsigned slot)
 {
-    if(!undo.kind || undo.city!=active_city || edit_generation!=undo.generation)return;
+    if(history_at && history[history_at-1].generation!=edit_generation)history_at=0;
+    if(history_at==HISTORY_DEPTH){
+        for(unsigned i=1;i<HISTORY_DEPTH;++i)history[i-1]=history[i];
+        --history_at;
+    }
+    capture(&history[history_at++],kind,layer,slot);
+    history_len=history_at;
+}
+static void history_apply(bool redo)
+{
+    if(redo?history_at==history_len:!history_at)return;
+    unsigned at=redo?history_at:history_at-1;
+    Gesture undo=history[at];
+    if(edit_generation!=undo.generation){history_at=history_len=0;return;}
+    if(undo.city!=active_city){panel_feedback("SELECT EDITED CITY");return;}
+    capture(&history[at],undo.kind,undo.layer,undo.slot);
+    history_at=redo?at+1:at;
     if(undo.kind==UNDO_CHAIN){
         chain_run=false;chain_cursor=0;
         for(unsigned i=0;i<8;i++)scene_chain[i]=undo.chain[i];
@@ -39,9 +60,9 @@ static void undo_apply(void)
         for(unsigned l=1;l<6;l++)panel_drum[active_city][l-1][undo.slot]=undo.masks[l];
         draft.preview=draft.ready=shape_full=false;
     }
-    undo.kind=UNDO_NONE;
-    panel_feedback("UNDO");
+    panel_feedback(redo?"REDO":"UNDO");
 }
+static void undo_apply(void){history_apply(false);}
 
 static bool lab_uses_layer(void)
 {
@@ -61,6 +82,7 @@ static void lab_knobs(int sel)
     }
     if(lab_tab==LAB_TUNE)lab_pitch=panel_cycle(lab_pitch,sel,12);
     if(lab_tab==LAB_GROUPS)lab_scene=panel_cycle(lab_scene,sel,4);
+    if(lab_tab==LAB_STUDIO)studio_page=panel_cycle(studio_page,sel,STUDIO_COUNT/4);
     if(sel || opt || bank)panel_show();
     for(unsigned k=0;k<4;k++){
         int motion=fm1_enc_take(ENC_KNOB1+k);
@@ -82,7 +104,10 @@ static void lab_knobs(int sel)
         }else if(lab_tab==LAB_GROUPS){
             if(k==0)scene_mutes[lab_scene]=motion>0?(64u|drum_mutes):0;
             if(k==1 && (scene_mutes[lab_scene]&64u))drum_mutes=scene_mutes[lab_scene]&63u;
-        }else if(lab_tab==LAB_SYSTEM && !k){
+        }else if(lab_tab==LAB_STUDIO){
+            unsigned param=studio_page*4+k;
+            studio[param]=groove_adjust(studio[param],motion,0,studio_limit[param]);
+        }else if(lab_tab==LAB_SYSTEM && !k && !project_mode){
             if(motion>0 || !extra_steps())live_expand=motion>0;
         }
         panel_show();

@@ -204,6 +204,7 @@ static inline __attribute__((always_inline)) void stereo_peak(int32_t pair[2])
     int32_t peak=a>b?a:b;
     /* Start rounding peaks at -2.7 dBFS. Retain stereo balance. */
     if(peak<=24000)return;
+    peak_hold=100;
     int32_t target=24000+signed_tanh((peak-24000)*4)/4;
     int32_t gain=(target<<15)/peak;
     for(unsigned c=0;c<2;c++)pair[c]=(int32_t)(((int64_t)pair[c]*gain+16384)>>15);
@@ -213,6 +214,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
 {
 #ifdef MDMA_PANEL_LCD
     const uint32_t render_started=fm1_ticks();
+    if(peak_hold)--peak_hold;
     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) meter_peaks[layer] = 0;
 #endif
     const uint32_t cfg = groove_command;
@@ -242,6 +244,10 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     unsigned held=enabled&GROOVE_AMB;
     if(mod_mask)for(unsigned l=0;l<6;++l)if(key_gate[l])held|=1u<<l;
     mod_advance(held,n);
+    if(morph_left){
+        morph_left=morph_left>n?morph_left-n:0;
+        morph_fraction=(morph_left<<8)/morph_span;
+    }
     manual |= key_gate[3]!=0;
     unsigned drum_vol = (cfg >> 13) & 127u, bass_vol = (cfg >> 20) & 127u;
     if (!enabled && !manual_bass_inc && !external) early_lanes=groove_remaining=groove_step=groove_bar=0;
@@ -278,13 +284,14 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         /* A burst of simultaneous attacks can outrun the block guard.
          * At aligned quarter boundaries apply the same batching rules as
          * at entry. Never group a hand note or a glide. */
-        if(!(i&31u) && i && n==256u && drum_stride<4u){
+        if(!(i&31u) && i && n==256u && !compact_fx){
             const unsigned elapsed_ticks=fm1_ticks()-render_started;
-            if(elapsed_ticks>i*(TICKS_PER_FRAME*68u/100u)){
+            if(elapsed_ticks>i*(TICKS_PER_FRAME*61u/100u)){
                 audio_lite=true;
                 group_allowed=automatic_only;
                 grouped=group_allowed && !(lead_edits & (1u<<(24+LEAD_EDIT_GLIDE)));
-                drum_rate(drum_stride*2u);
+                if(drum_stride<4u)drum_rate(drum_stride*2u);
+                else if(!room_gain)compact_fx=true;
                 compact=steady && drum_stride==4 && group_allowed && !(stage_clock&3u);
             }
         }
@@ -297,6 +304,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 early_lanes=0;
                 fill_active = fill_queued && (enabled & 1u);
                 fill_queued = false;
+                const unsigned old_city=playing_city;
                 current_scene = next & 3u;
                 patterns = layer_patterns;
                 origins = layer_origins_command;
@@ -317,6 +325,8 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                         rolls[lane].remaining=0;rolling&=~(1u<<lane);
                     }
                 }
+                if(studio[MORPH_BARS] && (old_city!=playing_city || live_scene!=current_scene))
+                    morph_begin(studio[MORPH_BARS]*step_frames*16);
                 live_scene=current_scene;
                 if (pattern_city != active_city) {
                     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
@@ -352,6 +362,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                     if (fill_active && lane == 4) hits |= (uint16_t)(0xaaaau & (0xffffu<<(16-fill_length)));
                     if (lane == 1 && !drum_muted(2) && ((drums->hit[2] ^ live_mask(pattern_city, 2, slot)) & bit))
                         continue;
+                    if((lane==1 || lane==4) && studio[ENERGY_INTRO+live_scene] &&
+                       (pattern_hash(groove_step+lane*16+pattern_city*128)&255)<studio[ENERGY_INTRO+live_scene])
+                        hits|=bit;
                     if(hits&bit){
                         const unsigned jitter=(lane==1||lane==2||lane==4)?melody_random()*265u/65536u:132u;
                         const int idx=shape_index(step_key(pattern_city,slot,lane,groove_step));
@@ -474,7 +487,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             stage_update(phase,enabled);
             refresh_mix=true;
         }
-        if(!(stage_clock&15u) && (refresh_mix || mixer_moving)){
+        /* Under load, advance the same exponential ramp every 64 frames.
+         * The event still takes effect at the next control tick. */
+        if(!(stage_clock&(audio_lite?63u:15u)) && (refresh_mix || mixer_moving)){
             mixer_slew();
             gain_pending=true;
             refresh_mix=false;
@@ -536,7 +551,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             if((enabled&(GROOVE_PLUCK|GROOVE_AMB|GROOVE_SPARKS)) || melody_sounding())
                 melody_sample(enabled,&sb[0],&sb[1]);
             if(synth_duck){
-                const int gain=32768-(int)synth_duck*11469/11025;
+                const int gain=32768-(int)duck_reduction(synth_duck,11025,11469);
                 for(unsigned c=0;c<2;++c)sb[c]=sb[c]*gain>>15;
             }
             master_mix(playing_city,3u*step_frames/4u,db,bb,sb,next_out);
@@ -603,10 +618,10 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     /* The FM-1 DAC advances one frame per 544 timer ticks at 24 MHz.
      * Preserve full-rate drums until the first load guard is insufficient. */
     const uint32_t budget=n*TICKS_PER_FRAME;
-    if(compact_fx && (phase_relief || used>budget*69u/100u)){
+    if(compact_fx && (phase_relief || used>budget*60u/100u)){
         if(phase_relief<8)++phase_relief;
     }else if(phase_relief)--phase_relief;
-    if(drum_stride==4 && !room_gain && used>budget*65u/100u)compact_fx=true;
+    if(drum_stride==4 && !room_gain && used>budget*56u/100u)compact_fx=true;
     if(drum_stride==2 && used>budget*68u/100u)drum_rate(4);
     else if(drum_stride==1 && used>budget*72u/100u)drum_rate(2);
     if(used>budget*3u/4u){audio_lite=true;quiet_frames=0;}

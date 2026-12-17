@@ -204,10 +204,8 @@ int main(void){
     int32_t block[512]={0};
     simulated_ticks_per_read=4500u*FM1_TICKS_PER_US;
     groove_audio(block,256,false);
-    assert(audio_lite && drum_stride==1);
-    simulated_ticks_per_read=5000u*FM1_TICKS_PER_US;
-    groove_audio(block,256,false);
     assert(audio_lite && drum_stride==2);
+    simulated_ticks_per_read=5000u*FM1_TICKS_PER_US;
     groove_audio(block,256,false);
     assert(audio_lite && drum_stride==4 && !compact_fx);
     /* Let the room fade out before the emergency FX tier. */

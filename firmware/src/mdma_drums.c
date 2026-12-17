@@ -73,11 +73,17 @@ static void drum_hit(unsigned lane,unsigned step,unsigned delay,unsigned velocit
     const bool kit=voice_bank[0]!=0;
     const unsigned root=groove_inc(9+(harmonic_controls&15))/97392;
     const unsigned k=root>=82?root/2:root;
+    if(lane==studio[DUCK_SOURCE]){
+        const unsigned target=studio[DUCK_TARGET];
+        const unsigned release=studio[DUCK_RELEASE]*256u;
+        duck_left=target==2||target==3?0:release?release:kit?9702:8820;
+        synth_duck_left=target==1||target==3?0:release?release:11025;
+    }
     switch(lane){
     case 0:
         drum_start(3,kit?190:125,k,0,kit?450:360,kit?460:380,kit?1100:950,delay,kit?350:300,0,0);
         if(!roll_hit)drum_start(kit?1:2,kit?2500:1800,0,70,kit?12:10,kit?32:30,kit?500:140,delay,0,0,0);
-        duck_left=kit?9702:8820;synth_duck_left=11025;
+
         break;
     case 1: case 2:{
         const bool open=lane==2||step==14;
@@ -270,6 +276,15 @@ static void drum_sequence(unsigned city,unsigned slot,unsigned lane,unsigned ste
         if(groove_bar%(1+v[1]) || (v[0] && melody_random()*100u/65536u>=(unsigned)(100+v[0])))return;
         repeats+=v[2];
         drum_tone=v[3];
+    }
+    const uint32_t random=pattern_hash((studio[HUMAN_SEED]<<20)+city*3072+slot*96+lane*16+step);
+    if((step&1) && lane>=1 && lane<=4)onset+=frames*studio[HAT_SWING+lane-1]/100;
+    if(studio[HUMAN_TIME])onset+=(random&255u)*studio[HUMAN_TIME]/64;
+    if(studio[HUMAN_LEVEL])drum_shape[0]=stage_limit(drum_shape[0]+
+        ((int)((random>>8)&255)-128)*studio[HUMAN_LEVEL]/2048,-10,10);
+    if(studio[EU_LENGTH] && lane==studio[EU_LANE]){
+        if(studio[EU_CHANCE] && pattern_hash(random+groove_bar)%100>=studio[EU_CHANCE])return;
+        if(!(step&3))drum_shape[0]=stage_limit(drum_shape[0]+studio[EU_ACCENT]/13,-10,10);
     }
     unsigned velocity=700u+melody_random()*300u/65536u;
     if(repeats==1){

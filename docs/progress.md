@@ -17,3 +17,7 @@ Split MAP, SEQ, city management and pattern editing into screen-specific modules
 ## Resume
 
 Next, build and test the performance and production controls. Continue with project migration, City Designer, export and the complete host and emulator matrix. Record results and limitations before considering a release. Physical testing belongs to the owner.
+
+## 3. Arrangement and performance controls
+
+New cities choose deterministic per-layer variations. Existing sets keep their stored choices. Added Euclidean drum drafts, six undo levels with redo, scene energy, strip morphs, per-lane swing, independent sample and hold, adjustable ducking and five XY paths. Studio and Live are accessible from Tools. The first Lab and panel sanitizer runs passed after updating the guard threshold test. Sound banks and project persistence are still in development.

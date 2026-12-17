@@ -739,8 +739,8 @@ static void panel_render(void)
     const unsigned transport = (qa_running?2u:0u) | !!groove_enabled;
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
     const bool live_due = fm1_ms - panel_live_at >= interval;
-    if(page==PAGE_LAB && !tool_menu && fm1_ms-full_at>=(lab_tab==LAB_SCOPE?interval*2:500u) &&
-       (lab_tab==LAB_SCOPE || lab_tab==LAB_SYSTEM))panel_dirty=true;
+    if(page==PAGE_LAB && !tool_menu && fm1_ms-full_at>=(lab_tab==LAB_LIVE?interval:lab_tab==LAB_SCOPE?interval*2:500u) &&
+       (lab_tab==LAB_SCOPE || lab_tab==LAB_LIVE || lab_tab==LAB_SYSTEM))panel_dirty=true;
     if (panel_notice && !qa_save_pending && (int32_t)(fm1_ms - panel_notice_until) >= 0) {
         panel_notice = 0;
         if (page == PAGE_SAVE) panel_dirty = true;
