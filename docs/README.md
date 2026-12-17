@@ -1,8 +1,10 @@
 # MDMA documentation
 
+Start with the [0.7.0 emulator guide](lab.md) for modulation, tuning, undo, mute groups, step memory, Scope, diagnostics and measured limits. Hardware validation remains open.
+
 MDMA 0.6.2 includes Prisma and Classic in a single firmware image. Both skins share the same menus, controls and audio engine.
 
-- [0.6.2 test results](release-0.6.2.md) cover the build, measurements, design references and remaining hardware checks.
+- [Historical 0.6.2 perf-03 results](release-0.6.2.md) cover the build, measurements, design references and remaining hardware checks.
 - [Prisma and Classic](skins.md) compares the two skins at native resolution.
 - [Live performance](performance.md) maps drum mutes, step rules, arp, snapshots, chains and MIDI.
 - [Install and verify](install.md) covers downloads, checksum verification and recovery status.

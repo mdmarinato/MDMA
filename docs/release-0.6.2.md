@@ -1,5 +1,7 @@
 # MDMA 0.6.2 for M-VAVE FM-1
 
+**Historical measurements.** Reproduce perf-03 in a separate checkout of [01fbde4](https://github.com/mdmarinato/MDMA/tree/01fbde47deb5534e3798d0abba23692abc22fdf6). For this branch, see the [0.7.0 lab](lab.md).
+
 **Experimental branch build perf-03.** Keep the [published pre-release](https://github.com/mdmarinato/MDMA/releases/tag/v0.6.2) unchanged. This candidate requires a new version and hardware validation before distribution. Prisma and Classic are two display skins in the same firmware. They share the engine, menus, controls and save format.
 
 [Controls](controls.md) · [Performance guide](performance.md) · [Compare skins](skins.md) · [City Designer](backup.md) · [Build and test](build.md)
@@ -49,7 +51,7 @@ Both guards clear after about eight consecutive seconds at or below 60% load. Th
 
 ## Verification
 
-The 612,218-byte package still carries updater ID `FM-1_63620001`. Check the full digest before interpreting a test. [Build instructions](build.md) · [Branch checksum](../firmware/release.sha256)
+The 612,218-byte package still carries updater ID `FM-1_63620001`. Check the full digest before interpreting a test. [Build instructions](https://github.com/mdmarinato/MDMA/tree/01fbde47deb5534e3798d0abba23692abc22fdf6/docs/build.md) · [Branch checksum](https://github.com/mdmarinato/MDMA/tree/01fbde47deb5534e3798d0abba23692abc22fdf6/firmware/release.sha256)
 
 | Source | SHA-256 |
 | --- | --- |

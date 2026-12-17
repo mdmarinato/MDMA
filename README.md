@@ -7,9 +7,15 @@
 
 Play six sound layers with a 16-step drum sequencer. A city stores your sounds, settings and four drum scenes for live switching.
 
-**[Try MDMA 0.6.2 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fb8d9eed26065ccfdd02da3e3ed9ee18817ebee76%2Fdownloads%2Fv0.6.2%2Fmdma-0.6.2.fwsc&name=MDMA%200.6.2&mhz=100)** · [Download firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/b8d9eed26065ccfdd02da3e3ed9ee18817ebee76/downloads/v0.6.2/mdma-0.6.2.fwsc) · [SHA-256](https://raw.githubusercontent.com/mdmarinato/MDMA/b8d9eed26065ccfdd02da3e3ed9ee18817ebee76/firmware/release.sha256) · [Install and verify](docs/install.md) · [Controls](docs/controls.md)
+**[Play the 0.7.0 lab in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F94e3c66ffe736076de570c641a8bac96916e483c%2Fdownloads%2Flab%2Fmdma-0.7.0.fwsc&name=MDMA%200.7.0%20Lab&mhz=100)** · [Controls](docs/controls.md) · [Measurements](docs/lab.md#emulator-results) · [All downloads](https://github.com/mdmarinato/MDMA/releases)
 
-**0.6.2 is a test build.** Physical installation and sustained playback on the FM-1 still need verification. [Back up your cities](docs/backup.md) before updating. [Test results](docs/release-0.6.2.md)
+**0.7.0 is for the emulator only.** Explore four modulation routes per layer, shape an envelope and watch the stereo levels while the sequencer runs. Use **EDIT → REC** to open the [lab](docs/lab.md). Session controls and extra step records disappear on restart.
+
+| Modulation | Envelope | Scope |
+| --- | --- | --- |
+| ![Matrix on bass](docs/screens/lab-matrix.png) | ![Contour controls](docs/screens/lab-contour.png) | ![Live trace and spectrum](docs/screens/lab-scope.png) |
+
+For the published versions, see [0.6.2 pre-release](downloads/v0.6.2/README.md), [0.5.7 release](downloads/v0.5.7/README.md) and [installation and recovery](docs/install.md). [Back up your cities](docs/backup.md) before updating.
 
 ## First groove
 

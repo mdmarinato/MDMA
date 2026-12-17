@@ -2,7 +2,15 @@
 
 [Install and verify](docs/install.md) · [Roadmap](docs/roadmap.md)
 
-## 0.6.2 · in testing
+## 0.7.0 · emulator lab · unreleased
+
+- Added 24 modulation slots, curved ADSR envelopes, pitch-class tuning, one-step undo, scene mute groups and optional RAM for 48 additional step records. MGR6 and the City Designer format stay unchanged.
+- Added a waveform, 12 spectrum bands, stereo peaks, transport position, memory and clock diagnostics, and a HOME startup mode with city writes disabled.
+- Reduced display transfers during live edits and added overload protection for drum bursts, EQ and phaser. Processing can change under load.
+- Added build memory reports and emulator checks for editing, six-layer playback, matrix audio and safe boot. [Guide and results](docs/lab.md)
+- Restored the original published 0.6.2 files under downloads. The emulator image has a separate path, digest and updater ID.
+
+## 0.6.2 · pre-release and subsequent branch tests
 
 - Reduced repeated mixer calculations, cached stereo pan per SPARKS hit and reduced idle work.
 - Added checks for identical audio, menus and save data when switching skins, plus delay timing and effect tails.

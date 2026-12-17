@@ -1,4 +1,6 @@
-# FM-1 controls · MDMA 0.6.2
+# FM-1 controls · MDMA 0.7.0 lab
+
+**Emulator shortcuts.** Tap EDIT, release it and press REC to open MATRIX. Press REC to advance through the six [lab pages](lab.md). From MAP, press REC for SCOPE. On SEQ, release all steps before pressing REC to undo. Hold HOME at startup for safe mode. [Controls for the public 0.6.2 build](https://github.com/mdmarinato/MDMA/blob/v0.6.2/docs/controls.md)
 
 [Live performance](performance.md) · [Prisma and Classic](skins.md) · [MIDI](performance.md#midi) · [Backups](backup.md)
 
@@ -35,7 +37,7 @@ On stage, press FX to cycle through the three knob banks in the current view. HO
 
 In MIX and FX, a slow click moves one unit. Fast turns build up to ten units per click. Reversing direction or changing banks resets acceleration. EQ moves in 1 dB steps from −9 to +6 dB. To check the low end of BASS, hold LFO as you adjust LO, then release to hear it with the drums.
 
-**Check audio load.** Press REC in MIXER to reset the peak timer and read AUDIO MAX in microseconds. LOAD GUARD shows OFF, REVERB OFF or DRUMS 22K. The last state includes the reverb reduction. Reduce dense rolls or effects to let full processing return. Press REC again to leave calibration. [What changes under load](release-0.6.2.md#audio-under-load)
+**Check audio load.** Press REC in MIXER to reset the peak timer and read AUDIO MAX in microseconds. LOAD GUARD shows OFF, REVERB OFF, DRUMS 22K, DRUMS 11K, 11K + FX LITE or SHELF / DRY PHS. The last stage simplifies EQ and fades out the phaser. Reduce dense rolls or effects to let full processing return. Press REC again to leave calibration. [What changes under load](lab.md#processing-under-pressure)
 
 ## EDIT · tone controls
 

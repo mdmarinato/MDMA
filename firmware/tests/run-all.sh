@@ -51,5 +51,6 @@ if [ "$#" -gt 0 ]; then
     done
   done
   node "$package/tests/compare-audio.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"
+  node "$package/tests/compare-audio.mjs" "$1" "$fw" "$fw" "$tmp/matrix" matrix
   node "$package/tests/previous-point-and-fill.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"
 fi

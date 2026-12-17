@@ -14,7 +14,7 @@ Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with knob
 - Hold **LFO**, tap one lane, then release LFO to keep only that lane. Tap any other lanes to add them. For example, solo CLAP and add PERC and NOISE.
 - Key 11 restores all six lanes. The DRUMS layer has its own on/off switch in LIST.
 - Mutes apply to fills, delayed hits, repeats and manual hits. The extra shaker follows HAT. Reverb and delay already in the returns can decay after a mute.
-- Mutes follow you across pages and cities until you clear them or restart. They leave every step in place.
+- Mutes follow you across pages and cities. In the [0.7.0 lab](lab.md#live-edits), an assigned mute group recalls the scene mask at the bar boundary. They leave every step in place.
 
 ## Edit a drum step
 

@@ -1,5 +1,7 @@
 # City Designer, backups and restore
 
+**0.7.0 emulator sessions.** MGR6 preserves 16 step records. The optional 48 extra records, matrix, contours, tuning, mute groups and undo stay in RAM. Neither JSON nor POINT can recover them. [Session limits](lab.md#live-edits)
+
 City Designer is a single HTML file. It runs locally and has no dependencies. Keep a copy of your original JSON before changing any city, installing a new version or returning to an earlier release.
 
 ## Edit without a device
