@@ -63,6 +63,20 @@ int main(void)
     assert(project_unpack(project_work,wire));
     memcpy(project_work+SHAPE_START+63*6,project_work+SHAPE_START,6);
     assert(project_pack(again,project_work) && !project_load(again,sizeof again,false));
+    /* 4 magic + 4,023 literals + 32 literal tags + 5 zero tags = 4,064.
+     * The optional eight bytes fit exactly, then fail on one extra literal. */
+    memset(project_work,0,PROJECT_BYTES);
+    memset(project_work,1,4023);
+    project_work[P_PHRASE]=1;
+    assert(project_pack(again,project_work));
+    assert(get32(again+GROOVE_RECORD-8)==PHRASE_MAGIC);
+    assert(project_unpack(project_work,again) && project_work[P_PHRASE]==1);
+    project_work[4023]=1;
+    assert(!project_pack(again,project_work));
+    project_work[P_PHRASE]=0;
+    assert(project_pack(again,project_work));
+    put32(again+GROOVE_RECORD-7,PHRASE_MAGIC);
+    assert(!project_unpack(project_work,again));
     memset(project_work,1,PROJECT_BYTES);
     assert(!project_pack(again,project_work));
     wire[GROOVE_RECORD-1]=1;

@@ -86,6 +86,13 @@ for(const bad of [
   execFileSync(executable,['--reject'],{input:broken});
 }
 console.log('City Designer data, pattern edits, JSON, capacity and firmware round trips passed.');
+// Recompute CRC for each invalid native field. Both ends must refuse the set.
+for(const [offset,value] of [[2,8],[3,101],[6,33],[7,128],[31,2],[32,2],[33,2],[34,128],
+    [99,8],[105,16],[114,2],[435,128],[459,21],[466,16],[474,1],[476,22],[495,128]]){
+  const bad=original.slice();api.row(bad)[offset]=value;
+  assert.throws(()=>api.decode(api.encode(bad)),/city settings/);
+  execFileSync(executable,['--reject'],{input:bad});
+}
 const project=api.upgrade(original);
 for(let i=0;i<64;i++)project.set([i+1,0,1,0,0,0],3976+6*i);
 project.set([5,8,201,3],4360);
@@ -113,5 +120,14 @@ for(const [index,value] of [[4556,4],[4557,101],[4558,128],[4559,128],[4360,6],[
   assert.throws(()=>api.decode(api.encode(bad)));
   execFileSync(executable,['--reject'],{input:api.wireBytes(bad)});
 }
+const boundary=new Uint8Array(project.length);
+boundary.fill(1,0,4023);boundary[4556]=1;
+assert.equal(Buffer.from(api.wireBytes(boundary)).lastIndexOf('PHR1'),4064);
+boundary[4023]=1;
+assert.throws(()=>api.wireBytes(boundary),/sector/);
+boundary[4556]=0;
+const truncated=api.wireBytes(boundary);
+truncated.set([80,72,82,49],4065);
+assert.throws(()=>api.expandProject(truncated),/phrase data/);
 assert.throws(()=>api.wireBytes(project.fill(42)),/sector/);
 console.log('MGR7 City Designer and C agree on a full edit pool, settings and invalid cases.');

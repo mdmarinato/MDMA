@@ -46,6 +46,12 @@ The RC2 build adds Studio bank 13. Each of the 19 origins has a distinct rhythm 
 
 The Studio and project sanitizer suites passed along with the C and City Designer round trips, including malformed extensions. The new renderer records Lead gate ends for MIDI. Full timing measurements and the editor handoff follow in the next checkpoint.
 
+## 10. Editor, backup validation and MIDI
+
+The RC2 editor compares four-bar loops without replacing the set. Both headless browsers passed lead and pluck visualization, the playhead switch, six stems, MIDI and mobile layout. The MIDI tests cover exact bar boundaries and Lead releases. The C and browser decoders reject 17 additional invalid city fields and truncated extensions. The sector tests check an exact fit and a one-byte overflow.
+
+The four-bar test rendered 16 recipes × four scenes twice. Lead onset sequences rose from 1 to 58. Bass stayed unchanged. With all phrase controls at zero, RC1 and RC2 produced identical JSON, PCM and note events on 19 one-bar MGR6 mixes and the RC1 eight-bar MGR7 demo.
+
 ## Resume
 
-Start at [PR #26](https://github.com/mdmarinato/MDMA/pull/26) on `feature/fm1-production-lab`. Match the [candidate checksum](../firmware/candidate.sha256) and keep the external 0.8.1 JSON. Next, record the owner's [physical trial](production.md#physical-handoff) and compare the original Firefox playback setup. Keep the stable release in place. The original 0.6.2 flash image, editor verification and higher-rate target experiments remain open.
+Start at [PR #26](https://github.com/mdmarinato/MDMA/pull/26) on `feature/fm1-production-lab`. Match the [candidate checksum](../firmware/candidate.sha256) and keep the external 0.8.1 JSON. Next, record the owner's [physical trial](production.md#physical-handoff) and compare the original Firefox playback setup. Keep the stable release in place. The original 0.6.2 flash image, higher-rate target experiments remain open.
