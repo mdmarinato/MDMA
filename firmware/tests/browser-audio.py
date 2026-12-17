@@ -75,12 +75,12 @@ def main():
     parser.add_argument("dist", type=Path)
     parser.add_argument("firmware", type=Path)
     parser.add_argument("--diagnose", action="store_true",
-                        help="Also profile Firefox in an isolated optimizing-only process")
+                        help="Also profile Firefox in an isolated process requesting the optimizing compiler")
     args = parser.parse_args()
     dist, firmware = args.dist, args.firmware
     profiles = [("chromium", {}), ("firefox", {})]
     if args.diagnose:
-        profiles.append(("firefox", {"javascript.options.wasm_baselinejit": False}))
+        profiles.append(("firefox", {"javascript.options.wasm_optimizingjit": True, "javascript.options.ion": True}))
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
         for name in ("jit.js", "fm1_web.wasm"):
             shutil.copyfile(dist / name, Path(tmp) / name)

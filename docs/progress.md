@@ -90,7 +90,7 @@ The first timing pass met all 49,638 simulated deadlines. The closest workload w
 
 ## 17. Browser playback diagnostics
 
-The browser harness records request count, p99 and maximum render times and estimates gaps in a 1,024-frame queue. Run python3 firmware/tests/browser-audio.py DIST IMAGE --diagnose for a separate Firefox process with the baseline WebAssembly compiler disabled. This diagnostic leaves user preferences untouched. The simulation excludes output-device scheduling and the browser audio thread.
+The browser harness records request count, p99 and maximum render times and estimates gaps in a 1,024-frame queue. Run python3 firmware/tests/browser-audio.py DIST IMAGE --diagnose for a separate Firefox process requesting the optimizing WebAssembly compiler. This diagnostic leaves user preferences untouched. The simulation excludes output-device scheduling and the browser audio thread.
 
 ## 18. Main set and city backup recovery
 
