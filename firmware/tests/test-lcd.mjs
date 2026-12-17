@@ -93,7 +93,17 @@ const sceneRows = () => box(61, 130);
 const mixer = () => box(211, 24);
 const headerCity = () => area(8, 22, 60, 13);
 
-level(2);
+// Check the animated build at native panel resolution with timed LCD DMA.
+const hasInk = color => lcd().includes(color);
+assert.equal(level(.22),0);
+const burst=box(0,176);
+assert.equal(level(.62),0);
+assert.notDeepEqual(box(0,176),burst);
+assert(hasInk(0xffa0) && hasInk(0xf882), 'Missing yellow title or red banner');
+assert(area(10,211,220,7).some(p=>p!==0),'Missing caption');
+capture('boot');
+level(1.16);
+assert(!hasInk(0xffa0),'Splash did not exit');
 assert(level(0.3) < 0.0001, 'Layers active at boot');
 assert.notDeepEqual(box(3,18),box(38,18),'Missing title');
 for (let row = 0; row < 6; row++)
@@ -102,6 +112,13 @@ const idleRevision = x.fm1_lcd_revision();
 level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
 capture('home');
+const initialHome=box(0,238);
+boot();level(.3);tap(7);
+assert(!hasInk(0xffa0) && !hasInk(0xf882),'GLO did not skip startup');
+assert.notDeepEqual(box(0,238),initialHome,'GLO press was lost');
+tap(7);level(.6);
+assert.deepEqual(box(0,238),initialHome,'Splash returned after GLO');
+console.log('Animated boot, silent exit and early GLO input passed.');
 const homeRows = sceneRows(), dry = mixer(), city0 = headerCity();
 tap(2);
 assert.deepEqual(sceneRows(), homeRows, 'FX changed the HOME list');

@@ -274,6 +274,7 @@ static void app_idle(void)
 #include "mdma_save_probe.c"
 #include "mdma_panel.c"
 #include "mdma_backup.c"
+#include "mdma_splash.c"
 #endif
 
 #if !defined(DINGHY_HOST) && !defined(MDMA_PANEL_LCD)
@@ -324,6 +325,8 @@ static void app_main(void)
         page=PAGE_LAB; lab_tab=LAB_SYSTEM;
     }
     save_probe_boot();groove_autosave_boot();
+    const uint32_t splash_at=fm1_ms;
+    bool splash=!safe_boot && groove_save_ready;
 #else
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(0, 18, 240, &FONT_L, APP_NAME, C_ACC, 1);
@@ -361,6 +364,8 @@ static void app_main(void)
         }
         if (!qa_save_pending) {
             panel_city_poll();
+            if(splash)for(unsigned i=0;i<FM1_NENC;++i)
+                if(fm1_in.enc_steps[i])splash=false;
             panel_scan_knobs();
         }
 #else
@@ -548,7 +553,10 @@ static void app_main(void)
         idle_ok = 1;                            /* the drawing below may read MIDI meanwhile (LCD_IDLE) */
 #ifdef MDMA_PANEL_LCD
         const unsigned lcd_at=fm1_ticks();
-        panel_render();
+        if(splash)
+            splash=!(keys || b || rel || groove_enabled || qa_running || qa_save_pending ||
+                     page!=PAGE_HOME || groove_sounding) && boot_display(fm1_ms-splash_at);
+        if(!splash)panel_render();
         const unsigned duration=(fm1_ticks()-lcd_at)/FM1_TICKS_PER_US;
         if(duration>lcd_peak_us)lcd_peak_us=duration;
 #else

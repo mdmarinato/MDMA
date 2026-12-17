@@ -23,3 +23,4 @@ cp "$package"/tools/*.py "$package"/tools/*.cjs tools/
 node tools/mdma_patterns.cjs "$package/stable-v0.5.html"
 python3 tools/mdma_lead_tables.py
 python3 tools/mdma_mix_tables.py
+node tools/mdma_splash.cjs
