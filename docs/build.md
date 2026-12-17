@@ -65,3 +65,7 @@ make test
 ```
 
 [Performance tools](lab.md) · [Documentation](README.md)
+
+## Publish a verified tag
+
+In Actions open **Publish verified FM-1 firmware or attach checksum** on main. Enter the existing tag and choose `release` for an official release, `prerelease` for a test build or `checksum` to attach a missing manifest. The publishing workflow checks the tagged package against both manifests before uploading the firmware, City Designer and SHA256SUMS. Run **Firmware download** afterwards to compare the public files with the repository.
