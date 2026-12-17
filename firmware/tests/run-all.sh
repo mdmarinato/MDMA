@@ -19,6 +19,8 @@ run_sanitized storage
 run_sanitized lab
 run_sanitized project
 run_sanitized studio
+cc -O2 -std=gnu11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-response.c" -lm -o "$tmp/response"
+"$tmp/response"
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/controls"
 "$tmp/controls"
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/city-data.c" -o "$tmp/cities"
@@ -57,7 +59,7 @@ if [ "$#" -gt 0 ]; then
   node "$package/tests/test-lcd.mjs" "$1" "$fw"
   for clock in 60 100; do
     node "$package/tests/playback-profile.mjs" "$1" "$fw" "$clock"
-    for mode in dry eq roll stress lab; do
+    for mode in dry eq roll stress lab studio; do
       node "$package/tests/audio-budget.mjs" "$1" "$fw" "$clock" "$mode"
     done
   done

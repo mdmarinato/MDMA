@@ -109,7 +109,7 @@ static void melody_sample(unsigned enabled, int32_t *left, int32_t *right)
         qa_layer(5,sl-side,sr+side,left,right);
     }
     if(amb){
-        if(studio[AMB_WIDTH]){
+        if(!compact_fx && studio[AMB_WIDTH]){
             static int32_t decorrelate[31];
             static unsigned at;
             int32_t side=decorrelate[at]*(int)studio[AMB_WIDTH]/384;

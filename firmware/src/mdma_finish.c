@@ -15,6 +15,11 @@ static void finish_pair(int32_t pair[2])
     static int32_t lows[2],highpass[2],last[2];
     const int mono=studio[MONO_LOW],hp=studio[HP_CUT],air=studio[AIR];
     const int trim=256-studio[TRIM];
+    if(compact_fx){
+        /* The emergency tier retains master attenuation on both channels. */
+        pair[0]=pair[0]*trim/256;pair[1]=pair[1]*trim/256;
+        return;
+    }
     for(unsigned c=0;c<2;c++){
         int32_t x=qa_clip16(pair[c]);
         highpass[c]+=(x-highpass[c])*(hp*6)/11025;
@@ -45,6 +50,20 @@ static void delivery(int32_t *pcm,unsigned frames)
         memset(ring,0,sizeof ring);
     }
     if(!look && !smooth && !dither)return;
+    /* The real-time guard already limits each stereo pair before delivery.
+     * Keep the requested delay and reserve a fixed 1.5 dB of headroom.
+     * Skip the optional smoothing and dither until the guard releases. */
+    if(audio_lite){
+        if(!look)return;
+        for(unsigned i=0;i<frames;i++,pcm+=2){
+            int32_t l=pcm[0],r=pcm[1];
+            pcm[0]=ring[cursor][0]*27>>5;
+            pcm[1]=ring[cursor][1]*27>>5;
+            ring[cursor][0]=l;ring[cursor][1]=r;
+            if(++cursor==look)cursor=0;
+        }
+        return;
+    }
     for(unsigned i=0;i<frames;i++,pcm+=2){
         unsigned pk=0;
         for(unsigned c=0;c<2;c++){

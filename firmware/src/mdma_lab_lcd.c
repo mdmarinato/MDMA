@@ -128,7 +128,8 @@ static void live_draw(uint16_t ink)
     }
     for(unsigned i=0;i<16;i++)
         cv_rect(10+14*i,196,11,8,(panel_drum_position&15)==i?ink:PANEL_DIM);
-    panel_text(12,227,1,peak_hold?layer_ink[0]:ink,ALIGN_LEFT,peak_hold?"PEAK LIMIT":audio_lite?"LOAD GUARD":"LIVE");
+    panel_text(12,227,1,peak_hold?layer_ink[0]:ink,ALIGN_LEFT,audio_lite?"LOAD GUARD":peak_hold?"PEAK LIMIT":"LIVE");
+    if(peak_hold && audio_lite)panel_text(120,227,1,layer_ink[0],ALIGN_CENTER,"PEAK");
     panel_text(228,227,1,PANEL_OFF,ALIGN_RIGHT,project_mode?"MGR7":extra_steps()?"RAM+ UNSAVED":"MGR6");
 }
 

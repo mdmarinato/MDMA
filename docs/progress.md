@@ -14,10 +14,6 @@ The new [storage suite](../firmware/tests/test-storage.c) and the existing integ
 
 Split MAP, SEQ, city management and pattern editing into screen-specific modules. Named DAC and mixer rates keep the 27 Hz DC corner and twelve-second tail timer explicit. The first guard trial built with JieLi and measured zero late blocks in stress and Lab at 60 MHz and EQ at 100 MHz. Minimum margins of 3.42%, 3.99% and 31.66% respectively still require work at 60 MHz.
 
-## Resume
-
-Next, build and test the performance and production controls. Continue with project migration, City Designer, export and the complete host and emulator matrix. Record results and limitations before considering a release. Physical testing belongs to the owner.
-
 ## 3. Arrangement and performance controls
 
 New cities choose deterministic per-layer variations. Existing sets keep their stored choices. Added Euclidean drum drafts, six undo levels with redo, scene energy, strip morphs, per-lane swing, independent sample and hold, adjustable ducking and five XY paths. Studio and Live are accessible from Tools. The first Lab and panel sanitizer runs passed after updating the guard threshold test. Sound banks and project persistence are still in development.
@@ -35,3 +31,7 @@ The Studio sanitizer test passed with Euclidean previews, history rollover, inde
 ## 6. City Designer and clean build checks
 
 Integrated the compressed renderer into the standalone HTML. A fresh module runs all generators for every stem, preserving timing and deterministic note events. Chromium and Firefox produced all six one-bar stems and MIDI in headless tests. The Node harness verified the WAV headers, independent macro changes, shared events and 1/2/4/8/16-bar lengths. The first clean build exposed outdated symbol names in the memory report. UBSan then found a signed multiply overflow in the 128-frame mixer ramp. The equivalent 3525/16384 ratio fits in 32 bits. The firmware, renderer and timing matrix were rebuilt for this fix. Verify the final results before installing.
+
+## 7. Extended loads and recovery
+
+A twelfth workload enabled all Studio banks. The initial 60 MHz run missed 174 deadlines. The guard now keeps the requested output delay with fixed attenuation and bypasses smoothing and dither. The emergency tier retains trim and suspends Amb widening and master tone controls. The repeat measured zero late blocks with 13.02% margin at 60 MHz and 45.58% at 100 MHz. The guard is disabled for offline renders. The USB simulation exported and restored a full eight-city MGR7 project across reboot with all 64 records, active selection and untouched POINT sectors. Filter sweeps and 19 impulse tests passed. Both browsers fit a 375-pixel viewport.

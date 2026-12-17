@@ -242,7 +242,7 @@ static inline __attribute__((always_inline)) void qa_layer(unsigned layer, int32
     const unsigned vol=values&127u, pan=(values>>8)&127u, filter=(values>>16)&127u, res=values>>24;
     /* Only SPARKS has independent left and right inputs. Process each mono
      * strip once, then split it before panning and the stereo returns. */
-    const bool stereo=layer==5 || (layer==4 && studio[AMB_WIDTH]);
+    const bool stereo=layer==5 || (layer==4 && !compact_fx && studio[AMB_WIDTH]);
     const EqWeights *eq=&heard_eq[layer];
     if(eq->direct && phase_relief==8){
         /* A low shelf retains the outer bands at the emergency tier. */

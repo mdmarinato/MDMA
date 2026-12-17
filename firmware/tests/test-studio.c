@@ -45,6 +45,11 @@ int main(void)
     studio[LIMITER]=2;delivery(impulse,256);
     assert(!impulse[0] && impulse[176]>27990 && impulse[176]<=28000);
     assert(impulse[177]==-impulse[176]);
+    audio_lite=true;
+    int32_t reduced[512]={32000,-32000};
+    delivery(reduced,256);
+    assert(!reduced[0] && reduced[176]==27000 && reduced[177]==-27000);
+    audio_lite=false;
     for(unsigned i=0;i<STUDIO_COUNT;i++)studio[i]=studio_limit[i];
     groove_enabled=63;stage_enabled=true;
     for(unsigned path=1;path<=5;path++){

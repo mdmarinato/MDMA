@@ -24,7 +24,8 @@ PROFILE = """async () => {
   const bytes = await (await fetch('./candidate.fwsc')).arrayBuffer();
   const wasm = await (await fetch('./fm1_web.wasm')).arrayBuffer();
   let x;
-  x = (await WebAssembly.instantiate(wasm,{env:jitImports(()=>x)})).instance.exports;
+  const jit={regions:0,failed:0,bytes:0,compileMs:0,compileMaxMs:0};
+  x = (await WebAssembly.instantiate(wasm,{env:jitImports(()=>x,jit)})).instance.exports;
   x.fm1_jit(1,16); x.fm1_ahead(1024);
   const ptr=x.fm1_alloc(bytes.byteLength);
   new Uint8Array(x.memory.buffer,ptr,bytes.byteLength).set(new Uint8Array(bytes));
@@ -49,7 +50,7 @@ PROFILE = """async () => {
   const count=()=>mem.getUint32(mark+12,true),late=()=>mem.getUint32(mark+16,true);
   const starved=x.fm1_starved(),before=count(),prior=late(),now=performance.now();
   peak=short=0;render(8);
-  return {blocks:count()-before,late:late()-prior,starved:x.fm1_starved()-starved,short,peak,
+  return {jit,blocks:count()-before,late:late()-prior,starved:x.fm1_starved()-starved,short,peak,
           speed:8000/(performance.now()-now)};
 }"""
 

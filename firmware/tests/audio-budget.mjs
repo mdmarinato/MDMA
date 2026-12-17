@@ -4,8 +4,8 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const [dist,fw,mhz='100']=process.argv.slice(2);
 const mode=process.argv[5]??'dry';
-if(!dist || !fw || !['60','100'].includes(mhz) || !['dry','eq','roll','stress','lab'].includes(mode))
-  throw Error('usage: audio-budget.mjs emulator-dir firmware.fwsc [60|100] [dry|eq|roll|stress|lab]');
+if(!dist || !fw || !['60','100'].includes(mhz) || !['dry','eq','roll','stress','lab','studio'].includes(mode))
+  throw Error('usage: audio-budget.mjs emulator-dir firmware.fwsc [60|100] [dry|eq|roll|stress|lab|studio]');
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 let x;
@@ -53,7 +53,21 @@ let mem=Buffer.from(x.memory.buffer),marker=Buffer.from('0b111da942a711f7','hex'
 let idx=-1,found=-1;
 while((idx=mem.indexOf(marker,idx+1))>=0)if(mem.readUInt32LE(idx+12)>0)found=idx;
 if(found<0)throw Error('no live timer');
-if(mode==='lab'){
+if(mode==='studio'){
+  for(const lane of [24,27,29,31,34,36])tap(lane);
+  tap(6);tap(13);
+  for(let i=0;i<5;i++)tap(13);
+  const turn=(encoder,by)=>{x.fm1_enc(encoder,by);render(.13)};
+  const banks=[[75,15,38,85],[0,0,80,75],[45,64,88,105],[22,30,5,1],
+    [5,3,64,72],[16,88,40,12],[7,3,5,7],[4,5,16,2],[45,82,2,1],
+    [80,87,75,90],[75,84,2,2],[0,0,1,1]];
+  for(const [i,values] of banks.entries()){
+    if(i)turn(0,1);
+    values.forEach((v,k)=>{if(v)turn(k+2,v)});
+  }
+  tap(13);
+  measure('studio',12);
+}else if(mode==='lab'){
   // Enable six layers, then set all 24 slots on the panel. Keep Scope active.
   for(const lane of [24,27,29,31,34,36])tap(lane);
   tap(6);tap(13);
