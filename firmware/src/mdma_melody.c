@@ -70,7 +70,10 @@ static void melody_step(unsigned scene, uint32_t patterns, uint32_t origins, uns
     if((enabled&GROOVE_SPARKS) && sparks->sparks_density[step] &&
        melody_random()<sparks->sparks_density[step]*(unsigned)city_timbres[profile].spkDen/127u){
         const unsigned inc=voice_scale(groove_inc(lead_scale_degree(sparks->sparks_pitch[step],harmonic_controls)),23831);
-        hit_start(true,inc,4410+melody_random()*13230u/65536u,650,sparks->sparks_pan[step],profile);
+        unsigned level=650;
+        if(studio[PHRASE_MODE]>=4)
+            level=(arrangements[profile].accents&(1u<<step))?740:480+scene*40;
+        hit_start(true,inc,4410+melody_random()*13230u/65536u,level,sparks->sparks_pan[step],profile);
     }
 }
 

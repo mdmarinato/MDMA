@@ -102,6 +102,36 @@ static void check_bass(void)
     studio[BASS_GLIDE]=0;
     puts("19 Bass rhythms, downbeats, tie ownership, cycles and portamento across rests passed");
 }
+static void check_arrangements(void)
+{
+    for(unsigned mode=4;mode<=6;mode++){
+        unsigned bars=cycle_bars(mode);
+        assert(bars==(4u<<(mode-4)));
+        for(unsigned bank=0;bank<FACTORY_COUNT+RECIPE_COUNT;bank++){
+            for(unsigned j=0;j<bank;j++){
+                assert(arrangements[j].bass!=arrangements[bank].bass);
+                assert(arrangements[j].lead!=arrangements[bank].lead);
+            }
+            for(unsigned scene=0;scene<4;scene++){
+                unsigned lead=0,bass=0;
+                for(unsigned i=0;i<16*bars;i++){
+                    unsigned v=0,w=0;
+                    int n=bass_phrase(bank,scene,0,i,0,mode,&v);
+                    assert(n==bass_phrase(bank,scene,0,i+16*bars,0,mode,&w) && v==w);
+                    PhraseStep a=phrase_step(bank,scene,0,i,0,mode);
+                    PhraseStep b=phrase_step(bank,scene,0,i+16*bars,0,mode);
+                    assert(a.note==b.note && a.velocity==b.velocity && a.reply==b.reply);
+                    if(!(i&15))assert(n>0 && a.note>0);
+                    if(i>=16 && i<32){
+                        if(a.note>0)lead|=1u<<(i-16);
+                        if(n>0)bass|=1u<<(i-16);
+                    }
+                }
+                assert(lead==arrangements[bank].lead && bass==arrangements[bank].bass);
+            }
+        }
+    }
+}
 int main(void)
 {
     panel_defaults();
@@ -123,7 +153,7 @@ int main(void)
     for(unsigned i=0;i<1379;i++)audio_budget(0,256);
     assert(drum_stride==1 && !audio_lite && !compact_fx && !phase_relief);
     room_gain=initial_room;
-    check_phrases();check_bass();
+    check_phrases();check_bass();check_arrangements();
     studio[EU_PULSES]=5;studio[EU_LENGTH]=16;studio[EU_ROTATE]=3;
     panel_draft(0,1);
     const unsigned before=groove_patterns[0][0][0].hit[0];

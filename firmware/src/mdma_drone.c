@@ -40,7 +40,11 @@ static int32_t drone_run(unsigned which,bool enabled,uint32_t target)
     if((frame&31u)==4u){
         const unsigned phase=frame*(root?10713u:which==1?4870u:8765u);
         const int32_t wave=(mode&4)?-groove_triangle(phase):lead_sin(phase);
-        const unsigned base=voice_scale(voice_scale(root?270u:which==1?392u:784u,p->ambBr),voice_gain[4][0]);
+        unsigned base=voice_scale(voice_scale(root?270u:which==1?392u:784u,p->ambBr),voice_gain[4][0]);
+        if(!hand && studio[PHRASE_MODE]>=4){
+            unsigned colour=arrangements[voice_bank[4]].colour;
+            base=base*(colour+live_scene*12u)/128u;
+        }
         int hz=(int)base+(int32_t)((int64_t)base*wave*dep*45/100>>31);
         voice_filter_set(&d->filter,which==2?2:mode&1,hz<40?160u:(unsigned)hz*4u,
             which==2?27307:voice_inv_q(voice_scale(100,p->ambQ),65536,false,false));

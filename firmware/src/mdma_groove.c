@@ -141,6 +141,7 @@ static unsigned voice_bank[6];
 #include "mdma_scope.c"
 #include "mdma_lead.c"
 #include "mdma_voice.c"
+#include "mdma_arrangement.c"
 #include "mdma_drone.c"
 #include "mdma_finish.c"
 #include "mdma_melody.c"
@@ -402,6 +403,11 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                         const int idx=shape_index(step_key(pattern_city,slot,lane,groove_step));
                         for(unsigned k=0;k<4;++k)drum_shape[k]=idx<0?0:step_shapes[idx].value[k];
                         if(early_lanes&(1u<<lane))continue;
+                        /* Accent existing hat and percussion hits only.
+                         * A live toggle, shaped step or fill takes priority. */
+                        if(studio[BASS_CYCLE]>=4 && idx<0 && !fill_active && (lane==1 || lane==4) &&
+                           (drums->hit[lane]&bit) && (arrangements[voice_bank[0]].accents&bit))
+                            drum_shape[0]=current_scene==3?3:current_scene?2:1;
                         int onset=drum_shape[1]?132+drum_shape[1]*70:(int)jitter;
                         if(onset<0)onset=0;
                         drum_sequence(pattern_city,slot,lane,groove_step,(unsigned)onset,span);

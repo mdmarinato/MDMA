@@ -29,24 +29,27 @@ static int bass_phrase(unsigned bank,unsigned scene,unsigned variation,unsigned 
                        unsigned tuning,unsigned mode,unsigned *velocity)
 {
     const BassLine *p=&bass_lines[bank];
-    unsigned bar=(pos>>4)&(mode==1?3u:mode==2?1u:0u);
+    unsigned bars=cycle_bars(mode), bar=(pos>>4)&(bars-1u);
     unsigned step=pos&15u,bit=1u<<step,hits=p->hits;
-    if(bar==1)hits=(hits&255u)|((hits&0x7f00u)<<1);
-    if(bar==2)hits^=0x0040u;
-    if(bar==3)hits=(hits&255u)|0x1500u;
-    /* Leave the first figure recognizable. Shape the answer by scene. */
-    if(!scene)hits&=bar?0x1115u:0x555du;
-    if(scene==2)hits|=0x0080u;
-    if(scene==3)hits|=0x8020u;
+    if(mode>=4)hits=arrangement_hits(bank,scene,bar,bars,hits,true);
+    else{
+        if(bar==1)hits=(hits&255u)|((hits&0x7f00u)<<1);
+        if(bar==2)hits^=0x0040u;
+        if(bar==3)hits=(hits&255u)|0x1500u;
+        /* Leave the first figure recognizable. Shape the answer by scene. */
+        if(!scene)hits&=bar?0x1115u:0x555du;
+        if(scene==2)hits|=0x0080u;
+        if(scene==3)hits|=0x8020u;
+    }
     if(!(hits&bit)){
-        if(((hits<<1)&bit) && ((p->ties&bit) || (bar==3 && step==13)))return STEP_TIE;
+        if(((hits<<1)&bit) && ((p->ties&bit) || ((bar&3u)==3 && step==13)))return STEP_TIE;
         return STEP_REST;
     }
     unsigned index=variation;
     for(unsigned mask=hits&(bit-1);mask;mask&=mask-1)++index;
     unsigned degree=step?p->degrees[(index+bar)&3u]:0;
     if((variation&4u) && (step&3u)==2)degree=7-degree;
-    if(bar==3 && step>=8)degree=step==12?0:4;
+    if((bar&3u)==3 && step>=8)degree=step==12?0:4;
     *velocity=step==0?112:!(step&3u)?102:(step&1u)?76:89;
     return (int)lead_scale_degree(degree,tuning)+12;
 }
