@@ -34,10 +34,13 @@ SDK_FILES = {
 
 
 def release():
-    entry = (FIRMWARE / "release.sha256").read_text().strip()
-    match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d+\.\d+\.\d+)\.fwsc", entry)
-    if not match:
-        raise SystemExit("Expected one SHA-256 and mdma-X.Y.Z.fwsc in firmware/release.sha256")
+    # A test build must never borrow the published version or overwrite its digest.
+    candidate = FIRMWARE / "candidate.sha256"
+    manifest = candidate if candidate.exists() else FIRMWARE / "release.sha256"
+    entry = manifest.read_text().strip()
+    match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d+\.\d+\.\d+(?:-rc[0-9]+)?)\.fwsc", entry)
+    if not match or ("-rc" in match[2]) != (manifest == candidate):
+        raise SystemExit(f"Invalid firmware version or digest in {manifest}")
     return match.groups()
 
 

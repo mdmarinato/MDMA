@@ -4,6 +4,8 @@
 
 **Before updating**, export the original cities with [City Designer](backup.md). Keep that JSON and your previous firmware package. POINT is stored separately. If upgrading from 0.6.2, [avoid resetting edited generated cities](backup.md#reset-warning-for-062).
 
+**Testing 0.8.0-rc2?** Follow the [candidate checklist](candidate.md) and use the matching RC2 firmware and checksum together. The download and terminal examples below cover stable 0.7.7.
+
 ## Download MDMA 0.7.7
 
 Save [mdma-0.7.7.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/mdma-0.7.7.fwsc) and [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/SHA256SUMS) in the same folder. Use **Save link as** if the checksum opens in the browser. The [HTML editor](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/MDMA-City-Designer-0.7.7.html) is optional.

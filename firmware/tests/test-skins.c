@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Run in fresh processes so that both performances start with identical DSP
  * and random state. Compare the actual PCM, navigation and serialized cities. */
+#include <math.h>
 #define main test_original_panel
 #include "test-panel.c"
 #undef main
@@ -32,16 +33,60 @@ static void tap(unsigned key)
     release(key);
 }
 
+static double linear(double c)
+{
+    return c<=.04045?c/12.92:pow((c+.055)/1.055,2.4);
+}
+
+static double light(uint16_t c)
+{
+    return .2126*linear((c>>11)/31.)+.7152*linear((c>>5&63)/63.)+.0722*linear((c&31)/31.);
+}
+
+static void check_palettes(void)
+{
+    uint8_t before[GROOVE_RECORD],after[GROOVE_RECORD];
+    groove_encode(before);
+    double minimum=100;
+    for(unsigned i=0;i<PALETTE_COUNT;i++){
+        for(unsigned j=0;j<i;j++)assert(palettes[i].accent!=palettes[j].accent);
+        if(i>=FACTORY_COUNT)city_recipe[3]=i-FACTORY_COUNT+1;
+        assert(city_palette(i<FACTORY_COUNT?i:3)==&palettes[i]);
+        display_palette=&palettes[i];
+        for(unsigned skin=0;skin<2;skin++){
+            prisma=skin;
+            uint16_t ink[]={display_palette->accent,PANEL_OFF,C_WHITE,ALERT};
+            for(unsigned k=0;k<sizeof ink/sizeof ink[0];k++){
+                double ratio=(light(ink[k])+.05)/(light(PANEL_ROW)+.05);
+                if(ratio<minimum)minimum=ratio;
+                assert(ratio>=4.5);
+            }
+            assert((light(display_palette->accent)+.05)/.05>=4.5);
+        }
+    }
+    city_recipe[3]=0;page=PAGE_GLO;global_row=GLO_PALETTE;
+    enc[ENC_ALGORITHM]=2;panel_scan_knobs();
+    assert(city_palette(0)==&palettes[1] && city_palette(2)==&palettes[2]);
+    groove_encode(after);assert(!memcmp(before,after,sizeof after));
+    enc[ENC_ALGORITHM]=-2;panel_scan_knobs();
+    assert(city_palette(0)==&palettes[0]);
+    display_palette=palettes;page=PAGE_HOME;global_row=0;
+    fprintf(stderr,"%d city palettes on both skins, minimum text contrast %.2f:1\n",PALETTE_COUNT,minimum);
+}
+
 int main(int argc,char **argv)
 {
     assert(argc==2);
     bool change=!strcmp(argv[1],"switch");
     panel_defaults();
     groove_publish();
+    check_palettes();
     assert(page==PAGE_HOME && prisma);
     panel_set_layers(GROOVE_ALL);
     snapshot(PAGE_HOME);
-    if(change)tap(BTN_REC);
+    if(change)press(BTN_REC);
+    fm1_ms+=620;
+    if(change)release(BTN_REC);
     assert(prisma!=change);
     panel_key(3);
     snapshot(PAGE_HOME);
@@ -68,7 +113,9 @@ int main(int argc,char **argv)
     tap(BTN_HOME);
     tap(BTN_GLO);snapshot(PAGE_GLO);
     tap(BTN_HOME);
-    if(change)tap(BTN_REC);
+    if(change)press(BTN_REC);
+    fm1_ms+=620;
+    if(change)release(BTN_REC);
     assert(prisma);
     snapshot(PAGE_HOME);
     return fflush(stdout)!=0;

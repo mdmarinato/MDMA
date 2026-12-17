@@ -2,6 +2,7 @@
 
 | I want to… | Guide |
 | --- | --- |
+| Review 0.8.0-rc2 | [Files and emulator](../downloads/v0.8.0-rc2/README.md) · [FM-1 hardware checklist](candidate.md) |
 | Find a screen or button | [Visual guide with both skins](screens.md) |
 | Play a first groove | [Start in FM-1 Emu](../README.md#first-groove) · [Controls](controls.md) |
 | Perform live | [Drum mutes, scenes and MIDI](performance.md) · [Prisma and Classic](skins.md) |

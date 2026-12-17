@@ -38,13 +38,25 @@ static const uint8_t prisma_face[][9]={
     {127,127,3,7,14,28,24,24,24},
     {62,127,99,119,62,119,99,127,62},
     {62,127,99,99,127,63,7,62,60},
+    {0,0,0,0,0,0,0,24,24},             /* . */
+    {0,0,0,0,62,62,0,0,0},             /* - */
+    {0,0,8,8,62,62,8,8,0},             /* + */
+    {97,98,4,4,8,16,16,35,67},         /* % */
+    {1,3,6,6,12,24,24,48,96},          /* / */
+    {0,48,24,12,6,12,24,48,0},         /* > */
+    {0,24,24,0,0,0,24,24,0},           /* : */
+    {0,18,18,127,18,127,36,36,0},      /* # */
 };
 static void prisma_word(int x,int y,const char *text,int scale,uint16_t ink)
 {
     for(;*text;text++,x+=8*scale){
         int index=*text>='A' && *text<='Z'?*text-'A':
                   *text>='0' && *text<='9'?26+*text-'0':-1;
-        if(index<0)continue;
+        if(index<0){
+            const char *symbols=".-+%/>:#";
+            for(unsigned j=0;symbols[j];j++)if(*text==symbols[j])index=36+j;
+            if(index<0)continue;
+        }
         const uint8_t *g=prisma_face[index];
         for(int row=0;row<9;row++){
             for(int col=0;col<7;col++){
@@ -71,26 +83,18 @@ static void soft_rect(int x,int y,int w,int h,uint16_t colour)
     cv_rect(x+a/2,y+h-2,w-a,1,colour);
     cv_rect(x,y+2,w,h-4,colour);
 }
-static void prisma_title(const char *title,uint16_t ink,const char *tempo,const char *key,const char *master)
+static void prisma_title(const char *title,uint16_t ink,const char *tempo,const char *key,const char *master,const char *status)
 {
-    unsigned n=panel_text_length(title);
-    int end=12+(n>8?n*8:n*16);
-    if(n>8){
-        if(title[0]=='E' && title[4]==' ')panel_text(8,18,1,ink,ALIGN_LEFT,title);
-        else prisma_word(8,9,title,1,ink);
-    }
-    else prisma_word(8,4,title,2,ink);
-    /* Three parallel traces bend around the negative space after the title. */
-    static const int8_t wave[]={0,0,0,-1,-1,-2,-2,-3,-4,-4,-5,-5,-5,-5,-5,-4,-4,-3,-2,-1,0,1,2,3,4,4,5,5,5,5,5,4,4,3,2,2,1,1,0,0};
-    uint16_t trace[]={layer_ink[3],layer_ink[4],ink};
-    int width=158-end;
-    if(width>20)for(int k=0;k<3;k++)for(int dx=0;dx<width;dx++){
-        int i=dx*40/width;
-        cv_rect(end+dx,7+k*4+wave[i],1,3,trace[k]);
+    const unsigned n=panel_text_length(title);
+    const int scale=n>8 || (status && n>4)?1:2;
+    prisma_word(8,scale==2?4:9,title,scale,ink);
+    if(!status){
+        const int left=14+n*8*scale;
+        if(left<145)cv_rect(left,12,145-left,1,PANEL_DIM);
     }
     panel_text(166,16,1,PANEL_OFF,ALIGN_LEFT,"BPM");
     prisma_word(234-16*panel_text_length(tempo+4),4,tempo+4,2,C_WHITE);
     panel_text(8,34,1,panel_city_colour(active_city),ALIGN_LEFT,panel_city_name(active_city));
-    panel_text(170,34,1,PANEL_OFF,ALIGN_RIGHT,key+4);
-    panel_text(232,34,1,C_WHITE,ALIGN_RIGHT,master+7);
+    panel_text(166,34,1,PANEL_OFF,ALIGN_RIGHT,key+4);
+    prisma_word(233-8*panel_text_length(master+7),26,master+7,1,C_WHITE);
 }

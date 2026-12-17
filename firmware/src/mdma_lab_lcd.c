@@ -57,40 +57,62 @@ static void lab_system(uint16_t ink)
         panel_text(12,y,1,PANEL_OFF,ALIGN_LEFT,labels[i]);
         lab_value(228,y,values[i],1,C_WHITE);
     }
-    panel_text(12,185,1,ink,ALIGN_LEFT,live_expand?"K1 16 SAVED + 48 RAM":"K1 16 SAVED");
+    panel_text(12,185,1,ink,ALIGN_LEFT,live_expand?"16 SAVED + 48 RAM":"16 SAVED");
     lab_value(228,185,extra_steps(),1,C_WHITE);
     panel_text(12,205,1,C_WHITE,ALIGN_LEFT,safe_boot?"SAFE MODE / WRITES OFF":
         groove_save_ready?"SAVE READY":"SAVE PROTECTED");
 }
+static const char *const lab_names[]={"MATRIX","CONTOUR","TUNING","GROUPS","SCOPE","SYSTEM"};
+static void panel_tool_menu(void)
+{
+    const uint16_t ink=layer_ink[selected_layer];
+    panel_header("TOOLS",ink);
+    for(unsigned i=0;i<LAB_COUNT;i++){
+        int y=45+31*i;
+        bool chosen=tool_choice==i;
+        panel_row(y,28,chosen,ink);
+        char n[]={(char)('1'+i),0};
+        panel_text(18,y+18,1,PANEL_OFF,ALIGN_LEFT,n);
+        panel_text(45,y+20,2,chosen?ink:C_WHITE,ALIGN_LEFT,lab_names[i]);
+        if(i==lab_tab)cv_rect(214,y+11,6,6,ink);
+    }
+}
+
 static void panel_lab(void)
 {
-    static const char *const names[]={"MATRIX","CONTOUR","TUNING","GROUPS","SCOPE","SYSTEM"};
     static const char *const sources[]={"OFF","SINE","TRI","ENV","VEL"};
     static const char *const targets[]={"VOL","PAN","FLT","RES","REV","DLY","PHS","SAT","PITCH"};
     const unsigned l=selected_layer;
     const uint16_t ink=layer_ink[l];
-    panel_header(names[lab_tab],ink);
+    if(tool_menu){panel_tool_menu();return;}
+    panel_header(lab_names[lab_tab],ink);
+    if(lab_tab<=LAB_ENV)panel_text(98,33,1,ink,ALIGN_CENTER,layer_label[l]);
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
     if(lab_tab==LAB_SYSTEM)lab_system(ink);
     if(lab_tab==LAB_MATRIX){
-        panel_text(12,56,1,C_WHITE,ALIGN_LEFT,layer_label[l]);
-        panel_text(228,56,1,PANEL_OFF,ALIGN_RIGHT,"SELECT SLOT");
-        panel_text(16,78,1,PANEL_OFF,ALIGN_LEFT,"SRC     DEST     DEPTH    HZ/10");
+        panel_text(14,58,1,PANEL_OFF,ALIGN_LEFT,"FROM");
+        panel_text(75,58,1,PANEL_OFF,ALIGN_LEFT,"TO");
+        panel_text(171,58,1,PANEL_OFF,ALIGN_RIGHT,"DEPTH");
+        panel_text(225,58,1,PANEL_OFF,ALIGN_RIGHT,"HZ");
         for(unsigned i=0;i<4;i++){
             const ModRoute r=routes[l][i];
-            int y=100+i*27;
-            panel_row(y-14,22,i==lab_slot,ink);
-            panel_text(16,y,1,ink,ALIGN_LEFT,sources[r.source]);
-            panel_text(66,y,1,C_WHITE,ALIGN_LEFT,targets[r.target]);
-            lab_value(150,y,r.depth,1,C_WHITE);
-            lab_value(215,y,r.rate,1,C_WHITE);
+            const int y=66+i*37;
+            const uint16_t fg=r.source?C_WHITE:PANEL_OFF;
+            panel_row(y,33,i==lab_slot,ink);
+            panel_text(14,y+22,2,r.source?ink:PANEL_OFF,ALIGN_LEFT,sources[r.source]);
+            panel_text(75,y+20,1,fg,ALIGN_LEFT,targets[r.target]);
+            lab_value(171,y+22,r.depth,2,fg);
+            char hz[8];
+            char *end=panel_uint(hz,r.rate/10);
+            *end++='.';
+            *end++='0'+r.rate%10;
+            *end=0;
+            panel_text(225,y+20,1,fg,ALIGN_RIGHT,hz);
         }
-        panel_text(120,206,1,ink,ALIGN_CENTER,"K1 - K4   PRESETS LAYER");
     }
     if(lab_tab==LAB_ENV){
         ModContour c=contours[l];
-        panel_text(12,55,1,ink,ALIGN_LEFT,layer_label[l]);
-        panel_text(226,55,1,PANEL_OFF,ALIGN_RIGHT,"ROUTE ENV IN MATRIX");
+        cv_rect(8,50,224,96,PANEL_ROW);
         int x=12,y=140;
         const int levels[]={127,c.s,c.s,0};
         const unsigned lengths[]={c.a,c.d,60,c.r};
@@ -109,31 +131,33 @@ static void panel_lab(void)
             panel_text(12+i*56,164,1,ink,ALIGN_LEFT,tag);
             lab_value(54+i*56,164,i==2?c.s:lengths[i],1,C_WHITE);
         }
-        panel_text(12,197,1,PANEL_OFF,ALIGN_LEFT,"SEL CURVE");
+        panel_text(12,197,1,PANEL_OFF,ALIGN_LEFT,"CURVE");
         lab_value(96,197,c.curve,1,C_WHITE);
-        panel_text(124,197,1,PANEL_OFF,ALIGN_LEFT,"ALG AMOUNT");
+        panel_text(124,197,1,PANEL_OFF,ALIGN_LEFT,"AMOUNT");
         lab_value(226,197,c.amount,1,C_WHITE);
     }
     if(lab_tab==LAB_TUNE){
         for(unsigned i=0;i<12;i++){
-            int x=10+(i%4)*56,y=52+i/4*42;
-            cv_rect(x,y,51,37,i==lab_pitch?ink:PANEL_ROW);
+            int x=10+(i%4)*56,y=48+i/4*50;
+            cv_rect(x,y,51,45,i==lab_pitch?ink:PANEL_ROW);
             panel_text(x+6,y+13,1,i==lab_pitch?C_BLACK:ink,ALIGN_LEFT,note_names[i]);
-            lab_value(x+43,y+29,cents[i],1,i==lab_pitch?C_BLACK:C_WHITE);
+            lab_value(x+43,y+36,cents[i],2,i==lab_pitch?C_BLACK:C_WHITE);
         }
-        panel_text(120,200,1,ink,ALIGN_CENTER,"SELECT NOTE   K1 CENTS");
+        panel_text(120,208,1,ink,ALIGN_CENTER,"CENTS");
     }
     if(lab_tab==LAB_GROUPS){
         for(unsigned i=0;i<4;i++){
             unsigned mask=scene_mutes[i];
-            int y=70+i*28;
-            panel_row(y-16,23,lab_scene==i,ink);
-            panel_text(14,y,1,C_WHITE,ALIGN_LEFT,scene_names[i]);
+            int y=85+i*36;
+            panel_row(y-21,32,lab_scene==i,ink);
+            panel_text(14,y,2,C_WHITE,ALIGN_LEFT,scene_names[i]);
             if(!(mask&64u))panel_text(216,y,1,PANEL_OFF,ALIGN_RIGHT,"FREE");
             else for(unsigned k=0;k<6;k++)cv_rect(106+k*19,y-9,14,9,mask&(1u<<k)?PANEL_DIM:ink);
         }
-        panel_text(120,188,1,ink,ALIGN_CENTER,"SELECT SCENE   K2 RECALL");
-        panel_text(120,204,1,C_WHITE,ALIGN_CENTER,"K1 + STORE   - CLEAR");
+        for(unsigned k=0;k<6;k++){
+            char name[3]={drum_names[k][0],drum_names[k][1],0};
+            panel_text(113+19*k,54,1,ink,ALIGN_CENTER,name);
+        }
     }
-    panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,"REC NEXT   HOME EXIT   SESSION");
+    if(lab_tab!=LAB_SYSTEM)panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,"SESSION");
 }
