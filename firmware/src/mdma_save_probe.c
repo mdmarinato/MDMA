@@ -490,6 +490,17 @@ static uint32_t saved_fingerprint(uint8_t *work)
 #endif
 /* A partial save must never promote unrelated edits on the next idle timeout. */
 static bool autosave_suspended, pending_single, restore_pending, restore_failed;
+/* Check the same invariants as boot before staging any flash operation.
+ * Only a restore point can be deleted with a one-byte tombstone. */
+static bool request_city_write(uint8_t kind, const uint8_t *record, uint32_t size)
+{
+    if (safe_boot) return false;
+    const bool deletion = kind && size == 1 && record[0] == 0;
+    if (!deletion && (size != GROOVE_RECORD || !groove_decode(record, size, false)))
+        return false;
+    return mdma_store_request(&groove_store, kind, record, size);
+}
+
 static void save_probe_poll(bool pressed)
 {
     if(safe_boot){if(pressed)groove_show("SAFE MODE");return;}
@@ -505,7 +516,7 @@ static void save_probe_poll(bool pressed)
             if(!save_merge_city(p)){groove_show("SAVE ALL CITIES FIRST");return;}
         }else groove_encode(p);
         if(save_kind && save_action==2)p[0]=0;
-        if(!mdma_store_request(&groove_store,save_kind,p,save_kind&&save_action==2?1:sizeof p)) {groove_show("SAVE FAIL");return;}
+        if(!request_city_write(save_kind,p,save_kind&&save_action==2?1:sizeof p)) {groove_show("SAVE FAIL");return;}
         pending_single=!save_kind && save_current_city;
         groove_enabled=0;
         groove_show("STOPPING FOR SAVE");
@@ -587,6 +598,6 @@ static void groove_autosave(void)
     uint32_t hash=autosave_fingerprint(work);
     if(hash==autosave_hash)return;
     groove_encode(work);
-    if(mdma_store_request(&groove_store,0,work,sizeof work)){background_save=true;}
+    if(request_city_write(0,work,sizeof work)){background_save=true;}
 }
 #endif

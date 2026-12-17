@@ -272,6 +272,9 @@ static void panel_factory_reset(void)
 {
     panel_quiet_city_change();
     if (reset_all_cities) {
+        /* Removed cities must leave no persistent or session-only step keys. */
+        memset(step_shapes, 0, sizeof step_shapes);
+        draft.ready = draft.preview = false;
         active_city = 0;
         city_count = FACTORY_COUNT;
         for (unsigned city = 0; city < FACTORY_COUNT; ++city) panel_reset_city(city);
@@ -725,7 +728,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
                         if(reset_target==city_count || reset_target==c)panel_reset_city(c);
                     groove_encode(after);
                     groove_decode(before,sizeof before,true);
-                    reset_pending=mdma_store_request(&groove_store,0,after,sizeof after);
+                    reset_pending=request_city_write(0,after,sizeof after);
                     groove_show(reset_pending?"SAVING RESET":"RESET FAILED");
                 }
                 panel_show();return false;

@@ -11,7 +11,7 @@ static void finish_write(void)
 
 static void confirm_save_action(unsigned row)
 {
-    page=PAGE_SAVE;save_row=SAVE_MAIN;save_confirm=false;
+    page=PAGE_HOME;press(BTN_SAVE);assert(page==PAGE_SAVE);
     enc[ENC_SELECT]=row;panel_scan_knobs();
     press(BTN_OCT_UP);
     assert(save_confirm);
@@ -74,10 +74,35 @@ int main(void)
     assert(city_count==city+1 && city_recipe[city]==recipe && panel_eq[city][0][0]==EQ_FLAT);
     assert(panel_eq[0][0][0]==2 && point_present[1]);
     assert(point_restore(2) && panel_eq[city][0][0]==0);
-    confirm_reset(true);
-    assert(city_count==FACTORY_COUNT && panel_eq[0][0][0]==EQ_FLAT);
+
+    /* The previous save must not mask a corrupt reset after reboot. */
+    assert(shape_set(step_key(city,0,0,0),0,1));
+    assert(melody_write(city,1,0,1,48));
     confirm_save_action(SAVE_MAIN);
+    assert(!strcmp(panel_notice,"SAVED AND VERIFIED"));
+    groove_encode(raw);
+    unsigned before_erases=erases;
+    raw[5]=FACTORY_COUNT;
+    raw[4]=0;
+    assert(!request_city_write(0,raw,sizeof raw));
+    assert(!request_city_write(1,raw,sizeof raw));
+    assert(!request_city_write(0,(const uint8_t[]){0},1));
+    assert(erases==before_erases);
+    assert(!mdma_store_pending(&groove_store));
+
+    live_expand=true;
+    step_shapes[SHAPE_CAP]=(StepShape){step_key(city,0,0,2),{1}};
+    draft.ready=draft.preview=true;
+    page=PAGE_HOME;
+    confirm_reset(true);
+    assert(!extra_steps() && !draft.ready && !draft.preview);
+    assert(city_count==FACTORY_COUNT && panel_eq[0][0][0]==EQ_FLAT);
+    groove_encode(raw);
+    assert(groove_decode(raw,sizeof raw,false));
+    confirm_save_action(SAVE_MAIN);
+    assert(!strcmp(panel_notice,"SAVED AND VERIFIED"));
     save_probe_boot();
+    assert(groove_save_ready);
     assert(city_count==FACTORY_COUNT && panel_eq[0][0][0]==EQ_FLAT);
     confirm_save_action(SAVE_DELETE_POINT);
     save_probe_boot();
