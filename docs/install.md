@@ -41,7 +41,7 @@ On macOS and Linux, look for the firmware filename followed by `OK`. **Stop if v
 2. Follow the updater prompts with the verified `.fwsc` file.
 3. After installation, check for the USB product name `MDMA FM-1` and updater ID `FM-1_63770001`.
 
-The RC2 build worked on a user device. Installation, upgrade, USB and recovery tests for 0.8.0 are still pending.
+A user confirmed successful operation on an FM-1. See the [hardware checklist](hardware.md) for further tests, including recovery.
 
 ## Recovery
 

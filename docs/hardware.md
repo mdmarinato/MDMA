@@ -1,6 +1,6 @@
 # MDMA 0.8.0 · FM-1 hardware checklist
 
-The RC2 build worked on a user device. Repeat these checks with the exact [0.8.0 package](../downloads/v0.8.0/README.md) before promotion.
+A user confirmed that the [0.8.0 package](../downloads/v0.8.0/README.md) worked on a physical FM-1. The report did not include timing counters or test duration. Use this checklist for repeatable follow-up tests.
 
 ## Before installing
 

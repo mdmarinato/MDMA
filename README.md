@@ -2,7 +2,7 @@
 
 Play six layers, switch between four scenes and shape a groove without stopping the sequencer. Each city holds its own sounds, mix and patterns.
 
-**[Play 0.8.0 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fedfe28429fd5c32928877fa5dc564bd78a2322ff%2Fdownloads%2Fv0.8.0%2Fmdma-0.8.0.fwsc&name=MDMA%200.8.0&mhz=100)** · [Download 0.8.0 for hardware review](downloads/v0.8.0/README.md) · [Stable 0.7.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.7.7)
+**[Play 0.8.0 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fedfe28429fd5c32928877fa5dc564bd78a2322ff%2Fdownloads%2Fv0.8.0%2Fmdma-0.8.0.fwsc&name=MDMA%200.8.0&mhz=100)** · [Download 0.8.0](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/mdma-0.8.0.fwsc) · [Release notes and checksums](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.0)
 
 | Layer list | Mixer | Arpeggiator |
 | --- | --- | --- |

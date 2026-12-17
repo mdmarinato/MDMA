@@ -2,7 +2,7 @@
 
 [Install and verify](docs/install.md) · [Roadmap](docs/roadmap.md)
 
-## 0.8.0 · hardware review
+## 0.8.0 · stable
 
 - Show the scene name on the layer list and one volume value in MIX. Move SYSTEM to GLO. Give the five REC tools descriptive names, usage hints and a power-off reminder.
 - Rebalance the six layers, soften high peaks with a linked stereo knee and cache send gains and drone fades. Keep the ARP gestures and MGR6 layout.

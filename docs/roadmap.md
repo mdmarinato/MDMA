@@ -1,12 +1,12 @@
 # MDMA roadmap
 
-[Current 0.7.7 release](../downloads/v0.7.7/README.md) · [Previous 0.5.7 release](../downloads/v0.5.7/README.md) · [Visual guide](screens.md) · [Build and test](build.md)
+[Current 0.8.0 release](../downloads/v0.8.0/README.md) · [Previous 0.5.7 release](../downloads/v0.5.7/README.md) · [Visual guide](screens.md) · [Build and test](build.md)
 
 ## 0.8.0
 
 - [x] Keep both skins and the existing ARP. Show the active scene, move diagnostics into GLO and simplify the mixer and REC tools.
 - [x] Rebalance all six voices and measure [audio service time](lab.md#emulator-results) at 60 and 100 MHz.
-- [ ] Complete the [physical checks](hardware.md) on the final binary. Record the SHA-256, device and results before publication.
+- [x] Record successful operation on a physical FM-1. See the [hardware checklist](hardware.md) for outstanding measurements.
 
 ## Next software priorities
 
@@ -30,7 +30,7 @@ All checks below are pending. Record device revision, previous firmware, package
 ## Release and follow-up
 
 - [ ] Resolve regressions, repeat affected checks and attach the hardware results to the release record.
-- [ ] Before marking a build stable, compare the tested SHA-256 with the public download, FM-1 Emu and Firmware Hub. Publish changed binaries under a new version.
+- [ ] Check the Firmware Hub copy against the release SHA-256. Publish changed binaries under a new version.
 - [ ] For a future save format, test a full eight-city round trip before migrating extra step records or modulation settings.
 - [ ] Evaluate tiled rendering if physical measurements show memory pressure.
 

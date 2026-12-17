@@ -12,8 +12,8 @@
 
 ## Before updating
 
-[Back up your cities](https://github.com/mdmarinato/MDMA/blob/release/official-080/docs/backup.md) and keep your previous firmware. Verify the digest before installing. The RC2 device report covers an earlier binary. Physical validation of this build is pending.
+[Back up your cities](https://github.com/mdmarinato/MDMA/blob/v0.8.0/docs/backup.md) and keep your previous firmware. Verify the digest before installing. A user confirmed that this build worked on a physical FM-1. The published timing measurements come from the emulator.
 
-[Controls](https://github.com/mdmarinato/MDMA/blob/release/official-080/docs/controls.md) · [Hardware checks](https://github.com/mdmarinato/MDMA/blob/release/official-080/docs/hardware.md) · [Timing results](https://github.com/mdmarinato/MDMA/blob/release/official-080/docs/lab.md#emulator-results)
+[Controls](https://github.com/mdmarinato/MDMA/blob/v0.8.0/docs/controls.md) · [Hardware checks](https://github.com/mdmarinato/MDMA/blob/v0.8.0/docs/hardware.md) · [Timing results](https://github.com/mdmarinato/MDMA/blob/v0.8.0/docs/lab.md#emulator-results)
 
 MDMA by [mdmarinato](https://github.com/mdmarinato)

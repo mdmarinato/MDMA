@@ -44,6 +44,6 @@ Prisma uses a hand-drawn seven-column display alphabet, graphite rows tinted by 
 
 LIST highlights the manual selection immediately and shows V1–V8 alongside each layer state. A running chain highlights the playing scene and outlines the next one. The triangle beside BPM marks a running transport. A small arrow shows the next change. MIXER shows VOL once in the MIX bank and an exclamation mark when the measured layer reaches full scale. In EDIT, a turn shows the previous and current value on a 0–127 scale. SAVE identifies the scope before confirmation and reports the verification result.
 
-[All screens and shortcuts](screens.md) · [Controls](controls.md) · [Published 0.7.7](../downloads/v0.7.7/README.md) · [Documentation](README.md)
+[All screens and shortcuts](screens.md) · [Controls](controls.md) · [Published 0.8.0](../downloads/v0.8.0/README.md) · [Documentation](README.md)
 
 MDMA by [mdmarinato](https://github.com/mdmarinato)
