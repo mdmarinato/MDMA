@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['0.5.7', '0.8.0']
+        version: ['0.5.7', 'stable']
     env:
       VERSION: ${{ matrix.version }}
     steps:
@@ -25,6 +25,12 @@ jobs:
           persist-credentials: false
       - name: Compare public files with the recorded checksums
         run: |
+          if [ "$VERSION" = stable ]; then
+            read -r digest filename < firmware/release.sha256
+            [[ "$filename" =~ ^mdma-([0-9]+\.[0-9]+\.[0-9]+)\.fwsc$ ]]
+            VERSION="${BASH_REMATCH[1]}"
+            echo "$digest  downloads/v$VERSION/$filename" | diff - "downloads/v$VERSION/SHA256SUMS"
+          fi
           base="https://github.com/mdmarinato/MDMA/releases/download/v$VERSION"
           mkdir -p "$RUNNER_TEMP/assets"
           curl -fsSL --retry 3 --max-time 45 "$base/SHA256SUMS" -o "$RUNNER_TEMP/manifest"
@@ -32,7 +38,7 @@ jobs:
           cd "$RUNNER_TEMP/assets"
           curl -fsSL --retry 3 --max-time 45 "$base/mdma-$VERSION.fwsc" -o "mdma-$VERSION.fwsc"
           sha256sum -c "$RUNNER_TEMP/manifest"
-          if [ "$VERSION" = "0.8.0" ]; then
+          if [ "${{ matrix.version }}" = stable ]; then
             curl -fsSL --retry 3 --max-time 45 "$base/MDMA-City-Designer-$VERSION.html" -o backup.html
             cmp "$GITHUB_WORKSPACE/docs/backup.html" backup.html
           fi

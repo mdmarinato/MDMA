@@ -13,7 +13,6 @@ help:
 check:
 	@python3 .github/check-references.py
 	@sha256sum -c downloads/v*/SHA256SUMS
-	@cd downloads/v0.8.0 && sha256sum -c ../../firmware/release.sha256
 	@if test -f firmware/candidate.sha256; then \
 	    version=$$(sed -n 's/^.*  mdma-\(.*\)\.fwsc$$/\1/p' firmware/candidate.sha256); \
 	    if test -d "downloads/v$$version"; then \

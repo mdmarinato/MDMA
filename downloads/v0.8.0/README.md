@@ -1,6 +1,6 @@
 # MDMA 0.8.0 for M-VAVE FM-1
 
-[Download firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/edfe28429fd5c32928877fa5dc564bd78a2322ff/downloads/v0.8.0/mdma-0.8.0.fwsc) · [SHA-256](https://raw.githubusercontent.com/mdmarinato/MDMA/edfe28429fd5c32928877fa5dc564bd78a2322ff/firmware/release.sha256) · [Open in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fedfe28429fd5c32928877fa5dc564bd78a2322ff%2Fdownloads%2Fv0.8.0%2Fmdma-0.8.0.fwsc&name=MDMA%200.8.0&mhz=100) · [City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/edfe28429fd5c32928877fa5dc564bd78a2322ff/docs/backup.html)
+[Download firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/mdma-0.8.0.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/SHA256SUMS) · [Open in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fedfe28429fd5c32928877fa5dc564bd78a2322ff%2Fdownloads%2Fv0.8.0%2Fmdma-0.8.0.fwsc&name=MDMA%200.8.0&mhz=100) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/MDMA-City-Designer-0.8.0.html)
 
 ## What's new
 
