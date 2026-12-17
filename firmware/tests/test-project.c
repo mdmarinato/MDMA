@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#define main panel_suite
+#include "test-panel.c"
+#undef main
+
+static void finish_write(void)
+{
+    for(unsigned i=0;i<40 && mdma_store_pending(&groove_store);i++)save_probe_poll(false);
+    assert(!mdma_store_pending(&groove_store));
+}
+int main(void)
+{
+    memset(flash,255,sizeof flash);
+    panel_defaults();
+    save_probe_boot();
+    for(unsigned i=0;i<CITY_COUNT;i++){
+        if(i>=FACTORY_COUNT)city_recipe[i]=i-FACTORY_COUNT+1;
+        panel_reset_city(i);
+    }
+    city_count=CITY_COUNT;
+    active_city=7;
+    for(unsigned i=0;i<16;i++)assert(shape_set(step_key(i%8,0,0,i),0,1));
+    uint8_t legacy[GROOVE_RECORD],wire[GROOVE_RECORD],again[GROOVE_RECORD];
+    groove_encode(legacy);
+    assert(request_city_write(0,legacy,sizeof legacy));finish_write();
+    assert(request_city_write(2,legacy,sizeof legacy));finish_write();
+    page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
+    assert(autosave_suspended && project_mode && live_expand);
+    for(unsigned i=16;i<64;i++)assert(shape_set(step_key(i%8,0,i/16,i%16),0,1));
+    studio[DUCK_DEPTH]=75;cents[2]=-37;scene_mutes[0]=70;
+    routes[1][3]=(ModRoute){MOD_HOLD,MOD_PITCH,-16,2};
+    assert(project_encode(wire) && project_load(wire,sizeof wire,false));
+    assert(!memcmp(project_work,legacy,sizeof legacy));
+    assert(request_city_write(0,wire,sizeof wire));finish_write();
+    assert(!autosave_suspended);
+    active_city=0;studio[DUCK_DEPTH]=1;clear_live_steps();
+    save_probe_boot();
+    assert(active_city==7 && mod_mask==2 && studio[DUCK_DEPTH]==75 && extra_steps()==48);
+    assert(project_encode(again) && !memcmp(wire,again,sizeof wire));
+    uint32_t fingerprint=autosave_fingerprint(again);
+    ++city_ghost_time_q12[7];
+    assert(fingerprint==autosave_fingerprint(again));
+    groove_edits[7].bpm=92;
+    ++groove_edits[0].bpm;
+    studio[DUCK_DEPTH]=99;
+    assert(save_merge_city(again) && project_load(again,sizeof again,true));
+    assert(groove_edits[7].bpm==92 && groove_edits[0].bpm==legacy[8] && studio[DUCK_DEPTH]==75);
+    assert(point_restore(2) && groove_edits[7].bpm==legacy[8+7*GROOVE_CITY_BYTES]);
+    assert(extra_steps()==42);
+    assert(project_load(wire,sizeof wire,true));
+    panel_delete_city();
+    assert(city_count==7 && extra_steps()==42);
+    assert(project_unpack(project_work,wire));
+    project_work[P_STUDIO+XY_PATH]=6;
+    assert(project_pack(again,project_work) && !project_load(again,sizeof again,true));
+    assert(city_count==7);
+    assert(project_unpack(project_work,wire));
+    memcpy(project_work+SHAPE_START+63*6,project_work+SHAPE_START,6);
+    assert(project_pack(again,project_work) && !project_load(again,sizeof again,false));
+    memset(project_work,1,PROJECT_BYTES);
+    assert(!project_pack(again,project_work));
+    wire[GROOVE_RECORD-1]=1;
+    assert(!request_city_write(0,wire,sizeof wire));
+    assert(project_load(legacy,sizeof legacy,true) && !project_mode && !extra_steps());
+    assert(project_encode(again) && !memcmp(legacy,again,sizeof legacy));
+    puts("MGR7 migration, eight cities, 64 edits, POINT, boot, partial save, invalid records and downgrade passed");
+    return 0;
+}

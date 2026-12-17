@@ -107,6 +107,11 @@ static void lab_knobs(int sel)
         }else if(lab_tab==LAB_STUDIO){
             unsigned param=studio_page*4+k;
             studio[param]=groove_adjust(studio[param],motion,0,studio_limit[param]);
+        }else if(lab_tab==LAB_SYSTEM && k==1 && motion>0 && !project_mode){
+            /* Opt in only. Require an explicit full save before autosave can
+             * migrate an existing main slot. Restore MGR6 to switch back. */
+            project_mode=live_expand=autosave_suspended=true;
+            save_current_city=false;
         }else if(lab_tab==LAB_SYSTEM && !k && !project_mode){
             if(motion>0 || !extra_steps())live_expand=motion>0;
         }

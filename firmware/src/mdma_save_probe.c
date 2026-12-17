@@ -140,6 +140,34 @@ static bool valid_lead_edits(uint32_t value)
     return true;
 }
 
+static bool valid_shapes(const uint8_t *p,unsigned cities,unsigned capacity)
+{
+    for(unsigned i=0;i<capacity;++i){
+        const uint8_t *e=p+SHAPE_START+i*6u;
+        const unsigned key=e[0]+256u*e[1];
+        if(key&MELODY_GROUP){
+            unsigned offset=((key&0x7fffu)-1u)%3072u;
+            if(record_city(key)>=cities || offset>=EDIT_END)return false;
+            if(offset>=LOCK_BASE){
+                for(unsigned j=0;j<4;++j)if((int8_t)e[2+j]<-10 || (int8_t)e[2+j]>10)return false;
+            }else if(offset>=RULE_BASE){
+                if((int8_t)e[2]<-100 || (int8_t)e[2]>0 || e[3]>3 || e[4]>3 ||
+                   (int8_t)e[5]<-10 || (int8_t)e[5]>10)return false;
+            }else for(unsigned j=0;j<4;++j){
+                int v=(int8_t)e[2+j];
+                if(v<STEP_TIE || v>96 || (v>0 && v<24))return false;
+            }
+        }else{
+            if(key>cities*3072u)return false;
+            for(unsigned j=0;j<4;++j)if((int8_t)e[2+j]<-10||(int8_t)e[2+j]>10)return false;
+        }
+        for(unsigned j=0;key && j<i;++j){
+            const uint8_t *other=p+SHAPE_START+j*6;
+            if(other[0]==e[0] && other[1]==e[1])return false;
+        }
+    }
+    return true;
+}
 static bool groove_decode(const uint8_t *p, uint32_t n, bool apply)
 {
     if (n != GROOVE_LEGACY && n != GROOVE_V2 && n != GROOVE_V3 && n != GROOVE_V4 && n != GROOVE_V5 && n != GROOVE_RECORD) return false;
@@ -191,32 +219,7 @@ static bool groove_decode(const uint8_t *p, uint32_t n, bool apply)
             for (unsigned layer = 0; layer < LAYER_COUNT; ++layer)
                 if (e[99 + layer] > (version==6 && e[34]==1 ? 63 : 7) || e[105 + layer] >= cities) return false;
     }
-    if(version==6u){
-        for(unsigned i=0;i<SHAPE_CAP;++i){
-            const uint8_t *e=p+SHAPE_START+i*6u;
-            const unsigned key=e[0]+256u*e[1];
-            if(key&MELODY_GROUP){
-                unsigned offset=((key&0x7fffu)-1u)%3072u;
-                if(record_city(key)>=cities || offset>=EDIT_END)return false;
-                if(offset>=LOCK_BASE){
-                    for(unsigned j=0;j<4;++j)if((int8_t)e[2+j]<-10 || (int8_t)e[2+j]>10)return false;
-                }else if(offset>=RULE_BASE){
-                    if((int8_t)e[2]<-100 || (int8_t)e[2]>0 || e[3]>3 || e[4]>3 ||
-                       (int8_t)e[5]<-10 || (int8_t)e[5]>10)return false;
-                }else for(unsigned j=0;j<4;++j){
-                    int v=(int8_t)e[2+j];
-                    if(v<STEP_TIE || v>96 || (v>0 && v<24))return false;
-                }
-            }else{
-                if(key>cities*3072u)return false;
-                for(unsigned j=0;j<4;++j)if((int8_t)e[2+j]<-10||(int8_t)e[2+j]>10)return false;
-            }
-            for(unsigned j=0;key && j<i;++j){
-                const uint8_t *other=p+SHAPE_START+j*6;
-                if(other[0]==e[0] && other[1]==e[1])return false;
-            }
-        }
-    }
+    if(version==6u && !valid_shapes(p,cities,SHAPE_CAP))return false;
     if (!apply) return true;
     ++edit_generation;clear_live_steps();
     if(version==6u)memcpy(step_shapes,p+SHAPE_START,(SHAPE_CAP*sizeof(StepShape)));
@@ -286,6 +289,8 @@ static bool groove_decode(const uint8_t *p, uint32_t n, bool apply)
     ++lead_recall_serial;
     return true;
 }
+#include "mdma_project.c"
+
 enum { FLASH_UNKNOWN, FLASH_BLANK, FLASH_OWNED, FLASH_READ_ERROR };
 static unsigned groove_slot(unsigned slot, uint8_t *payload, uint32_t *sequence, uint32_t *length)
 {
@@ -294,7 +299,7 @@ static unsigned groove_slot(unsigned slot, uint8_t *payload, uint32_t *sequence,
     groove_read_error=false;
     *sequence=check_slot(&groove_store,(uint8_t)(slot/2),(uint8_t)(slot&1),&n);
     if(*sequence && (n==GROOVE_RECORD || n==GROOVE_V5 || n==GROOVE_V4 || n==GROOVE_V3 || n==GROOVE_V2 || n==GROOVE_LEGACY) && groove_read(0,a+MDMA_STORE_HEADER,payload,n) &&
-       groove_decode(payload,n,false)) {if(length) *length=n;return FLASH_OWNED;}
+       project_load(payload,n,false)) {if(length) *length=n;return FLASH_OWNED;}
     if(slot>=2 && *sequence && n==1 && groove_read(0,a+MDMA_STORE_HEADER,payload,1) && !payload[0]) {if(length)*length=1;return FLASH_OWNED;}
     *sequence=0;
     if(groove_read_error)return FLASH_READ_ERROR;
@@ -378,7 +383,7 @@ static void save_probe_boot(void)
     if(sa && groove_slot(0,a,&sa,&na)!=FLASH_OWNED)groove_save_ready=false;
     if(sb && groove_slot(1,b,&sb,&nb)!=FLASH_OWNED)groove_save_ready=false;
     if(sa||sb) {
-        groove_decode(sa>=sb?a:b,sa>=sb?na:nb,true);
+        project_load(sa>=sb?a:b,sa>=sb?na:nb,true);
         groove_show_settings();
     } else groove_show(groove_save_ready?"NO GROOVE SAVE":"SAVE AREA USED");
 }
@@ -403,13 +408,28 @@ static void city_select(unsigned city, bool preserve_performance)
     panel_publish();
     groove_show_settings();
 }
+/* Merges operate on expanded rows. Only the active city's sparse
+ * records change. Global Studio settings belong to SAVE ALL. */
+static uint8_t stored_rows[PROJECT_BYTES] __attribute__((section(".pool")));
+static bool load_rows(unsigned kind,bool *extended)
+{
+    uint32_t n;
+    static uint8_t wire[GROOVE_RECORD];
+    if(!mdma_store_load(&groove_store,kind,wire,sizeof wire,&n) || n!=GROOVE_RECORD)return false;
+    *extended=get32(wire)==PROJECT_MAGIC;
+    if(*extended)return project_unpack(stored_rows,wire) && project_apply(stored_rows,false);
+    if(!groove_decode(wire,n,false))return false;
+    memset(stored_rows,0,sizeof stored_rows);
+    memcpy(stored_rows,wire,n);
+    return true;
+}
 static bool point_restore(unsigned kind)
 {
-    static uint8_t current[GROOVE_RECORD],saved[GROOVE_RECORD];
-    uint32_t n;
-    if(!mdma_store_load(&groove_store,kind,saved,sizeof saved,&n)||n!=GROOVE_RECORD||
-       !groove_decode(saved,n,false))return false;
-    groove_encode(current);
+    uint8_t *saved=stored_rows,*current=project_work;
+    bool extended;
+    if(!load_rows(kind,&extended))return false;
+    capture_project(current);
+    const unsigned capacity=edit_capacity();
     unsigned from=saved[4], to=from;
     uint8_t *row=saved+8u+from*GROOVE_CITY_BYTES;
     if(from>=FACTORY_COUNT){
@@ -425,55 +445,60 @@ static bool point_restore(unsigned kind)
         }
         row[105+l]=(row[105+l]&0xf0)|(uint8_t)origin;
     }
-    StepShape merged[SHAPE_CAP];
+    StepShape merged[LIVE_CAP];
     memset(merged,0,sizeof merged);
     unsigned count=0;
-    for(unsigned i=0;i<SHAPE_CAP;++i)
+    for(unsigned i=0;i<LIVE_CAP;++i)
         if(step_shapes[i].key && record_city(step_shapes[i].key)!=to)merged[count++]=step_shapes[i];
-    for(unsigned i=0;i<SHAPE_CAP;++i){
+    for(unsigned i=0;i<LIVE_CAP;++i){
         StepShape copy;
         memcpy(&copy,saved+SHAPE_START+i*6,6);
         if(!copy.key || record_city(copy.key)!=from)continue;
-        if(count==SHAPE_CAP)return false;
+        if(count>=capacity)return false;
         copy.key=(uint16_t)((copy.key&MELODY_GROUP)|(1u+to*3072u+((copy.key&0x7fffu)-1u)%3072u));merged[count++]=copy;
     }
     memcpy(current+SHAPE_START,merged,sizeof merged);
     memcpy(current+8+to*GROOVE_CITY_BYTES,row,GROOVE_CITY_BYTES);
     current[4]=(uint8_t)to;
     queued_city=CITY_COUNT;
-    return groove_decode(current,sizeof current,true);
+    if(!valid_shapes(current,city_count,LIVE_CAP) || !groove_decode(current,GROOVE_RECORD,true))return false;
+    memcpy(step_shapes,current+SHAPE_START,sizeof step_shapes);
+    return true;
 }
 /* Saves only the current city into the main slot: the stored record is loaded, the current city's
  * row and step shapes are replaced and everything else is kept as it was saved. It needs a main save
  * with the same city layout. */
 static bool save_merge_city(uint8_t *out)
 {
-    static uint8_t live[GROOVE_RECORD];
-    uint32_t n;
-    if(!mdma_store_load(&groove_store,0,out,GROOVE_RECORD,&n)||n!=GROOVE_RECORD||!groove_decode(out,n,false))return false;
+    bool extended;
+    if(!load_rows(0,&extended) || extended!=project_mode)return false;
+    const unsigned capacity=extended?LIVE_CAP:SHAPE_CAP;
+    uint8_t *dest=stored_rows,*live=project_work;
     const unsigned city=active_city;
-    if(out[5]!=city_count||city>=city_count)return false;
+    if(dest[5]!=city_count||city>=city_count)return false;
     for(unsigned c=FACTORY_COUNT;c<city_count;++c)
-        if(out[8u+c*GROOVE_CITY_BYTES+GROOVE_V4_CITY]!=city_recipe[c])return false;
-    groove_encode(live);
-    StepShape merged[SHAPE_CAP];
+        if(dest[8u+c*GROOVE_CITY_BYTES+GROOVE_V4_CITY]!=city_recipe[c])return false;
+    capture_project(live);
+    StepShape merged[LIVE_CAP];
     memset(merged,0,sizeof merged);
     unsigned count=0;
-    for(unsigned i=0;i<SHAPE_CAP;++i){
+    for(unsigned i=0;i<capacity;++i){
         StepShape copy;
-        memcpy(&copy,out+SHAPE_START+i*6,6);
+        memcpy(&copy,dest+SHAPE_START+i*6,6);
         if(copy.key && record_city(copy.key)!=city)merged[count++]=copy;
     }
-    for(unsigned i=0;i<SHAPE_CAP;++i){
+    for(unsigned i=0;i<capacity;++i){
         StepShape copy;
         memcpy(&copy,live+SHAPE_START+i*6,6);
         if(!copy.key || record_city(copy.key)!=city)continue;
-        if(count==SHAPE_CAP)return false;
+        if(count>=capacity)return false;
         merged[count++]=copy;
     }
-    memcpy(out+SHAPE_START,merged,sizeof merged);
-    memcpy(out+8u+city*GROOVE_CITY_BYTES,live+8u+city*GROOVE_CITY_BYTES,GROOVE_CITY_BYTES);
-    out[4]=(uint8_t)city;
+    memcpy(dest+SHAPE_START,merged,sizeof merged);
+    memcpy(dest+8u+city*GROOVE_CITY_BYTES,live+8u+city*GROOVE_CITY_BYTES,GROOVE_CITY_BYTES);
+    dest[4]=(uint8_t)city;
+    if(extended)return project_apply(dest,false) && project_pack(out,dest);
+    memcpy(out,dest,GROOVE_RECORD);
     return groove_decode(out,GROOVE_RECORD,false);
 }
 /* Keep the on-flash kind of POINT 2 from previous releases. */
@@ -485,8 +510,14 @@ static bool reset_pending;
 static uint32_t autosave_hash;
 static uint32_t saved_fingerprint(uint8_t *work)
 {
+    unsigned size=GROOVE_RECORD;
+    if(get32(work)==PROJECT_MAGIC){
+        if(!project_unpack(project_work,work))return 0;
+        work=project_work;
+        size=PROJECT_BYTES;
+    }
     for(unsigned i=0;i<work[5];++i)put32(work+8+i*GROOVE_CITY_BYTES+GROOVE_V3_CITY+8,0);
-    return mdma_crc32(work,GROOVE_RECORD);
+    return mdma_crc32(work,size);
 }
 #endif
 /* A partial save must never promote unrelated edits on the next idle timeout. */
@@ -497,7 +528,7 @@ static bool request_city_write(uint8_t kind, const uint8_t *record, uint32_t siz
 {
     if (safe_boot) return false;
     const bool deletion = kind && size == 1 && record[0] == 0;
-    if (!deletion && (size != GROOVE_RECORD || !groove_decode(record, size, false)))
+    if (!deletion && (size != GROOVE_RECORD || !project_load(record, size, false)))
         return false;
     return mdma_store_request(&groove_store, kind, record, size);
 }
@@ -515,7 +546,9 @@ static void save_probe_poll(bool pressed)
         groove_edits[active_city].lead=(uint8_t)lead_cutoff_position;
         if(!save_kind && save_current_city){
             if(!save_merge_city(p)){groove_show("SAVE ALL CITIES FIRST");return;}
-        }else groove_encode(p);
+        }else if(!(save_kind && save_action==2) && !project_encode(p)){
+            groove_show("PROJECT TOO LARGE");return;
+        }
         if(save_kind && save_action==2)p[0]=0;
         if(!request_city_write(save_kind,p,save_kind&&save_action==2?1:sizeof p)) {groove_show("SAVE FAIL");return;}
         pending_single=!save_kind && save_current_city;
@@ -529,7 +562,7 @@ static void save_probe_poll(bool pressed)
         uint8_t record[GROOVE_RECORD];
         uint32_t n;
         const unsigned kind=groove_store.kind;
-        bool ok=mdma_store_load(&groove_store,kind,record,sizeof record,&n) && n==groove_store.stage_len && ((kind && n==1 && record[0]==0)||groove_decode(record,n,false));
+        bool ok=mdma_store_load(&groove_store,kind,record,sizeof record,&n) && n==groove_store.stage_len && ((kind && n==1 && record[0]==0)||project_load(record,n,false));
         for(unsigned i=0;ok&&i<n;i++) if(record[i]!=groove_store.stage[i]) ok=false;
         if(!kind){
             if(ok)autosave_suspended=pending_single;
@@ -537,13 +570,13 @@ static void save_probe_poll(bool pressed)
             if(restore_pending){
                 restore_pending=false;
                 restore_failed=!ok;
-                if(ok){groove_decode(record,n,true);queued_city=CITY_COUNT;}
+                if(ok){project_load(record,n,true);queued_city=CITY_COUNT;}
             }
         }
         if(ok && kind)point_present[kind]=n>1;
         if(reset_pending){
             reset_pending=false;
-            if(ok)groove_decode(record,n,true);
+            if(ok)project_load(record,n,true);
             groove_show(ok?"RESET SAVED":"RESET VERIFY FAILED");
             return;
         }
@@ -579,8 +612,7 @@ static bool autosave_done_check;
 
 static uint32_t autosave_fingerprint(uint8_t *work)
 {
-    groove_encode(work);
-    return saved_fingerprint(work);
+    return project_encode(work)?saved_fingerprint(work):0;
 }
 static void groove_autosave_boot(void)
 {
@@ -603,7 +635,7 @@ static void groove_autosave(void)
     static uint8_t work[GROOVE_RECORD];
     uint32_t hash=autosave_fingerprint(work);
     if(hash==autosave_hash)return;
-    groove_encode(work);
+    if(!project_encode(work))return;
     if(request_city_write(0,work,sizeof work)){background_save=true;}
 }
 #endif

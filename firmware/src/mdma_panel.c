@@ -611,12 +611,15 @@ static bool panel_buttons(uint32_t b, uint32_t released)
                     uint8_t before[GROOVE_RECORD],after[GROOVE_RECORD];
                     panel_quiet_city_change();
                     groove_edits[active_city].lead=(uint8_t)lead_cutoff_position;
+                    StepShape shapes[LIVE_CAP];
+                    memcpy(shapes,step_shapes,sizeof shapes);
                     groove_encode(before);
                     for(unsigned c=0;c<city_count;++c)
                         if(reset_target==city_count || reset_target==c)panel_reset_city(c);
-                    groove_encode(after);
+                    const bool fits=project_encode(after);
                     groove_decode(before,sizeof before,true);
-                    reset_pending=request_city_write(0,after,sizeof after);
+                    memcpy(step_shapes,shapes,sizeof shapes);
+                    reset_pending=fits && request_city_write(0,after,sizeof after);
                     groove_show(reset_pending?"SAVING RESET":"RESET FAILED");
                 }
                 panel_show();return false;

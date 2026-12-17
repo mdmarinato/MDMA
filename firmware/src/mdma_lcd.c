@@ -484,7 +484,7 @@ static void panel_save(void)
     }
     if(!qa_save_pending && !save_confirm && autosave_suspended)
         panel_text(120,192,1,PANEL_OFF,ALIGN_CENTER,"AUTOSAVE PAUSED");
-    if(extra_steps())panel_text(120,206,1,layer_ink[0],ALIGN_CENTER,"RAM STEPS EXCLUDED FROM SAVE");
+    if(extra_steps() && !project_mode)panel_text(120,206,1,layer_ink[0],ALIGN_CENTER,"RAM STEPS EXCLUDED FROM SAVE");
     if(panel_notice && !save_confirm && !qa_save_pending)panel_text(120,220,1,colour,ALIGN_CENTER,panel_notice);
 }
 

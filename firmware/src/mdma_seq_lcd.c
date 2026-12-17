@@ -44,7 +44,7 @@ static void panel_seq(void)
     memcpy(context + 4, " / ", 3);
     memcpy(context + 7, layer_label[seq_layer], panel_text_length(layer_label[seq_layer]) + 1);
     panel_text(62, 60, 1, C_WHITE, ALIGN_LEFT, context);
-    if(live_expand)panel_text(140,60,1,layer_ink[0],ALIGN_LEFT,"RAM+");
+    if(live_expand)panel_text(140,60,1,layer_ink[0],ALIGN_LEFT,project_mode?"MGR7":"RAM+");
     if(seq_layer==4){
         panel_text(120,133,2,colour,ALIGN_CENTER,"DRONE");
         if(panel_event)panel_text(120,224,1,colour,ALIGN_CENTER,panel_event);

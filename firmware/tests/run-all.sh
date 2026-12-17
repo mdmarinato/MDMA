@@ -17,6 +17,7 @@ cc -std=c11 -Ifirmware/hal "$package/tests/test-flash.c" -o "$tmp/flash"
 "$tmp/flash"
 run_sanitized storage
 run_sanitized lab
+run_sanitized project
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/controls"
 "$tmp/controls"
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/city-data.c" -o "$tmp/cities"

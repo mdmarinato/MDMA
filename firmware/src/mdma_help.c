@@ -156,6 +156,7 @@ static void panel_help(void)
         }else if(lab_tab==LAB_SYSTEM){
             TIP("K1 +","RAM STEPS");
             TIP("K1 -","SAVED");
+            TIP("K2 +","MGR7 PROJECT");
             TIP("GLO","BACK");
             break;
         }else{

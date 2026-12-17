@@ -21,3 +21,9 @@ Next, build and test the performance and production controls. Continue with proj
 ## 3. Arrangement and performance controls
 
 New cities choose deterministic per-layer variations. Existing sets keep their stored choices. Added Euclidean drum drafts, six undo levels with redo, scene energy, strip morphs, per-lane swing, independent sample and hold, adjustable ducking and five XY paths. Studio and Live are accessible from Tools. The first Lab and panel sanitizer runs passed after updating the guard threshold test. Sound banks and project persistence are still in development.
+
+## 4. Save format and load guard
+
+A guard trial gave 12.39% stress and 11.76% Lab margin at 60 MHz and at least 38.47% EQ margin at 100 MHz. The guard lengthens the mixer control interval under load and fades the room out in 64 mixer ticks. Run the complete matrix again on the final binary.
+
+The opt-in MGR7 record keeps the 4,072-byte sector payload. SYSTEM K2 clockwise arms project mode and pauses autosave until an explicit full save. Legacy K1 behavior stays available. Eight-city migration, 64 edits, boot, POINT, partial save, downgrade and malformed data passed the host project suite. Project settings belong to SAVE ALL. Keep an external MGR6 backup. Compression can refuse a dense set before writing. Never downgrade firmware with MGR7 on flash.

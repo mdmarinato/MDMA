@@ -57,7 +57,7 @@ static void lab_system(uint16_t ink)
         panel_text(12,y,1,PANEL_OFF,ALIGN_LEFT,labels[i]);
         lab_value(228,y,values[i],1,C_WHITE);
     }
-    panel_text(12,185,1,ink,ALIGN_LEFT,live_expand?"16 SAVED + 48 RAM":"16 SAVED");
+    panel_text(12,185,1,ink,ALIGN_LEFT,project_full?"PROJECT TOO LARGE":project_mode?"64 PROJECT SLOTS":live_expand?"16 SAVED + 48 RAM":"16 SAVED");
     lab_value(228,185,extra_steps(),1,C_WHITE);
     panel_text(12,205,1,C_WHITE,ALIGN_LEFT,safe_boot?"SAFE MODE / WRITES OFF":
         groove_save_ready?"SAVE READY":"SAVE PROTECTED");
@@ -146,7 +146,7 @@ static void panel_lab(void)
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
     if(lab_tab==LAB_SYSTEM){
         lab_system(ink);
-        panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,"GLO BACK   K1 STEP MEMORY");
+        panel_text(120,231,1,PANEL_OFF,ALIGN_CENTER,project_mode?"GLO BACK   MGR7 / SAVE ALL":"GLO BACK   K1 RAM+   K2 MGR7");
         return;
     }
     if(lab_tab==LAB_MATRIX){
@@ -225,5 +225,5 @@ static void panel_lab(void)
         "SELECT NOTE   K1 ADJUST   +/-50 CT",
         "K1 +STORE -CLEAR   K2 RECALL"};
     panel_text(120,221,1,C_WHITE,ALIGN_CENTER,controls[lab_tab]);
-    panel_text(120,235,1,PANEL_OFF,ALIGN_CENTER,"RESETS ON POWER OFF");
+    panel_text(120,235,1,PANEL_OFF,ALIGN_CENTER,project_mode?"MGR7 / SAVE ALL":"RESETS ON POWER OFF");
 }

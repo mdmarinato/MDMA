@@ -68,8 +68,8 @@ static void panel_delete_city(void)
 {
     if (active_city < FACTORY_COUNT) return;
     panel_quiet_city_change();
-    uint8_t state[GROOVE_RECORD];
-    groove_encode(state);
+    static uint8_t state[PROJECT_BYTES];
+    capture_project(state);
     const unsigned removed = active_city;
     const unsigned remaining = city_count - 1u;
     state[4] = 0;
@@ -85,14 +85,15 @@ static void panel_delete_city(void)
             row[105 + layer] = (row[105+layer]&0xf0) | (uint8_t)(origin == removed ? city : origin > removed ? origin - 1u : origin);
         }
     }
-    for(unsigned i=0;i<SHAPE_CAP;++i){
+    for(unsigned i=0;i<LIVE_CAP;++i){
         StepShape v=step_shapes[i];
         unsigned city=record_city(v.key);
         if(v.key && city==removed)v=(StepShape){0};
         else if(v.key && city>removed)v.key-=3072;
         memcpy(state+SHAPE_START+i*6,&v,6);
     }
-    (void)groove_decode(state, sizeof state, true);
+    if(groove_decode(state,GROOVE_RECORD,true))
+        memcpy(step_shapes,state+SHAPE_START,sizeof step_shapes);
 }
 
 static void panel_factory_reset(void)
