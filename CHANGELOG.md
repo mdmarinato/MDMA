@@ -2,11 +2,18 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
-## 0.9.0-rc2 · In testing
+## 0.9.0-rc3 · In testing
+
+- Added [Bass / Synth](docs/production.md#try-bass-and-synth) with 19 Bass motifs, glide between connected attacks, Bass body and Lead triangle. Manual steps still take priority.
+- Added a compressed project size indicator, four-bar bank and scene comparisons, playback level matching and a score for each take in City Designer. Bass MIDI gates follow generated ties and rests.
+- Nonzero bank 14 controls use the PHR2 trailer and require RC3. Keep your external 0.8.1 MGR6 backup. Read the [rollback steps](docs/production.md#step-memory-and-migration) before testing.
+- Added offline smoke tests, parallel emulator checks and verification of the 56 Studio positions before measuring timing. [Results](docs/qualification.md)
+
+## 0.9.0-rc2 · Earlier test build
 
 - Added the optional [Phrase bank](docs/production.md#try-the-phrase-bank) for 19 sound origins. Choose a one-, two- or four-bar Lead cycle, density, accents and Pluck replies. Existing sets open with phrasing off.
 - Added four-bar A/B playback and a Lead and Pluck score to City Designer. Lead MIDI follows ties and rests. Repeated notes close before retriggering.
-- Matched backup checks for voice, mixer, FX, origin and tuning data across the browser and firmware. MGR7 stores nonzero phrase controls in a tagged eight-byte extension. Keep RC2 installed while these settings are on flash.
+- Matched backup checks for voice, mixer, FX, origin and tuning data across the browser and firmware. MGR7 stores nonzero phrase controls in a tagged eight-byte extension. Use RC2 or later to read PHR1.
 - See the [measured results](docs/qualification.md) and [rollback instructions](docs/production.md#step-memory-and-migration). The stable release remains 0.8.1.
 
 ## 0.9.0-rc1 · Earlier test build

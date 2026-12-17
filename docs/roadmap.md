@@ -2,7 +2,7 @@
 
 [Current release](../downloads/v0.8.1/README.md) · [Changelog](../CHANGELOG.md) · [Build and test](build.md) · [FM-1 checklist](hardware.md)
 
-**Current checkpoint.** The [0.9.0-rc2 test build](production.md) combines the software work across the ten priorities below. [Qualification](qualification.md) records the results and [the development log](progress.md) tracks each checkpoint. Keep 0.8.1 available until device testing and rollback are complete.
+**Current checkpoint.** The [0.9.0-rc3 test build](production.md) combines the software work across the ten priorities below. [Qualification](qualification.md) records the results and [the development log](progress.md) tracks each checkpoint. Keep 0.8.1 available until device testing and rollback are complete.
 
 ## Release plan
 
@@ -19,11 +19,17 @@ The versions below are proposed milestones. The [changelog](../CHANGELOG.md) rec
 | 0.11.0 | Production tools | Edit, measure and export arrangements from City Designer. |
 | 1.0.0 | Device validation | Verify sustained playback, storage, MIDI, recovery and distribution on physical units. |
 
-## RC2 arrangement checkpoint
+## RC3 checkpoint and next work
 
-The [four-bar comparison](qualification.md#four-bar-timing-and-accents) covers all 16 recipes in each scene with timing, key and variations held constant between takes. In Groove every recipe has its own Lead rhythm. The [Phrase bank](production.md#try-the-phrase-bank) is opt-in. Existing save data stays unchanged with all four controls at zero.
+The [four-bar comparison](qualification.md#four-bar-timing-and-accents) covers 16 recipes in each scene with common tempo, key and swing. With both banks enabled, Groove has 16 distinct Bass rhythms and 16 distinct Lead rhythms. The candidate adds independent Bass phrasing, editable glide and two timbre controls. Keep the new generators opt-in. The [MGR7 compatibility table](production.md#step-memory-and-migration) lists each extension.
 
-Next, audition the overlapping scene pairs, add more Bass rhythms beyond the two observed onset sequences, then test new voicings with the same timing and backup checks. Keep the physical trial and the original Firefox setup on the validation list.
+| Order | Next test | Evidence to keep |
+| --- | --- | --- |
+| 1 | Protect the 60 MHz Studio margin before adding more DSP. Test the full 56-control workload with adaptive processing. | Unrounded peak below 90% of a block, zero late blocks and unchanged neutral PCM. |
+| 2 | Use Compare scenes for Groove and Tension in Babilônia and São Paulo. Listen to both banks separately and together. | City, scene, layer and two level-matched loops. Keep manual notes and saved variations intact. |
+| 3 | Check the candidate on an FM-1 with an external MGR6 backup. Reproduce the original Firefox playback path. | [Device checklist](hardware.md), version, flash ID, audio interface, counters, rollback and USB results. |
+
+Start with `make resume` and [focused checks](build.md#short-edit-cycle). Use the full suite before a handoff. The items below describe the longer-term scope.
 
 ## Next priorities
 
@@ -43,7 +49,7 @@ A host simulation of 0.8.1 reproduced a data-loss risk. With one valid copy and 
 
 ### Playback reliability · 0.8.3
 
-6. **Increase timing margin.** Repeat all ten [emulator workloads](lab.md#emulator-results) before and after each change. Target at least 10% worst-case headroom at 60 MHz and 20% at 100 MHz, with zero late blocks during playback and edits. Record peak time, changes in load protection and level-matched audio. Use 100 MHz for interactive evaluation.
+6. **Increase timing margin.** Repeat all twelve [emulator workloads](qualification.md#fm-1-emu-timing) before and after each change. Target at least 10% worst-case headroom at 60 MHz and 20% at 100 MHz, with zero late blocks during playback and edits. Record peak time, changes in load protection and level-matched audio. Use 100 MHz for interactive evaluation.
 7. **Investigate Firefox playback.** Reproduce the report on the original setup. Record host OS, browser version, emulator clock, audio device, sample rate and buffer settings. Compare browser starvation and short buffers with firmware late blocks using the same performance in a second browser.
 
 The 0.8.1 emulator baseline met all 45,497 measured deadlines. The smallest margins were 3.65% at 60 MHz and 18.98% at 100 MHz. Reducing mix level alone cannot recover CPU time.

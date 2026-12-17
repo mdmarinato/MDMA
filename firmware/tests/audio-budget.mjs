@@ -28,7 +28,7 @@ function measure(label,seconds){
   const overruns=(previousLate-late)>>>0,blocks=(mem.readUInt32LE(found+12)-before)>>>0;
   const maxUs=mem.readUInt32LE(found+8)/24;
   const marginPercent=Number(((1-maxUs/budgetUs)*100).toFixed(2));
-  console.log(label,{budgetUs,maxUs,marginPercent,blocks,editing,overruns});
+  console.log('TIMING '+JSON.stringify({label,budgetUs,maxUs,marginPercent,blocks,editing,overruns}));
   if(editing || overruns || blocks<seconds*170)process.exitCode=1;
 }
 function render(sec,measure=false){
@@ -61,10 +61,18 @@ if(mode==='studio'){
   const banks=[[75,15,38,85],[0,0,80,75],[45,64,88,105],[22,30,5,1],
     [5,3,64,72],[16,88,40,12],[7,3,5,7],[4,5,16,2],[45,82,2,1],
     [80,87,75,90],[75,84,2,2],[0,0,1,1],[1,90,86,85],[1,72,82,88]];
+  // The emulator queues detents. Let each bank finish before switching pages,
+  // otherwise a long turn can silently edit the following bank.
   for(const [i,values] of banks.entries()){
     if(i)turn(0,1);
-    values.forEach((v,k)=>{if(v)turn(k+2,v)});
+    values.forEach((v,k)=>{if(v)x.fm1_enc(k+2,v)});
+    render(.15+.004*values.reduce((a,b)=>a+b,0));
   }
+  // Match the populated volatile Studio byte array without a linker address.
+  const controls=Buffer.from(banks.flat());
+  if(!Buffer.from(x.memory.buffer).includes(controls))
+    throw Error('Studio workload aborted: the 56 controls do not match the requested settings');
+  console.log('Studio: all 56 controls verified');
   tap(13);
   measure('studio',12);
 }else if(mode==='lab'){

@@ -8,9 +8,9 @@ Play six layers, switch between four scenes and edit patterns while the sequence
 | --- | --- | --- |
 | ![List with Bass selected](docs/screens/prisma-home.png) | ![MAP showing pan and filter positions for six layers](docs/screens/prisma-map.png) | ![Mixer with six level meters](docs/screens/prisma-levels.png) |
 
-**Testing 0.9.0-rc2** · [FM-1 test guide](docs/production.md) · [Standalone City Designer](docs/backup.html) · [Measurements](docs/qualification.md) · [Work log](docs/progress.md)
+**Testing 0.9.0-rc3** · [FM-1 test guide](docs/production.md) · [Standalone City Designer](docs/backup.html) · [Measurements](docs/qualification.md) · [Work log](docs/progress.md)
 
-RC2 adds [four-bar phrases](docs/production.md#try-the-phrase-bank), Pluck replies and a loop comparison in City Designer. The current release is 0.8.1. Keep an external MGR6 backup before installing the candidate or enabling MGR7.
+Try [Bass / Synth](docs/production.md#try-bass-and-synth) and [Lead with Pluck replies](docs/production.md#try-the-phrase-bank) separately or together. City Designer shows the remaining save space and compares two scenes over four bars. The current release is 0.8.1. Keep an external MGR6 backup before installing the candidate or enabling MGR7.
 
 ## First groove
 
@@ -18,6 +18,10 @@ RC2 adds [four-bar phrases](docs/production.md#try-the-phrase-bank), Pluck repli
 2. With all layers off, press **PLAY/STOP** to start drums and bass. Black keys **1–4** select Intro, Groove, Tension and Peak.
 3. Press **HOME** for **MAP**. Turn **SELECT** to follow a layer. Press **HOME** again for **MIXER**, then once more to return to **LIST**.
 4. Hold **EDIT** for help. Release it to return to the same screen.
+
+## Working on the candidate
+
+Run `make resume` for the current checkpoint and `make quick` for offline tests. See [the build guide](docs/build.md#short-edit-cycle) for focused checks, logs and full verification.
 
 ## Guides
 

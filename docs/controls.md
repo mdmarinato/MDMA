@@ -1,6 +1,6 @@
 # FM-1 controls · MDMA 0.8.1
 
-**Testing 0.9.0-rc2?** See the [candidate guide](production.md) for Studio, Live, MGR7, offline export and the device checklist.
+**Testing 0.9.0-rc3?** See the [candidate guide](production.md) for Studio, Live, MGR7, offline export and the device checklist.
 
 [Visual guide](screens.md) · [Menu help](screens.md#menu-help) · [Safe boot](screens.md#safe-boot)
 

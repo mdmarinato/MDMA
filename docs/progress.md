@@ -4,6 +4,13 @@
 
 Work on `feature/fm1-production-lab` starts at `8d36e8e`. The public release remains 0.8.1. Keep the development build separate until device validation.
 
+## Resume
+
+PR #26 · feature/fm1-production-lab · hardware review pending. Keep 0.8.1 stable.
+Next · protect the 60 MHz Studio margin, audition repeated scene rhythms and verify USB, MIDI and rollback on an FM-1.
+Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks.
+Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
+
 ## 1. Flash integrity and regression tests
 
 Commit `eba49ee` aborts before erase on a failed read of either copy. The ownership check also requires the target sequence to match. The boot path no longer scans all ten slots twice to derive a global sequence. CRC32 uses a 64-byte nibble table. The host and firmware builds reject implicit function declarations.
@@ -54,7 +61,7 @@ The four-bar test rendered 16 recipes × four scenes twice. Lead onset sequences
 
 ## 11. RC2 verification
 
-Commits `01cf846` and `5fa3129` contain the firmware and editor updates. The [RC2 report](qualification.md) covers all 49,638 timed blocks across twelve workloads. Minimum headroom was 11.88% at 60 MHz and 37.93% at 100 MHz. No blocks missed their deadlines. The standalone editor passed both browsers. Firefox emulation was slower than real time in the headless test. The clean JieLi build matched the candidate checksum.
+Commits `01cf846` and `5fa3129` contain the firmware and editor updates. The [RC2 report](https://github.com/mdmarinato/MDMA/blob/38cd2e9/docs/qualification.md) covers all 49,638 timed blocks across twelve workloads. Minimum headroom was 11.88% at 60 MHz and 37.93% at 100 MHz. No blocks missed their deadlines. The standalone editor passed both browsers. Firefox emulation was slower than real time in the headless test. The clean JieLi build matched the candidate checksum.
 
 ## 12. Bass and synth controls
 
@@ -62,6 +69,6 @@ RC3 adds a four-control Studio bank. The 19 Bass motifs can follow one, two or f
 
 The sanitizer tests checked distinct rhythms, ties, glide, exact sector capacity and one-byte overflow. The C and browser codecs agreed. JSON, PCM and event comparisons against RC2 matched on 19 one-bar MGR6 mixes and the eight-bar RC2 MGR7 demo with bank 14 disabled. The first 60 MHz Studio trial fell below the 10% target. The revised triangle and control smoothing recovered headroom. Verify the actual knob positions and repeat the timing matrix before handoff.
 
-## Resume
+## 13. RC3 verification and shorter test runs
 
-Start at [PR #26](https://github.com/mdmarinato/MDMA/pull/26) on `feature/fm1-production-lab`. Match the [candidate checksum](../firmware/candidate.sha256) and keep the external 0.8.1 JSON. Next, record the owner's [physical trial](production.md#physical-handoff) and compare the original Firefox playback setup. Keep the stable release in place. The original 0.6.2 flash image, bass rhythm experiments and higher-rate target measurements remain open.
+The old Studio workload moved to the next bank before every encoder step had arrived. The test now checks the actual 56 values before timing starts. The LCD tour also checks banks 13 and 14 on both skins. The [RC3 report](qualification.md) replaces the previous timing table. City Designer reports compressed capacity before export, compares banks or scenes and follows each player's score. The [short edit cycle](build.md#short-edit-cycle) separates fast checks from full verification.

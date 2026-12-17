@@ -56,14 +56,5 @@ if [ "$#" -gt 0 ]; then
   read -r checksum filename < "$manifest"
   fw="${2:-$PWD/build/$filename}"
   test -s "$fw" || { echo "Build the release first or provide the firmware path." >&2; exit 1; }
-  node "$package/tests/test-lcd.mjs" "$1" "$fw"
-  for clock in 60 100; do
-    node "$package/tests/playback-profile.mjs" "$1" "$fw" "$clock"
-    for mode in dry eq roll stress lab studio; do
-      node "$package/tests/audio-budget.mjs" "$1" "$fw" "$clock" "$mode"
-    done
-  done
-  node "$package/tests/compare-audio.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"
-  node "$package/tests/compare-audio.mjs" "$1" "$fw" "$fw" "$tmp/matrix" matrix
-  node "$package/tests/previous-point-and-fill.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"
+  python3 "$package/tests/run.py" bench --dist "$1" --image "$fw"
 fi

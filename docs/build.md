@@ -1,6 +1,22 @@
 # Build and test MDMA
 
-Run commands from the repository root. This branch builds [0.9.0-rc2](production.md). The published version is [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
+Run commands from the repository root. This branch builds [0.9.0-rc3](production.md). The published version is [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
+
+## Short edit cycle
+
+Run `make resume` first. It prints the latest local commit, the stable and candidate digests, the open work and the next checks. Use `make quick` after a batch of edits. It generates fresh tables in a temporary directory and runs eight offline smoke tests. It needs Python 3, Node.js 22+ and a C compiler. No GitHub token, SDK or emulator is needed for that step.
+
+| Change | Focused command |
+| --- | --- |
+| Patterns, synth or effects | `make quick TESTS="studio performance export"` |
+| Storage or migration | `make quick TESTS="storage project cities"` |
+| Controls or tool navigation | `make quick TESTS="panel lab"` |
+| Editor only | `make quick TESTS="cities export"` and the [browser checks](#run-the-tests) |
+| Documentation | `make check` |
+
+The quick suites use unoptimized host builds. Run `make verify` for sanitizer coverage, MIDI, the complete host suite and a reproducible firmware build. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
+
+**Reports.** The terminal shows totals and a short error excerpt. Read the failing job in `build/quick/` or `build/bench/`. Each directory has a `results.json` for its most recent run. A focused run lists just the selected tests. The full host log is `build/host.log`. Use `MDMA_JOBS=1` to run serially on a smaller machine. The default is up to three workers. Timing checks require at least 10% headroom at 60 MHz and 20% at 100 MHz, using unrounded times, plus zero late blocks.
 
 ## Choose a command
 
@@ -27,7 +43,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.9.0-rc2.fwsc
+fw=build/mdma-0.9.0-rc3.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```
@@ -38,7 +54,7 @@ See [emulator results](lab.md#emulator-results) for measured limits. The stack r
 
 Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d08155602aaa0b505e`, the JieLi Linux 20260730.1 compiler and [AC79NN SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) commit `d179b4484759423312073f5fbb232501aa491047`. The repackaged compiler archive has SHA-256 `d3fc3be92cfc07ccb0ac682b3b2e41e4d14593426067e6c3c6e908db2f90c0e0`. [Compiler mirror](https://github.com/DimmKirr/setup-fm1-toolchain/releases/tag/toolchain-20260730.1)
 
-Every build or test uses a fresh temporary checkout of the pinned Dinghy commit. GitHub access is required. The first firmware build downloads the compiler archive and three SDK files into `$XDG_CACHE_HOME/mdma` or `~/.cache/mdma`. The [build script](../firmware/build.py) checks their SHA-256 digests before use. To use existing installations, set `JIELI_TOOLCHAIN` and `AC79_SDK` to their root directories. You are responsible for the provenance of a supplied compiler.
+Full builds, test and verification runs use a fresh temporary checkout of the pinned Dinghy commit. GitHub access is required. The first firmware build downloads the compiler archive and three SDK files into `$XDG_CACHE_HOME/mdma` or `~/.cache/mdma`. The [build script](../firmware/build.py) checks their SHA-256 digests before use. To use existing installations, set `JIELI_TOOLCHAIN` and `AC79_SDK` to their root directories. You are responsible for the provenance of a supplied compiler.
 
 If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. While `firmware/candidate.sha256` exists, the build uses its RC filename and digest. The [published manifest](../firmware/release.sha256) continues to verify the public binary. After approval, remove the candidate manifest and rebuild the numbered release with its own digest. For a new version, commit the verified binary and its digest together, then pin the README launch link to that commit. A checkout with the pinned commit can compare its bytes offline.
 

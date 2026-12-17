@@ -76,6 +76,16 @@ def phrases(records):
             result[name]["legacy" if legacy else "candidate"] = {
                 field: len({json.dumps(s.get(field, s)) for s in seq})
                 for field in ("onsets", "intervals", "accents", "combined")}
+        # Group scenes with matching onsets within each city for listening tests.
+        groups = {}
+        for record in records:
+            if not record["legacy"]:
+                key = record["bank"], tuple(record["signatures"][lane]["onsets"])
+                groups.setdefault(key, []).append(record["scene"])
+        result[name]["sharedOnsets"] = [
+            {"bank": bank, "scenes": scenes}
+            for (bank, _), scenes in groups.items() if len(scenes) > 1
+        ]
     return result
 
 

@@ -23,6 +23,7 @@ def check(engine, folder):
     page.context.set_offline(True)
     page.click("#add")
     page.click("#upgrade")
+    assert "bytes" in page.inner_text("#capacity")
     page.select_option("#bank", "7")
     page.locator("#macros input").nth(0).fill("5")
     page.locator("#macros input").nth(1).fill("16")
@@ -48,7 +49,9 @@ def check(engine, folder):
     # Simulate a user starting each player. Switching should move the playhead.
     off, on = page.locator("audio").all()
     off.evaluate("a=>{a.currentTime=1;return a.play()}")
+    assert "Phrase off" in page.inner_text("#rollLabel")
     on.evaluate("a=>a.play()")
+    assert "Phrase on" in page.inner_text("#rollLabel")
     assert off.evaluate("a=>a.paused") and on.evaluate("a=>a.currentTime>=1")
     page.click("#bass")
     assert page.locator("#bank").input_value() == "13"
@@ -61,6 +64,31 @@ def check(engine, folder):
     assert page.locator("audio").count() == 2
     score = page.locator("#rollLabel").inner_text()
     assert "Bass-Synth on" in score and "Bass notes" in score
+    assert "14 · Bass / Synth" in page.inner_text("#bank option:checked")
+    assert "K4 · Lead triangle" in page.inner_text("#macros")
+    before = page.evaluate("Array.from(bytes)")
+    page.click("#compareBoth")
+    page.wait_for_function("!document.querySelector('#work').disabled", timeout=90000)
+    assert "Both on" in page.inner_text("#rollLabel")
+    assert "Playback matched" in page.inner_text("#report")
+    assert page.evaluate("Array.from(bytes)") == before
+    volumes = page.locator("audio").evaluate_all("players=>players.map(p=>p.volume)")
+    assert len(volumes) == 2 and max(volumes) == 1 and 0 < min(volumes) < 1
+    page.select_option("#sceneA", "2")
+    assert page.is_disabled("#compareScenes")
+    page.select_option("#sceneA", "1")
+    page.uncheck("#match")
+    page.click("#compareScenes")
+    page.wait_for_function("!document.querySelector('#work').disabled", timeout=90000)
+    assert page.evaluate("Array.from(bytes)") == before
+    a, b = page.locator("audio").all()
+    assert a.get_attribute("aria-label") == "A-Groove"
+    assert b.get_attribute("aria-label") == "B-Tension"
+    assert a.evaluate("a=>a.volume") == b.evaluate("b=>b.volume") == 1
+    a.evaluate("a=>a.play()")
+    assert "Groove" in page.inner_text("#rollLabel")
+    b.evaluate("b=>b.play()")
+    assert "Tension" in page.inner_text("#rollLabel")
     page.select_option("#bars", "1")
     page.select_option("#bounce", "7")
     page.click("#render")
@@ -76,7 +104,7 @@ def check(engine, folder):
     page.set_viewport_size({"width": 375, "height": 812})
     assert page.evaluate("document.documentElement.scrollWidth") == 375
     assert not errors, errors
-    print(engine.name, browser.version, "offline A/B, playhead, score, six stems, MIDI and mobile width passed", flush=True)
+    print(engine.name, browser.version, "offline bank and scene A/B, playhead, score, six stems, MIDI and mobile width passed", flush=True)
     browser.close()
     return path.read_bytes()
 

@@ -154,12 +154,20 @@ def main():
             package = source / "build" / f"mdma-{version}.fwsc"
             actual = digest(package)
             memory = measure(compiler, source / "build")
-            if mode == "verify" and actual != expected:
+            if mode in ("verify", "emulator") and actual != expected:
                 raise SystemExit(f"Release mismatch. Expected {expected}, built {actual}.")
-            if mode == "emulator":
-                tests.extend([Path(os.environ["EMU_DIR"]).resolve(), package])
         if mode != "build":
-            subprocess.run(tests, cwd=source, check=True)
+            OUT.mkdir(exist_ok=True)
+            log = OUT / "host.log"
+            with log.open("w") as stream:
+                result = subprocess.run(tests, cwd=source, stdout=stream, stderr=subprocess.STDOUT)
+            if result.returncode:
+                print("\n".join(log.read_text(errors="replace").splitlines()[-15:])[-1800:])
+                raise SystemExit(f"Host tests failed. See {log}")
+            print(f"Host tests passed · {log}", flush=True)
+        if mode == "emulator":
+            subprocess.run([sys.executable, FIRMWARE / "tests/run.py", "bench",
+                            "--image", package], check=True)
         if mode != "test":
             OUT.mkdir(exist_ok=True)
             with tempfile.TemporaryDirectory(dir=OUT) as stage:

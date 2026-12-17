@@ -537,14 +537,6 @@ for(const name of ['matrix','contour','tuning','groups','scope','studio','live',
   const title=box(0,21);
   for(const prev of titles)assert.notDeepEqual(title,prev,'duplicate '+name);
   titles.push(title);
-  if(name==='studio'){
-    const bankTitle=box(44,20);
-    turn(0,12);turn(2,1);turn(4,86);turn(5,85);level(.4);
-    assert.notDeepEqual(box(44,20),bankTitle,'missing Phrase page');
-    capture('phrase');
-    turn(0,1);turn(2,1);turn(3,72);turn(4,82);turn(5,88,1.2);
-    capture('bass-synth');
-  }
   if(name==='scope'){
     const wave=box(48,76);
     assert(level(.38)>.0001);
@@ -565,6 +557,28 @@ assert.equal(pixel(50,107),hat,'Safe mode loaded the edited hat');
 tap(9);tap(1);tap(1);
 assert.equal(x.fm1_flash_revision(),safeRevision,'Safe mode modified a save');
 console.log('Lab pages, audio trace and HOME boot passed.');
+
+// Check the guide presets on both skins. Wait for the emulator to drain
+// each large detent queue before moving to another Studio bank.
+for(const skin of ['prisma','classic']){
+  boot();level(2);if(skin==='classic')changeSkin();
+  const shot=name=>capture(skin+'-'+name);
+  shortEdit();tap(13);
+  for(let i=0;i<5;i++)tap(13);
+  level(.5);shot('studio');
+  const title=box(44,20);
+  turn(0,12);turn(2,1);turn(4,86,1.4);turn(5,85,1.4);
+  const phrase=box(44,20);
+  assert.notDeepEqual(phrase,title,'missing Phrase page');
+  shot('phrase');
+  turn(0,1);turn(2,1);turn(3,72,1.4);turn(4,82,1.4);turn(5,88,1.4);
+  assert.notDeepEqual(box(44,20),phrase,'missing Bass / Synth page');
+  assert(Buffer.from(x.memory.buffer).includes(Buffer.from([1,0,86,85,1,72,82,88])),
+    skin+' Studio banks 13 and 14 do not match the guide');
+  shot('synth');
+  tap(12);tap(13);level(.4);shot('live');
+}
+console.log('Both skins matched all eight Phrase and Bass / Synth controls.');
 
 // Extra guide captures only when a destination is requested.
 if(captureDir)for(const skin of ['prisma','classic']){
@@ -598,7 +612,9 @@ if(captureDir)for(const skin of ['prisma','classic']){
     if(name==='system'){tap(7);turn(0,-3);tap(1)}
     if(name==='tuning')turn(2,-12);
     if(name==='groups')turn(2,1);
-    level(.5);shot(name);help(name);tap(13)
+    level(.5);
+    if(name!=='studio' && name!=='live')shot(name);
+    help(name);tap(13)
   }
 }
 
