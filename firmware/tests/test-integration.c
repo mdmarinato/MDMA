@@ -306,5 +306,44 @@ int main(void){
         save_probe_poll(true);service();assert(!autosave_suspended);
         puts("SAVE CURRENT CITY replaced only the selected city in the main save");
     }
+    /* Reopen an eight-city project through the same USB transaction used
+     * by City Designer. Preserve all return-point sectors byte for byte. */
+    project_mode=live_expand=true;
+    city_count=CITY_COUNT;active_city=7;
+    for(unsigned i=FACTORY_COUNT;i<CITY_COUNT;i++){
+        city_recipe[i]=i-FACTORY_COUNT+1;
+        groove_edits[i]=(GrooveEdit){135,1,0,80,80,50,14};
+        for(unsigned l=0;l<6;l++)layer_origin[i][l]=i;
+    }
+    memset(step_shapes,0,sizeof step_shapes);
+    for(unsigned i=0;i<LIVE_CAP;i++)assert(shape_set(step_key(i%8,0,i/16,i%16),0,1));
+    studio[DUCK_DEPTH]=97;studio[PHRASE_MODE]=2;studio[PLUCK_REPLY]=75;
+    studio[BASS_CYCLE]=1;studio[BASS_GLIDE]=72;studio[BASS_BODY]=82;studio[LEAD_TRIANGLE]=88;
+    assert(project_encode(current) && project_load(current,GROOVE_RECORD,false));
+    assert(request_city_write(2,current,sizeof current));service();
+    memcpy(original_flash,flash,sizeof flash);
+    backup_command(1,0,0,0);assert(!answer[7]);memcpy(crc,answer+12,5);
+    for(unsigned at=0;at<GROOVE_RECORD;at+=64){
+        backup_command(2,at,0,0);assert(!answer[7]);
+        for(unsigned j=10;j+1<out_len-1;j+=2)copy[at+(j-10)/2]=answer[j]+128*answer[j+1];
+    }
+    assert(!memcmp(current,copy,sizeof current));
+    active_city=0;studio[DUCK_DEPTH]=studio[PHRASE_MODE]=studio[PLUCK_REPLY]=0;clear_live_steps();
+    studio[BASS_CYCLE]=studio[BASS_GLIDE]=studio[BASS_BODY]=studio[LEAD_TRIANGLE]=0;
+    backup_command(3,0,0,0);assert(!answer[7]);
+    for(unsigned at=0;at<GROOVE_RECORD;at+=64){
+        uint8_t chunk[128];unsigned len=GROOVE_RECORD-at;if(len>64)len=64;
+        for(unsigned j=0;j<len;j++){chunk[2*j]=copy[at+j]&127;chunk[2*j+1]=copy[at+j]>>7;}
+        backup_command(4,at,chunk,2*len);assert(!answer[7]);
+    }
+    backup_command(5,0,crc,5);assert(!answer[7]);
+    service();backup_command(6,0,0,0);assert(!answer[7]);
+    boot();
+    assert(active_city==7 && studio[DUCK_DEPTH]==97 && extra_steps()==48);
+    assert(studio[PHRASE_MODE]==2 && studio[PLUCK_REPLY]==75);
+    assert(studio[BASS_CYCLE]==1 && studio[BASS_GLIDE]==72 && studio[BASS_BODY]==82 && studio[LEAD_TRIANGLE]==88);
+    assert(project_encode(current) && !memcmp(current,copy,sizeof current));
+    assert(!memcmp(original_flash+8192,flash+8192,sizeof flash-8192));
+    puts("MGR7 USB round trip preserved all eight cities, active selection, 64 edits and POINT");
     puts("groove: silence gate, per-city live controls, two saves, restart and fallback OK");
 }

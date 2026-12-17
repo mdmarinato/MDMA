@@ -1,6 +1,8 @@
 # MDMA guides
 
-[First groove](../README.md#first-groove) · [Firmware downloads](../downloads/README.md) · [Release notes](../downloads/v0.8.1/README.md)
+[Studio, project mode and export](production.md) · [Software report](qualification.md)
+
+[First groove](../README.md#first-groove) · [Firmware downloads](../downloads/README.md) · [Release notes](../downloads/v0.8.2/README.md)
 
 ## Play
 

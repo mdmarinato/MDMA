@@ -83,6 +83,21 @@ elif checkout:
         if package.returncode or package.stdout != (root / image).read_bytes():
             errors.append("README.md: pinned emulator image differs from the release package")
 
+candidate = root / "firmware/candidate.sha256"
+if candidate.exists():
+    match = re.fullmatch(r"([a-f0-9]{64})  mdma-(\d+\.\d+\.\d+-rc\d+)\.fwsc",
+                         candidate.read_text().strip())
+    if not match:
+        raise SystemExit("Invalid firmware/candidate.sha256")
+    sha, rc = match.groups()
+    for name in ("README.md", "docs/production.md", "docs/build.md", "docs/roadmap.md",
+                 "docs/backup.html", "docs/qualification.md"):
+        first = re.search(r"\b\d+\.\d+\.\d+-rc\d+\b", (root / name).read_text())
+        if not first or first[0] != rc:
+            errors.append(f"{name}: missing current candidate {rc} in the introduction")
+    if sha not in (root / "docs/qualification.md").read_text():
+        errors.append("docs/qualification.md: candidate SHA-256 is out of date")
+
 if errors:
     raise SystemExit("Invalid references:\n" + "\n".join(errors))
 print("Markdown links, Firmware Hub cover and emulator link verified.")

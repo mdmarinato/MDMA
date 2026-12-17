@@ -6,10 +6,14 @@ typedef struct {
     bool held;
 } Acid;
 static Acid acid;
+static int bass_body;
 static void acid_note(unsigned inc,unsigned base,unsigned top,unsigned decay,unsigned res,bool fresh,
-                      unsigned glide,unsigned attack,unsigned level,unsigned duration)
+                      unsigned glide,unsigned attack,unsigned level,unsigned duration,unsigned velocity)
 {
-    if(!manual_bass_inc)mod_trigger(1,100);
+#ifdef MDMA_RENDER
+    note_event(1,inc,velocity?velocity:(fresh?112:82),0);
+#endif
+    if(!manual_bass_inc)mod_trigger(1,velocity?velocity:100);
     if(fresh || inc!=acid.goal_inc){
         acid.start_inc=fresh&&acid.held?inc*2u:(bass_inc?bass_inc:inc);
         acid.goal_inc=inc;acid.glide_age=0;acid.glide_len=glide/4;
@@ -33,7 +37,18 @@ static unsigned bass_duck,synth_duck;
  * instead of cutting a sustained waveform at an arbitrary phase. */
 static unsigned duck_attack(unsigned current,unsigned target)
 {
+    if(studio[DUCK_ATTACK] && target>current)
+        return current+1+(target-current)/(1u+studio[DUCK_ATTACK]*2u);
     return target>current ? current+((target-current+7u)>>3) : target;
+}
+static unsigned duck_reduction(unsigned remaining,unsigned nominal,unsigned depth)
+{
+    const unsigned release=studio[DUCK_RELEASE]*256u;
+    const unsigned span=release?release:nominal;
+    if(remaining>span)remaining=span;
+    if(studio[DUCK_DEPTH])depth=studio[DUCK_DEPTH]*250;
+    if(studio[DUCK_CURVE])remaining-=(remaining-remaining*remaining/span)*studio[DUCK_CURVE]/127;
+    return remaining*depth/span;
 }
 static int32_t acid_render(bool enabled)
 {
@@ -74,17 +89,35 @@ static int32_t acid_render(bool enabled)
             acid.second.a1=acid.first.a1;acid.second.a2=acid.first.a2;
             acid.second.b0=acid.first.b0;acid.second.b1=acid.first.b1;acid.second.b2=acid.first.b2;
         }
-        if(!acid.hp.b0)voice_filter_set(&acid.hp,1,440,32768);
+        if(!acid.hp.b0)voice_filter_set(&acid.hp,1,filter_at_rate(110,MIX_DIV),32768);
     }
     if(age<acid.env_len)acid.env_age+=((voice_mode[1]&8)?110729624u:67108864u)/voice_gain[1][3];
     const unsigned pitch=mod_pitch(1,bass_inc);
     const unsigned lo=pitch-voice_scale(pitch,227),hi=pitch+voice_scale(pitch,228);
     bass_phase+=4u*lo;bass_phase2+=4u*hi;bass_sub_phase+=4u*pitch;
     int32_t x=(lead_saw(bass_phase,4u*lo)+lead_saw(bass_phase2,4u*hi))*32/100;
-    x=voice_filter(&acid.second,voice_filter(&acid.first,x));
+    const unsigned model=studio[BASS_MODEL];
+    if(model==1){
+        static MixFilter state;
+        x=qa_filter(x,16+((heard_mix[1]>>16)&127)/3,(heard_mix[1]>>24)&127,&state,0);
+    }else if(model==2){
+        static int32_t pole[4];
+        int cutoff=30+(int)(heard_mix[1]>>16&127);
+        int feedback=(int)(heard_mix[1]>>24&127);
+        x=signed_tanh(x-pole[3]*feedback/48);
+        for(unsigned i=0;i<4;i++){
+            pole[i]+=(x-pole[i])*cutoff/256;
+            x=pole[i];
+        }
+    }else x=voice_filter(&acid.second,voice_filter(&acid.first,x));
     x=signed_tanh(qa_clip16(x)*11/10)*32768/26231;
-    x=voice_filter(&acid.hp,x)+lead_sin(bass_sub_phase)*9/32;
+    /* Bring the fundamental forward while pulling the resonant pair back.
+     * The dry path preserves the original integer rounding. */
+    x=voice_filter(&acid.hp,x);
+    int32_t fundamental=lead_sin(bass_sub_phase);
+    if(bass_body)x=(x*(256-bass_body)+fundamental*(72+bass_body))/256;
+    else x+=fundamental*9/32;
     unsigned gain=acid.gain>>9;
-    if(bass_duck)gain=gain*(32768u-bass_duck*23593u/9702u)>>15;
+    if(bass_duck)gain=gain*(32768u-duck_reduction(bass_duck,9702,23593))>>15;
     return (int32_t)(((int64_t)x*gain*city_timbres[voice_bank[1]].acidLvl)>>31);
 }

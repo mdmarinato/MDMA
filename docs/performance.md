@@ -8,37 +8,37 @@ Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with knob
 
 | Black key | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tap | Kick | Hat | Open | Clap | Perc | Noise | Unmute all |
+| Tap | Kick | Hat | Open | Clap | Perc | Noise | Mute or restore all |
 
 - Tap a lane to mute or unmute it. The LED is lit for an audible lane. An X marks a mute.
 - Hold **LFO**, tap one lane, then release LFO to keep only that lane. Tap any other lanes to add them. For example, solo CLAP and add PERC and NOISE.
-- Key 11 restores all six lanes. The DRUMS layer has its own on/off switch in LIST.
+- Key 11 mutes the whole kit when all lanes are audible. If any lane is muted, it restores all six. The DRUMS layer has its own on/off switch in LIST.
 - Mutes apply to fills, delayed hits, repeats and manual hits. The extra shaker follows HAT. Reverb and delay already in the returns can decay after a mute.
 - Mutes follow you across pages and cities. With [mute groups](lab.md#live-edits), an assigned mute group recalls the scene mask at the bar boundary. They leave every step in place.
 
 ## Edit a drum step
 
-SELECT picks the lane. The 16 white keys toggle hits. Press ENV to cycle through the following banks. Hold a white key for 275 ms, then turn a knob.
+SELECT picks the lane. The 16 white keys toggle hits. The footer lists the four active parameters. Press ENVELOPE to cycle through the following banks. Hold a white key for 275 ms, then turn a knob.
 
 | Bank | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
-| SHAPE | Velocity | Timing | Attack | Release |
-| RULES | Hit probability, 0–100% | Every 1–4 bars | 1–4 strikes | Tone |
-| LOCKS | Filter | Resonance | Reverb | Delay |
+| Dynamics | Velocity | Timing | Attack | Release |
+| Rules | Hit probability, 0–100% | Every 1–4 bars | 1–4 strikes | Tone |
+| Step effects | Filter | Resonance | Reverb | Delay |
 
-SHAPE and RULES enable the hit when you edit it. Rules belong to a lane, step and variation across all four scenes. The probability decision applies to the entire roll. LOCKS offset the drum bus for one step of the current scene and variation. The mixer returns to its previous values on the next step. Hold a step and press REC to clear just the selected bank. Negative timing uses internal clock lookahead within a bar.
+Dynamics and rules enable the hit when you edit it. Rules belong to a lane, step and variation across all four scenes. The probability decision applies to the entire roll. Step effects offset the drum bus for one step of the current scene and variation. The mixer returns to its previous values on the next step. Hold a step and press REC to clear just the selected bank. Negative timing uses internal clock lookahead within a bar.
 
 ## Edit a melody
 
 In SEQ, release all steps and use OCT−/+, or turn knob 4, to choose BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. A dash marks an AUTO step that follows the built-in phrase. Hold the step to see its full value. Hold the key and use knob 1 for MIDI pitch 24–96, knob 2 for mode, knob 3 for octave or knob 4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
 
-Step memory holds **16 shared records** in the main save. A group of four adjacent melodic steps costs one record. Each edited drum shape, rule or bus lock costs one record. A full set of 64 edited melodic steps uses all 16 records. Returning all values in a record to neutral frees it. Back up before upgrading. Older firmware can reject saves with the new step types.
+Step memory holds **16 shared records** in MGR6 or **64** in [MGR7](production.md#step-memory-and-migration). A group of four adjacent melodic steps costs one record. Each edited drum shape, rule or bus lock costs one record. A full set of 64 edited melodic steps uses all 16 records. Returning all values in a record to neutral frees it. Back up before upgrading. Older firmware can reject saves with the new step types.
 
 ## ARP and performance controls
 
-1. Tap **ARP**. It opens enabled. Select a sound with **PRESETS**. READY means the arpeggiator is enabled. MIDI WAIT means the external clock is stopped.
+1. Tap **ARP**. It opens enabled. Choose a layer with **OCTAVE −/+**. PRESETS changes the city. READY means the arpeggiator is enabled. MIDI WAIT means the external clock is stopped.
 2. Hold a chord on the white keys. While PLAYING, colored bars mark held keys and a white bar marks the sounding step. Release the keys to stop. With an external clock, start the MIDI transport on the source.
-3. Turn K1 for note order, K2 for speed, K3 for octaves and K4 for note length. Percussive sounds still decay naturally.
+3. Turn knob 1 for note order, knob 2 for speed, knob 3 for octaves and knob 4 for note length. Percussive sounds still decay naturally.
 4. Tap the last black key for DIRECT play. Tap it again to resume arpeggiation. Press **ARP** to exit.
 
 Hold **EDIT** for the [current controls](screens.md#arpeggiator). The full shortcut list follows. Black keys count from the left.
@@ -54,7 +54,7 @@ Hold **EDIT** for the [current controls](screens.md#arpeggiator). The full short
 
 The lower readout shows the last snapshot action, chain, fill or MIDI assignment. Press LFO to undo the last chain edit.
 
-ARP settings, the chain, fill length, learned CCs and A/B snapshots last for the session. Recalling a snapshot changes actual mixer values, which can be saved. Use POINT for a persistent return point.
+ARP settings, the chain, fill length, learned CCs and A/B snapshots last for the session. Recalling a snapshot changes actual mixer values, which can be saved. Use CITY BACKUP for a separate copy of one city.
 
 ## MIDI
 

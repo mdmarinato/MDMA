@@ -38,6 +38,8 @@ static void session(void)
     panel_seq_release(4);
     assert(panel_kick[0][0]==4);
     press(BTN_REC);assert(!panel_kick[0][0]);
+    press(BTN_SEL);assert(panel_kick[0][0]==4);
+    press(BTN_REC);assert(!panel_kick[0][0]);
     input(ENC_ALGORITHM,2);assert(layer_variation[0][0]==2);
     press(BTN_REC);assert(!layer_variation[0][0]);
     page=PAGE_PERF;performance_key(2);performance_key(0);
@@ -153,7 +155,11 @@ int main(void)
     session();layer_navigation();modulate();meters();
     page=PAGE_LAB;lab_tab=LAB_SCOPE;
     press(BTN_REC);release(BTN_REC);
-    assert(lab_tab==LAB_MATRIX);
+    assert(lab_tab==LAB_STUDIO);
+    input(ENC_KNOB1,200);assert(studio[DUCK_DEPTH]==127);
+    input(ENC_KNOB1,-200);
+    press(BTN_REC);release(BTN_REC);assert(lab_tab==LAB_LIVE);
+    press(BTN_REC);release(BTN_REC);assert(lab_tab==LAB_MATRIX);
     press(BTN_GLO);release(BTN_GLO);
     input(ENC_SELECT,GLO_SYSTEM-(int)global_row);
     press(BTN_OCT_UP);release(BTN_OCT_UP);

@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Compare public files with the recorded checksums
         run: |
           if [ "$VERSION" = stable ]; then
@@ -40,5 +41,7 @@ jobs:
           sha256sum -c "$RUNNER_TEMP/manifest"
           if [ "${{ matrix.version }}" = stable ]; then
             curl -fsSL --retry 3 --max-time 45 "$base/MDMA-City-Designer-$VERSION.html" -o backup.html
-            cmp "$GITHUB_WORKSPACE/docs/backup.html" backup.html
+            # A development branch may already carry the next standalone editor.
+            git -C "$GITHUB_WORKSPACE" show "refs/tags/v$VERSION:docs/backup.html" > expected.html
+            cmp expected.html backup.html
           fi

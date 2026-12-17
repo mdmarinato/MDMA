@@ -204,10 +204,8 @@ int main(void){
     int32_t block[512]={0};
     simulated_ticks_per_read=4500u*FM1_TICKS_PER_US;
     groove_audio(block,256,false);
-    assert(audio_lite && drum_stride==1);
-    simulated_ticks_per_read=5000u*FM1_TICKS_PER_US;
-    groove_audio(block,256,false);
     assert(audio_lite && drum_stride==2);
+    simulated_ticks_per_read=5000u*FM1_TICKS_PER_US;
     groove_audio(block,256,false);
     assert(audio_lite && drum_stride==4 && !compact_fx);
     /* Let the room fade out before the emergency FX tier. */
@@ -259,7 +257,8 @@ int main(void){
     page=PAGE_SEQ;seq_layer=0;
     groove_encode(saved);
     for(unsigned mask=0;mask<64;mask++){
-        panel_key(25);
+        if(drum_mutes)panel_key(25);
+        assert(!drum_mutes);
         memset(drum_pool,0,sizeof drum_pool);drum_live=0;
         for(unsigned lane=0;lane<6;lane++){
             if(mask&(1u<<lane))panel_key(mute_keys[lane]);
@@ -274,6 +273,8 @@ int main(void){
     panel_key(22);assert(drum_mutes==23);
     drum_hit(5,0,706,900);assert(drum_live);
     panel_key(22);drum_mute_tails();drum_sample_run();assert(!drum_live);
+    panel_key(25);assert(!drum_mutes);
+    panel_key(25);assert(drum_mutes==63);
     panel_key(25);assert(!drum_mutes);
     uint8_t after[GROOVE_RECORD];groove_encode(after);assert(!memcmp(saved,after,sizeof after));
     puts("64 drum mute combinations, solo, restore all, delayed hit cancellation and unchanged save passed");
@@ -291,9 +292,10 @@ int main(void){
     enc[ENC_SELECT]=1;panel_scan_knobs();
     assert(save_row==SAVE_POINT && save_kind==2 && !point_present[2]);
     press(BTN_OCT_UP);assert(save_confirm);press(BTN_OCT_DOWN);
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    assert(save_row==SAVE_POINT && save_kind==2 && save_action==0);
     enc[ENC_SELECT]=1;panel_scan_knobs();
-    assert(save_row==SAVE_DELETE_POINT && save_kind==2);
-    press(BTN_OCT_UP);assert(!save_confirm);
+    assert(save_row==SAVE_MAIN && !save_kind && !save_confirm);
     assert(erases == 0);
     /* Keep a valid point readable when its other sector is occupied. */
     save_kind = 2;
@@ -313,5 +315,27 @@ int main(void){
     assert(save_kind == 2 && save_action == 1);
     unsigned previous_erases = erases;
     save_probe_poll(true);
-    assert(!strcmp(panel_notice, "POINT LOADED") && erases == previous_erases);
+    assert(!strcmp(panel_notice, "BACKUP LOADED") && erases == previous_erases);
+
+    /* A pending change must never retarget a confirmed destructive action. */
+    for(unsigned tab=0;tab<=LAB_SYSTEM;tab++)assert(panel_text_length(lab_names[tab])<=8);
+    for(unsigned i=0;i<2;i++){
+        page=i?PAGE_SAVE:PAGE_GLO;
+        groove_enabled=GROOVE_DRUMS;
+        panel_turn_city(1);
+        const unsigned next=queued_city;
+        assert(next<CITY_COUNT && next!=active_city);
+        if(i)save_confirm=true;
+        else global_confirmation=GLO_RESET+1;
+        ++city_switch_serial;
+        panel_city_poll();
+        assert(active_city==next && queued_city==CITY_COUNT);
+        assert(!save_confirm && !global_confirmation);
+        panel_turn_city(1);
+        enc[ENC_PRESETS]=-1;
+        panel_scan_knobs();
+        assert(queued_city==CITY_COUNT && active_city!=next);
+        assert(erases==previous_erases);
+    }
+    puts("Queued cities leave no stale reviews or pending destination after immediate selection");
 }

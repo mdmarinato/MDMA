@@ -164,9 +164,9 @@ const global = box(46, 185);
 capture('glo');
 turn(0, 2);
 assert.notDeepEqual(box(46,185), global, 'SELECT did not change the GLO row');
-const highlighted = box(78,13);
+const highlighted = box(109,23);
 turn(1, 1);
-assert.notDeepEqual(box(78,13), highlighted, 'ALGORITHM did not change the GLO setting');
+assert.notDeepEqual(box(109,23), highlighted, 'ALGORITHM did not change the GLO setting');
 tap(7);
 
 tap(3);
@@ -281,9 +281,9 @@ console.log('GHOST RATE/SYNC updated and restored on the emulated FM-1.');
 
 tap(7);
 turn(0, 3);
-const hold = box(104,13);
+const hold = box(109,23);
 turn(1, 1);
-assert.notDeepEqual(box(104,13), hold, 'BASS MODE did not switch to ALIEN');
+assert.notDeepEqual(box(109,23), hold, 'BASS MODE did not switch to ALIEN');
 turn(0, 5);
 const beforeCreate = headerCity();
 tap(1);
@@ -359,6 +359,26 @@ turn(2,1);const draftReady=box(219,18);turn(3,1);assert.notDeepEqual(box(219,18)
 turn(4,1);assert.notDeepEqual(box(219,18),draftReady,'Draft remained active after applying');
 console.log('Calibration, held-step editing, generation, preview and apply checks passed.');
 
+boot();level(1.8);
+tap(27);tap(39);level(1.3);tap(10);
+assert(level(.3)<.0001,'Opening ARP resumed the muted arrangement');
+const arpLayer=area(74,24,52,12),arpTempo=area(168,2,64,17);
+tap(1);assert.notDeepEqual(area(74,24,52,12),arpLayer);
+tap(0);assert.deepEqual(area(74,24,52,12),arpLayer);
+assert.deepEqual(area(168,2,64,17),arpTempo);
+const emptyFooter=box(204,30);
+turn(1,-2);assert.notDeepEqual(box(204,30),emptyFooter);
+level(2.8);assert.deepEqual(box(204,30),emptyFooter,'Stale drum fill setting');
+tap(3);level(2.8);assert.notDeepEqual(box(204,30),emptyFooter,'MIDI learning prompt vanished');
+tap(4);level(2.8);assert.deepEqual(box(204,30),emptyFooter,'Stale MIDI assignment');
+for(const direct of [false,true]){
+  if(direct)tap(39);
+  x.fm1_key(14,1);x.fm1_key(18,1);
+  assert(level(.65)>.001,'LIST all-off silenced ARP or direct play');
+  x.fm1_key(14,0);x.fm1_key(18,0);level(.35);
+  assert(level(.3)<.0001,'ARP left the mix open after release');
+}
+tap(10);tap(39);assert(level(.5)>.001,'LIST recall was lost after ARP');
 boot();level(1.8);
 tap(10);
 assert(level(.35)<.0001,'ARP activated a layer');
@@ -436,9 +456,18 @@ for (const skin of ['prisma', 'classic']) {
   x.fm1_key(6,0);level(.25);
   assert.deepEqual(box(0,238),list,'Help release failed to restore LIST');
   tap(2);shot('fx');
-  reading('FX off',35,215,18,9);
-  tap(2);shot('eq');reading('EQ gain',45,215,14,9);
+  reading('FX off',41,225,19,8);
+  tap(2);shot('eq');reading('EQ gain',45,225,15,8);
   tap(2);tap(8);shot('map');
+  tap(27);level(.3);tap(3);level(.26);shot('static');
+  const fixedMap=box(55,150);
+  assert(level(.62)>.001,'Static MAP stopped the audio');
+  assert.deepEqual(box(55,150),fixedMap,'Static MAP moved');
+  turn(3,18,.6);
+  assert.notDeepEqual(box(55,150),fixedMap,'Static MAP ignored manual pan');
+  const panned=box(55,150);
+  tap(3);level(.61);assert.notDeepEqual(box(55,150),panned,'Motion did not resume');
+  tap(27);boot();level(1.8);if(skin==='classic')changeSkin();tap(8);
   tap(8);shot('mixer');tap(12);level(.38);shot('levels');tap(12);level(.3);tap(13);turn(2,4);shot('calibration');tap(13);tap(8);
   shortEdit();shot('edit');
   for(let k=0;k<4;k++)reading('K'+(k+1),188,50+42*k,38,16);
@@ -448,10 +477,26 @@ for (const skin of ['prisma', 'classic']) {
   reading('Edited K1',188,50,38,16);
   shortEdit();tap(3);shot('scale');tap(3);
   tap(7);shot('global');
+  const top=box(57,153);
+  const rail=()=>area(235,57,3,153);
+  const start=rail();
+  for(let row=0;row<11;row++){
+    if(row)turn(0,1,.18);
+    assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
+    assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
+    if(row===5)shot('scroll');
+    if(row===10){
+      assert.notDeepEqual(rail(),start);
+      assert.notDeepEqual(box(57,153),top);
+    }
+  }
+  turn(0,1);
+  assert.deepEqual(rail(),start);
+  assert.deepEqual(box(57,153),top);
   turn(0,5);
-  const skinRow=box(132,13);
-  turn(1,1);assert.notDeepEqual(box(132,13),skinRow,'GLO skin switch failed');
-  turn(1,-1);assert.deepEqual(box(132,13),skinRow);
+  const skinRow=box(109,23);
+  turn(1,1);assert.notDeepEqual(box(109,23),skinRow,'GLO skin switch failed');
+  turn(1,-1);assert.deepEqual(box(109,23),skinRow);
   turn(0,-5);tap(7);
   tap(9);shot('save');tap(1);shot('confirm');
   const dialog=box(82,104);
@@ -490,7 +535,7 @@ for (const skin of ['prisma', 'classic']) {
   const footer=box(200,34);
   tap(24);
   assert.notDeepEqual(box(200,34),footer,'No snapshot feedback');
-  level(1.2);
+  level(2);
   assert.deepEqual(box(200,34),footer,'Stale snapshot feedback');
 }
 console.log('Both display skins passed the menu tour and persistent value checks.');
@@ -514,26 +559,29 @@ for(const skin of ['prisma','classic']){
   assert.notDeepEqual(scopeTitle,tuning);
   tap(13);tap(13);
   assert.deepEqual(box(0,20),scopeTitle,'REC picker failed to jump to Tuning');
-  tap(8);tap(9);tap(1);tap(1);level(2);
-  turn(1,1);tap(1);tap(1);level(2);tap(8);
+  tap(8);const normalHeader=box(0,38);
+  tap(9);tap(1);tap(1);level(2);
+  const automatic=box(157,18);
+  turn(1,1);tap(1);tap(1);level(2);
   capture(skin+'-paused');
-  const paused=area(76,6,72,14);
-  tap(9);tap(1);tap(1);level(2);tap(8);
-  assert.notDeepEqual(area(76,6,72,14),paused,'SAVE ALL failed to clear the warning');
+  assert.notDeepEqual(box(157,18),automatic,'SAVE did not explain manual mode');
+  tap(8);assert.deepEqual(box(0,38),normalHeader,'Save status leaked into LIST');
+  tap(9);tap(1);tap(1);level(2);
+  assert.deepEqual(box(157,18),automatic,'SAVE ALL failed to restore autosave');
 }
 console.log('Quick tool selection and autosave pause status passed.');
 // Matrix, envelope, tuning, groups, scope and diagnostics on the real panel.
 boot();level(1.5);tap(12);shortEdit();tap(13);
 turn(2,1);turn(3,2);turn(4,24);
-let diagnostics;
+let diagnostics,systemTitle;
 const titles=[];
-for(const name of ['matrix','contour','tuning','groups','scope','system']){
+for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
   if(name==='system'){tap(7);turn(0,7);tap(1)}
   if(name==='tuning')turn(2,-12);
   if(name==='groups')turn(2,1);
   level(.6);
   capture(name);
-  if(name==='system')diagnostics=box(46,12);
+  if(name==='system'){diagnostics=box(46,12);systemTitle=area(8,4,126,18);}
   const title=box(0,21);
   for(const prev of titles)assert.notDeepEqual(title,prev,'duplicate '+name);
   titles.push(title);
@@ -548,15 +596,38 @@ boot();
 assert.equal(x.fm1_flash_restore(copy(restore),restore.length),0);
 x.fm1_key(8,1);level(1.5);x.fm1_key(8,0);level(.4);
 capture('safe');
-// SAFE changes the size of the title. Flash ID and firmware version stay identical.
+// SAFE replaces the tempo label. The title and hardware identity stay fixed.
 assert.deepEqual(box(46,12),diagnostics,'HOME boot did not reach diagnostics');
-assert(area(118,6,30,14).some(p=>(p>>11)>24 && ((p>>5)&63)<30),'Missing SAFE badge');
+assert.deepEqual(area(8,4,126,18),systemTitle,"SAFE changed the SYSTEM title");
+assert(area(147,6,32,14).some(p=>(p>>11)>24 && ((p>>5)&63)<30),'Missing SAFE badge');
 const safeRevision=x.fm1_flash_revision();
 tap(11);
 assert.equal(pixel(50,107),hat,'Safe mode loaded the edited hat');
 tap(9);tap(1);tap(1);
 assert.equal(x.fm1_flash_revision(),safeRevision,'Safe mode modified a save');
 console.log('Lab pages, audio trace and HOME boot passed.');
+
+// Check the guide presets on both skins. Wait for the emulator to drain
+// each large detent queue before moving to another Studio bank.
+for(const skin of ['prisma','classic']){
+  boot();level(2);if(skin==='classic')changeSkin();
+  const shot=name=>capture(skin+'-'+name);
+  shortEdit();tap(13);
+  for(let i=0;i<5;i++)tap(13);
+  level(.5);shot('studio');
+  const title=box(44,20);
+  turn(0,12);turn(2,1);turn(4,86,1.4);turn(5,85,1.4);
+  const phrase=box(44,20);
+  assert.notDeepEqual(phrase,title,'missing Phrase page');
+  shot('phrase');
+  turn(0,1);turn(2,1);turn(3,72,1.4);turn(4,82,1.4);turn(5,88,1.4);
+  assert.notDeepEqual(box(44,20),phrase,'missing Bass / Synth page');
+  assert(Buffer.from(x.memory.buffer).includes(Buffer.from([1,0,86,85,1,72,82,88])),
+    skin+' Studio banks 13 and 14 do not match the guide');
+  shot('synth');
+  tap(12);tap(13);level(.4);shot('live');
+}
+console.log('Both skins matched all eight Phrase and Bass / Synth controls.');
 
 // Extra guide captures only when a destination is requested.
 if(captureDir)for(const skin of ['prisma','classic']){
@@ -574,23 +645,26 @@ if(captureDir)for(const skin of ['prisma','classic']){
   turn(6,1);turn(6,-1);
   turn(1,-2);assert.deepEqual(headerCity(),original,'AUTO did not restore the city palette');
   turn(0,4);shot('reset');tap(1);shot('review');tap(0);tap(8);
-  tap(9);help('save');turn(0,1);shot('point');turn(0,1);shot('delete');tap(8);
+  tap(9);help('save');turn(0,1);shot('point');
+  tap(1);tap(1);level(2);turn(1,1);shot('load');turn(1,1);shot('delete');tap(8);
   tap(11);help('sequence');
   for(const mode of ['shape','rules','locks']){
     x.fm1_key(14,1);level(.5);shot(mode);x.fm1_key(14,0);level(.25);tap(4);
   }
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
-  tap(10);tap(3);shot('learn');tap(3);turn(1,1);shot('fill');tap(24);shot('snapshot');tap(10);
+  tap(10);tap(3);shot('learn');tap(4);shot('unassigned');turn(1,-2);shot('fill');tap(24);shot('snapshot');tap(10);
   tap(11);turn(5,-2);
   x.fm1_key(14,1);level(.36);turn(2,3);tap(4);turn(2,-35);turn(4,1);tap(4);turn(2,3);
   x.fm1_key(14,0);level(.2);shot('markers');tap(8);
   tap(12);shortEdit();tap(13);turn(2,1);turn(3,2);turn(4,24);
-  for(const name of ['matrix','contour','tuning','groups','scope','system']){
+  for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
     if(name==='system'){tap(7);turn(0,-3);tap(1)}
     if(name==='tuning')turn(2,-12);
     if(name==='groups')turn(2,1);
-    level(.5);shot(name);help(name);tap(13)
+    level(.5);
+    if(name!=='studio' && name!=='live')shot(name);
+    help(name);tap(13)
   }
 }
 
@@ -618,3 +692,36 @@ for(const skin of ['prisma','classic']){
   }
 }
 console.log('Manual scene feedback passed on both skins within the first bar.');
+
+
+// A pending city must survive navigation, leave the title alone and clear
+// when cancelled or played. Use short taps to stay inside the first bar.
+for(const skin of ['prisma','classic']){
+  boot();level(1.8);if(skin==='classic')changeSkin();
+  const destination=()=>area(8,24,121,13);
+  const title=()=>area(8,4,126,18);
+  tap(12);
+  const original=destination(),before=title();
+  turn(6,1,.14);
+  const pending=destination();
+  assert.notDeepEqual(pending,original,'Missing pending city');
+  assert.deepEqual(title(),before,'Queue changed the title');
+  capture(skin+'-next');
+  for(const key of [8,8,11,10]){
+    tap(key);
+    assert.deepEqual(destination(),pending,'Missing NEXT on key '+key);
+  }
+  turn(6,-1,.12);
+  assert.notDeepEqual(destination(),pending,'Cancelled city still visible');
+  tap(8);level(1);
+  assert.deepEqual(destination(),original,'Cancelled city took effect');
+  turn(6,1,.15);
+  assert.deepEqual(destination(),pending);
+  shortEdit(false);tap(13);
+  assert.deepEqual(destination(),pending,'Missing NEXT in Tools');
+  level(2);
+  assert.notDeepEqual(destination(),pending,'Stale NEXT after the bar');
+  tap(8);
+  assert.notDeepEqual(destination(),original,'Queued city failed to play');
+}
+console.log('City queue, cancellation and bar transition passed on both skins.');

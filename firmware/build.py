@@ -148,17 +148,26 @@ def main():
         tests = [FIRMWARE / "tests/run-all.sh"]
         if mode != "test":
             env = dict(os.environ, JIELI_TOOLCHAIN=str(compiler), AC79_SDK=str(sdk),
-                       PYTHON=sys.executable, BOARD="fm1", MODEL="pro")
+                       PYTHON=sys.executable, BOARD="fm1", MODEL="pro",
+                       DINGHY_DEFS=os.environ.get("DINGHY_DEFS", "") + " -Werror=implicit-function-declaration")
             subprocess.run(["./build.sh", "--release", version], cwd=source, env=env, check=True)
             package = source / "build" / f"mdma-{version}.fwsc"
             actual = digest(package)
             memory = measure(compiler, source / "build")
-            if mode == "verify" and actual != expected:
+            if mode in ("verify", "emulator") and actual != expected:
                 raise SystemExit(f"Release mismatch. Expected {expected}, built {actual}.")
-            if mode == "emulator":
-                tests.extend([Path(os.environ["EMU_DIR"]).resolve(), package])
         if mode != "build":
-            subprocess.run(tests, cwd=source, check=True)
+            OUT.mkdir(exist_ok=True)
+            log = OUT / "host.log"
+            with log.open("w") as stream:
+                result = subprocess.run(tests, cwd=source, stdout=stream, stderr=subprocess.STDOUT)
+            if result.returncode:
+                print("\n".join(log.read_text(errors="replace").splitlines()[-15:])[-1800:])
+                raise SystemExit(f"Host tests failed. See {log}")
+            print(f"Host tests passed · {log}", flush=True)
+        if mode == "emulator":
+            subprocess.run([sys.executable, FIRMWARE / "tests/run.py", "bench",
+                            "--image", package], check=True)
         if mode != "test":
             OUT.mkdir(exist_ok=True)
             with tempfile.TemporaryDirectory(dir=OUT) as stage:

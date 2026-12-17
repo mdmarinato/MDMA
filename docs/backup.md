@@ -1,6 +1,8 @@
 # City Designer, backups and restore
 
-**0.8.1 session memory.** MGR6 preserves 16 step records. The optional 48 extra records, modulation routes, envelopes, tuning, drum mutes and undo stay in RAM. Neither JSON nor POINT can recover them. [Session limits](lab.md#live-edits)
+[Studio, project mode and export](production.md) · [Software report](qualification.md)
+
+**Save formats.** MGR6 preserves 16 shared step records. Its extra 48 slots are temporary. [MGR7 project mode](production.md#step-memory-and-migration) stores up to 64 records and the Studio and performance tool settings. Keep a separate MGR6 copy for older firmware.
 
 City Designer is a single HTML file. It runs locally and has no dependencies. Keep a copy of your original JSON before changing any city, installing a new version or returning to an earlier release.
 
@@ -12,7 +14,7 @@ Since 0.7.7, MDMA clears the removed cities’ step records and validates new sa
 
 ## Edit without a device
 
-1. Download [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/MDMA-City-Designer-0.8.1.html). Open the saved HTML in a browser.
+1. Download [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.2/MDMA-City-Designer-0.8.2.html). Open the saved HTML in a browser.
 2. Start from the factory set or choose **Open JSON**. A set holds Búzios, Rio, Ibiza and up to five additional cities. Choose an unused recipe and click **Add city** to create one.
 3. Select a city. Set BPM, root, scale, swing and scene. Choose a layer. **Sound from** borrows a source from another city. Edits stay with the active city.
 4. **Drums** has six rows of 16 hits per scene and variation. **Bass, Pluck, Lead and Sparks** have 16 note selectors per variation. Auto follows the built-in phrase. Choose a pitch, Rest or Tie to override a step across scenes. Tie skips the attack. **Amb** is a continuous drone.
@@ -25,17 +27,17 @@ New cities start on variation 1. In Hold mode the default bass cycles through th
 
 ![Melodic steps and sound controls](screens/designer.png)
 
-The summary counts shared edit records across the whole set. Shapes, rules, parameter locks and groups of melodic steps use the same 16 slots. Toggling a drum hit changes the pattern mask without using a slot. The editor rejects duplicate and out-of-range step records even if the checksum matches.
+The summary counts shared edit records across the whole set. Shapes, rules, parameter locks and groups of melodic steps use the same pool of 16 or 64 slots. Toggling a drum hit changes the pattern mask without using a slot. The editor rejects duplicate and out-of-range step records even if the checksum matches.
 
 ## Transfer over USB
 
 Connect the FM-1. Use a browser with Web MIDI support, click **Connect MIDI**, grant SysEx access and choose the FM-1 for input and output.
 
 - **Download cities as JSON** reads the device, including unsaved edits. Use **Open JSON** to edit that file.
-- **Restore this set to FM-1** sends the set currently shown. Stop playback, confirm the list of cities and wait for completion. A restore replaces the main save and removes any cities absent from the set. The separate POINT save is kept.
+- **Restore this set to FM-1** sends the set currently shown. Stop playback, confirm the list of cities and wait for completion. A restore replaces the main save and removes any cities absent from the set. The separate CITY BACKUP is kept.
 - If the cable disconnects or verification fails, keep your backup. Check the device state before retrying. The firmware acknowledges success after reading the committed data back from flash.
 
-This editor uses native 4,072-byte MGR6 backups. Older firmware can reject new melodic steps, rules and locks. Use your original backup for a downgrade.
+This editor uses native 4,072-byte MGR6 and MGR7 backups. Older firmware can reject new melodic steps, rules and locks. Use your original backup for a downgrade.
 
 [Performance controls](performance.md) · [Security and privacy](../.github/SECURITY.md) · [Documentation](README.md)
 

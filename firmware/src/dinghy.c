@@ -389,6 +389,7 @@ static void app_main(void)
                     unsigned step=0;
                     for(unsigned key=0;key<k;key++)step+=!black(KEY0+key);
                     arp_keys&=~(1u<<step);
+                    direct_keys&=~(1u<<step);
                 }
             }
             if ((down >> k & 1u) && !qa_save_pending && page != PAGE_SAVE && panel_key(k)) continue;
@@ -422,6 +423,7 @@ static void app_main(void)
                     note = 24u + lead_scale_degree(degree, harmonic_controls);
                     if(qa_save_pending || page==PAGE_SAVE) continue;
                     const unsigned layer=page==PAGE_SEQ?seq_layer:selected_layer;
+                    if(page==PAGE_PERF)direct_keys|=1u<<degree;
                     key_press(k,layer,degree,groove_inc(note-24u));
                     held[k]=(uint8_t)note;
                     midi_send(0x90u|out_ch,note,vel);
@@ -488,7 +490,7 @@ static void app_main(void)
         if(!viewing)scope.count=0;
         scope_active=viewing;
         if(page!=PAGE_SEQ){draft.ready=draft.preview=false;held_seq_step=16;}
-        panel_meter_active = page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
+        panel_meter_active = (page==PAGE_LAB && lab_tab==LAB_LIVE) || page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
         if (qa_source && qa_running && qa_clock_seen && fm1_ms - qa_last_clock > 500u) {
             qa_running = groove_enabled = 0;
             panel_show();
@@ -516,7 +518,7 @@ static void app_main(void)
         fm1_led_key(BTN_SEQ, page == PAGE_SEQ || fill_active || fill_queued);
         fm1_led_key(BTN_EDIT, page == PAGE_EDIT);
         fm1_led_key(BTN_ARP,page==PAGE_PERF);
-        fm1_led_key(BTN_SEL, page == PAGE_SCL);
+        fm1_led_key(BTN_SEL, page==PAGE_SCL || (page==PAGE_STAGE && map_static) || (page==PAGE_PERF && learn_armed));
         fm1_led_key(BTN_GLO, page == PAGE_GLO);
         fm1_led_key(BTN_SAVE, page == PAGE_SAVE);
         static const uint8_t scene_keys[] = {1,3,5,8};

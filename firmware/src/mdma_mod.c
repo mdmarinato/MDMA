@@ -2,7 +2,8 @@
 /* Session modulation. The panel writes one route at a time. Only the audio
  * service advances the phases and envelopes. Units are signed control steps. */
 #define MDMA_MOD_PITCH 1
-enum { MOD_OFF, MOD_SINE, MOD_TRI, MOD_ENV, MOD_VEL, MOD_SOURCES };
+#include "mdma_studio.h"
+enum { MOD_OFF, MOD_SINE, MOD_TRI, MOD_ENV, MOD_VEL, MOD_HOLD, MOD_SOURCES };
 enum { MOD_PITCH=8, MOD_TARGETS };
 typedef struct { uint8_t source, target; int8_t depth; uint8_t rate; } ModRoute;
 typedef struct { uint8_t a,d,s,r,curve,amount; } ModContour;
@@ -73,10 +74,18 @@ static void mod_advance(unsigned held,unsigned frames)
             const ModRoute r=routes[l][i];
             if(!r.source || !r.depth)continue;
             /* Rate in tenths of a Hz. Unsigned phase wraps once per cycle. */
-            mod_phase[l][i]+=frames*9739u*r.rate;
+            static unsigned cycle[6][4];
+            const unsigned sync=studio[MOD_SYNC];
+            const unsigned bpm=qa_source?qa_external_bpm:groove_command&255u;
+            uint32_t delta=frames*9739u*r.rate;
+            if(sync && (r.source==MOD_HOLD || r.source==MOD_SINE || r.source==MOD_TRI))
+                delta=(uint32_t)(((uint64_t)frames*bpm<<32)/(60u*44100u*sync));
+            mod_phase[l][i]+=delta;
+            if(mod_phase[l][i]<delta)++cycle[l][i];
             const uint32_t phase=mod_phase[l][i];
             const int value=r.source==MOD_SINE?lead_sin(phase)/256:
-                r.source==MOD_TRI?groove_triangle(phase)/256:r.source==MOD_ENV?env:mod_velocity[l];
+                r.source==MOD_TRI?groove_triangle(phase)/256:r.source==MOD_ENV?env:
+                r.source==MOD_HOLD?(int)(pattern_hash(cycle[l][i]*32+l*4+i)>>24)-128:mod_velocity[l];
             mod_delta[l][r.target]+=value*r.depth/127;
         }
         const int pitch=mod_delta[l][MOD_PITCH];
@@ -91,14 +100,19 @@ static uint32_t mod_pitch(unsigned l,uint32_t inc)
     return offset?inc+(int32_t)(((int64_t)inc*offset)>>16):inc;
 }
 
+static void strip_add(uint32_t target[2],unsigned param,int amount)
+{
+    const unsigned shift=(param&3u)*8;
+    uint32_t *word=target+(param>>2);
+    int value=(int)((*word>>shift)&127u)+amount;
+    *word=(*word&~(255u<<shift))|((unsigned)(value<0?0:value>127?127:value)<<shift);
+}
+
 static void mod_mix(unsigned l,uint32_t target[2])
 {
     for(unsigned k=0;k<8;++k){
         const int delta=mod_delta[l][k];
         if(!delta)continue;
-        const unsigned shift=(k&3u)*8;
-        uint32_t *word=target+(k>>2);
-        int value=(int)((*word>>shift)&127u)+delta;
-        *word=(*word&~(255u<<shift))|((unsigned)(value<0?0:value>127?127:value)<<shift);
+        strip_add(target,k,delta);
     }
 }

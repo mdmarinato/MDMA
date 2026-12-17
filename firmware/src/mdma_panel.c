@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB };
-enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
+enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
 enum { REC_IDLE, REC_SKIN, REC_TOOL };
 enum { SKIN_HOLD_MS=600, TOOL_HOLD_MS=350 };
@@ -10,13 +10,14 @@ static uint32_t rec_at;
 static unsigned page, selected_layer = 1;
 static const char *const layer_label[6]={"DRUMS","BASS","PLUCK","LEAD","AMB","SPARKS"};
 
-static const char *const mix_label[] = {"VOL", "PAN", "FLT", "RES"};
+static const char *const mix_label[] = {"VOLUME", "PAN", "FILTER", "RESONANCE"};
 enum { BANK_MIX, BANK_FX, BANK_EQ };
 static unsigned knob_bank;
 static bool mix_page(void){return page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX;}
-static const char *const fx_label[] = {"REV", "DLY", "PHS", "SAT"};
+static const char *const fx_label[] = {"REVERB", "DELAY", "PHASER", "DRIVE"};
 static bool panel_dirty = true, save_confirm,mix_calibration;
 static unsigned audition_buttons;
+static bool map_static;
 static uint32_t knob_previous_ms[4];
 static int knob_sign[4];
 static unsigned knob_peak[4],knob_total[4];
@@ -57,8 +58,11 @@ static void panel_city_poll(void)
     if (queued_city >= CITY_COUNT) return;
     if (city_switch_serial != observed_city_switch || (!groove_enabled && !qa_running)) {
         observed_city_switch = city_switch_serial;
-        city_select(playing_city == queued_city ? playing_city : queued_city, true);
-        queued_city = CITY_COUNT;
+        city_select(queued_city,true);
+        queued_city=CITY_COUNT;
+        /* A review belongs to the city shown when it opened. */
+        save_confirm=false;
+        global_confirmation=0;
         panel_dirty = true;
     }
 }
@@ -114,6 +118,15 @@ static void panel_voice_edit(unsigned parameter, int32_t motion)
     *edits = (*edits & ~(63u << shift)) | (((uint32_t)changed & 63u) << shift);
 }
 
+/* Stage and ARP use the same bar-quantized city selection. */
+static void panel_turn_city(int32_t preset)
+{
+    const unsigned city=city_turn(queued_city<CITY_COUNT ? queued_city : active_city,preset);
+    if(groove_enabled || qa_running)queued_city=city==active_city ? CITY_COUNT : city;
+    else city_select(city,true);
+    panel_show();
+}
+
 static unsigned panel_cycle(unsigned,int32_t,unsigned);
 static unsigned panel_layer_turn(unsigned,int32_t);
 static void panel_select_layer(unsigned);
@@ -126,7 +139,7 @@ static void panel_feedback(const char *message)
 {
     panel_event=message;
     event_page=page;
-    event_until=fm1_ms+1050u;
+    event_until=fm1_ms+1800u;
     panel_show();
 }
 
@@ -162,7 +175,11 @@ static int panel_key(unsigned key)
         if(page==PAGE_PERF)performance_key(i);
         else if(page==PAGE_SEQ && seq_layer==0 && i>=4){
             unsigned bit=1u<<(i-4);
-            drum_mutes=i==10?0:drum_solo?(63u^bit):drum_mutes^bit;
+            if(i==10){
+                drum_mutes=drum_mutes?0u:63u;
+                panel_feedback(drum_mutes?"ALL DRUMS MUTED":"ALL DRUMS UNMUTED");
+            }
+            else{panel_event=0;drum_mutes=drum_solo?(63u^bit):drum_mutes^bit;}
         } else if (i < 4) {
             chain_run=false;
             select_scene(active_city,i);
@@ -191,119 +208,7 @@ static void panel_clock(int direction)
     panel_set_layers(qa_ready_mask);
 }
 
-static void panel_reset_city(unsigned city)
-{
-    const CityRecipe *recipe = city_get_recipe(city);
-    static const uint8_t factory_swing[] = {10,14,12};
-    groove_edits[city] = (GrooveEdit){recipe ? recipe->bpm : 132, 0, 0, 80, 80, 50, LEAD_CUTOFF_DEFAULT};
-    city_tonic[city] = recipe ? recipe->tonic : 0;
-    city_major[city] = 0;
-    city_swing[city] = recipe ? recipe->swing : factory_swing[city < FACTORY_COUNT ? city : 0];
-    city_bass_alien[city] = city_lead_alien[city] = 0;
-    tempo_manual[city] = 0;
-    ++edit_generation;
-    for(unsigned j=0;j<LIVE_CAP;++j)
-        if(step_shapes[j].key && record_city(step_shapes[j].key)==city)step_shapes[j]=(StepShape){0};
-    city_ghost_grid[city]=1;
-    city_lead_home[city] = 0;
-    if (recipe)
-        for (unsigned i = 0; i < LEAD_EDIT_COUNT; ++i)
-            city_lead_home[city] |= ((uint32_t)recipe->lead_edits[i] & 63u) << (i * 6u);
-    city_lead_borrowed[city] = city_lead_home[city];
-    city_ghost_time_q12[city] = 0;
-    city_ghost_offset[city] = 0;
-    for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
-        city_voice_edit[city][layer]=recipe?city_timbres[city_pattern_bank(city)].edits[layer]:0;
-        layer_origin[city][layer] = (uint8_t)city;
-        layer_variation[city][layer] = 0;
-        panel_mix[city][layer][MIX_VOL] = 102;
-        for (unsigned control = MIX_PAN; control < MIX_CONTROLS; ++control)
-            panel_mix[city][layer][control] = 64;
-    }
-    memset(panel_eq[city],EQ_FLAT,sizeof panel_eq[city]);
-    memset(panel_fx[city], 0, sizeof panel_fx[city]);
-    for (unsigned slot = 0; slot < 32; ++slot) {
-        panel_kick[city][slot] = 0;
-        for (unsigned lane = 0; lane < 5; ++lane) panel_drum[city][lane][slot] = 0;
-    }
-}
-
-static void panel_quiet_city_change(void)
-{
-    queued_city = CITY_COUNT;
-    qa_running = 0;
-    panel_set_layers(0);
-}
-
-static void panel_create_city(void)
-{
-    if (city_count >= CITY_COUNT) return;
-    const unsigned city = city_count;
-    unsigned recipe = (fm1_ticks() ^ fm1_ms) % RECIPE_COUNT + 1u;
-    for (;;) {
-        bool used = false;
-        for (unsigned i = FACTORY_COUNT; i < city_count; ++i) used |= city_recipe[i] == recipe;
-        if (!used) break;
-        recipe = recipe % RECIPE_COUNT + 1u;
-    }
-    panel_quiet_city_change();
-    city_recipe[city] = (uint8_t)recipe;
-    panel_reset_city(city);
-    ++city_count;
-    city_select(city, false);
-    ++lead_recall_serial;
-}
-
-static void panel_delete_city(void)
-{
-    if (active_city < FACTORY_COUNT) return;
-    panel_quiet_city_change();
-    uint8_t state[GROOVE_RECORD];
-    groove_encode(state);
-    const unsigned removed = active_city;
-    const unsigned remaining = city_count - 1u;
-    state[4] = 0;
-    state[5] = (uint8_t)remaining;
-    for (unsigned city = removed; city < remaining; ++city) {
-        uint8_t *row = state + 8u + city * GROOVE_CITY_BYTES;
-        memcpy(row, row + GROOVE_CITY_BYTES, GROOVE_CITY_BYTES);
-    }
-    for (unsigned city = 0; city < remaining; ++city) {
-        uint8_t *row = state + 8u + city * GROOVE_CITY_BYTES;
-        for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
-            const unsigned origin = row[105 + layer]&15;
-            row[105 + layer] = (row[105+layer]&0xf0) | (uint8_t)(origin == removed ? city : origin > removed ? origin - 1u : origin);
-        }
-    }
-    for(unsigned i=0;i<SHAPE_CAP;++i){
-        StepShape v=step_shapes[i];
-        unsigned city=record_city(v.key);
-        if(v.key && city==removed)v=(StepShape){0};
-        else if(v.key && city>removed)v.key-=3072;
-        memcpy(state+SHAPE_START+i*6,&v,6);
-    }
-    (void)groove_decode(state, sizeof state, true);
-}
-
-static void panel_factory_reset(void)
-{
-    panel_quiet_city_change();
-    if (reset_all_cities) {
-        /* Removed cities must leave no persistent or session-only step keys. */
-        memset(step_shapes, 0, sizeof step_shapes);
-        draft.ready = draft.preview = false;
-        active_city = 0;
-        city_count = FACTORY_COUNT;
-        for (unsigned city = 0; city < FACTORY_COUNT; ++city) panel_reset_city(city);
-    } else {
-        panel_reset_city(active_city);
-    }
-    lead_cutoff_turn(LEAD_CUTOFF_DEFAULT - lead_cutoff_position);
-    groove_tone = groove_edits[active_city].tone;
-    groove_publish();
-    panel_publish();
-    ++lead_recall_serial;
-}
+#include "mdma_cities.c"
 
 static void panel_adjust_global(int32_t direction)
 {
@@ -361,90 +266,8 @@ static void panel_global_press(int32_t direction)
     panel_show();
 }
 
-static unsigned seq_current_slot(void){return groove_edits[active_city].scene+4u*layer_variation[active_city][0];}
-static void panel_draft(unsigned knob,int direction)
-{
-    const unsigned slot=seq_current_slot();
-    if(knob==0){
-        const GroovePattern *p=&groove_patterns[city_pattern_bank(layer_origin[active_city][0])][slot&3][slot>>2];
-        draft.preview=false;draft.ready=false;draft.city=active_city;draft.slot=slot;
-        for(unsigned l=0;l<6;++l){
-            draft.mask[l]=drum_edit_mask(active_city,l,slot);
-            if(l!=1 && l!=4)continue;
-            unsigned hits=p->hit[l]^draft.mask[l],start=(fm1_ticks()>>(l+1))&15u;
-            int on=-1,off=-1;
-            for(unsigned j=0;j<16;++j){unsigned i=(start+j)&15u;
-                if(hits&(1u<<i)){if(on<0)on=(int)i;}else if(off<0)off=(int)i;
-            }
-            if(off>=0){draft.mask[l]^=1u<<off;if(on>=0)draft.mask[l]^=1u<<on;}
-        }
-        draft.ready=true;
-    }else if(draft_matches(active_city,slot)){
-        if(direction<0)draft.ready=draft.preview=false;
-        else if(knob==1)draft.preview=true;
-        else if(knob==2){
-            remember(UNDO_STEP,0,slot);
-            for(unsigned l=0;l<6;++l){
-                volatile uint16_t *mask=l?&panel_drum[active_city][l-1][slot]:&panel_kick[active_city][slot];
-                *mask=draft.mask[l];
-            }
-            draft.ready=draft.preview=false;
-        }
-    }
-}
-/* Editing VEL, TIME, ATK or REL on a step that is off switches the step on, so the edited hit is heard
- * without tapping the key a second time. */
-static void panel_seq_activate_held(void)
-{
-    const unsigned slot=held_seq_slot, lane=held_seq_lane, bit=1u<<held_seq_step;
-    const bool drafting=draft_matches(active_city,slot);
-    const GroovePattern *g=&groove_patterns[city_pattern_bank(layer_origin[active_city][0])][slot&3][slot>>2];
-    const uint16_t mask=g->hit[lane]^(drafting?draft.mask[lane]:drum_edit_mask(active_city,lane,slot));
-    if(mask&bit)return;
-    if(drafting)draft.mask[lane]^=bit;
-    else if(lane)panel_drum[active_city][lane-1][slot]^=bit;
-    else panel_kick[active_city][slot]^=bit;
-}
-static bool seq_held_valid(void)
-{
-    if(held_seq_step>=16 || held_seq_layer!=seq_layer || held_seq_city!=active_city)return false;
-    return seq_layer?held_seq_variation==layer_variation[active_city][seq_layer]:held_seq_slot==seq_current_slot();
-}
-static void remember_held(void)
-{
-    if(!held_recorded && !draft_matches(active_city,held_seq_slot)){
-        remember(UNDO_STEP,seq_layer,held_seq_slot);
-        held_recorded=true;
-    }
-}
-static void edit_note(unsigned knob,int motion)
-{
-    int value=melody_value(active_city,seq_layer,held_seq_variation,held_seq_step);
-    int note=value>0?value:seq_layer==1?48:60;
-    if(knob==0 || knob==2)note=groove_adjust(note,motion*(knob==2?12:1),24,96);
-    if(knob==1){
-        int modes[]={STEP_AUTO,note,STEP_REST,STEP_TIE};
-        unsigned mode=value>0?1:value==STEP_REST?2:value==STEP_TIE?3:0;
-        note=modes[panel_cycle(mode,motion,4)];
-    }else if(knob==3)note=STEP_AUTO;
-    shape_full=!melody_write(active_city,seq_layer,held_seq_variation,held_seq_step,note);
-}
-static void panel_seq_release(unsigned key)
-{
-    if(held_seq_step==16||key!=held_seq_key)return;
-    held_recorded=false;
-    if(page==PAGE_SEQ && seq_held_valid() && fm1_ms-held_seq_at<275u){
-        remember_held();
-        if(seq_layer){
-            edit_note(1,1);held_seq_step=16;panel_show();return;
-        }
-        unsigned bit=1u<<held_seq_step;
-        if(draft_matches(active_city,held_seq_slot))draft.mask[held_seq_lane]^=bit;
-        else if(held_seq_lane)panel_drum[active_city][held_seq_lane-1][held_seq_slot]^=bit;
-        else panel_kick[active_city][held_seq_slot]^=bit;
-    }
-    held_seq_step=16;panel_show();
-}
+#include "mdma_seq_edit.c"
+
 static int32_t panel_knob_motion(unsigned knob,int32_t motion,bool editing)
 {
     const int32_t detents = motion < -43 ? -43 : motion > 43 ? 43 : motion;
@@ -492,9 +315,9 @@ static void panel_scan_knobs(void)
     if(page==PAGE_PERF){performance_knobs(select);return;}
     if(select && page==PAGE_SAVE){
         save_row=panel_cycle(save_row,select,SAVE_ROWS);
-        save_kind=(save_row==SAVE_POINT || save_row==SAVE_DELETE_POINT)?RETURN_POINT_KIND:0;
-        reset_target=active_city;
-        save_action=save_row==SAVE_DELETE_POINT?2:save_kind && !point_available[save_kind] && point_present[save_kind] ? 1 : 0;save_confirm=false;panel_show();
+        save_kind=save_row==SAVE_POINT?RETURN_POINT_KIND:0;
+        save_action=save_kind && !point_available[save_kind] && point_present[save_kind]?1:0;
+        save_confirm=false;panel_notice=0;panel_show();
     }
     if (select && page != PAGE_SAVE) {
         switch (page) {
@@ -528,10 +351,10 @@ static void panel_scan_knobs(void)
     const int32_t variation = fm1_enc_take(ENC_ALGORITHM);
     const int32_t preset = fm1_enc_take(ENC_PRESETS);
     if(page==PAGE_SAVE && variation){
-        if(save_row==SAVE_RESET_CITY)reset_target=panel_cycle(reset_target,variation,city_count+1);
-        else if(save_row==SAVE_MAIN)save_current_city=!save_current_city;
+        if(save_row==SAVE_MAIN)save_current_city^=(unsigned)variation&1u;
         else if(save_row==SAVE_POINT && point_available[RETURN_POINT_KIND] && point_present[RETURN_POINT_KIND])
-            save_action=panel_cycle(save_action,variation,2);
+            save_action=panel_cycle(save_action,variation,3);
+        panel_notice=0;
         save_confirm=false;panel_show();
     }
     if (page == PAGE_GLO && variation) {
@@ -539,6 +362,9 @@ static void panel_scan_knobs(void)
         panel_adjust_global(variation);
     }
     if ((page == PAGE_GLO || page == PAGE_SAVE) && preset) {
+        /* An immediate choice supersedes any pending stage change. */
+        queued_city=CITY_COUNT;
+        observed_city_switch=city_switch_serial;
         city_select(city_turn(active_city, preset), false);
         global_confirmation = 0;
         save_confirm = false;
@@ -572,14 +398,7 @@ static void panel_scan_knobs(void)
                 panel_show();
             }
         } else if (preset) {
-            const unsigned city = city_turn(queued_city < CITY_COUNT ? queued_city : active_city, preset);
-            if (groove_enabled || qa_running) {
-                queued_city = city == active_city ? CITY_COUNT : city;
-                panel_show();
-            } else {
-                city_select(city, true);
-                panel_show();
-            }
+            panel_turn_city(preset);
         }
     }
     unsigned context=(knob_bank<<16)+page+(selected_layer<<4)+(active_city<<8);
@@ -676,25 +495,42 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         }
         rec_gesture=REC_IDLE;
     }
+    if(page==PAGE_SEQ && held_seq_step==16 && history_at<history_len && (b&(1u<<BTN_SEL))){
+        history_apply(true);return false;
+    }
     if(page==PAGE_SEQ && held_seq_step==16 && (b&(1u<<BTN_REC))){
         undo_apply();return false;
     }
     if(page==PAGE_PERF && (b&(1u<<BTN_LFO))){
-        if(undo.kind==UNDO_CHAIN)undo_apply();
+        if(history_at && history[history_at-1].kind==UNDO_CHAIN)undo_apply();
         return false;
     }
     if(b&(1u<<BTN_ARP)){
+        tempo_direction=0;
         arp_on = page != PAGE_PERF;
         page = arp_on ? PAGE_PERF : PAGE_HOME;
         perf_focus=PERF_PLAY;panel_event=0;panel_show();return false;
     }
     if(page==PAGE_PERF){
-        if(b&((1u<<BTN_REC)|(1u<<BTN_SEL)|(1u<<BTN_ENV)))panel_event=0;
-        if(b&(1u<<BTN_REC))perf_focus=PERF_FILL;
-        if(b&((1u<<BTN_SEL)|(1u<<BTN_ENV)))perf_focus=PERF_MIDI;
-        if(b&(1u<<BTN_REC)){fill_queued=!fill_queued;panel_show();}
-        if(b&(1u<<BTN_SEL)){learn_armed=!learn_armed;panel_show();return false;}
-        if(b&(1u<<BTN_ENV)){learned_cc[learn_target]=0;learn_armed=false;panel_show();}
+        if(b&(1u<<BTN_REC)){
+            learn_armed=false;
+            perf_focus=PERF_PLAY;
+            if(!(groove_enabled&GROOVE_DRUMS))panel_feedback("START DRUMS FOR A FILL");
+            else if(fill_active)panel_feedback("DRUM FILL PLAYING");
+            else if(fill_queued){fill_queued=false;panel_feedback("DRUM FILL CANCELED");}
+            else{fill_queued=true;panel_event=0;panel_show();}
+            return false;
+        }
+        if(b&(1u<<BTN_SEL)){
+            learn_armed=!learn_armed;
+            perf_focus=learn_armed?PERF_MIDI:PERF_PLAY;
+            panel_event=0;panel_show();return false;
+        }
+        if(b&(1u<<BTN_ENV)){
+            learned_cc[learn_target]=0;
+            learn_armed=false;perf_focus=PERF_MIDI;perf_until=fm1_ms+2600u;
+            panel_event=0;panel_show();return false;
+        }
     }
     if(page==PAGE_SEQ && (b&(1u<<BTN_REC)) && seq_held_valid() && fm1_ms-held_seq_at>=275u){
         unsigned s=held_seq_slot,l=held_seq_lane,t=held_seq_step;
@@ -740,6 +576,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if (b & (1u << BTN_HOME)) {
         page = page==PAGE_HOME?PAGE_STAGE:page==PAGE_STAGE?PAGE_MIX:PAGE_HOME;
         stage_enabled = page == PAGE_STAGE;
+        map_static=false;
         panel_show();
     }
     if (b & (1u << BTN_FX)) {if(!mix_page()){page=PAGE_HOME;stage_enabled=false;knob_bank=BANK_FX;} else knob_bank=(knob_bank+1)%3; panel_show();}
@@ -787,30 +624,12 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if (direction < 0) {
             save_confirm = false;
         } else if (direction > 0) {
-            if(save_row==SAVE_DELETE_POINT && point_available[RETURN_POINT_KIND] && !point_present[RETURN_POINT_KIND]){
-                panel_set_notice("POINT EMPTY");return false;
+            if(save_kind && save_action && !point_present[save_kind]){
+                panel_set_notice("NO CITY BACKUP");return false;
             }
             if (save_kind && !point_available[save_kind] && !(point_present[save_kind] && save_action==1)) {
                 panel_set_notice(point_block_reason[save_kind] ? point_block_reason[save_kind] : "FLASH OFFLINE");
                 return false;
-            }
-            if(save_row==SAVE_RESET_CITY && save_confirm){
-                save_confirm=false;
-                if(mdma_store_pending(&groove_store)){groove_show("SAVE BUSY");return false;}
-                if(!groove_save_ready)groove_show("SAVE BLOCKED");
-                else{
-                    uint8_t before[GROOVE_RECORD],after[GROOVE_RECORD];
-                    panel_quiet_city_change();
-                    groove_edits[active_city].lead=(uint8_t)lead_cutoff_position;
-                    groove_encode(before);
-                    for(unsigned c=0;c<city_count;++c)
-                        if(reset_target==city_count || reset_target==c)panel_reset_city(c);
-                    groove_encode(after);
-                    groove_decode(before,sizeof before,true);
-                    reset_pending=request_city_write(0,after,sizeof after);
-                    groove_show(reset_pending?"SAVING RESET":"RESET FAILED");
-                }
-                panel_show();return false;
             }
             if (save_confirm) {
                 save_confirm = false;
@@ -823,7 +642,8 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         return false;
     }
     if (b & (1u << BTN_SEL)) {
-        page = page == PAGE_SCL ? PAGE_HOME : PAGE_SCL;
+        if(page==PAGE_STAGE)map_static=!map_static;
+        else page = page == PAGE_SCL ? PAGE_HOME : PAGE_SCL;
         panel_show();
     }
     if (b & (1u << BTN_PLAY)) panel_set_layers(qa_ready_mask ^ (GROOVE_DRUMS | GROOVE_BASS));
@@ -831,7 +651,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         panel_show();
     GrooveEdit *edit = &groove_edits[active_city];
     /* Keep the active editor and slot. SEQ has its own layer cursor. */
-    if (page == PAGE_EDIT || page == PAGE_LAB || page == PAGE_SEQ) {
+    if (page == PAGE_EDIT || page == PAGE_LAB || page == PAGE_SEQ || page == PAGE_PERF) {
         tempo_direction = 0;
         if (!direction) return false;
         if (page == PAGE_SEQ) {
@@ -839,6 +659,9 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             seq_layer = panel_layer_turn(seq_layer, direction);
         } else {
             if (page == PAGE_LAB && !lab_uses_layer()) return false;
+            if (page == PAGE_PERF) {
+                learn_armed=false;perf_focus=PERF_PLAY;panel_event=0;
+            }
             panel_select_layer(panel_layer_turn(selected_layer, direction));
         }
         panel_show();

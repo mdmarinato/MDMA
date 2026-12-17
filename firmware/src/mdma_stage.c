@@ -4,8 +4,37 @@ static int stage_limit(int value, int lo, int hi)
     return value < lo ? lo : value > hi ? hi : value;
 }
 
+static int path_noise(unsigned phase,unsigned seed)
+{
+    const unsigned cell=phase>>28;
+    const int a=(int)(pattern_hash(seed+cell)>>16)-32768;
+    const int b=(int)(pattern_hash(seed+((cell+1)&15))>>16)-32768;
+    const int t=(phase>>16)&4095;
+    return a+(b-a)*t/4096;
+}
 static void stage_update(uint32_t beat8, unsigned moving)
 {
+    const unsigned path=studio[XY_PATH];
+    if(path){
+        const uint32_t ph=beat8*(1+studio[XY_SPEED]);
+        const int size=studio[XY_SIZE]?studio[XY_SIZE]:48;
+        int x=lead_sin(ph),y=lead_sin(ph+0x40000000u);
+        if(path==2)y/=2;
+        if(path==3)y=0;
+        if(path==4){x=path_noise(ph,107);y=path_noise(ph,61);}
+        if(path==5){x=lead_sin(ph*2u);y=lead_sin(ph*3u);}
+        const unsigned xdest[]={1,2,4,5},ydest[]={2,1,4,5};
+        for(unsigned l=0;l<LAYER_COUNT;++l){
+            uint32_t strip[]={mix_controls[l],fx_controls[l]};
+            if(moving&(1u<<l)){
+                strip_add(strip,xdest[studio[XY_X]],x*size/65536);
+                strip_add(strip,ydest[studio[XY_Y]],y*size/65536);
+                strip_add(strip,4,(x+y)*studio[XY_SEND]/131072);
+            }
+            stage_mix[l]=strip[0];stage_fx[l]=strip[1];
+        }
+        return;
+    }
     const uint32_t beat = beat8 * 8u;
     const int s = lead_sin(beat), c8 = lead_sin(beat8 + 0x40000000u);
     const int s8 = lead_sin(beat8), half = lead_sin(beat8 * 4u);

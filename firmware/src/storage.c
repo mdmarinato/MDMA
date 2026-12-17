@@ -8,10 +8,18 @@
 #define COMMIT_WORD 0xC0FFEE01u
 
 static uint32_t crc_update(uint32_t crc, const void *data, uint32_t len) {
+  /* Two four-bit lookups per byte, 64 bytes of read-only tables. */
+  static const uint32_t nibble[16] = {
+    0x00000000u, 0x1DB71064u, 0x3B6E20C8u, 0x26D930ACu,
+    0x76DC4190u, 0x6B6B51F4u, 0x4DB26158u, 0x5005713Cu,
+    0xEDB88320u, 0xF00F9344u, 0xD6D6A3E8u, 0xCB61B38Cu,
+    0x9B64C2B0u, 0x86D3D2D4u, 0xA00AE278u, 0xBDBDF21Cu
+  };
   const uint8_t *bytes = data;
   for (uint32_t i = 0; i < len; i++) {
     crc ^= bytes[i];
-    for (int k = 0; k < 8; k++) crc = crc & 1u ? 0xEDB88320u ^ (crc >> 1) : crc >> 1;
+    crc = nibble[crc & 15] ^ (crc >> 4);
+    crc = nibble[crc & 15] ^ (crc >> 4);
   }
   return crc;
 }
@@ -30,22 +38,29 @@ uint32_t mdma_store_capacity(const MdmaStore *s) {
   return s->flash.slot_bytes - MDMA_STORE_HEADER - MDMA_STORE_COMMIT;
 }
 
+/* A failed read is never evidence that a slot may be erased. */
+static bool read_checked(MdmaStore *s, uint32_t addr, void *dst, uint32_t n) {
+  if (s->flash.read(s->flash.ctx, addr, dst, n)) return true;
+  s->read_failed = true;
+  return false;
+}
+
 /* Returns the slot's sequence number, or 0 when the slot is not a valid copy. */
 static uint32_t check_slot(MdmaStore *s, uint8_t kind, uint8_t copy, uint32_t *len_out) {
   uint8_t head[MDMA_STORE_HEADER], tail[4], payload[MDMA_STORE_PAGE];
   const uint32_t addr = slot_addr(s, kind, copy);
-  if (!s->flash.read(s->flash.ctx, addr, head, sizeof head)) return 0;
+  if (!read_checked(s, addr, head, sizeof head)) return 0;
   if (get32(head) != MAGIC || (get32(head + 4) & 0xFFFFu) != MDMA_STORE_FORMAT ||
       (get32(head + 4) >> 16) != kind) return 0;
   const uint32_t seq = get32(head + 8), len = get32(head + 12), crc = get32(head + 16);
   if (!seq || len > mdma_store_capacity(s)) return 0;
-  if (!s->flash.read(s->flash.ctx, addr + s->flash.slot_bytes - MDMA_STORE_COMMIT, tail, 4) ||
+  if (!read_checked(s, addr + s->flash.slot_bytes - MDMA_STORE_COMMIT, tail, 4) ||
       get32(tail) != COMMIT_WORD) return 0;
   uint32_t computed = 0xFFFFFFFFu;
   for (uint32_t offset = 0; offset < len;) {
     const uint32_t left = len - offset;
     const uint32_t chunk = left < sizeof payload ? left : sizeof payload;
-    if (!s->flash.read(s->flash.ctx, addr + MDMA_STORE_HEADER + offset, payload, chunk)) return 0;
+    if (!read_checked(s, addr + MDMA_STORE_HEADER + offset, payload, chunk)) return 0;
     computed = crc_update(computed, payload, chunk);
     offset += chunk;
   }
@@ -60,12 +75,8 @@ bool mdma_store_init(MdmaStore *s, const MdmaFlash *flash) {
       flash->slot_bytes > MDMA_STORE_MAX_SLOT) return false;
   memset(s, 0, sizeof *s);
   s->flash = *flash;
-  s->next_seq = 1;
-  for (uint8_t kind = 0; kind < MDMA_STORE_KINDS; kind++)
-    for (uint8_t copy = 0; copy < MDMA_STORE_COPIES; copy++) {
-      const uint32_t seq = check_slot(s, kind, copy, NULL);
-      if (seq >= s->next_seq) s->next_seq = seq + 1;
-    }
+  /* Sequence numbers only order the two copies of one kind. The caller
+   * probes ownership at boot. Re-read both copies at the point of use. */
   return true;
 }
 
@@ -73,7 +84,7 @@ bool mdma_store_request(MdmaStore *s, uint8_t kind, const void *data, uint32_t l
   if (kind >= MDMA_STORE_KINDS || len > mdma_store_capacity(s) || (len && !data)) return false;
   if (s->phase != S_IDLE && s->phase != S_ERASE) return false;  /* program in flight */
   if (s->phase == S_ERASE && s->kind != kind) return false;
-  memcpy(s->stage, data, len);
+  if (len) memcpy(s->stage, data, len);
   s->stage_len = len;
   s->kind = kind;
   s->phase = S_ERASE;
@@ -86,11 +97,16 @@ MdmaStoreStep mdma_store_service(MdmaStore *s, bool quiet) {
   if (s->phase == S_IDLE) return MDMA_STORE_IDLE;
   if (!quiet) return MDMA_STORE_WAITING;
   if (s->phase == S_ERASE) {
+    s->read_failed = false;
     const uint32_t a = check_slot(s, s->kind, 0, NULL), b = check_slot(s, s->kind, 1, NULL);
+    if (s->read_failed || a == UINT32_MAX || b == UINT32_MAX || (a && a == b)) {
+      s->phase = S_IDLE;
+      return MDMA_STORE_FAILED;
+    }
     /* Overwrite an invalid copy first, otherwise the older one; never the newest. */
     s->copy = !a ? 0 : !b ? 1 : a < b ? 0 : 1;
     s->seq = (a > b ? a : b) + 1;
-    if (s->seq < s->next_seq) s->seq = s->next_seq;
+    s->target_seq = s->copy ? b : a;
     if (!s->flash.erase(s->flash.ctx, slot_addr(s, s->kind, s->copy))) {s->phase = S_IDLE; return MDMA_STORE_FAILED;}
     s->offset = 0;
     s->phase = S_PROGRAM;
@@ -119,19 +135,19 @@ MdmaStoreStep mdma_store_service(MdmaStore *s, bool quiet) {
   put32(word, COMMIT_WORD);
   s->phase = S_IDLE;  /* commit is last; nothing runs after it */
   if (!s->flash.write(s->flash.ctx, addr + s->flash.slot_bytes - MDMA_STORE_COMMIT, word, 4)) return MDMA_STORE_FAILED;
-  s->next_seq = s->seq + 1;
   return MDMA_STORE_DONE;
 }
 
 bool mdma_store_load(MdmaStore *s, uint8_t kind, void *out, uint32_t cap, uint32_t *len) {
   if (kind >= MDMA_STORE_KINDS) return false;
+  s->read_failed = false;
   uint32_t la = 0, lb = 0;
   const uint32_t a = check_slot(s, kind, 0, &la), b = check_slot(s, kind, 1, &lb);
-  if (!a && !b) return false;
+  if (s->read_failed || (!a && !b)) return false;
   const uint8_t copy = a > b ? 0 : 1;
   const uint32_t n = copy ? lb : la;
   if (n > cap) return false;
-  if (!s->flash.read(s->flash.ctx, slot_addr(s, kind, copy) + MDMA_STORE_HEADER, out, n)) return false;
+  if (!read_checked(s, slot_addr(s, kind, copy) + MDMA_STORE_HEADER, out, n)) return false;
   if (len) *len = n;
   return true;
 }

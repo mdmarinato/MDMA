@@ -99,14 +99,25 @@ static void melody_sample(unsigned enabled, int32_t *left, int32_t *right)
     /* Ease the pluck attack and pull the widest sparks toward center.
      * The stereo correction cancels when summed to mono. */
     static int32_t previous_pluck;
-    const int32_t pick=pl+(previous_pluck-pl)/8;
+    int32_t pick=pl+(previous_pluck-pl)/8;
     previous_pluck=pl;
+    if(studio[PLUCK_EDGE])pick=strip_color(2,pick,studio[PLUCK_EDGE]);
     if(pick)qa_layer(2,pick,pick,left,right);
     if(sl||sr){
-        const int32_t side=(sl-sr)/16;
+        int32_t side=(sl-sr)/16;
+        if(studio[SPARK_EDGE])side+=strip_color(5,(sl+sr)/2,studio[SPARK_EDGE])/4;
         qa_layer(5,sl-side,sr+side,left,right);
     }
-    if(amb)qa_layer(4,amb,amb,left,right);
+    if(amb){
+        if(!compact_fx && studio[AMB_WIDTH]){
+            static int32_t decorrelate[31];
+            static unsigned at;
+            int32_t side=decorrelate[at]*(int)studio[AMB_WIDTH]/384;
+            decorrelate[at]=amb;
+            if(++at==31)at=0;
+            qa_layer(4,amb-side,amb+side,left,right);
+        }else qa_layer(4,amb,amb,left,right);
+    }
 }
 
 static bool melody_sounding(void)

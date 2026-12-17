@@ -2,7 +2,16 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
-## [0.8.1](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.1)
+## [0.8.2](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.2)
+
+- Added a single **NEXT** destination on every screen while a city change waits for the next bar. Immediate selections cancel the queue. A city change closes an outdated save or reset review.
+- Standardized titles on Prisma and Classic, removed the decorative line and expanded the names of controls. GLOBAL scrolls through eleven settings with SELECT. The footer stays outside the list.
+- Replaced HIT SHAPE with the four actual step parameters. Hold a white key to edit. ENVELOPE cycles through dynamics, rules and step effects.
+- Updated drum mutes, arpeggiator controls, fills and static MAP. Added Studio, level meters, performance tools and [Phrase and Bass controls](docs/production.md).
+- Separated MAIN SAVE and CITY BACKUP. Protected the last good save against failed reads and expanded interruption tests. Optional MGR7 stores 64 shared edit records. [Compatibility and rollback](docs/production.md#step-memory-and-migration)
+- Added offline scene comparisons, waveform and MIDI exports, six stems and a local instrument library to City Designer. [Measurements and test limits](docs/qualification.md)
+
+## 0.8.1
 
 - Added a silent, skippable [startup animation](docs/screens.md#startup) and set the [splash image](docs/screens/boot.png) as the Firmware Hub cover. Startup was confirmed on a [physical FM-1](docs/hardware.md).
 - Packed the artwork into three-byte runs. Startup reuses the display buffer and leaves the audio engine and city format unchanged.
@@ -14,7 +23,7 @@
 - Prisma and Classic share the same controls, ARP and MGR6 saves. Both support 19 city colors.
 - Rebalanced all six voices and stereo peaks. Earlier load checks and cached effect settings improve [60 MHz headroom](docs/lab.md#emulator-results).
 
-## [0.7.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.7.7)
+## 0.7.7
 
 - Fixed reset failures after editing generated cities. Added validation before writing saves and imports.
 - Added modulation, tuning, drum mute groups, undo, Scope and safe boot. City Designer gained six-layer editing and melodic steps.

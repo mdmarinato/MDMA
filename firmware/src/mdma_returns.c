@@ -1,6 +1,6 @@
 /* Stereo Freeverb topology and dotted-eighth return at the FM-1 sample rate. */
 /* The longest dotted eighth is 3/4 second at 11,025 Hz. */
-enum { DELAY_CAP=11025*3/4+1 };
+enum { DELAY_CAP=MIX_HZ*3/4+1 };
 static int16_t delay_line[DELAY_CAP] __attribute__((section(".pool")));
 /* Each comb and diffuser runs at 11.025 kHz. Round the taps individually
  * and pack both banks without allocating four times the delay memory. */
@@ -24,8 +24,26 @@ static int32_t comp_gain(unsigned kind,int32_t l,int32_t r)
     if(i>=1024)return table[kind][1024];
     return table[kind][i]+((table[kind][i+1]-table[kind][i])*(int32_t)(x&127)>>7);
 }
+/* Four decorrelated delays with an orthogonal Hadamard feedback mix. */
+static int16_t fdn_line[4][443] __attribute__((section(".pool")));
+static int32_t fdn_run(unsigned ch,int32_t input)
+{
+    static const unsigned length[]={307,349,397,443};
+    static unsigned at[4];
+    static int32_t right;
+    if(ch)return right;
+    int32_t a=fdn_line[0][at[0]],b=fdn_line[1][at[1]],c=fdn_line[2][at[2]],d=fdn_line[3][at[3]];
+    int32_t h[]={a+b+c+d,a-b+c-d,a+b-c-d,a-b-c+d};
+    for(unsigned i=0;i<4;i++){
+        fdn_line[i][at[i]]=qa_clip16(input+h[i]*39/100);
+        if(++at[i]==length[i])at[i]=0;
+    }
+    right=b+d;
+    return a-c;
+}
 static int32_t room_run(unsigned ch,int32_t input)
 {
+    if(studio[REVERB_MODEL])return fdn_run(ch,input);
     static const uint16_t lengths[2][12]={
         {279,297,319,339,356,373,389,404,139,110,85,56},
         {285,303,325,345,361,379,395,410,145,116,91,62}
@@ -63,15 +81,15 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
 {
     /* An empty network has no output. Skip it from boot and after the taps have decayed. */
     if(drums[0]||drums[1]||bass[0]||bass[1]||synth[0]||synth[1]||mix_room_send||mix_delay_send)
-        tail_frames=3u*44100u;
+        tail_frames=12u*MIX_HZ; /* mixer ticks, including late repeats */
     else if(tail_frames)--tail_frames;
     else return;
     static unsigned previous=~0u;
     const unsigned profile=city_pattern_bank(city);
     const CityTimbre *p=&city_timbres[profile];
     if(previous!=profile){
-        voice_filter_set(&return_lp[0],0,8800,29205);
-        voice_filter_set(&return_lp[1],0,(p->rvLp>>16)*4,29205);
+        voice_filter_set(&return_lp[0],0,filter_at_rate(2200,MIX_DIV),29205);
+        voice_filter_set(&return_lp[1],0,filter_at_rate(p->rvLp>>16,MIX_DIV),29205);
         previous=profile;
     }
     if(delay_frames>=DELAY_CAP)delay_frames=DELAY_CAP-1;
@@ -89,14 +107,17 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
     /* Once muted, retire old echoes gradually. A full memset of the delay
      * bank in one audio interrupt would consume the remaining budget. */
     if(audio_lite && room_gain>0){
-        room_gain-=64;
+        room_gain=room_gain>512?room_gain-512:0;
         if(!room_gain){
             room_clear=2*ROOM_SAMPLES;
             memset(room_damp,0,sizeof room_damp);
             return_lp[1].z1=return_lp[1].z2=0;
         }
     }
-    if(room_clear)room_lines[--room_clear]=0;
+    if(room_clear){
+        room_lines[--room_clear]=0;
+        if(room_clear<4*443)fdn_line[room_clear/443][room_clear%443]=0;
+    }
     if(!audio_lite && room_gain<32768)room_gain+=64;
     const int32_t delay_return=(int32_t)((int64_t)wet*p->dlLvl>>16);
     int32_t pair[2];
@@ -107,7 +128,7 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
          * zero as before. Avoid the 64-bit division helper per channel. */
         int32_t pad=(int32_t)(((int64_t)synth[c]*dyn)/8192)/5;
         int32_t dry=drums[c]+(bass[c]+delay_return+rv+pad)*7/10;
-        /* DC blocker with a 27 Hz corner at 44.1 kHz. */
+        /* DC blocker with a 27 Hz corner at 11.025 kHz. */
         static int32_t dc[2];
         dc[c]+=(dry*256-dc[c])>>6;
         pair[c]=dry-(dc[c]>>8);

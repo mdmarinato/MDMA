@@ -9,7 +9,7 @@ int main(void){
  page=PAGE_EDIT;selected_layer=3;panel_key(10);
  assert(selected_layer==3 && qa_ready_mask==(GROOVE_BASS|GROOVE_DRUMS));
  press(BTN_OCT_DOWN);assert(selected_layer!=3);
- assert(SAVE_ROWS==3);
+ assert(SAVE_ROWS==2);
  page=PAGE_HOME;knob_bank=BANK_FX;fm1_ms+=1000;
  assert(panel_knob_motion(0,1,false)==1);
  for(unsigned i=0;i<20;i++){fm1_ms+=8;panel_knob_motion(0,1,false);}

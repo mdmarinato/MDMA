@@ -42,7 +42,8 @@ typedef enum {
 
 typedef struct {
   MdmaFlash flash;
-  uint32_t next_seq;
+  uint32_t target_seq;
+  bool read_failed;
   uint8_t stage[MDMA_STORE_MAX_SLOT];
   uint32_t stage_len;
   uint8_t kind;

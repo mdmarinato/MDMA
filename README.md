@@ -2,11 +2,17 @@
 
 Play six layers, switch between four scenes and edit patterns while the sequencer runs. Each city stores its own sounds, mix and patterns.
 
-**[Play 0.8.1 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2Fb2c789fd320e6fedaceb8779e250fe32d33ae815%2Fdownloads%2Fv0.8.1%2Fmdma-0.8.1.fwsc&name=MDMA%200.8.1&mhz=100)** · **[Download 0.8.1](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/mdma-0.8.1.fwsc)** · [Verify the download](docs/install.md#verify-the-download) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.1)
+**[Play 0.8.2 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F2056d00e98a7f5485ba7462d2ac7e9d34f92df13%2Fdownloads%2Fv0.8.2%2Fmdma-0.8.2.fwsc&name=MDMA%200.8.2&mhz=100)** · **[Download 0.8.2](https://github.com/mdmarinato/MDMA/releases/download/v0.8.2/mdma-0.8.2.fwsc)** · [Verify the download](docs/install.md#verify-the-download) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.2)
 
 | Layer list | Stage map | Mixer |
 | --- | --- | --- |
 | ![List with Bass selected](docs/screens/prisma-home.png) | ![MAP showing pan and filter positions for six layers](docs/screens/prisma-map.png) | ![Mixer with six level meters](docs/screens/prisma-levels.png) |
+
+**New in 0.8.2** · [Performance controls](docs/production.md#performance-controls) · [Studio and projects](docs/production.md) · [Software checks](docs/qualification.md)
+
+During playback, **NEXT > city** shows which city will start at the next bar. Turn SELECT in GLOBAL to scroll through settings. Hold EDIT to see the controls on the current page. Both skins use the same layout.
+
+**Back up your cities before updating.** The default save format stays MGR6. [Project mode](docs/production.md#step-memory-and-migration) saves more steps and sound settings. Older releases cannot read MGR7.
 
 ## First groove
 
@@ -15,6 +21,10 @@ Play six layers, switch between four scenes and edit patterns while the sequence
 3. Press **HOME** for **MAP**. Turn **SELECT** to follow a layer. Press **HOME** again for **MIXER**, then once more to return to **LIST**.
 4. Hold **EDIT** for help. Release it to return to the same screen.
 
+## Development
+
+Run `make resume` for the current checkpoint and `make quick` for offline tests. See [the build guide](docs/build.md#short-edit-cycle) for focused checks, logs and full verification.
+
 ## Guides
 
 | Task | Links |
@@ -22,7 +32,7 @@ Play six layers, switch between four scenes and edit patterns while the sequence
 | Update the FM-1 | [Back up cities first](docs/backup.md) · [Install over USB](docs/install.md#install-over-usb) · [Recovery](docs/install.md#recovery) |
 | Find a control | [Screen guide](docs/screens.md) · [Keys and knobs](docs/controls.md) · [Skins](docs/skins.md) |
 | Play live | [Drum mutes](docs/performance.md#choose-any-combination-of-drums) · [ARP](docs/screens.md#arpeggiator) · [MIDI](docs/performance.md#midi) |
-| Design a sound | [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.1/MDMA-City-Designer-0.8.1.html) · [Melodies](docs/performance.md#edit-a-melody) · [Modulation](docs/lab.md#modulation-and-tuning) |
+| Design a sound | [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.2/MDMA-City-Designer-0.8.2.html) · [Melodies](docs/performance.md#edit-a-melody) · [Modulation](docs/lab.md#modulation-and-tuning) |
 
 [All guides](docs/README.md) · [Releases](downloads/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Build and test](docs/build.md)
 
