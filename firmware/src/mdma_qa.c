@@ -173,7 +173,7 @@ static void mixer_slew(void)
             unsigned shift=(k&3u)*8u, goal=((target[k>>2]>>shift)&127u)<<12;
             int diff=(int)goal-(int)state[l][k];
             if(!slew_ready || (diff<32 && diff> -32))state[l][k]=goal;
-            else {state[l][k]+=diff*(compact_fx?7050:audio_lite?3737:977)/32768;mixer_moving=moving[l]=true;}
+            else {state[l][k]+=(compact_fx?diff*3525/16384:diff*(audio_lite?3737:977)/32768);mixer_moving=moving[l]=true;}
             result[k>>2]|=((state[l][k]+2048u)>>12)<<shift;
         }
         heard_mix[l]=result[0];heard_fx[l]=result[1];

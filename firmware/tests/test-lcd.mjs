@@ -527,7 +527,7 @@ boot();level(1.5);tap(12);shortEdit();tap(13);
 turn(2,1);turn(3,2);turn(4,24);
 let diagnostics;
 const titles=[];
-for(const name of ['matrix','contour','tuning','groups','scope','system']){
+for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
   if(name==='system'){tap(7);turn(0,7);tap(1)}
   if(name==='tuning')turn(2,-12);
   if(name==='groups')turn(2,1);
@@ -586,7 +586,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
   x.fm1_key(14,1);level(.36);turn(2,3);tap(4);turn(2,-35);turn(4,1);tap(4);turn(2,3);
   x.fm1_key(14,0);level(.2);shot('markers');tap(8);
   tap(12);shortEdit();tap(13);turn(2,1);turn(3,2);turn(4,24);
-  for(const name of ['matrix','contour','tuning','groups','scope','system']){
+  for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
     if(name==='system'){tap(7);turn(0,-3);tap(1)}
     if(name==='tuning')turn(2,-12);
     if(name==='groups')turn(2,1);

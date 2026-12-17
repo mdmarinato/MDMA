@@ -31,3 +31,7 @@ The opt-in MGR7 record keeps the 4,072-byte sector payload. SYSTEM K2 clockwise 
 ## 5. Audio experiments and offline renderer
 
 The Studio sanitizer test passed with Euclidean previews, history rollover, independent S&H, the 88-frame limiter impulse, all five paths and extreme settings. Added opt-in strip colors, master conditioning, TPT and ladder bass alternatives, four-line feedback delay network, linked lookahead and dither. A separate freestanding build of the same C sources now renders at a fixed drum rate and collects note events without a device. The JavaScript and C project codecs agreed on all 64 records across eight cities, invalid settings and the sector size limit. Full emulator qualification is running.
+
+## 6. City Designer and clean build checks
+
+Integrated the compressed renderer into the standalone HTML. A fresh module runs all generators for every stem, preserving timing and deterministic note events. Chromium and Firefox produced all six one-bar stems and MIDI in headless tests. The Node harness verified the WAV headers, independent macro changes, shared events and 1/2/4/8/16-bar lengths. The first clean build exposed outdated symbol names in the memory report. UBSan then found a signed multiply overflow in the 128-frame mixer ramp. The equivalent 3525/16384 ratio fits in 32 bits. The firmware, renderer and timing matrix were rebuilt for this fix. Verify the final results before installing.

@@ -34,11 +34,11 @@ def measure(compiler, build):
         print(f"{name:<16} {used:>7} / {capacity:>7} B  {100 * (1 - used / capacity):.1f}% available")
     groups = {
         "LCD canvas": ["cv_px"],
-        "Delay and room": ["delay_line", "room_lines"],
+        "Delay and room": ["delay_line", "room_lines", "fdn_line", "delivery.ring"],
         "Audio buffers": ["abuf", "ua_ring"],
         "Voice pools": ["drum_pool", "plucks", "sparks_pool"],
-        "Storage": ["groove_store", "save_merge_city.live", "point_restore.saved",
-                    "point_restore.current", "mdma_backup_service.snapshot", "groove_autosave.work"],
+        "Storage": ["groove_store", "load_rows.wire", "stored_rows", "project_work",
+                    "panel_delete_city.state", "history", "mdma_backup_service.snapshot", "groove_autosave.work"],
         "Scope capture": ["scope", "lab_scope.trace"],
         "Drum masks": ["panel_drum", "panel_kick"],
     }
