@@ -2,11 +2,17 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
-## 0.9.0-rc3 · In testing
+## 0.9.0-rc4 · In testing
+
+- Clarified drum scenes, ARP layer selection, MIDI learn and next-bar fills. ALL on the drum sequencer now mutes or restores the entire kit. MAP has a static view.
+- Separated MAIN SAVE and CITY BACKUP. Review the city, operation and autosave status before confirming. Existing POINT 2 data stays in its original slot.
+- Updated the standalone renderer and added verification of all 24 Lab routes before timing. See the [test guide](docs/production.md#rc4-controls) and [measurements](docs/qualification.md).
+
+## 0.9.0-rc3 · Earlier test build
 
 - Added [Bass / Synth](docs/production.md#try-bass-and-synth) with 19 Bass motifs, glide between connected attacks, Bass body and Lead triangle. Manual steps still take priority.
 - Added a compressed project size indicator, four-bar bank and scene comparisons, playback level matching and a score for each take in City Designer. Bass MIDI gates follow generated ties and rests.
-- Nonzero bank 14 controls use the PHR2 trailer and require RC3. Keep your external 0.8.1 MGR6 backup. Read the [rollback steps](docs/production.md#step-memory-and-migration) before testing.
+- Nonzero bank 14 controls use the PHR2 trailer and require RC3 or later. Keep your external 0.8.1 MGR6 backup. Read the [rollback steps](docs/production.md#step-memory-and-migration) before testing.
 - Added offline smoke tests, parallel emulator checks and verification of the 56 Studio positions before measuring timing. [Results](docs/qualification.md)
 
 ## 0.9.0-rc2 · Earlier test build

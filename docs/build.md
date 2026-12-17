@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This branch builds [0.9.0-rc3](production.md). The published version is [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
+Run commands from the repository root. This branch builds [0.9.0-rc4](production.md). The published version is [0.8.1](../downloads/v0.8.1/README.md). Use the corresponding release tag to work on a published version.
 
 ## Short edit cycle
 
@@ -43,7 +43,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.9.0-rc3.fwsc
+fw=build/mdma-0.9.0-rc4.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```

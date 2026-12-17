@@ -82,13 +82,18 @@ if(mode==='studio'){
   const turn=(encoder,by)=>{x.fm1_enc(encoder,by);render(.13)};
   for(let layer=0;layer<6;layer++){
     for(let slot=0;slot<4;slot++){
-      turn(2,slot+1);
-      turn(3,[1,2,7,8][slot]);
-      turn(4,24);
+      x.fm1_enc(2,slot+1);
+      x.fm1_enc(3,[1,2,7,8][slot]);
+      x.fm1_enc(4,24);
+      render(.42);
       turn(0,1);
     }
     turn(6,1);
   }
+  const slots=[1,2,7,8].flatMap((dest,i)=>[i+1,dest,24,10]);
+  if(!Buffer.from(x.memory.buffer).includes(Buffer.from(Array(6).fill(slots).flat())))
+    throw Error('Modulation setup incomplete. Check encoder timing and slot order.');
+  console.log('Verified all 24 modulation routes before playback');
   for(let i=0;i<4;i++)tap(13);
   measure('lab',12);
 }else if(mode==='roll'||mode==='stress'){

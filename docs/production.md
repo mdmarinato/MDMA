@@ -1,8 +1,23 @@
-# MDMA 0.9.0-rc3 · FM-1 test guide
+# MDMA 0.9.0-rc4 · FM-1 test guide
 
 [Published 0.8.1](../downloads/v0.8.1/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
 
 This development build combines the save fixes, instrument experiments and City Designer changes for device testing. **Back up your 0.8.1 set before installing.** Keep the old JSON and firmware in a separate folder. A JSON file contains the main set. It excludes the separate POINT sectors.
+
+## RC4 controls
+
+[FM-1 firmware](../downloads/v0.9.0-rc4/mdma-0.9.0-rc4.fwsc) · [SHA-256](../downloads/v0.9.0-rc4/SHA256SUMS)
+
+| Page | Try this | Expected result |
+| --- | --- | --- |
+| ARP | Use OCT− / OCT+ for layers and PRESETS for cities. Press one of the first four black keys. | Tempo stays fixed. City changes wait for the bar during playback. The keys select Intro, Groove, Tension and Peak drum scenes. |
+| ARP · MIDI | Turn SELECT to a target, press SEL and move a MIDI controller. | SEL cancels learning. ENV clears the selected assignment. |
+| ARP · Fill | Start drums, turn ALGO for fill length and press REC. | The fill waits for the next bar. Press REC again before the bar to cancel. |
+| SEQ · Drums | Press ALL with no lanes muted, then press it again. | All lanes mute together. If any are muted, ALL clears the mutes. |
+| MAP | Toggle SEL and use REC for Scope. | The static view stops animation while audio continues. |
+| SAVE | Use SELECT for MAIN SAVE or CITY BACKUP. Turn ALGO to change scope or action. | OCT+ opens the review. Check the city and action, then confirm with OCT+ or cancel with OCT−. |
+
+**MAIN SAVE** defaults to all cities. Saving only the current city pauses autosave. Save all cities to resume. **CITY BACKUP** uses the former POINT 2 slot. Check the displayed name before replacing, loading or deleting the copy. A USB backup of the main set excludes that copy.
 
 ## Try the editor first
 
@@ -57,7 +72,7 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 ## Install and check the candidate
 
 1. Use the [0.8.1 backup procedure](backup.md#transfer-over-usb). Reopen the exported file and check the active city and number of cities. Use a browser that supports Web MIDI and SysEx for USB.
-2. Compare the downloaded file to the [candidate digest](../firmware/candidate.sha256). In PowerShell use `Get-FileHash .\mdma-0.9.0-rc3.fwsc -Algorithm SHA256`. The release 0.8.1 checksum applies only to 0.8.1.
+2. Compare the downloaded file to the [candidate digest](../firmware/candidate.sha256). In PowerShell use `Get-FileHash .\mdma-0.9.0-rc4.fwsc -Algorithm SHA256`. The release 0.8.1 checksum applies only to 0.8.1.
 3. Use the local firmware file option in the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/mdma). Select the verified candidate for M-VAVE FM-1. Stop on any target mismatch. Keep power connected through completion. The built package identifies as `FM-1_63900001`.
 4. Start with the volume low. Check the version, flash ID and save status in **GLO → SYSTEM → OCT+**. Verify your set in MGR6 before trying MGR7. If save protection is active, export the recovered set and keep the original flash intact.
 
@@ -71,7 +86,7 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 
 K1 changes edit capacity. A melodic record holds up to four consecutive steps. A drum shape, rule or lock uses one record. Ordinary drum hit toggles use city masks. Clear any overflow before turning off RAM+. The sequencer still has 16 steps.
 
-K2 arms project mode and pauses autosave. Explicitly save **all cities** to persist the conversion and resume autosave. A single-city save preserves unrelated saved rows and project controls, then pauses autosave. POINT restores one city and its edits. A main-set USB restore preserves POINT. Undo history, drafts, playback phase and current meter readings are temporary.
+K2 arms project mode and pauses autosave. Explicitly save **all cities** to persist the conversion and resume autosave. A single-city save preserves unrelated saved rows and project controls, then pauses autosave. CITY BACKUP restores one city and its edits. A main-set USB restore preserves the backup. Undo history, drafts, playback phase and current meter readings are temporary.
 
 **Capacity.** Each flash payload holds 4,072 bytes. The editor shows how many bytes the compressed MGR7 data needs, including headers and extensions. The same encoder counts and writes the bytes. If the size exceeds the limit, undo or simplify edits before export or transfer. An oversized project cannot be staged. Keep power on until you can export a verified copy.
 
@@ -114,7 +129,7 @@ Open **EDIT → REC**. Tap REC to cycle tools or hold it and turn SELECT. Studio
 - **Rhythm.** Energy increases filter, room and drive and can add hat and percussion hits. For a Euclidean draft try lane 4, five pulses, length 16 and rotation 2. In SEQ on Drums turn K1 to draft, K2 clockwise to preview and K3 clockwise to apply. Turn K2 left to cancel. Length zero restores the original draft. Accent and chance affect that lane during playback. Zero chance control leaves all hits eligible.
 - **Editing.** In SEQ release the step, then tap REC to undo and SEL to redo while redo history is available. Six gestures are retained. Switching sets invalidates history. The editor keeps up to 32 changes per loaded set.
 - **Sound.** Filter 0–2 selects classic, TPT or four-pole ladder. Room 1 selects a four-delay feedback network. HOLD uses its own deterministic sequence. Sync sets one cycle per 1–8 beats across periodic modulation routes. Zero restores per-route rates in tenths of a hertz. Lookahead adds 44 or 88 frames at 44.1 kHz.
-- **Live.** Read scene, bar, six levels and step position. PEAK signals master soft limiting. LOAD GUARD indicates reduced processing. Under load the firmware may reduce drum rate, fade the room, simplify EQ and modulation updates, and bypass optional smoothing and dither. With lookahead it retains the selected delay and uses fixed attenuation. The emergency tier suspends Amb widening and master tone controls while retaining trim.
+- **Live.** Read scene, bar, six levels and step position. PEAK signals master soft limiting. Check CPU GUARD in the mixer for reduced processing. Under load the firmware may reduce drum rate, fade the room, simplify EQ and modulation updates, and bypass optional smoothing and dither. With lookahead it retains the selected delay and uses fixed attenuation. The emergency tier suspends Amb widening and master tone controls while retaining trim.
 
 ## Physical handoff
 

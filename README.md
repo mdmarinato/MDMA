@@ -8,7 +8,7 @@ Play six layers, switch between four scenes and edit patterns while the sequence
 | --- | --- | --- |
 | ![List with Bass selected](docs/screens/prisma-home.png) | ![MAP showing pan and filter positions for six layers](docs/screens/prisma-map.png) | ![Mixer with six level meters](docs/screens/prisma-levels.png) |
 
-**Testing 0.9.0-rc3** · [FM-1 test guide](docs/production.md) · [Standalone City Designer](docs/backup.html) · [Measurements](docs/qualification.md) · [Work log](docs/progress.md)
+**[Download 0.9.0-rc4 for testing](downloads/v0.9.0-rc4/mdma-0.9.0-rc4.fwsc)** · [New controls](docs/production.md#rc4-controls) · [FM-1 test guide](docs/production.md) · [Standalone City Designer](docs/backup.html) · [Measurements](docs/qualification.md) · [Work log](docs/progress.md)
 
 Try [Bass / Synth](docs/production.md#try-bass-and-synth) and [Lead with Pluck replies](docs/production.md#try-the-phrase-bank) separately or together. City Designer shows the remaining save space and compares two scenes over four bars. The current release is 0.8.1. Keep an external MGR6 backup before installing the candidate or enabling MGR7.
 

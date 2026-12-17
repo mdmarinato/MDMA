@@ -6,8 +6,8 @@ Work on `feature/fm1-production-lab` starts at `8d36e8e`. The public release rem
 
 ## Resume
 
-PR #26 · feature/fm1-production-lab · hardware review pending. Keep 0.8.1 stable.
-Next · protect the 60 MHz Studio margin, audition repeated scene rhythms and verify USB, MIDI and rollback on an FM-1.
+PR #26 · feature/fm1-production-lab · 0.9.0-rc4 ready for FM-1 testing. Keep 0.8.1 stable.
+Next · back up MGR6 externally. Test the RC4 controls, SAVE scopes, USB, MIDI and rollback on an FM-1. Record late blocks under load.
 Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks.
 Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
 
@@ -72,3 +72,8 @@ The sanitizer tests checked distinct rhythms, ties, glide, exact sector capacity
 ## 13. RC3 verification and shorter test runs
 
 The old Studio workload moved to the next bank before every encoder step had arrived. The test now checks the actual 56 values before timing starts. The LCD tour also checks banks 13 and 14 on both skins. The [RC3 report](qualification.md) replaces the previous timing table. City Designer reports compressed capacity before export, compares banks or scenes and follows each player's score. The [short edit cycle](build.md#short-edit-cycle) separates fast checks from full verification.
+
+
+## 14. RC4 device candidate
+
+Commit `2f8361a` updates drum scenes, ARP, MAP, kit mute and the two SAVE rows. The [test package](../downloads/v0.9.0-rc4/mdma-0.9.0-rc4.fwsc) matches the pinned SHA-256. The offline editor includes the rebuilt renderer. The Lab benchmark now verifies 24 routes before playback. All 18 emulator jobs passed with zero late blocks across 49,637 timed blocks. See [measurements and browser limits](qualification.md) and [controls](production.md#rc4-controls). Physical device testing is pending.

@@ -1,46 +1,46 @@
-# 0.9.0-rc3 software qualification
+# 0.9.0-rc4 software qualification
 
 [Candidate guide](production.md) · [Build instructions](build.md) · [Roadmap](roadmap.md) · [Device checks](hardware.md)
 
-The candidate package contains 612,218 bytes and identifies as `FM-1_63900001`. Its [SHA-256](../firmware/candidate.sha256) is `7d2e7d3570e5ca874042ab78d7e03ba0a36291108e7fdf292d586e92603fc167`. The published 0.8.1 package is unchanged.
+The candidate package contains 612,218 bytes and identifies as `FM-1_63900001`. Its [SHA-256](../firmware/candidate.sha256) is `a19699e445211c9ffce6201e81bd067a73d92b4b73db2882657c30c4519f9f59`. The published 0.8.1 package is unchanged.
 
 ## Storage and host coverage
 
 - The [fault tests](../firmware/tests/test-storage.c) cover five save kinds and three generation layouts. Simulated failed reads leave the erase count and both sectors unchanged. CRC, partial writes, interrupted erases and commit boundaries are exercised across A/B slots. The 0.6.2 orphaned-step test uses a synthetic image.
 - The [USB simulation](../firmware/tests/test-integration.c) restored eight cities, phrase controls, the active city and all 64 edits across reboot without modifying POINT sectors. Tests include old versions, partial save isolation, downgrade, overflow, invalid settings and duplicate step keys. The [browser codec test](../firmware/tests/city-data.mjs) requires byte-for-byte C round trips.
-- The test suite includes 608 reference pattern cases, 19 banks × four scenes under both normal and guarded playback, both display skins, timing, MIDI, filter sweeps, Studio controls and the embedded renderer. Clean JieLi builds reject implicit function declarations. Static use is 342,312 of 581,564 application bytes, 58,576 of 98,304 data/BSS bytes and 157,664 of 344,064 pool bytes. Runtime stack peaks remain unmeasured.
+- The test suite includes 608 reference pattern cases, 19 banks × four scenes under both normal and guarded playback, both display skins, timing, MIDI, filter sweeps, Studio controls and the embedded renderer. Clean JieLi builds reject implicit function declarations. Static use is 344,024 of 581,564 application bytes, 58,592 of 98,304 data/BSS bytes and 157,664 of 344,064 pool bytes. Runtime stack peaks remain unmeasured.
 
 ## FM-1 Emu timing
 
-[Audio budget](../firmware/tests/audio-budget.mjs) with JIT and timed LCD. A block of 256 stereo frames has 5,802.67 µs. There were **zero late blocks** across 49,638 measured blocks. All editing intervals also reported zero. Each row shows the highest block time and lowest margin for that workload.
+[Audio budget](../firmware/tests/audio-budget.mjs) with JIT and timed LCD. A block of 256 stereo frames has 5,802.67 µs. There were **zero late blocks** across 49,637 measured blocks. All editing intervals also reported zero. Each row shows the highest block time and lowest margin for that workload.
 
 | Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dry | 3,934.50 µs | 32.19% | 6,206 | 3,614.29 µs | 37.71% | 6,208 |
-| Eq | 4,112.75 µs | 29.12% | 6,207 | 3,588.71 µs | 38.15% | 6,207 |
-| Roll | 4,416.75 µs | 23.88% | 1,379 | 3,405.42 µs | 41.31% | 1,379 |
-| Stress | 5,168.83 µs | 10.92% | 6,891 | 3,599.21 µs | 37.97% | 6,891 |
-| Lab | 5,082.96 µs | 12.40% | 2,068 | 3,012.00 µs | 48.09% | 2,067 |
-| Studio | 5,222.12 µs | 10.00% | 2,067 | 3,515.25 µs | 39.42% | 2,068 |
+| Dry | 3,960.75 µs | 31.74% | 6,206 | 3,641.21 µs | 37.25% | 6,208 |
+| Eq | 4,150.79 µs | 28.47% | 6,206 | 3,569.62 µs | 38.48% | 6,208 |
+| Roll | 4,445.79 µs | 23.38% | 1,379 | 3,468.12 µs | 40.23% | 1,378 |
+| Stress | 5,190.29 µs | 10.55% | 6,891 | 3,597.25 µs | 38.01% | 6,891 |
+| Lab | 5,143.71 µs | 11.36% | 2,068 | 3,320.71 µs | 42.77% | 2,067 |
+| Studio | 5,222.12 µs | 10.00% | 2,067 | 3,434.29 µs | 40.82% | 2,068 |
 
-**Studio at 60 MHz is close to the limit.** The observed peak was 5,222.125 µs against a 5,222.4 µs ceiling for 10% headroom. The new test waits for queued encoder turns and checks all 56 Studio settings before measuring. The previous driver could spill turns into the next bank. Its Studio timings are not directly comparable.
+**Studio at 60 MHz is close to the limit.** The observed peak was 5,222.125 µs against a 5,222.4 µs ceiling for 10% headroom. The Lab workload verifies all 24 modulation routes in memory. Studio waits for queued encoder turns and checks all 56 Studio settings before measuring. The previous driver could spill turns into the next bank. Its Studio timings are not directly comparable.
 
 The 0.8.1 minimum was 3.65% at 60 MHz and 18.98% at 100 MHz. The candidate meets the 10% and 20% targets for the measured sequences. These timings include adaptive quality reductions. Studio exercises all fourteen banks and ends on Live. An earlier development build missed 174 deadlines at 60 MHz before the guard changes. Under load the candidate keeps the requested delay with fixed attenuation. See the [guard tradeoffs](production.md#studio-and-live).
 
 ## Browser investigation
 
-[Browser harness](../firmware/tests/browser-audio.py) on Linux x86-64, 100 MHz emulation, 44.1 kHz producer, 128-frame requests and 1,024-frame ahead setting. Each run covers eight simulated seconds of six-layer playback. Both engines compiled 1,113 JIT regions without errors.
+[Browser harness](../firmware/tests/browser-audio.py) on Linux x86-64, 100 MHz emulation, 44.1 kHz producer, 128-frame requests and 1,024-frame ahead setting. Each run covers eight simulated seconds of six-layer playback. Chromium compiled 1,095 JIT regions and Firefox compiled 1,095. Both reported zero compile errors.
 
 | Engine | Audio seconds per wall second | Blocks | Short buffers | Starved | Late |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Chromium 156.0.8078.79 | 2.61× | 1,378 | 0 | 0 | 0 |
-| Firefox 162.0 | 2.17× | 1,378 | 0 | 0 | 0 |
+| Chromium 156.0.8078.79 | 2.38× | 1,378 | 0 | 0 | 0 |
+| Firefox 153.0 | 0.24× | 1,378 | 0 | 0 | 0 |
 
-Both engines produced samples faster than real time here. An [earlier test](https://github.com/mdmarinato/MDMA/blob/38cd2e9/docs/qualification.md) with Firefox 153 and RC2 was below real time. Browser version, firmware and environment changed together. This measures headless throughput without an audio device or AudioWorklet scheduling. The original playback report still needs a test on the affected setup.
+Firefox 153 fell below real time on this host. The [RC3 run](https://github.com/mdmarinato/MDMA/blob/1116b6d/docs/qualification.md) used Firefox 162. Firmware, browser and host load differ between runs. This measures headless throughput without an audio device or AudioWorklet scheduling. The original playback report still needs a test on the affected setup.
 
 ## Sound and arrangements
 
-On the emulator the RC3 six-layer capture measured −22.16 dBFS RMS and −8.63 dBFS peak with phrasing off. The two-layer Play case measured −23.75 dBFS RMS. Neither clipped. The table uses separate one-bar offline prints before the FM-1 volume control, except for the four-bar Phrase and Bass / Synth comparisons. FFmpeg measured integrated loudness and true peak. Welch spectra and left/right correlation use the unnormalized WAV files.
+On the emulator the RC4 six-layer capture measured −22.16 dBFS RMS and −8.63 dBFS peak with phrasing off. The two-layer Play case measured −23.75 dBFS RMS. Neither clipped. The table uses separate one-bar offline prints before the FM-1 volume control, except for the four-bar Phrase and Bass / Synth comparisons. FFmpeg measured integrated loudness and true peak. Welch spectra and left/right correlation use the unnormalized WAV files.
 
 | Print | LUFS | dBTP | L/R correlation | Power above 5.5 kHz |
 | --- | ---: | ---: | ---: | ---: |

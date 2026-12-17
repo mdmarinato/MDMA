@@ -2,7 +2,7 @@
 
 [Current release](../downloads/v0.8.1/README.md) · [Changelog](../CHANGELOG.md) · [Build and test](build.md) · [FM-1 checklist](hardware.md)
 
-**Current checkpoint.** The [0.9.0-rc3 test build](production.md) combines the software work across the ten priorities below. [Qualification](qualification.md) records the results and [the development log](progress.md) tracks each checkpoint. Keep 0.8.1 available until device testing and rollback are complete.
+**Current checkpoint.** The [0.9.0-rc4 test build](production.md) combines the software work across the ten priorities below. [Qualification](qualification.md) records the results and [the development log](progress.md) tracks each checkpoint. Keep 0.8.1 available until device testing and rollback are complete.
 
 ## Release plan
 
@@ -19,9 +19,9 @@ The versions below are proposed milestones. The [changelog](../CHANGELOG.md) rec
 | 0.11.0 | Production tools | Edit, measure and export arrangements from City Designer. |
 | 1.0.0 | Device validation | Verify sustained playback, storage, MIDI, recovery and distribution on physical units. |
 
-## RC3 checkpoint and next work
+## RC4 checkpoint and next work
 
-The [four-bar comparison](qualification.md#four-bar-timing-and-accents) covers 16 recipes in each scene with common tempo, key and swing. With both banks enabled, Groove has 16 distinct Bass rhythms and 16 distinct Lead rhythms. The candidate adds independent Bass phrasing, editable glide and two timbre controls. Keep the new generators opt-in. The [MGR7 compatibility table](production.md#step-memory-and-migration) lists each extension.
+The [four-bar comparison](qualification.md#four-bar-timing-and-accents) covers 16 recipes in each scene with common tempo, key and swing. With both banks enabled, Groove has 16 distinct Bass rhythms and 16 distinct Lead rhythms. Check the [RC4 controls](production.md#rc4-controls) on both skins. The candidate includes independent Bass phrasing, editable glide and two timbre controls. Keep the new generators opt-in. The [MGR7 compatibility table](production.md#step-memory-and-migration) lists each extension.
 
 | Order | Next test | Evidence to keep |
 | --- | --- | --- |
