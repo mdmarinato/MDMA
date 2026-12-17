@@ -373,17 +373,18 @@ static unsigned backup_identity(const uint8_t *data,unsigned length)
 
 static void save_probe_boot(void)
 {
-    if(safe_boot){
-        groove_save_ready=false;
+    groove_save_ready=false;
+    backup_bank=UNKNOWN_BANK;
+    if(safe_boot || !flash_ok){
         for(unsigned i=0;i<5;i++){
             point_available[i]=point_present[i]=false;
-            point_block_reason[i]="SAFE MODE";
+            point_block_reason[i]=safe_boot?"SAFE MODE":"SAVE UNAVAILABLE";
         }
-        groove_show("SAFE MODE");
+        groove_show(point_block_reason[0]);
         return;
     }
     const MdmaFlash f={groove_read,groove_write,groove_erase,0,GROOVE_BASE,GROOVE_SECTOR};
-    if(!flash_ok || !mdma_store_init(&groove_store,&f)) {
+    if(!mdma_store_init(&groove_store,&f)) {
         groove_show("SAVE UNAVAILABLE");return;
     }
     uint8_t a[GROOVE_RECORD],b[GROOVE_RECORD];
@@ -433,7 +434,22 @@ static bool load_rows(unsigned kind,bool *extended)
 {
     uint32_t n;
     static uint8_t wire[GROOVE_RECORD];
-    if(!mdma_store_load(&groove_store,kind,wire,sizeof wire,&n) || n!=GROOVE_RECORD)return false;
+    if(kind){
+        /* Match the boot scan. A newer CRC-valid but invalid project must
+         * not hide a readable backup. A committed deletion still wins.
+         * Reuse the wire buffer so recovery needs no extra sector of RAM. */
+        if(kind>=MDMA_STORE_KINDS || safe_boot || !flash_ok || mdma_store_pending(&groove_store))return false;
+        uint32_t a,b;
+        const unsigned first=groove_slot(2*kind,wire,&a,0);
+        const unsigned second=groove_slot(2*kind+1,wire,&b,&n);
+        if(!slot_writable(first) || !slot_writable(second))point_available[kind]=false;
+        if(first==FLASH_READ_ERROR || second==FLASH_READ_ERROR || a==b)return false;
+        if(a>b){
+            uint32_t check;
+            if(groove_slot(2*kind,wire,&check,&n)!=FLASH_OWNED || check!=a)return false;
+        }
+    }else if(!mdma_store_load(&groove_store,kind,wire,sizeof wire,&n))return false;
+    if(n!=GROOVE_RECORD)return false;
     *extended=get32(wire)==PROJECT_MAGIC;
     if(*extended)return project_unpack(stored_rows,wire) && project_apply(stored_rows,false);
     if(!groove_decode(wire,n,false))return false;
@@ -478,8 +494,8 @@ static bool point_restore(unsigned kind)
     memcpy(current+SHAPE_START,merged,sizeof merged);
     memcpy(current+8+to*GROOVE_CITY_BYTES,row,GROOVE_CITY_BYTES);
     current[4]=(uint8_t)to;
-    queued_city=CITY_COUNT;
     if(!valid_shapes(current,city_count,LIVE_CAP) || !groove_decode(current,GROOVE_RECORD,true))return false;
+    queued_city=CITY_COUNT;
     memcpy(step_shapes,current+SHAPE_START,sizeof step_shapes);
     return true;
 }

@@ -117,6 +117,34 @@ int main(void)
     page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
     panel_factory_reset();fm1_ms+=60000;groove_autosave();
     assert(autosave_suspended==AUTO_NEW_PROJECT && !mdma_store_pending(&groove_store));
+    /* Boot and restore must choose the same valid backup in either order.
+     * Simulate a committed, CRC-correct but semantically invalid city. */
+    for(unsigned reverse=0;reverse<2;++reverse){
+        memset(flash,255,sizeof flash);
+        assert(project_load(legacy,sizeof legacy,true));
+        save_probe_boot();
+        assert(request_city_write(2,legacy,GROOVE_RECORD));finish_write();
+        uint8_t *good=flash+2*8192;
+        uint8_t *bad=good+4096;
+        memcpy(bad,good,4096);
+        put32(bad+8,2);
+        bad[MDMA_STORE_HEADER+4]=CITY_COUNT;
+        put32(bad+16,mdma_crc32(bad+MDMA_STORE_HEADER,GROOVE_RECORD));
+        if(reverse){
+            for(unsigned i=0;i<4096;++i){
+                uint8_t swap=good[i];good[i]=bad[i];bad[i]=swap;
+            }
+        }
+        save_probe_boot();
+        const unsigned prior=erases;
+        assert(!point_available[2] && point_present[2]);
+        groove_edits[7].bpm=91;
+        assert(point_restore(2) && groove_edits[7].bpm==legacy[8+7*GROOVE_CITY_BYTES]);
+        assert(erases==prior && !mdma_store_pending(&groove_store));
+        flash_ok=false;save_probe_boot();
+        assert(!groove_save_ready && !point_available[2] && !point_present[2] && !point_restore(2));
+        flash_ok=true;
+    }
     puts("Reset resumes city autosave after silence without migrating a pending project");
     puts("MGR7 migration, eight cities, 64 edits, POINT, boot, partial save, invalid records and downgrade passed");
     return 0;

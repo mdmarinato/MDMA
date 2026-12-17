@@ -91,3 +91,7 @@ The first timing pass met all 49,638 simulated deadlines. The closest workload w
 ## 17. Browser playback diagnostics
 
 The browser harness records request count, p99 and maximum render times and estimates gaps in a 1,024-frame queue. Run python3 firmware/tests/browser-audio.py DIST IMAGE --diagnose for a separate Firefox process with the baseline WebAssembly compiler disabled. This diagnostic leaves user preferences untouched. The simulation excludes output-device scheduling and the browser audio thread.
+
+## 18. Main set and city backup recovery
+
+Both backup orientations now recover a valid older city beside a newer CRC-correct record with invalid city data. The read path respects a committed deletion, blocks writes to an uncertain pair and reuses the existing wire buffer. Flash becoming unavailable clears stale backup indicators. Host checks passed for storage, projects, the panel and Studio. A real power cycle and the original affected 0.6.2 image remain untested.
