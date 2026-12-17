@@ -316,7 +316,7 @@ static bool groove_erase(void *ctx,uint32_t addr)
     uint8_t p[GROOVE_RECORD];
     uint32_t seq,ticks;
     return slot_writable(groove_slot((addr-GROOVE_BASE)/GROOVE_SECTOR,p,&seq,0)) &&
-           fl_erase4k(point_physical(addr),&ticks)==0;
+           seq==groove_store.target_seq && fl_erase4k(point_physical(addr),&ticks)==0;
 }
 #ifdef MDMA_PANEL_LCD
 static void panel_set_notice(const char *text);
@@ -375,8 +375,8 @@ static void save_probe_boot(void)
         point_block_reason[k]=first==FLASH_READ_ERROR || second==FLASH_READ_ERROR ? "READ ERROR" : "AREA IN USE";
         point_present[k]=(x>y?nx:ny)>1;
     }
-    if(sa)groove_slot(0,a,&sa,&na);
-    if(sb)groove_slot(1,b,&sb,&nb);
+    if(sa && groove_slot(0,a,&sa,&na)!=FLASH_OWNED)groove_save_ready=false;
+    if(sb && groove_slot(1,b,&sb,&nb)!=FLASH_OWNED)groove_save_ready=false;
     if(sa||sb) {
         groove_decode(sa>=sb?a:b,sa>=sb?na:nb,true);
         groove_show_settings();
@@ -561,7 +561,7 @@ static void save_probe_poll(bool pressed)
         pending_single=false;
         if(restore_pending){restore_failed=true;restore_pending=false;}
         if(groove_store.kind){point_available[groove_store.kind]=false;point_block_reason[groove_store.kind]="WRITE ERROR";}else groove_save_ready=false;
-        groove_show("SAVE FAIL");
+        groove_show(groove_store.read_failed || groove_read_error ? "READ ERROR" : "SAVE FAIL");
     }
 }
 

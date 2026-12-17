@@ -148,7 +148,8 @@ def main():
         tests = [FIRMWARE / "tests/run-all.sh"]
         if mode != "test":
             env = dict(os.environ, JIELI_TOOLCHAIN=str(compiler), AC79_SDK=str(sdk),
-                       PYTHON=sys.executable, BOARD="fm1", MODEL="pro")
+                       PYTHON=sys.executable, BOARD="fm1", MODEL="pro",
+                       DINGHY_DEFS=os.environ.get("DINGHY_DEFS", "") + " -Werror=implicit-function-declaration")
             subprocess.run(["./build.sh", "--release", version], cwd=source, env=env, check=True)
             package = source / "build" / f"mdma-{version}.fwsc"
             actual = digest(package)

@@ -2,6 +2,7 @@
 set -eu
 package=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 ref="$package/stable-v0.5.html"
+cc() { command cc -Werror=implicit-function-declaration "$@"; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # Run the single-invocation C suites with the same sanitizer settings.
@@ -14,6 +15,7 @@ run_sanitized() {
 
 cc -std=c11 -Ifirmware/hal "$package/tests/test-flash.c" -o "$tmp/flash"
 "$tmp/flash"
+run_sanitized storage
 run_sanitized lab
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/controls"
 "$tmp/controls"
