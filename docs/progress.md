@@ -56,6 +56,12 @@ The four-bar test rendered 16 recipes × four scenes twice. Lead onset sequences
 
 Commits `01cf846` and `5fa3129` contain the firmware and editor updates. The [RC2 report](qualification.md) covers all 49,638 timed blocks across twelve workloads. Minimum headroom was 11.88% at 60 MHz and 37.93% at 100 MHz. No blocks missed their deadlines. The standalone editor passed both browsers. Firefox emulation was slower than real time in the headless test. The clean JieLi build matched the candidate checksum.
 
+## 12. Bass and synth controls
+
+RC3 adds a four-control Studio bank. The 19 Bass motifs can follow one, two or four bars. Key changes with no intervening rest can glide. A separate fundamental blend and triangle control change Bass and Lead timbre. The editor can compare either bank in isolation. Both the browser and the firmware use the PHR2 trailer only for nonzero bank 14 settings. Clearing that bank restores the prior wire format.
+
+The sanitizer tests checked distinct rhythms, ties, glide, exact sector capacity and one-byte overflow. The C and browser codecs agreed. JSON, PCM and event comparisons against RC2 matched on 19 one-bar MGR6 mixes and the eight-bar RC2 MGR7 demo with bank 14 disabled. The first 60 MHz Studio trial fell below the 10% target. The revised triangle and control smoothing recovered headroom. Verify the actual knob positions and repeat the timing matrix before handoff.
+
 ## Resume
 
 Start at [PR #26](https://github.com/mdmarinato/MDMA/pull/26) on `feature/fm1-production-lab`. Match the [candidate checksum](../firmware/candidate.sha256) and keep the external 0.8.1 JSON. Next, record the owner's [physical trial](production.md#physical-handoff) and compare the original Firefox playback setup. Keep the stable release in place. The original 0.6.2 flash image, bass rhythm experiments and higher-rate target measurements remain open.

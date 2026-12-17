@@ -81,6 +81,32 @@ for(let i=0;i<16;i++)step(manual,3,i,[60,-2,-1,64,-1][i]??-1);
 const take=await bounce(module,manual,63,1);
 assert.deepEqual(readMidi(renderMidi(take,manual),1).filter(([c])=>c===2),
   [[2,60,0,240],[2,64,360,480]]);
+const bass=phrase.slice();
+bass.set([1,72,82,88],4560);
+const full=await print(bass,63,4,'Bass-Synth');
+const bassMidi=readMidi(renderMidi(full,bass),4).filter(([channel])=>channel===0);
+assert.ok(bassMidi.length>8 && bassMidi.length<64);
+assert.ok(bassMidi.some(([,,start,end])=>end-start>180),'no Bass ties');
+assert.ok(bassMidi.some(([,,,end],i)=>i+1<bassMidi.length && end<bassMidi[i+1][2]),'no Bass gaps');
+if(dir)writeFileSync(join(dir,'Bass-Synth.mid'),renderMidi(full,bass));
+const hand=bass.slice();
+row(hand)[113]=0;
+for(let i=0;i<16;i++)step(hand,1,i,[45,-2,-1,52,-1][i]??-1);
+const played=await bounce(module,hand,63,1);
+assert.deepEqual(readMidi(renderMidi(played,hand),1).filter(([c])=>c===0),
+  [[0,45,0,240],[0,52,360,480]]);
+// Keep notes, swing, FX and random sequences fixed for the tone comparison.
+for(const [mask,index,name] of [[2,4562,'Bass'],[8,4563,'Lead']]){
+  const dry=bass.slice();dry[index]=0;
+  const a=await print(dry,mask,dir?4:1,name+'-line');
+  const b=await print(bass,mask,dir?4:1,name+'-blend');
+  assert.deepEqual(a.events,b.events);
+  assert.deepEqual(a.ends,b.ends);
+  assert.notDeepEqual(a.pcm,b.pcm);
+}
+const alien=bass.slice();row(alien)[32]=1;alien.fill(0,4562);
+const bypass=alien.slice();bypass.fill(0,4560);
+assert.deepEqual((await bounce(module,alien,2,1)).pcm,(await bounce(module,bypass,2,1)).pcm);
 // Multiple rolls can land on the same tick or retrigger a key before note-off.
 const rolls=new Uint32Array([400,0,1,100,0,0,1,80,1,0,1,110,79999,0,1,100]);
 assert.deepEqual(readMidi(makeMidi(rolls,132,Math.floor(661500/132)*16,[]),1),
@@ -112,10 +138,10 @@ if(dir){
     const r=row(city);r[0]=132;r[111]=0;r[113]=0;
     for(let scene=0;scene<4;scene++){
       r[1]=scene;
-      // Only the four phrase settings differ between takes.
+      // Apply both optional banks to the same project and variations.
       for(const legacy of [true,false]){
         const copy=city.slice();
-        if(!legacy)copy.set([1,0,86,85],4556);
+        if(!legacy)copy.set([1,0,86,85,1,72,82,88],4556);
         const t=await bounce(module,copy,63,4);
         assert.equal(t.clipped,0);
         readMidi(renderMidi(t,copy),4);
@@ -127,12 +153,13 @@ if(dir){
           }
           signatures[layer]={onsets:seq.map(n=>n[0]),intervals:seq.slice(1).map((n,j)=>n[1]-seq[j][1]),accents:seq.map(n=>n[2])};
         }
-        if(!legacy)assert.deepEqual(signatures[1],recipes.at(-1).signatures[1]);
+        if(!legacy)assert.notDeepEqual(signatures[1],recipes.at(-1).signatures[1]);
         recipes.push({bank,scene,legacy,signatures});
       }
     }
   }
   const groove=recipes.filter(r=>!r.legacy && r.scene===1);
-  assert.equal(new Set(groove.map(r=>JSON.stringify(r.signatures[3].onsets))).size,16);
+  for(const layer of [1,3])
+    assert.equal(new Set(groove.map(r=>JSON.stringify(r.signatures[layer].onsets))).size,16);
   writeFileSync(join(dir,'phrases.json'),JSON.stringify(recipes,null,2));
 }

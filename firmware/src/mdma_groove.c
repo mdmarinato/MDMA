@@ -149,6 +149,7 @@ static unsigned voice_bank[6];
 #include "mdma_acid.c"
 #include "mdma_steps.c"
 #include "mdma_phrase.c"
+#include "mdma_bass_phrase.c"
 /* Audio publishes the latest sequenced note. MIDI I/O runs in the panel loop. */
 static volatile uint32_t melody_midi_event[5];
 static void melody_midi_step(unsigned lane,int value)
@@ -393,13 +394,20 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 const unsigned env=t->env>>16, decay=(unsigned)(t->dec>>16)*441u/10;
                 const unsigned wave=(32767-lead_sin((pos<<26)+0x40000000u));
                 int custom=melody_value(pattern_city,1,bass_variation,groove_step);
+                unsigned cycle=studio[BASS_CYCLE],velocity=0;
+                if(cycle && !manual_bass_inc && !bass_alien_active && custom==STEP_AUTO)
+                    custom=bass_phrase(voice_bank[1],current_scene,bass_variation,pos,harmonic_controls,cycle,&velocity);
+#ifdef MDMA_RENDER
+                if(custom!=STEP_TIE)end_gate(1);
+#endif
                 melody_midi_step(0,custom);
                 if(custom!=STEP_TIE)bass_step_rest=custom==STEP_REST;
                 if(!manual_bass_inc && custom!=STEP_AUTO){
-                    if(custom>0){
+                    if(velocity)bass_strike((unsigned)custom,velocity,step_frames,decay,env);
+                    else if(custom>0){
                         bool fresh=!acid.held || !acid.gain || acid.target_gain==0;
                         acid.held=true;
-                        acid_note(groove_inc((unsigned)custom-24),240,1200,decay*5/2,450,fresh,1985,353,5033165,0);
+                        acid_note(groove_inc((unsigned)custom-24),240,1200,decay*5/2,450,fresh,1985,353,5033165,0,0);
                     }
                 }else if(manual_bass_inc||bass_alien_active){
                     acid.held=false;
@@ -411,7 +419,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                         unsigned top=cut+env*((pulse&3)?100:140)/100;
                         unsigned inc=manual_bass_inc?manual_bass_inc:groove_inc(lead_scale_degree(note,harmonic_controls)-12);
                         acid_note(inc,cut,top>2400?2400:top,(pulse&3)?decay:decay*7/10,380,!slide,slide?2205:0,353,
-                            (pulse&3)?6039798:8388608,step_frames*(slide?100:136)/100);
+                            (pulse&3)?6039798:8388608,step_frames*(slide?100:136)/100,0);
                     }
                 }else{
                     const bool fresh=!acid.held;
@@ -424,9 +432,12 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                             follows && !fresh?acid.goal_inc:groove_inc(lead_scale_degree(degree,harmonic_controls)-12);
                         const unsigned cut=240u+420u*wave/65536;
                         unsigned top=cut+env*(note&&(bass->accent&bit)?125:groove_step==0?110:70)/100;
-                        acid_note(inc,cut,top>2000?2000:top,decay*5/2,450,fresh,fresh?3969:note&&!(bass->slide&bit)?1985:6174,1323,5033165,0);
+                        acid_note(inc,cut,top>2000?2000:top,decay*5/2,450,fresh,fresh?3969:note&&!(bass->slide&bit)?1985:6174,1323,5033165,0,0);
                     }
                 }
+#ifdef MDMA_RENDER
+                if(custom>0 && !manual_bass_inc)track_gate(1);
+#endif
             }
             early_lanes=0;
             const unsigned period = step_frames;
@@ -462,7 +473,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                     sequenced_lead_pitch=(uint32_t)lead_ghost.target_pitch;
                 lead_ghost_advance(period, lead_profile, harmonic_controls);
 #ifdef MDMA_RENDER
-                if(custom!=STEP_TIE)end_lead();
+                if(custom!=STEP_TIE)end_gate(3);
                 if(!lead_step_rest && custom!=STEP_TIE)
                     note_event(3,lead_ghost.target_pitch,scene_lead_gain*100u/32768u,0);
 #endif
@@ -564,6 +575,12 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         synth_duck_left=synth_duck_left>frames?synth_duck_left-frames:0;
         if(!(stage_clock&3u)){
             int32_t db[2]={0},bb[2]={0},sb[2]={0},next_out[2]={0};
+            /* Slew the timbre controls over up to 11.6 ms. */
+            if(!(stage_clock&15u)){
+                int body=studio[BASS_BODY]-bass_body,tri=studio[LEAD_TRIANGLE]-lead_triangle;
+                bass_body+=body>4?4:body< -4?-4:body;
+                lead_triangle+=tri>4?4:tri< -4?-4:tri;
+            }
             const int32_t drum_low=drum_sum/4;
             dry_step=(drum_low-dry_base)/4;
             const int32_t drum_vol_ctrl=heard_mix[0]&127;

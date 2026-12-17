@@ -27,18 +27,24 @@ enum { BTN_HOME,BTN_PLAY,BTN_FX,BTN_SEQ,BTN_EDIT,BTN_LFO,BTN_ENV,BTN_ARP };
 static unsigned frame,block_start,nevents;
 enum { MAX_EVENTS=8192 };
 static uint32_t events[MAX_EVENTS][4],ends[MAX_EVENTS];
-static unsigned last_lead;
-static void end_lead(void)
+/* One-based indices for the monophonic Bass and Lead lanes. */
+static unsigned gate[4];
+static void track_gate(unsigned lane)
 {
-    if(last_lead)ends[last_lead-1]=frame;
-    last_lead=0;
+    gate[lane]=nevents;
+    ends[nevents-1]=UINT32_MAX;
+}
+static void end_gate(unsigned lane)
+{
+    if(gate[lane])ends[gate[lane]-1]=frame;
+    gate[lane]=0;
 }
 static void note_event(unsigned layer,unsigned pitch,unsigned velocity,unsigned offset)
 {
     if(!pitch)return;
     if(nevents==MAX_EVENTS)__builtin_trap();
-    if(layer==3)last_lead=nevents+1;
     uint32_t *event=events[nevents++];
+    if(layer==3)track_gate(3);
     event[0]=frame+offset;event[1]=layer;event[2]=pitch;event[3]=velocity;
 }
 #define MDMA_RENDER

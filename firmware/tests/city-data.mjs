@@ -113,6 +113,18 @@ for(const [offset,replacement] of [[0,[1]],[4,[0,0,0,0]],[8,phrased.slice(tag,ta
   assert.throws(()=>api.expandProject(bad));
   execFileSync(executable,['--reject'],{input:bad});
 }
+project.set([1,72,82,88],4560);
+const bass=api.wireBytes(project);
+assert.equal(Buffer.from(bass).lastIndexOf('PHR2'),tag);
+assert.deepEqual(api.decode(api.encode(project)),project);
+assert.deepEqual(execFileSync(executable,['--verify'],{input:bass}),Buffer.from(bass));
+for(const offset of [3,8,9,10,11]){
+  const bad=bass.slice();bad[tag+offset]=128;
+  assert.throws(()=>api.expandProject(bad));
+  execFileSync(executable,['--reject'],{input:bad});
+}
+project.fill(0,4560);
+assert.deepEqual(api.wireBytes(project),phrased);
 project.fill(0,4556);
 assert.deepEqual(api.wireBytes(project),wire);
 for(const [index,value] of [[4556,4],[4557,101],[4558,128],[4559,128],[4360,6],[4362,128],[4492,70],[4504,1],[4555,2]]){
@@ -129,5 +141,13 @@ boundary[4556]=0;
 const truncated=api.wireBytes(boundary);
 truncated.set([80,72,82,49],4065);
 assert.throws(()=>api.expandProject(truncated),/phrase data/);
+boundary.fill(0,4019);boundary[4560]=1;
+assert.equal(Buffer.from(api.wireBytes(boundary)).lastIndexOf('PHR2'),4060);
+boundary[4019]=1;
+assert.throws(()=>api.wireBytes(boundary),/sector/);
+boundary[4560]=0;
+const shortBass=api.wireBytes(boundary);
+shortBass.set([80,72,82,50],4061);
+assert.throws(()=>api.expandProject(shortBass),/phrase data/);
 assert.throws(()=>api.wireBytes(project.fill(42)),/sector/);
 console.log('MGR7 City Designer and C agree on a full edit pool, settings and invalid cases.');

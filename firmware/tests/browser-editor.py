@@ -50,6 +50,17 @@ def check(engine, folder):
     off.evaluate("a=>{a.currentTime=1;return a.play()}")
     on.evaluate("a=>a.play()")
     assert off.evaluate("a=>a.paused") and on.evaluate("a=>a.currentTime>=1")
+    page.click("#bass")
+    assert page.locator("#bank").input_value() == "13"
+    assert "RC3 required" in page.locator("#summary").inner_text()
+    page.click("#clearBass")
+    assert "RC2 required" in page.locator("#summary").inner_text()
+    page.click("#undo")
+    page.click("#compareBass")
+    page.wait_for_function("!document.querySelector('#work').disabled", timeout=90000)
+    assert page.locator("audio").count() == 2
+    score = page.locator("#rollLabel").inner_text()
+    assert "Bass-Synth on" in score and "Bass notes" in score
     page.select_option("#bars", "1")
     page.select_option("#bounce", "7")
     page.click("#render")

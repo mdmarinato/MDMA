@@ -28,6 +28,8 @@ def analyze(path):
     return dict(lufs=float(stats["input_i"]), true_peak_dbtp=float(stats["input_tp"]),
                 sample_peak_dbfs=db(abs(pcm).max()), rms_dbfs=db(np.mean(pcm**2)**0.5),
                 correlation=round(np.corrcoef(pcm.T)[0, 1], 4),
+                below_150_pct=round(spectrum[f < 150].sum() * 100 / spectrum.sum(), 4),
+                above_2000_pct=round(spectrum[f > 2000].sum() * 100 / spectrum.sum(), 4),
                 above_5500_pct=round(spectrum[f > 5500].sum() * 100 / spectrum.sum(), 4),
                 clipped_frames=int((abs(pcm).max(axis=1) >= 1).sum()))
 

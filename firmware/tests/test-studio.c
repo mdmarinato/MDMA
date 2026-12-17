@@ -62,11 +62,51 @@ static void check_phrases(void)
     memset((void *)studio,0,sizeof studio);
     puts("19 distinct rhythms, scale bounds, rests, ties, replies, density, cycles and RNG isolation passed");
 }
+static void check_bass(void)
+{
+    const uint32_t before=melody_rng;
+    unsigned rhythms[FACTORY_COUNT+RECIPE_COUNT]={0};
+    for(unsigned bank=0;bank<FACTORY_COUNT+RECIPE_COUNT;bank++){
+        for(unsigned mode=1;mode<=3;mode++)for(unsigned scene=0;scene<4;scene++){
+            int last=0;
+            for(unsigned i=0;i<64;i++){
+                unsigned v=0,w=0;
+                int n=bass_phrase(bank,scene,bank&7,i,27,mode,&v);
+                int other=bass_phrase(bank,scene,bank&7,i+(128u>>mode),27,mode,&w);
+                assert(n==other && v==w);
+                if(n>0){
+                    assert(n>=56 && n<=68 && v>=76 && v<=112);
+                    if(scene==1 && mode==1 && i<16)rhythms[bank]|=1u<<i;
+                }else{
+                    assert(!v);
+                    assert(n==STEP_REST || (n==STEP_TIE && last>0));
+                }
+                if(!(i&15))assert(n==56 && v==112);
+                last=n;
+            }
+        }
+        for(unsigned j=0;j<bank;j++)assert(rhythms[bank]!=rhythms[j]);
+    }
+    assert(before==melody_rng);
+    voice_edits(0);
+    studio[BASS_GLIDE]=100;
+    bass_strike(45,112,4800,5000,700);
+    assert(acid.glide_len==0 && acid.held);
+    for(unsigned i=0;i<128;i++)acid_render(true);
+    bass_strike(52,89,4800,5000,700);
+    assert(acid.glide_len==750);
+    acid_render(false);
+    bass_strike(45,112,4800,5000,700);
+    assert(!acid.glide_len);
+    acid=(Acid){0};
+    studio[BASS_GLIDE]=0;
+    puts("19 Bass rhythms, downbeats, tie ownership, cycles and portamento across rests passed");
+}
 int main(void)
 {
     panel_defaults();
     panel_reset_city(0);
-    check_phrases();
+    check_phrases();check_bass();
     studio[EU_PULSES]=5;studio[EU_LENGTH]=16;studio[EU_ROTATE]=3;
     panel_draft(0,1);
     const unsigned before=groove_patterns[0][0][0].hit[0];

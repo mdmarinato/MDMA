@@ -6,13 +6,14 @@ typedef struct {
     bool held;
 } Acid;
 static Acid acid;
+static int bass_body;
 static void acid_note(unsigned inc,unsigned base,unsigned top,unsigned decay,unsigned res,bool fresh,
-                      unsigned glide,unsigned attack,unsigned level,unsigned duration)
+                      unsigned glide,unsigned attack,unsigned level,unsigned duration,unsigned velocity)
 {
 #ifdef MDMA_RENDER
-    note_event(1,inc,fresh?112:82,0);
+    note_event(1,inc,velocity?velocity:(fresh?112:82),0);
 #endif
-    if(!manual_bass_inc)mod_trigger(1,100);
+    if(!manual_bass_inc)mod_trigger(1,velocity?velocity:100);
     if(fresh || inc!=acid.goal_inc){
         acid.start_inc=fresh&&acid.held?inc*2u:(bass_inc?bass_inc:inc);
         acid.goal_inc=inc;acid.glide_age=0;acid.glide_len=glide/4;
@@ -110,7 +111,12 @@ static int32_t acid_render(bool enabled)
         }
     }else x=voice_filter(&acid.second,voice_filter(&acid.first,x));
     x=signed_tanh(qa_clip16(x)*11/10)*32768/26231;
-    x=voice_filter(&acid.hp,x)+lead_sin(bass_sub_phase)*9/32;
+    /* Bring the fundamental forward while pulling the resonant pair back.
+     * The dry path preserves the original integer rounding. */
+    x=voice_filter(&acid.hp,x);
+    int32_t fundamental=lead_sin(bass_sub_phase);
+    if(bass_body)x=(x*(256-bass_body)+fundamental*(72+bass_body))/256;
+    else x+=fundamental*9/32;
     unsigned gain=acid.gain>>9;
     if(bass_duck)gain=gain*(32768u-duck_reduction(bass_duck,9702,23593))>>15;
     return (int32_t)(((int64_t)x*gain*city_timbres[voice_bank[1]].acidLvl)>>31);

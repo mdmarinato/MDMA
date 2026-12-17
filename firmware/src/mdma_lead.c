@@ -231,6 +231,7 @@ static inline __attribute__((always_inline)) int32_t lead_saw(uint32_t phase, ui
     return signal;
 }
 
+static int lead_triangle;
 static inline __attribute__((always_inline)) int32_t lead_oscillators(LeadVoice *v)
 {
     int32_t sum = 0;
@@ -240,6 +241,13 @@ static inline __attribute__((always_inline)) int32_t lead_oscillators(LeadVoice 
     for (unsigned oscillator = 0; oscillator < 3; ++oscillator) {
         v->phase[oscillator] += v->increment[oscillator];
         sum += lead_saw(v->phase[oscillator], v->increment[oscillator]);
+    }
+    if(lead_triangle){
+        /* Centered triangle in phase with the fundamental of the rising
+         * saw. Blend before the full-rate filter, retaining some unison. */
+        int32_t phase=(int32_t)(v->phase[1]-0x40000000u)>>15;
+        int32_t triangle=(phase^(phase>>31))-32768;
+        sum+=((2*triangle-sum)*lead_triangle)>>7;
     }
     const int32_t input = (sum * 1966) >> 5; /* 0.12 per oscillator, Q24 from Q15 */
     const int32_t weighted = lead_biquad_multiply(input, v->filter.b0);

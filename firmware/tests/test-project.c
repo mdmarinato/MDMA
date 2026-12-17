@@ -77,6 +77,19 @@ int main(void)
     assert(project_pack(again,project_work));
     put32(again+GROOVE_RECORD-7,PHRASE_MAGIC);
     assert(!project_unpack(project_work,again));
+    /* A PHR2 record fits with four fewer literal bytes. */
+    memset(project_work,0,PROJECT_BYTES);
+    memset(project_work,1,4019);
+    project_work[P_BASS]=2;
+    assert(project_pack(again,project_work));
+    assert(get32(again+GROOVE_RECORD-12)==BASS_MAGIC);
+    assert(project_unpack(project_work,again) && project_work[P_BASS]==2);
+    project_work[4019]=1;
+    assert(!project_pack(again,project_work));
+    project_work[P_BASS]=0;
+    assert(project_pack(again,project_work));
+    put32(again+GROOVE_RECORD-11,BASS_MAGIC);
+    assert(!project_unpack(project_work,again));
     memset(project_work,1,PROJECT_BYTES);
     assert(!project_pack(again,project_work));
     wire[GROOVE_RECORD-1]=1;

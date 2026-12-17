@@ -542,6 +542,8 @@ for(const name of ['matrix','contour','tuning','groups','scope','studio','live',
     turn(0,12);turn(2,1);turn(4,86);turn(5,85);level(.4);
     assert.notDeepEqual(box(44,20),bankTitle,'missing Phrase page');
     capture('phrase');
+    turn(0,1);turn(2,1);turn(3,72);turn(4,82);turn(5,88,1.2);
+    capture('bass-synth');
   }
   if(name==='scope'){
     const wave=box(48,76);
