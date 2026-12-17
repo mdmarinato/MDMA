@@ -68,6 +68,7 @@ static void drum_start(unsigned kind,unsigned f,unsigned end,unsigned q,unsigned
 static void drum_hit(unsigned lane,unsigned step,unsigned delay,unsigned velocity)
 {
     if(drum_muted(lane))return;
+    mod_trigger(0,velocity*127u/1000u);
     drum_source=lane;
     const bool kit=voice_bank[0]!=0;
     const unsigned root=groove_inc(9+(harmonic_controls&15))/97392;
@@ -186,7 +187,7 @@ static int32_t drum_sample_run(void)
             drum_control(v,age);
         }
         int32_t wave;
-        if(v->kind==3){v->phase+=v->inc*drum_stride;wave=lead_sin(v->phase);}
+        if(v->kind==3){v->phase+=mod_pitch(0,v->inc)*drum_stride;wave=lead_sin(v->phase);}
         else wave=voice_filter(&v->filter,(int32_t)melody_random()-32768);
         int32_t val=(int32_t)((int64_t)wave*v->amplitude>>15);
         if(age<window){

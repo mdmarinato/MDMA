@@ -16,6 +16,7 @@ enum { ARP_KEY_ID=1024 };
 static void performance_key(unsigned i)
 {
     performance_status=0;
+    if((i<4 && !chain_run && chain_length<8) || i==8)remember(UNDO_CHAIN,0,0);
     if(i<4){
         if(chain_run)performance_status="STOP CHAIN FIRST";
         else if(chain_length<8){scene_chain[chain_length]=i;++chain_length;}

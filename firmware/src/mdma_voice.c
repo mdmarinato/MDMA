@@ -75,6 +75,7 @@ static HitVoice plucks[8], sparks_pool[6];
 static unsigned hit_count;
 static void hit_start(bool spark,unsigned inc,unsigned length,unsigned velocity,unsigned pan,unsigned profile)
 {
+    mod_trigger(spark?5:2,velocity*127/1000);
     HitVoice *pool=spark?sparks_pool:plucks;
     /* Let existing tails decay when entering load guard. Reuse the oldest
      * of two voices for subsequent strikes. */
@@ -116,14 +117,15 @@ static int32_t hit_sample(HitVoice *v,bool spark,unsigned frame)
         if(spark) voice_filter_set(&v->hp,1,hz*12/10,26029);
     }
     int32_t wave;
+    const unsigned pitch=mod_pitch(l,v->inc);
     if(spark){
-        v->phase[0]+=4u*v->inc;
-        wave=(lead_saw(v->phase[0],4u*v->inc)+(int32_t)melody_random()-32768)/2;
+        v->phase[0]+=4u*pitch;
+        wave=(lead_saw(v->phase[0],4u*pitch)+(int32_t)melody_random()-32768)/2;
         wave=voice_filter(&v->hp,voice_filter(&v->f,wave));
     }else{
         const unsigned detune=voice_scale(voice_gain[l][3],(mode&8)?157286:65536);
-        v->phase[0]+=4u*(v->inc-voice_scale(v->inc,voice_scale(76,detune)));
-        v->phase[1]+=4u*(v->inc+voice_scale(v->inc,voice_scale(114,detune)));
+        v->phase[0]+=4u*(pitch-voice_scale(pitch,voice_scale(76,detune)));
+        v->phase[1]+=4u*(pitch+voice_scale(pitch,voice_scale(114,detune)));
         wave=(lead_sin(v->phase[0])*52+groove_triangle(v->phase[1])*48)/100;
         wave=voice_filter(&v->f,wave);
     }

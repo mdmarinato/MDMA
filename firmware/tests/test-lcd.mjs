@@ -416,3 +416,33 @@ for (const skin of ['prisma', 'classic']) {
   tap(10);shot('performance');
 }
 console.log('Both display skins passed the menu tour and persistent value checks.');
+// Matrix, envelope, tuning, groups, scope and diagnostics on the real panel.
+boot();level(1.5);tap(12);shortEdit();tap(13);
+turn(2,1);turn(3,2);turn(4,24);
+const titles=[];
+for(const name of ['matrix','contour','tuning','groups','scope','system']){
+  if(name==='tuning')turn(2,-12);
+  if(name==='groups')turn(2,1);
+  level(.6);
+  capture(name);
+  const title=box(0,21);
+  for(const prev of titles)assert.notDeepEqual(title,prev,'duplicate '+name);
+  titles.push(title);
+  if(name==='scope'){
+    const wave=box(48,76);
+    assert(level(.38)>.0001);
+    assert.notDeepEqual(box(48,76),wave,'static trace');
+  }
+  tap(13);
+}
+boot();
+assert.equal(x.fm1_flash_restore(copy(restore),restore.length),0);
+x.fm1_key(8,1);level(1.5);x.fm1_key(8,0);level(.4);
+capture('safe');
+assert.deepEqual(area(8,0,110,21),Uint16Array.from({length:110*21},(_,i)=>titles[5][Math.floor(i/110)*224+i%110]),'HOME boot did not reach diagnostics');
+const safeRevision=x.fm1_flash_revision();
+tap(11);
+assert.equal(pixel(50,107),hat,'Safe mode loaded the edited hat');
+tap(9);tap(1);tap(1);
+assert.equal(x.fm1_flash_revision(),safeRevision,'Safe mode modified a save');
+console.log('Lab pages, audio trace and HOME boot passed.');

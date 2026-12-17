@@ -1,5 +1,6 @@
 static int32_t lead_sin(uint32_t phase);
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "mdma_mod.c"
 /* Lab controls, clock handoff and bounded stereo echo. */
 static volatile unsigned qa_source, qa_running;
 static volatile uint32_t qa_ticks, qa_start_serial, qa_external_bpm = 132;
@@ -7,6 +8,17 @@ static unsigned qa_ready_mask = 63;
 static bool learn_armed;
 static unsigned learn_target;
 static uint8_t learned_cc[8]; /* CC + 1, zero means unassigned. */
+static unsigned clock_gap_max,clock_jitter_max,clock_gaps,clock_previous_gap;
+static void clock_measure(unsigned gap)
+{
+    if(gap>clock_gap_max)clock_gap_max=gap;
+    if(clock_previous_gap){
+        unsigned delta=gap>clock_previous_gap?gap-clock_previous_gap:clock_previous_gap-gap;
+        if(delta>clock_jitter_max)clock_jitter_max=delta;
+        if(gap>clock_previous_gap+clock_previous_gap/2)++clock_gaps;
+    }
+    clock_previous_gap=gap;
+}
 static uint32_t qa_last_clock, qa_beat_clock;
 static unsigned qa_beat_count;
 static bool qa_clock_seen, qa_save_pending;
@@ -52,6 +64,7 @@ static void panel_publish(void)
 }
 static void panel_defaults(void)
 {
+    mod_defaults();
     for(unsigned city=0;city<CITY_COUNT;city++) {
         city_ghost_grid[city]=1;
         for(unsigned layer=0;layer<6;layer++){
@@ -69,6 +82,9 @@ static void panel_defaults(void)
 #include "mdma_mix_tables.h"
 static volatile bool stage_enabled;
 static volatile bool audio_lite,compact_fx;
+/* The last guard is entered only after the regular compact path has
+ * been measured. Crossfade the insert phaser to dry over 8 blocks. */
+static volatile unsigned phase_relief;
 static unsigned drum_stride=1;
 static uint32_t stage_mix[LAYER_COUNT], stage_fx[LAYER_COUNT];
 static volatile unsigned listen_mask=63;
@@ -106,6 +122,7 @@ static void mixer_slew(void)
                 *word=(*word&~(255u<<shift))|((unsigned)(v<0?0:v>127?127:v)<<shift);
             }
         }
+        if(mod_mask&(1u<<l))mod_mix(l,target);
         if(!(listen_mask&(1u<<l)))target[0]&=~255u;
         if(slew_ready && !moving[l] && previous[l][0]==target[0] && previous[l][1]==target[1])continue;
         previous[l][0]=target[0];previous[l][1]=target[1];moving[l]=false;
@@ -184,7 +201,16 @@ static inline __attribute__((always_inline)) void qa_layer(unsigned layer, int32
      * strip once, then split it before panning and the stereo returns. */
     const bool stereo=layer==5;
     const EqWeights *eq=&heard_eq[layer];
-    if(eq->direct){
+    if(eq->direct && phase_relief==8){
+        /* A low shelf retains the outer bands at the emergency tier. */
+        const int gain=eq_gain[eq_controls[layer]&15]-eq->direct;
+        for(unsigned c=0;c<1u+stereo;++c){
+            int32_t *x=c?&r:&l, *v=eq_state[layer][c];
+            v[0]+=(*x-v[0])>>3;
+            v[1]=v[2]=*x;
+            *x=(int32_t)(((int64_t)*x*eq->direct+(int64_t)v[0]*gain)>>12);
+        }
+    }else if(eq->direct){
         l=layer_eq(layer,0,l,eq);
         if(stereo)r=layer_eq(layer,1,r,eq);
     }
@@ -246,7 +272,7 @@ static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, u
 {
     const unsigned phs=(effects>>16)&127u, sat=effects>>24;
     const bool compact=compact_fx;
-    if(phs){
+    if(phs && phase_relief<8){
         if(!fx->phase_active){
             static const uint32_t initial[]={0,715827883u,2147483648u,2863311531u,1431655765u,3579139413u};
             fx->phase=initial[fx-layer_effects];
@@ -271,7 +297,8 @@ static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, u
                 x=y;
             }
             const int32_t delta=x-*channels[c];
-            *channels[c]+=phs==127?delta/2:delta*(int32_t)phs/254;
+            const int wet=phs==127?delta/2:delta*(int32_t)phs/254;
+            *channels[c]+=phase_relief?wet*(8-(int)phase_relief)/8:wet;
         }
     } else if(fx->phase_active){
         memset(fx->phase_state,0,sizeof fx->phase_state);

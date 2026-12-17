@@ -4,6 +4,10 @@ package=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 ref="$package/stable-v0.5.html"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+cc -std=c11 -Ifirmware/hal "$package/tests/test-flash.c" -o "$tmp/flash"
+"$tmp/flash"
+cc -O1 -std=gnu11 -fsanitize=undefined,address -fno-sanitize-recover -Ifirmware/src "$package/tests/test-lab.c" -lm -o "$tmp/lab"
+"$tmp/lab"
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/controls"
 "$tmp/controls"
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/city-data.c" -o "$tmp/cities"
@@ -40,8 +44,11 @@ if [ "$#" -gt 0 ]; then
   fw="${2:-$PWD/build/$filename}"
   test -s "$fw" || { echo "Build the release first or provide the firmware path." >&2; exit 1; }
   node "$package/tests/test-lcd.mjs" "$1" "$fw"
-  for mode in dry eq roll stress; do
-    node "$package/tests/audio-budget.mjs" "$1" "$fw" 100 "$mode"
+  for clock in 60 100; do
+    node "$package/tests/playback-profile.mjs" "$1" "$fw" "$clock"
+    for mode in dry eq roll stress lab; do
+      node "$package/tests/audio-budget.mjs" "$1" "$fw" "$clock" "$mode"
+    done
   done
   node "$package/tests/compare-audio.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"
   node "$package/tests/previous-point-and-fill.mjs" "$1" "$package/../downloads/v0.5.7/mdma-0.5.7.fwsc" "$fw"

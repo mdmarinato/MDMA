@@ -58,6 +58,9 @@ int main(void)
         qa_midi(2,0xF8,0,0);
     }
     assert(qa_external_bpm==100 && qa_ticks==5);
+    assert(clock_gap_max==25 && !clock_jitter_max && !clock_gaps);
+    fm1_ms+=55;qa_midi(2,0xF8,0,0);
+    assert(clock_gap_max==55 && clock_jitter_max==30 && clock_gaps==1);
     qa_midi(1,0xFC,0,0);assert(qa_running);
     qa_midi(2,0xFC,0,0);assert(!qa_running);
     qa_source=1;

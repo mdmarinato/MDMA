@@ -15,11 +15,11 @@
 #define GROOVE_V5 (8u + CITY_COUNT * GROOVE_V5_CITY)
 #define GROOVE_CITY_BYTES (GROOVE_V5_CITY + 5u*4u)
 #define SHAPE_START (8u + CITY_COUNT * GROOVE_CITY_BYTES)
-#define GROOVE_RECORD (SHAPE_START + sizeof step_shapes)
+#define GROOVE_RECORD (SHAPE_START + (SHAPE_CAP*sizeof(StepShape)))
 _Static_assert(GROOVE_RECORD <= GROOVE_SECTOR - MDMA_STORE_HEADER - 4u, "city records exceed SAVE slot");
 _Static_assert(FL_GUARD(GROOVE_BASE, 2u * GROOVE_SECTOR), "groove pair outside app store");
 static MdmaStore groove_store;
-static bool groove_save_ready,background_save;
+static bool groove_save_ready,background_save,safe_boot;
 #define POINT_BASE 0xF4000u
 _Static_assert(FL_GUARD(POINT_BASE,8u*GROOVE_SECTOR),"return points outside store");
 static unsigned save_row,save_action,save_kind;
@@ -87,7 +87,7 @@ static void groove_encode(uint8_t *p)
     put32(p, 0x3652474Du); /* MGR6 */
     p[4] = active_city;
     p[5] = city_count;
-    memcpy(p+SHAPE_START,step_shapes,sizeof step_shapes);
+    memcpy(p+SHAPE_START,step_shapes,(SHAPE_CAP*sizeof(StepShape)));
     for (unsigned city = 0; city < city_count; ++city) {
         const GrooveEdit *e = &groove_edits[city];
         uint8_t *record = p + 8u + city * GROOVE_CITY_BYTES;
@@ -218,8 +218,9 @@ static bool groove_decode(const uint8_t *p, uint32_t n, bool apply)
         }
     }
     if (!apply) return true;
-    if(version==6u)memcpy(step_shapes,p+SHAPE_START,sizeof step_shapes);
-    else memset(step_shapes,0,sizeof step_shapes);
+    ++edit_generation;clear_live_steps();
+    if(version==6u)memcpy(step_shapes,p+SHAPE_START,(SHAPE_CAP*sizeof(StepShape)));
+    else memset(step_shapes,0,(SHAPE_CAP*sizeof(StepShape)));
     draft.ready=draft.preview=false;
 
     active_city = p[4];
@@ -349,6 +350,15 @@ static void groove_show_settings(void)
 }
 static void save_probe_boot(void)
 {
+    if(safe_boot){
+        groove_save_ready=false;
+        for(unsigned i=0;i<5;i++){
+            point_available[i]=point_present[i]=false;
+            point_block_reason[i]="SAFE MODE";
+        }
+        groove_show("SAFE MODE");
+        return;
+    }
     const MdmaFlash f={groove_read,groove_write,groove_erase,0,GROOVE_BASE,GROOVE_SECTOR};
     if(!flash_ok || !mdma_store_init(&groove_store,&f)) {
         groove_show("SAVE UNAVAILABLE");return;
@@ -482,6 +492,7 @@ static uint32_t saved_fingerprint(uint8_t *work)
 static bool autosave_suspended, pending_single, restore_pending, restore_failed;
 static void save_probe_poll(bool pressed)
 {
+    if(safe_boot){if(pressed)groove_show("SAFE MODE");return;}
     if(!mdma_store_pending(&groove_store))background_save=false;
     if(pressed && save_kind && save_action==1){
         groove_show(point_restore(save_kind)?"POINT LOADED":"POINT UNAVAILABLE");return;
@@ -564,7 +575,7 @@ static void groove_autosave_boot(void)
 }
 static void groove_autosave(void)
 {
-    if(autosave_suspended)return;
+    if(safe_boot || autosave_suspended)return;
     const uint32_t now=fm1_ms, activity=audio_activity_serial;
     if(!quiet() || fm1_in.notes || qa_running || activity!=autosave_serial){
         autosave_quiet_at=now;autosave_serial=activity;autosave_done_check=false;return;

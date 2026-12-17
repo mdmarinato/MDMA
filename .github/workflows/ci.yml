@@ -42,4 +42,4 @@ jobs:
         run: |
           sha256sum -c downloads/v0.5.7/SHA256SUMS
           sha256sum -c downloads/v0.6.2/SHA256SUMS
-          sed 's|  downloads/v0.6.2/|  |' downloads/v0.6.2/SHA256SUMS | diff - firmware/release.sha256
+          (cd downloads/lab && sha256sum -c ../../firmware/release.sha256)

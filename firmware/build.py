@@ -4,6 +4,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import platform
@@ -12,6 +13,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+from memory_report import measure
 
 FIRMWARE = Path(__file__).resolve().parent
 OUT = FIRMWARE.parent / "build"
@@ -146,6 +149,7 @@ def main():
             subprocess.run(["./build.sh", "--release", version], cwd=source, env=env, check=True)
             package = source / "build" / f"mdma-{version}.fwsc"
             actual = digest(package)
+            memory = measure(compiler, source / "build")
             if mode == "verify" and actual != expected:
                 raise SystemExit(f"Release mismatch. Expected {expected}, built {actual}.")
             if mode == "emulator":
@@ -159,7 +163,9 @@ def main():
                 shutil.copyfile(package, staged)
                 sums = staged.parent / "SHA256SUMS"
                 sums.write_text(f"{actual}  {package.name}\n")
-                for item in (staged, sums):
+                report = staged.parent / "memory.json"
+                report.write_text(json.dumps(dict(sha256=actual, **memory), indent=2) + "\n")
+                for item in (staged, sums, report):
                     item.replace(OUT / item.name)
             print(f"{actual}  {OUT / package.name}")
 

@@ -2,7 +2,23 @@
 enum { SHAPE_CAP=16 };
 typedef struct { uint16_t key; int8_t value[4]; } StepShape;
 _Static_assert(sizeof(StepShape)==6,"unexpected step record size");
-static StepShape step_shapes[SHAPE_CAP];
+/* Session overflow is opt-in. The first 16 entries remain byte-compatible
+ * with MGR6, including its sparse ordering and all eight cities. */
+enum { LIVE_CAP=64 };
+static StepShape step_shapes[LIVE_CAP];
+static bool live_expand;
+static unsigned edit_capacity(void){return live_expand?LIVE_CAP:SHAPE_CAP;}
+static unsigned extra_steps(void)
+{
+    unsigned n=0;
+    for(unsigned i=SHAPE_CAP;i<LIVE_CAP;++i)n+=step_shapes[i].key!=0;
+    return n;
+}
+static void clear_live_steps(void)
+{
+    memset(step_shapes+SHAPE_CAP,0,(LIVE_CAP-SHAPE_CAP)*sizeof(StepShape));
+}
+static uint32_t edit_generation;
 static struct {bool ready,preview;unsigned city,slot;uint16_t mask[6];} draft;
 static unsigned step_key(unsigned city,unsigned slot,unsigned lane,unsigned step)
 {
@@ -10,7 +26,7 @@ static unsigned step_key(unsigned city,unsigned slot,unsigned lane,unsigned step
 }
 static int shape_index(unsigned key)
 {
-    for(unsigned i=0;i<SHAPE_CAP;++i)if(step_shapes[i].key==key)return (int)i;
+    for(unsigned i=0;i<edit_capacity();++i)if(step_shapes[i].key==key)return (int)i;
     return -1;
 }
 static bool shape_set(unsigned key,unsigned knob,int delta)

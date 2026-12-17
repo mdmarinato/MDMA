@@ -1,8 +1,16 @@
 diff --git a/firmware/src/platform.c b/firmware/src/platform.c
-index dbd8b68..3c310b9 100644
+index dbd8b68..2f6414c 100644
 --- a/firmware/src/platform.c
 +++ b/firmware/src/platform.c
-@@ -362,6 +362,9 @@ static int32_t abuf[2u * HALF_WORDS] __attribute__((aligned(4)));
+@@ -128,6 +128,7 @@ static volatile uint32_t fm1_ms;                /* milliseconds since power-on (
+ #include "store.h"
+ #include "fm1_flash.h"
+ static uint8_t flash_ok;
++static uint32_t mdma_jedec;
+ static int st_read(uint32_t off, void *dst, uint32_t n)
+ {
+     uint8_t *d = dst;
+@@ -362,6 +363,9 @@ static int32_t abuf[2u * HALF_WORDS] __attribute__((aligned(4)));
  static volatile int32_t master_q12 = 2048;
  static void app_audio(int32_t *out, uint32_t n);
  static void app_main(void);
@@ -12,7 +20,7 @@ index dbd8b68..3c310b9 100644
  
  void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) */
  {
-@@ -370,6 +373,7 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+@@ -370,6 +374,7 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
      p = fm1_audio_pending();
      fm1_audio_ack_aux(p);
      if (p & FM1_AUDIO_HALF) {
@@ -20,7 +28,7 @@ index dbd8b68..3c310b9 100644
          int32_t *o = &abuf[fm1_audio_free_half() * HALF_WORDS];
          uint32_t i, b;
          for (i = 0; i < HALF_WORDS; i++)
-@@ -385,18 +389,28 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+@@ -385,18 +390,28 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
          for (i = 0; i < HALF_WORDS; i++)
              o[i] <<= 7;
          fm1_audio_ack_half();
@@ -49,6 +57,16 @@ index dbd8b68..3c310b9 100644
      ota_service();
      if (usb.ota_req) {
          usb.ota_req = 0;
+@@ -469,7 +484,8 @@ void fm1_cstart(void)
+     smk_jedec = FL_FAR(fl_jedec_ram)();         /* (the panel check shows it: units may carry another part) */
+     flash_ok = FL_JEDEC_OK(smk_jedec);
+ #else
+-    flash_ok = FL_JEDEC_OK(FL_FAR(fl_jedec_ram)());
++    mdma_jedec = FL_FAR(fl_jedec_ram)();
++    flash_ok = FL_JEDEC_OK(mdma_jedec);
+ #endif
+     ota_boot_cleanup();
+     lcd_init();
 diff --git a/firmware/src/usb.c b/firmware/src/usb.c
 index c08b00c..471142b 100644
 --- a/firmware/src/usb.c
@@ -66,7 +84,7 @@ index c08b00c..471142b 100644
  
  static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
 diff --git a/tools/build.py b/tools/build.py
-index d143605..27c2108 100644
+index d143605..80aeee7 100644
 --- a/tools/build.py
 +++ b/tools/build.py
 @@ -55,11 +55,11 @@ SDK_SHA256 = {
@@ -108,7 +126,7 @@ index d143605..27c2108 100644
 -        name = f"dinghy-{a.release}{suffix}.fwsc"
 +        name = f"mdma-{a.release}{suffix}.fwsc"
 +    if BOARD == "fm1":
-+        PRODUCT = "FM-1_63620001"
++        PRODUCT = "FM-1_63700001"
      fm1pkg_make.SDK = a.sdk
      for rel, sha in SDK_SHA256.items():          # fail early without the SDK
          if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:

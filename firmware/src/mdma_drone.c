@@ -27,7 +27,7 @@ static int32_t drone_run(unsigned which,bool enabled,uint32_t target)
     const unsigned frame=(d->clock+=4);
     if(!d->pitch||hand)d->pitch=target;
     else d->pitch+=(int32_t)(target-d->pitch)/4410;
-    const unsigned pitch=d->pitch*4u;
+    const unsigned pitch=mod_pitch(4,d->pitch)*4u;
     static const unsigned level[]={7612662,5096079,4026532,5798206};
     d->lv+=(level[which]-d->lv)/1654;
     const unsigned dep=voice_scale(p->ambDep,voice_gain[4][2]);

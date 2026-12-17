@@ -6,13 +6,13 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 
-const [dist, reference, candidate, output] = process.argv.slice(2);
-assert(dist && reference && candidate, 'Usage: compare-audio.mjs EMU_DIR REFERENCE CANDIDATE [OUTPUT_DIR]');
+const [dist, reference, candidate, output, option] = process.argv.slice(2);
+assert(dist && reference && candidate, 'Usage: compare-audio.mjs EMU_DIR REFERENCE CANDIDATE [OUTPUT_DIR] [matrix]');
 const {jitImports} = await import(pathToFileURL(resolve(dist, 'jit.js')));
 const wasm = await WebAssembly.compile(readFileSync(resolve(dist, 'fm1_web.wasm')));
 const db = x => +(20*Math.log10(x)).toFixed(2);
 
-async function capture(file, six) {
+async function capture(file, six, matrix=false) {
   let x;
   x = (await WebAssembly.instantiate(wasm,{env:jitImports(()=>x)})).exports;
   const bytes = readFileSync(file);
@@ -37,6 +37,16 @@ async function capture(file, six) {
     return pcm;
   }
   render(690);
+  if(option==='matrix'){
+    // BASS is selected at startup. Both takes use the same elapsed time.
+    for(const button of [6,13]){
+      x.fm1_key(button,1);render(42);x.fm1_key(button,0);render(100);
+    }
+    const turn=(k,steps)=>{if(steps)x.fm1_enc(k,steps);render(70)};
+    for(const [source,dest,depth,rate] of [[1,2,47,-4],[2,1,42,-7],[3,7,98,0],[1,8,9,25]]){
+      turn(2,source);turn(3,dest);turn(4,matrix?depth:0);turn(5,rate);turn(0,1);
+    }
+  }
   for(const key of six?[12,29,31,34,36]:[12]){
     x.fm1_key(key,1);render(42);
     x.fm1_key(key,0);render(42);
@@ -70,7 +80,11 @@ function writeWav(path, pcm, gain){
 if(output)mkdirSync(output,{recursive:true});
 for(const scenario of ['play','six']){
   const a=await capture(reference,scenario==='six');
-  const b=await capture(candidate,scenario==='six');
+  const b=await capture(candidate,scenario==='six',option==='matrix');
+  if(option==='matrix'){
+    assert.notDeepEqual(a.pcm,b.pcm,'Modulation left the samples unchanged');
+    assert.equal(b.metrics.clipped,0);
+  }
   const target=Math.min(a.rms,b.rms);
   for(const [label,take] of [['reference',a],['candidate',b]]){
     const gain=target/take.rms;

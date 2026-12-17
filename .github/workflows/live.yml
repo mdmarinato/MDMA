@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
           # Compare the published pre-release with its tag while the branch
-          # tracks the 0.6.2 candidate. The 0.5.7 manifest was added later.
+          # tracks the emulator build. The 0.5.7 manifest was added later.
           ref: ${{ matrix.version == '0.6.2' && 'refs/tags/v0.6.2' || github.sha }}
       - name: Compare public files with the recorded checksums
         run: |

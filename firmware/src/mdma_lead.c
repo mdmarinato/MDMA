@@ -285,7 +285,11 @@ static int32_t lead_voice_run(LeadVoice *v, unsigned profile, int32_t gain, unsi
     v->gain = lead_smooth(v->gain, gain, envelope, &v->gain_remainder);
     if ((v->update & 7u) < frames) lead_voice_coefficients(v, profile);
     v->update+=frames;
+#ifdef MDMA_MOD_PITCH
+    const uint32_t pitch = mod_pitch(3,(uint32_t)v->pitch);
+#else
     const uint32_t pitch = (uint32_t)v->pitch;
+#endif
     v->increment[0] = pitch - (uint32_t)(((uint64_t)pitch * 16925u) >> 22);
     v->increment[1] = pitch;
     v->increment[2] = pitch + (uint32_t)(((uint64_t)pitch * 16993u) >> 22);

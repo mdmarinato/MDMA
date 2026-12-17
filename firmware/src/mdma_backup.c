@@ -12,7 +12,8 @@ static int mdma_backup_service(void)
     uint8_t reply[160]={0xf0,0x7d,77,68,77,65,0,0,0,0};
     unsigned size=10,status=0;
     reply[6]=(uint8_t)op;reply[8]=at&127;reply[9]=(at>>7)&127;
-    if(op==1 && n==6){
+    if(safe_boot)status=1;
+    else if(op==1 && n==6){
         groove_encode(snapshot);session=1;
         reply[size++]=GROOVE_RECORD&127;reply[size++]=(GROOVE_RECORD>>7)&127;
         uint32_t crc=mdma_crc32(snapshot,GROOVE_RECORD);

@@ -9,6 +9,7 @@ static Acid acid;
 static void acid_note(unsigned inc,unsigned base,unsigned top,unsigned decay,unsigned res,bool fresh,
                       unsigned glide,unsigned attack,unsigned level,unsigned duration)
 {
+    if(!manual_bass_inc)mod_trigger(1,100);
     if(fresh || inc!=acid.goal_inc){
         acid.start_inc=fresh&&acid.held?inc*2u:(bass_inc?bass_inc:inc);
         acid.goal_inc=inc;acid.glide_age=0;acid.glide_len=glide/4;
@@ -76,8 +77,9 @@ static int32_t acid_render(bool enabled)
         if(!acid.hp.b0)voice_filter_set(&acid.hp,1,440,32768);
     }
     if(age<acid.env_len)acid.env_age+=((voice_mode[1]&8)?110729624u:67108864u)/voice_gain[1][3];
-    const unsigned lo=bass_inc-voice_scale(bass_inc,227),hi=bass_inc+voice_scale(bass_inc,228);
-    bass_phase+=4u*lo;bass_phase2+=4u*hi;bass_sub_phase+=4u*bass_inc;
+    const unsigned pitch=mod_pitch(1,bass_inc);
+    const unsigned lo=pitch-voice_scale(pitch,227),hi=pitch+voice_scale(pitch,228);
+    bass_phase+=4u*lo;bass_phase2+=4u*hi;bass_sub_phase+=4u*pitch;
     int32_t x=(lead_saw(bass_phase,4u*lo)+lead_saw(bass_phase2,4u*hi))*32/100;
     x=voice_filter(&acid.second,voice_filter(&acid.first,x));
     x=signed_tanh(qa_clip16(x)*11/10)*32768/26231;

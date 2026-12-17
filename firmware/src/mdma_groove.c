@@ -68,6 +68,18 @@ static volatile bool fill_queued, fill_active;
 static volatile unsigned fill_length=4,live_scene;
 static volatile uint8_t scene_chain[8],chain_length,chain_cursor;
 static volatile bool chain_run;
+static volatile uint8_t scene_mutes[4]; /* bit 6 marks a stored group */
+static volatile int8_t cents[12];
+static uint32_t tuned_inc(uint32_t inc,unsigned pitch)
+{
+    const int fine=cents[pitch%12];
+    if(!fine)return inc;
+    /* Third-order exp2 in Q24 over +/-50 cents, at note onset only. */
+    const int x=fine*9691;
+    const int square=(int)(((int64_t)x*x)>>24);
+    const int factor=x+square/2+(int)(((int64_t)x*square)>>24)/6;
+    return inc+(int32_t)(((int64_t)inc*factor)>>24);
+}
 static uint8_t active_city;
 static volatile uint32_t groove_command, groove_enabled, groove_sounding;
 static uint32_t groove_rng = 1, groove_remaining, groove_step, groove_bar;
@@ -101,7 +113,7 @@ static int32_t groove_triangle(uint32_t p)
 }
 static uint32_t groove_inc(unsigned semitone)
 {
-    return inc_octave[semitone % 12] << (semitone / 12);
+    return tuned_inc(inc_octave[semitone % 12] << (semitone / 12),semitone);
 }
 static unsigned groove_pitch(unsigned semitone)
 {
@@ -124,6 +136,7 @@ static unsigned groove_pitch(unsigned semitone)
 #include "mdma_timbres.h"
 static unsigned voice_bank[6];
 #include "mdma_qa.c"
+#include "mdma_scope.c"
 #include "mdma_lead.c"
 #include "mdma_voice.c"
 #include "mdma_drone.c"
@@ -223,6 +236,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     bool bass_alien_active = city_bass_alien[playing_city] != 0;
     groove_lead_controls(playing_city, lead_city);
     keys_audio();
+    unsigned held=enabled&GROOVE_AMB;
+    if(mod_mask)for(unsigned l=0;l<6;++l)if(key_gate[l])held|=1u<<l;
+    mod_advance(held,n);
     manual |= key_gate[3]!=0;
     unsigned drum_vol = (cfg >> 13) & 127u, bass_vol = (cfg >> 20) & 127u;
     if (!enabled && !manual_bass_inc && !external) early_lanes=groove_remaining=groove_step=groove_bar=0;
@@ -253,6 +269,16 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     static unsigned break_volume=353;
     const bool compact=!breaking && break_volume==353 && drum_stride==4 && group_allowed && !(stage_clock&3u);
     for (uint32_t i = 0; i < n; ++i) {
+#ifdef MDMA_TARGET
+        /* A simultaneous burst of hits can exceed the deadline before the
+         * end-of-block guard reacts. Check once halfway through the DMA half.
+         * Only reduce the drum rate if the first half spent over 45%. */
+        if(i==128u && n==256u && drum_stride<4u &&
+           fm1_ticks()-render_started>256u*544u*45u/100u){
+            audio_lite=true;
+            drum_rate(drum_stride*2u);
+        }
+#endif
         const bool step_due = external ? (running && !i && tick_goal != consumed_ticks) : !groove_remaining;
         if (step_due && (enabled || manual_bass_inc || external)) {
             elapsed=0;
@@ -273,6 +299,14 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                     current_scene=scene_chain[chain_cursor];
                     chain_cursor=(chain_cursor+1u)%chain_length;
                 }else if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
+                const unsigned group=scene_mutes[current_scene];
+                if(group&64u){
+                    drum_mutes=group&63u;
+                    drum_mute_tails();
+                    for(unsigned lane=0;lane<6;++lane)if(drum_muted(lane)){
+                        rolls[lane].remaining=0;rolling&=~(1u<<lane);
+                    }
+                }
                 live_scene=current_scene;
                 if (pattern_city != active_city) {
                     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
@@ -380,6 +414,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 melody_midi_step(1,custom);
                 if(custom!=STEP_TIE){
                     lead_step_rest=custom==STEP_REST;
+                    if(!lead_step_rest)mod_trigger(3,100);
                     sequenced_lead_pitch=custom>0?groove_inc((unsigned)custom-24):0;
                 }else if(!sequenced_lead_pitch)
                     sequenced_lead_pitch=(uint32_t)lead_ghost.target_pitch;
@@ -546,11 +581,15 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     }
 #endif
 #ifdef MDMA_PANEL_LCD
+    if(scope_active)scope_capture(out,n);
     static uint32_t quiet_frames;
     const uint32_t used=fm1_ticks()-render_started;
     /* The FM-1 DAC advances one frame per 544 timer ticks at 24 MHz.
      * Preserve full-rate drums until the first load guard is insufficient. */
     const uint32_t budget=n*544u;
+    if(compact_fx && (phase_relief || used>budget*82u/100u)){
+        if(phase_relief<8)++phase_relief;
+    }else if(phase_relief)--phase_relief;
     if(drum_stride==4 && !room_gain && used>budget*74u/100u)compact_fx=true;
     if(drum_stride==2 && used>budget*77u/100u)drum_rate(4);
     else if(drum_stride==1 && used>budget*82u/100u)drum_rate(2);
