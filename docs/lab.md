@@ -2,13 +2,13 @@
 
 [Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.7.7/README.md) · [Roadmap](roadmap.md)
 
-The screens show [0.8.0-rc1](candidate.md). The historical measurements below cover 0.7.7. Use 100 MHz in FM-1 Emu. The 0.7.7 updater ID is `FM-1_63770001`. The measurements below cover the emulator. A physical installation was reported for 0.6.2. Hardware validation of 0.7.7 is pending.
+The screens show [0.8.0-rc2](candidate.md). The historical measurements below cover 0.7.7. Use 100 MHz in FM-1 Emu. The 0.7.7 updater ID is `FM-1_63770001`. The measurements below cover the emulator. A physical installation was reported for 0.6.2. Hardware validation of 0.7.7 is pending.
 
 ## First minute
 
-1. Start playback. Tap EDIT and release it, then press REC to open MATRIX. Turn PRESETS until BASS appears.
+1. Start playback. Tap EDIT and release it, then press REC to open MATRIX. Use OCT− or OCT+ until BASS appears.
 2. Select slot 1 with SELECT. Set K1 to SINE, K2 to FLT, K3 to +24 and K4 to 1.0 Hz. The cutoff moves at 1 Hz. Set K3 to zero to hear the base sound again.
-3. Use REC to cycle through CONTOUR, TUNING, GROUPS, SCOPE, SYSTEM and back to MATRIX. HOME exits to LIST. From MAP, REC opens SCOPE directly and leaves the stage modulation page.
+3. Tap REC to cycle through CONTOUR, TUNING, GROUPS, SCOPE, SYSTEM and back to MATRIX. HOME exits to LIST. From MAP, REC opens SCOPE directly and leaves the stage modulation page.
 4. To check the overload protection during a set, open MIXER and press REC. This resets the peak timer. Check the late block counter in SYSTEM before and after the set.
 
 | Matrix | Contour | Tuning |
@@ -19,13 +19,16 @@ The screens show [0.8.0-rc1](candidate.md). The historical measurements below co
 | --- | --- | --- |
 | ![Four drum mute groups](screens/prisma-groups.png) | ![Live stereo meters and spectrum](screens/prisma-scope.png) | ![Firmware and device diagnostics](screens/prisma-system.png) |
 
+**Jump to a tool.** From any of the six tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. In MATRIX and CONTOUR, use OCT− or OCT+ to change the layer without leaving the page or changing the tempo. PRESETS also works. In TUNING, GROUPS, SCOPE and SYSTEM, OCT and PRESETS are inactive.
+
 ## Modulation and tuning
 
 Each of the six layers has four routes. The panel changes session controls. The audio service advances them once per 256-frame block. Routes start disabled and leave the stored mixer values intact.
 
 | Control | Range or behavior |
 | --- | --- |
-| PRESETS, SELECT | Choose a layer, then one of its four slots. |
+| OCT− / OCT+ or PRESETS | Choose a layer. |
+| SELECT | Choose one of four slots on that layer. |
 | K1 | OFF, sine LFO, triangle LFO, envelope or velocity. |
 | K2 | Volume, pan, filter, resonance, reverb send, delay send, phaser, saturation or pitch. Pitch acts on pitched oscillators. Noise remains unpitched. |
 | K3 | Signed depth from −127 to +127. The mixer sums the routes and clamps each control. Pitch is limited to approximately ±11.6% in frequency. |

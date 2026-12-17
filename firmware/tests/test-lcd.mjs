@@ -77,6 +77,10 @@ function turn(encoder, delta, seconds = 0.4) {
   level(seconds);
 }
 
+function changeSkin() {
+  x.fm1_key(13,1);level(.75);x.fm1_key(13,0);level(.22);
+}
+
 function shortEdit(settle=true) {
   x.fm1_key(6, 1);
   level(0.05);
@@ -141,11 +145,11 @@ shortEdit();
 tap(7);
 const global = box(46, 185);
 capture('glo');
-turn(0, 1);
+turn(0, 2);
 assert.notDeepEqual(box(46,185), global, 'SELECT did not change the GLO row');
-const highlighted = box(69,20);
+const highlighted = box(78,13);
 turn(1, 1);
-assert.notDeepEqual(box(69,20), highlighted, 'ALGORITHM did not change the GLO setting');
+assert.notDeepEqual(box(78,13), highlighted, 'ALGORITHM did not change the GLO setting');
 tap(7);
 
 tap(3);
@@ -259,11 +263,11 @@ assert(box(171, 32).every((value, index) => value === sync[index]),
 console.log('GHOST RATE/SYNC updated and restored on the emulated FM-1.');
 
 tap(7);
-turn(0, 2);
-const hold = box(92, 20);
+turn(0, 3);
+const hold = box(104,13);
 turn(1, 1);
-assert.notDeepEqual(box(92, 20), hold, 'BASS MODE did not switch to ALIEN');
-turn(0, 2);
+assert.notDeepEqual(box(104,13), hold, 'BASS MODE did not switch to ALIEN');
+turn(0, 4);
 const beforeCreate = headerCity();
 tap(1);
 tap(0);
@@ -293,7 +297,7 @@ assert.equal(x.fm1_flash_restore(copy(restore), restore.length), 0);
 level(2);
 assert.deepEqual(headerCity(), generatedCity, 'SAVE did not restore the generated city');
 tap(7);
-turn(0, 4);
+turn(0, 7);
 tap(1);
 const limit = box(82, 104);
 tap(1);
@@ -386,7 +390,9 @@ for(const skin of ['prisma','classic']){
   assert.deepEqual(box(3,19),header);
   tap(10);tap(15);tap(17);capture(skin+'-chain');tap(34);tap(10);
   tap(13);
-  assert.notDeepEqual(box(3,19),header,'REC did not switch skins');
+  assert.deepEqual(box(3,19),header,'A short REC switched skins');
+  changeSkin();
+  assert.notDeepEqual(box(3,19),header,'Holding REC did not switch skins');
 }
 console.log('Prisma and Classic passed live skin changes, mute, solo, custom subsets and restore all.');
 
@@ -394,7 +400,7 @@ console.log('Prisma and Classic passed live skin changes, mute, solo, custom sub
 const readings = new Map();
 for (const skin of ['prisma', 'classic']) {
   boot(); level(1.8);
-  if (skin==='classic') tap(13);
+  if (skin==='classic') changeSkin();
   const shot = name => capture(skin+'-'+name);
   const reading = (name,left,top,width,height) => {
     const pixels = area(left,top,width,height);
@@ -424,7 +430,12 @@ for (const skin of ['prisma', 'classic']) {
   assert.notDeepEqual(before,area(188,50,38,16),'EDIT value disappeared or failed to change');
   reading('Edited K1',188,50,38,16);
   shortEdit();tap(3);shot('scale');tap(3);
-  tap(7);shot('global');tap(7);
+  tap(7);shot('global');
+  turn(0,5);
+  const skinRow=box(132,13);
+  turn(1,1);assert.notDeepEqual(box(132,13),skinRow,'GLO skin switch failed');
+  turn(1,-1);assert.deepEqual(box(132,13),skinRow);
+  turn(0,-5);tap(7);
   tap(9);shot('save');tap(1);shot('confirm');
   const dialog=box(82,104);
   x.fm1_key(6,1);level(.7);x.fm1_key(6,0);level(.2);
@@ -466,15 +477,45 @@ for (const skin of ['prisma', 'classic']) {
   assert.deepEqual(box(200,34),footer,'Stale snapshot feedback');
 }
 console.log('Both display skins passed the menu tour and persistent value checks.');
+// The selector keeps the active tool intact until REC is released.
+for(const skin of ['prisma','classic']){
+  boot();level(1.5);
+  if(skin==='classic')changeSkin();
+  shortEdit();tap(13);
+  for(const tool of ['Matrix','Contour']){
+    const before=box(0,38);
+    tap(1);
+    assert.notDeepEqual(box(0,38),before,tool+' did not change layer');
+    tap(0);
+    assert.deepEqual(box(0,38),before,tool+' did not restore layer and tempo');
+    tap(13);
+  }
+  tap(8);tap(8);tap(13);
+  const scopeTitle=box(0,20);
+  x.fm1_key(13,1);level(.48);turn(0,-2);capture(skin+'-tools');
+  x.fm1_key(13,0);level(.32);const tuning=box(0,20);
+  assert.notDeepEqual(scopeTitle,tuning);
+  tap(13);tap(13);
+  assert.deepEqual(box(0,20),scopeTitle,'REC picker failed to jump to Tuning');
+  tap(8);tap(9);tap(1);tap(1);level(2);
+  turn(1,1);tap(1);tap(1);level(2);tap(8);
+  capture(skin+'-paused');
+  const paused=area(76,6,72,14);
+  tap(9);tap(1);tap(1);level(2);tap(8);
+  assert.notDeepEqual(area(76,6,72,14),paused,'SAVE ALL failed to clear the warning');
+}
+console.log('Quick tool selection and autosave pause status passed.');
 // Matrix, envelope, tuning, groups, scope and diagnostics on the real panel.
 boot();level(1.5);tap(12);shortEdit();tap(13);
 turn(2,1);turn(3,2);turn(4,24);
+let diagnostics;
 const titles=[];
 for(const name of ['matrix','contour','tuning','groups','scope','system']){
   if(name==='tuning')turn(2,-12);
   if(name==='groups')turn(2,1);
   level(.6);
   capture(name);
+  if(name==='system')diagnostics=box(46,12);
   const title=box(0,21);
   for(const prev of titles)assert.notDeepEqual(title,prev,'duplicate '+name);
   titles.push(title);
@@ -489,7 +530,9 @@ boot();
 assert.equal(x.fm1_flash_restore(copy(restore),restore.length),0);
 x.fm1_key(8,1);level(1.5);x.fm1_key(8,0);level(.4);
 capture('safe');
-assert.deepEqual(area(8,0,110,21),Uint16Array.from({length:110*21},(_,i)=>titles[5][Math.floor(i/110)*224+i%110]),'HOME boot did not reach diagnostics');
+// SAFE changes the size of the title. Flash ID and firmware version stay identical.
+assert.deepEqual(box(46,12),diagnostics,'HOME boot did not reach diagnostics');
+assert(area(118,6,30,14).some(p=>(p>>11)>24 && ((p>>5)&63)<30),'Missing SAFE badge');
 const safeRevision=x.fm1_flash_revision();
 tap(11);
 assert.equal(pixel(50,107),hat,'Safe mode loaded the edited hat');
@@ -499,14 +542,20 @@ console.log('Lab pages, audio trace and HOME boot passed.');
 
 // Extra guide captures only when a destination is requested.
 if(captureDir)for(const skin of ['prisma','classic']){
-  boot();level(1.8);if(skin==='classic')tap(13);
+  boot();level(1.8);if(skin==='classic')changeSkin();
   const shot=name=>capture(skin+'-'+name);
   const help=name=>{x.fm1_key(6,1);level(.7);shot(name+'-help');x.fm1_key(6,0);level(.25)};
   help('list');tap(8);help('map');tap(8);help('mixer');tap(8);
   shortEdit(); help('edit');
   for(const layer of ['bass','amb','pluck','lead','sparks','drums']){shot('edit-'+layer);tap(1)}
   shortEdit();tap(3);help('scale');tap(3);
-  tap(7);help('global');turn(0,6);shot('reset');tap(1);shot('review');tap(0);tap(8);
+  tap(7);help('global');turn(0,6);shot('palette');
+  const original=headerCity();
+  turn(1,2);shot('custom');
+  assert.notDeepEqual(headerCity(),original,'Palette did not update the city');
+  turn(6,1);turn(6,-1);
+  turn(1,-2);assert.deepEqual(headerCity(),original,'AUTO did not restore the city palette');
+  turn(0,3);shot('reset');tap(1);shot('review');tap(0);tap(8);
   tap(9);help('save');turn(0,1);shot('point');turn(0,1);shot('delete');tap(8);
   tap(11);help('sequence');
   for(const mode of ['shape','rules','locks']){
@@ -515,6 +564,9 @@ if(captureDir)for(const skin of ['prisma','classic']){
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
   tap(10);tap(3);shot('learn');tap(3);turn(1,1);shot('fill');tap(24);shot('snapshot');tap(10);
+  tap(11);turn(5,-2);
+  x.fm1_key(14,1);level(.36);turn(2,3);tap(4);turn(2,-35);turn(4,1);tap(4);turn(2,3);
+  x.fm1_key(14,0);level(.2);shot('markers');tap(8);
   tap(12);shortEdit();tap(13);turn(2,1);turn(3,2);turn(4,24);
   for(const name of ['matrix','contour','tuning','groups','scope','system']){
     if(name==='tuning')turn(2,-12);
@@ -522,3 +574,28 @@ if(captureDir)for(const skin of ['prisma','classic']){
     level(.5);shot(name);help(name);tap(13)
   }
 }
+
+// Capture both skins in the same session so the generated city is identical.
+if(captureDir){
+  boot();level(2);
+  for(const name of ['ibiza','rio','generated']){
+    if(name==='generated'){tap(7);turn(0,7);tap(1);tap(1);level(.3);}
+    else turn(6,1);
+    capture('prisma-'+name);changeSkin();capture('classic-'+name);changeSkin();
+  }
+}
+
+// Match the immediate 0.5.7 manual selection while the first bar still plays.
+for(const skin of ['prisma','classic']){
+  boot();level(1.5);if(skin==='classic')changeSkin();
+  const selected=pixel(12,43);
+  assert.notEqual(selected,pixel(68,43));
+  tap(12);
+  for(const [i,key] of [[1,17],[3,22],[2,19],[0,15]]){
+    x.fm1_key(key,1);level(.12);
+    for(let j=0;j<4;j++)
+      assert.equal(pixel(12+56*j,43)===selected,j===i,skin+' scene '+i+' delayed');
+    x.fm1_key(key,0);level(.06);
+  }
+}
+console.log('Manual scene feedback passed on both skins within the first bar.');

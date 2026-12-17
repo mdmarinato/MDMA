@@ -524,7 +524,7 @@ static void app_main(void)
             fm1_led_key(KEY_LED(13),snapshots[1].ready);
             fm1_led_key(KEY_LED(22),chain_run);
         }
-        fm1_led_key(KEY_LED(scene_keys[groove_enabled?live_scene:groove_edits[active_city].scene]),1);
+        fm1_led_key(KEY_LED(scene_keys[panel_scene()]),1);
         if(page!=PAGE_PERF)for (unsigned i = 0; i < LAYER_COUNT; ++i)
             fm1_led_key(KEY_LED(layer_keys[i]), drum_page?!drum_muted(i):(qa_ready_mask >> layer_order[i]) & 1u);
 #else

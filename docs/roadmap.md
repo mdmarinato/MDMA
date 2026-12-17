@@ -2,7 +2,7 @@
 
 [Current 0.7.7 release](../downloads/v0.7.7/README.md) · [Previous 0.5.7 release](../downloads/v0.5.7/README.md) · [Visual guide](screens.md) · [Build and test](build.md)
 
-**Field testing for 0.7.7.** A player reported a successful installation of 0.6.2 on an FM-1. The [reset warning](backup.md#reset-warning-for-062) still applies to that version. The checks below distinguish emulator results from physical testing.
+**Testing 0.8.0-rc2.** Follow the [hardware checklist](candidate.md) for display, OCT navigation, playback and save checks before promoting 0.8.0. Version 0.7.7 remains stable. A player reported a successful installation of 0.6.2 on an FM-1. The [reset warning](backup.md#reset-warning-for-062) still applies to that version. The checks below distinguish emulator results from physical testing.
 
 ## Verified in software
 

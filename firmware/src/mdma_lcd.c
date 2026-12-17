@@ -1,21 +1,22 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Native 240 × 240 rendering. Both skins consume the same panel state. */
 #include "mdma_lcd_font.h"
+#include "mdma_palette.h"
 
-#define PANEL_BG (prisma?RGB(9,10,22):RGB(8,8,8))
-#define PANEL_ROW (prisma?RGB(24,26,46):RGB(16,16,16))
-#define PANEL_DIM (prisma?RGB(55,58,78):RGB(42,42,42))
+#define PANEL_BG C_BLACK
+#define PANEL_ROW (prisma?display_palette->row:RGB(16,16,16))
+#define PANEL_DIM (prisma?RGB(56,60,64):RGB(42,42,42))
 #define PANEL_OFF RGB(184,191,192)
 #define PANEL_HIT RGB(218,222,231)
 
 static const uint8_t layer_order[] = {0,1,4,2,3,5}; /* display order, mapped to MIDI order */
-static const uint16_t city_ink[] = {RGB(0,255,133), RGB(255,92,116), C_WHITE};
-static const uint16_t classic_layers[]={RGB(251,181,99),RGB(195,173,249),RGB(228,212,142),
-                                       RGB(241,164,192),RGB(128,224,204),RGB(148,185,239)};
-static const uint16_t prisma_layers[]={RGB(255,150,62),RGB(205,144,255),RGB(255,227,69),
-                                      RGB(255,113,183),RGB(47,243,222),RGB(115,178,255)};
+#define SUCCESS RGB(70,255,161)
+static const uint16_t classic_layers[]={RGB(251,181,99),RGB(166,203,224),RGB(228,212,142),
+                                       RGB(241,164,192),RGB(128,224,204),RGB(185,211,154)};
+static const uint16_t prisma_layers[]={RGB(255,150,62),RGB(118,202,255),RGB(255,227,69),
+                                      RGB(255,113,183),RGB(47,243,222),RGB(177,223,111)};
 #define layer_ink (prisma?prisma_layers:classic_layers)
-static const uint16_t scene_ink[] = {RGB(140,255,0), RGB(255,196,0), RGB(255,92,138), RGB(155,135,255)};
+static const uint16_t scene_ink[] = {RGB(140,255,0), RGB(255,196,0), RGB(255,92,138), RGB(160,204,255)};
 static const char *const scene_names[] = {"INTRO","GROOVE","TENSION","PEAK"};
 static const char *const note_names[] = {"A","A#","B","C","C#","D","D#","E","F","F#","G","G#"};
 static const char *const lcd_cities[] = {"B@ZIOS","RIO","IBIZA"};
@@ -27,8 +28,7 @@ static const char *panel_city_name(unsigned city)
 
 static uint16_t panel_city_colour(unsigned city)
 {
-    const CityRecipe *recipe = city_get_recipe(city);
-    return recipe ? recipe->colour : city_ink[city < FACTORY_COUNT ? city : 0];
+    return city_palette(city)->accent;
 }
 
 static const char *const drum_names[] = {"KICK","HAT","OPEN","CLAP","PERC","NOISE"};
@@ -113,6 +113,18 @@ static unsigned panel_master_level(void)
     return step > 128u ? 128u : step;
 }
 
+#define ALERT RGB(255,104,96)
+static const char *panel_status(void)
+{
+    if(safe_boot)return "SAFE";
+    if(qa_save_pending)return "SAVING";
+    if(!groove_save_ready)return "SAVE LOCKED";
+    if(autosave_suspended)return "SAVE PAUSED";
+    if(audio_lite || compact_fx || drum_stride>1)return "LOAD GUARD";
+    if(qa_source)return qa_running?(qa_source==1?"USB":"TRS"):"MIDI WAIT";
+    return 0;
+}
+
 static void panel_header(const char *title, uint16_t colour)
 {
     const uint16_t city = panel_city_colour(active_city);
@@ -140,11 +152,18 @@ static void panel_header(const char *title, uint16_t colour)
 
     /* A shared transport mark leaves the city, key and master unobstructed. */
     if(groove_enabled || qa_running){
-        for(int x=0;x<6;x++)cv_rect(153+x,7+x,1,11-2*x,city_ink[0]);
+        for(int x=0;x<6;x++)cv_rect(153+x,7+x,1,11-2*x,SUCCESS);
     }else cv_rect(153,9,6,6,PANEL_OFF);
-    if(prisma){prisma_title(title,colour,tempo,key,master);return;}
+    const char *status=panel_status();
+    if(status){
+        const uint16_t flag=autosave_suspended || !groove_save_ready?ALERT:scene_ink[1];
+        const int w=panel_text_length(status)*6+6;
+        cv_rect(148-w,6,w,14,flag);
+        panel_text(145,16,1,C_BLACK,ALIGN_RIGHT,status);
+    }
+    if(prisma){prisma_title(title,colour,tempo,key,master,status);return;}
     cv_rect(8, 1, 224, 3, city);
-    panel_text(8, 20, panel_text_length(title) > 13 ? 1 : 2, colour, ALIGN_LEFT, title);
+    panel_text(8, 20, panel_text_length(title) > (status?5:11) ? 1 : 2, colour, ALIGN_LEFT, title);
     panel_text(8, 32, 1, city, ALIGN_LEFT, panel_city_name(active_city));
     panel_text(232, 14, 1, C_WHITE, ALIGN_RIGHT, tempo);
     panel_text(232, 25, 1, C_WHITE, ALIGN_RIGHT, key);
@@ -230,58 +249,58 @@ static void panel_listen_note(int y, unsigned align, int x)
     panel_text(x,y,1,layer_ink[selected_layer],align,solo?solos[selected_layer]:mutes[selected_layer]);
 }
 
+/* Match 0.5.7 on manual taps. Only a running chain follows the playhead. */
+static unsigned panel_scene(void)
+{
+    return chain_run && groove_enabled ? live_scene : groove_edits[active_city].scene;
+}
+
 static void panel_home(void)
 {
-    const unsigned requested=groove_edits[active_city].scene;
-    const unsigned scene=groove_enabled?live_scene:requested;
-    const unsigned next=chain_run && chain_length?scene_chain[chain_cursor]:requested;
-    const unsigned variation = layer_variation[active_city][selected_layer];
-    const uint16_t selected_ink = layer_ink[selected_layer];
-    panel_header("LIST", scene_ink[scene]);
+    const unsigned scene=panel_scene();
+    const unsigned next=chain_run && chain_length?scene_chain[chain_cursor]:scene;
+
+    panel_header("LIST",display_palette->accent);
     if(listen_mask!=63u)panel_listen_note(33,ALIGN_CENTER,101);
     else if(fill_active || fill_queued)panel_fill_banner(101,33,ALIGN_CENTER);
-    else if(queued_city<CITY_COUNT || next!=scene || chain_run){
+    else if(queued_city<CITY_COUNT){
         panel_text(69,33,1,PANEL_OFF,ALIGN_LEFT,">");
-        panel_text(75,33,1,scene_ink[next],ALIGN_LEFT,queued_city<CITY_COUNT?panel_city_name(queued_city):scene_names[next]);
+        panel_text(75,33,1,scene_ink[next],ALIGN_LEFT,panel_city_name(queued_city));
     }
-    for (unsigned i = 0; i < 8; ++i) {
-        const int x = 8 + 28 * (int)i;
-        const char numeral[] = {(char)('1' + i), 0};
-        if(prisma)soft_rect(x,40,26,16,variation==i?selected_ink:PANEL_ROW);
-        else cv_rect(x, 42, 26, 14, variation == i ? selected_ink : PANEL_ROW);
-        panel_text(x + 13, 52, 1, variation == i ? C_BLACK : selected_ink, ALIGN_CENTER, numeral);
+    for(unsigned i=0;i<4;i++){
+        const int x=8+56*i;
+        const bool active=scene==i,queued=next==i && !active;
+        const uint16_t accent=prisma?display_palette->accent:C_WHITE;
+        if(prisma)soft_rect(x,40,54,17,active?accent:PANEL_ROW);
+        else cv_rect(x,40,54,17,active?accent:PANEL_ROW);
+        if(queued)panel_box(x,40,54,17,accent);
+        if(queued)panel_text(x+3,52,1,accent,ALIGN_LEFT,">");
+        panel_text(x+27+3*queued,52,1,active?C_BLACK:queued?accent:PANEL_OFF,ALIGN_CENTER,scene_names[i]);
     }
     for (unsigned i = 0; i < LAYER_COUNT; ++i) {
         const unsigned layer = layer_order[i];
         const int y = 61 + 22 * (int)i;
-        const uint16_t colour = layer_ink[layer];
-        const bool selected = layer == selected_layer, on = qa_ready_mask & (1u << layer);
+        const bool selected=layer==selected_layer, on=qa_ready_mask&(1u<<layer);
+        const bool muted=!(listen_mask&(1u<<layer));
+        const uint16_t accent=layer_ink[layer], ink=on && !muted?C_WHITE:PANEL_OFF;
+        const char v[]={'V',(char)('1'+layer_variation[active_city][layer]),0};
         if(prisma){
-            soft_rect(6,y,228,20,selected?RGB(47,42,67):PANEL_ROW);
-            if(selected)soft_rect(6,y,66,20,colour);
-            if(on)cv_rect(10,y+5,4,10,selected?C_BLACK:colour);
-            prisma_word(18,y+6,layer_label[layer],1,selected?C_BLACK:on?C_WHITE:PANEL_OFF);
-            for(unsigned j=0;j<8;j++){
-                bool current=j==layer_variation[active_city][layer];
-                soft_rect(76+11*j,y+(current?5:7),8,current?10:6,current?colour:PANEL_DIM);
-            }
-            cv_rect(171,y+7,55,6,PANEL_DIM);
-            cv_rect(171,y+7,visible_levels[layer],6,colour);
-            continue;
+            const uint16_t tint=(accent>>2)&RGB(56,60,56);
+            soft_rect(6,y,228,20,on && !muted?tint:PANEL_ROW);
+            if(selected)soft_rect(6,y,66,20,accent);
+            prisma_word(13,y+5,layer_label[layer],1,selected?C_BLACK:ink);
+            prisma_word(80,y+5,v,1,on?accent:PANEL_OFF);
+        }else{
+            panel_row(y,20,selected,accent);
+            panel_text(14,y+13,1,selected?accent:ink,ALIGN_LEFT,layer_label[layer]);
+            panel_text(80,y+13,1,ink,ALIGN_LEFT,v);
         }
-        panel_row(y, 20, selected, colour);
-        if(on)cv_rect(13,y+5,4,10,colour);
-        if(selected)cv_rect(8,y+1,2,18,colour);
-        panel_text(23, y + 14, 1, on || selected ? C_WHITE : PANEL_OFF, ALIGN_LEFT, layer_label[layer]);
-        for (unsigned j = 0; j < 8; ++j) {
-            const bool current = j == layer_variation[active_city][layer];
-            cv_rect(76 + 11 * j, y + 7, 8, 6, current ? (on || selected ? colour : PANEL_OFF) : PANEL_DIM);
-        }
-        cv_rect(171, y + 7, 55, 6, PANEL_DIM);
-        cv_rect(171, y + 7, visible_levels[layer], 6, colour);
+        panel_text(112,y+13,1,muted?ALERT:ink,ALIGN_LEFT,muted?"MUTE":on?"ON":"OFF");
+        cv_rect(171,y+7,55,6,PANEL_DIM);
+        cv_rect(171,y+7,visible_levels[layer],6,prisma || selected?accent:C_WHITE);
     }
-    panel_footer(204, false);
-    panel_text(191,204,1,scene_ink[scene],ALIGN_RIGHT,safe_boot?"SAFE":scene_names[scene]);
+    panel_footer(204,false);
+    if(chain_run)panel_text(191,204,1,scene_ink[scene],ALIGN_RIGHT,"CHAIN");
     panel_cards();
 }
 
@@ -312,7 +331,7 @@ static void panel_stage(void)
     int x[LAYER_COUNT], y[LAYER_COUNT];
     PanelRect boxes[10] = {{10,57,29,14},{201,57,29,14},{10,190,29,14},{201,190,29,14}};
     unsigned boxes_used = 4;
-    panel_header("MAP", layer_ink[selected_layer]);
+    panel_header("MAP",display_palette->accent);
     panel_footer(51,false);
     if(listen_mask==63u)panel_fill_banner(101,33,ALIGN_CENTER);
     else panel_listen_note(33,ALIGN_CENTER,101);
@@ -369,6 +388,31 @@ static void panel_variation_pixels(int x, int y, unsigned variation, uint16_t co
         cv_rect(x + 6 * i, y, 4, 4, i == variation ? colour : PANEL_DIM);
 }
 
+/* Reconstruct from the sparse edits once per grid draw, never on a live
+ * cursor tick. Undo, city changes and restored data cannot leave stale marks. */
+typedef struct {
+    int8_t velocity[6][16];
+    uint16_t probability[6],repeat[6],locks;
+} DrumMarks;
+
+static void drum_marks(DrumMarks *m,unsigned city,unsigned slot)
+{
+    memset(m,0,sizeof *m);
+    const unsigned shape=step_key(city,slot,0,0);
+    const unsigned rule=rule_key(city,slot,0,0);
+    const unsigned lock=lock_key(city,slot,0);
+    for(unsigned i=0;i<edit_capacity();i++){
+        const StepShape *p=&step_shapes[i];
+        const unsigned a=p->key-shape,b=p->key-rule,c=p->key-lock;
+        if(a<96)m->velocity[a/16][a%16]=p->value[0];
+        if(b<96){
+            if(p->value[0]<0)m->probability[b/16]|=1u<<(b%16);
+            if(p->value[1] || p->value[2])m->repeat[b/16]|=1u<<(b%16);
+        }
+        if(c<16)m->locks|=1u<<c;
+    }
+}
+
 static void panel_seq(void)
 {
     const GrooveEdit *edit = &groove_edits[active_city];
@@ -413,6 +457,13 @@ static void panel_seq(void)
 
     panel_fill_banner(232, 60, ALIGN_RIGHT);
     const unsigned slot = edit->scene + 4u * variation;
+    DrumMarks marks;
+    drum_marks(&marks,active_city,slot);
+    if(!shape_full)for(unsigned step=0;step<16;step++){
+        int x=49+1115*step/100;
+        if(marks.locks&(1u<<step))cv_rect(x+2,69,5,5,scene_ink[1]);
+        else if(!(step%4))cv_rect(x,71,8,2,PANEL_OFF);
+    }
     const GroovePattern *groove = &groove_patterns[city_pattern_bank(origin)][edit->scene][variation];
     for (unsigned lane = 0; lane < 6; ++lane) {
         const uint16_t mask = groove->hit[lane] ^ (draft_matches(active_city,slot)?draft.mask[lane]:drum_edit_mask(active_city,lane,slot));
@@ -423,13 +474,24 @@ static void panel_seq(void)
         if(muted){
             cv_line(9,y+8,13,y+12,C_WHITE);cv_line(9,y+12,13,y+8,C_WHITE);
         }
-        panel_text(17,y+13,1,muted?PANEL_OFF:lane_ink,ALIGN_LEFT,drum_names[lane]);
+        panel_text(17,y+13,1,muted?PANEL_OFF:lane==drum_lane?colour:lane_ink,ALIGN_LEFT,drum_names[lane]);
         for(unsigned step=0;step<16;++step){
             int x=49+1115*step/100;
             bool hit=mask&(1u<<step);
+            const int velocity=marks.velocity[lane][step];
+            const int h=velocity<0?10+velocity*6/10:10+velocity*2/10;
+            if(step && !(step%4))cv_rect(x-2,y+3,1,15,PANEL_OFF);
             if(hit && muted)panel_box(x,y+4,8,10,PANEL_OFF);
-            else if(prisma)soft_rect(x,y+4,8,10,hit?lane_ink:step%4?PANEL_DIM:RGB(78,83,107));
-            else cv_rect(x,y+4,8,10,hit?PANEL_HIT:PANEL_DIM);
+            else if(prisma){
+                if(hit)soft_rect(x,y+14-h,8,h,lane_ink);
+                else soft_rect(x,y+4,8,10,step%4?PANEL_DIM:RGB(87,94,97));
+            }else{
+                cv_rect(x,y+4,8,10,hit?PANEL_HIT:step%4?PANEL_DIM:RGB(80,80,80));
+                if(velocity)cv_rect(x,y+2,1+(velocity+10)*7/20,1,C_WHITE);
+            }
+            if(marks.probability[lane]&(1u<<step))
+                for(int j=0;j<8;j+=2)cv_rect(x+j,y+10,1,3,hit?PANEL_BG:C_WHITE);
+            if(marks.repeat[lane]&(1u<<step))cv_rect(x+1,y+18,6,1,lane_ink);
         }
         if (visible_playhead < 16u)
             cv_rect(49 + 1115 * visible_playhead / 100, y + 15, 8, 2, colour);
@@ -527,42 +589,77 @@ static void panel_edit(void)
 
 static void panel_global(void)
 {
-    static const char *const names[] = {"BPM RELEASE","SWING","BASS MODE","LEAD MODE",
-        "GENERATE CITY","DELETE CITY","FACTORY RESET","CLOCK"};
+    static const char *const names[GLO_COUNT]={
+        "BPM RELEASE","CLOCK","SWING","BASS MODE","LEAD MODE","SKIN","PALETTE",
+        "GENERATE CITY","DELETE CITY","FACTORY RESET"};
+    static const char *const headings[GLO_COUNT]={
+        [GLO_RELEASE]="TEMPO",[GLO_BASS]="SOUND / DISPLAY",
+        [GLO_CREATE]="CITIES",[GLO_DELETE]="DANGER"};
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("GLOBAL", colour);
     if (global_confirmation) {
         const bool notice = global_confirmation <= GLO_DIALOG_FACTORY;
-        const char *prompt = global_confirmation == GLO_DIALOG_LIMIT ? "8 CITIES MAX" :
-            global_confirmation == GLO_DIALOG_FACTORY ? "CANNOT DELETE FACTORY CITY" :
-            global_confirmation == GLO_CREATE + 1u ? "GENERATE RANDOM CITY?" :
-            global_confirmation == GLO_DELETE + 1u ? "DELETE CURRENT CITY?" :
-            reset_all_cities ? "RESET ALL CITIES?" : "RESET CURRENT CITY?";
-        panel_row(82, 104, true, colour);
-        if(!notice)panel_text(120,102,1,C_WHITE,ALIGN_CENTER,"GLOBAL");
-        panel_text(120, 124, 1, colour, ALIGN_CENTER, prompt);
-        if (global_confirmation == GLO_DELETE + 1u)
-            panel_text(120, 144, 1, C_WHITE, ALIGN_CENTER, panel_city_name(active_city));
-        if (global_confirmation == GLO_DIALOG_LIMIT)
-            panel_text(120, 144, 1, C_WHITE, ALIGN_CENTER, "DELETE ONE TO GENERATE");
-        panel_text(120, 164, 1, C_WHITE, ALIGN_CENTER, notice ? "OCT- BACK" : "OCT+ CONFIRM * OCT- CANCEL");
+        bool create=global_confirmation==GLO_CREATE+1u;
+        bool remove=global_confirmation==GLO_DELETE+1u;
+        const uint16_t accent=notice?PANEL_OFF:create?SUCCESS:ALERT;
+        const char *prompt=global_confirmation==GLO_DIALOG_LIMIT?"8 CITIES MAX":
+            global_confirmation==GLO_DIALOG_FACTORY?"FACTORY CITY":
+            create?"ADD CITY?":remove?"DELETE CITY?":reset_all_cities?"RESET ALL?":"RESET CITY?";
+        char detail[]="REMOVE 0 CUSTOM CITIES";
+        const unsigned custom=city_count-FACTORY_COUNT;
+        detail[7]='0'+custom;
+        if(custom==1)memcpy(detail+19,"Y",2);
+        panel_row(67,132,true,accent);
+        panel_text(120,96,2,accent,ALIGN_CENTER,prompt);
+        panel_text(120,120,1,C_WHITE,ALIGN_CENTER,notice?(global_confirmation==GLO_DIALOG_LIMIT?"NO FREE SLOTS":"DELETE BLOCKED"):
+            create?"USE ONE FREE SLOT":remove || !reset_all_cities?panel_city_name(active_city):
+            custom?detail:"DISCARD ALL CITY EDITS");
+        if(!notice && !create)panel_text(120,140,1,PANEL_OFF,ALIGN_CENTER,remove?"REMOVE CITY AND EDITS":
+            reset_all_cities?"RESTORE 3 FACTORY CITIES":"DISCARD CITY EDITS");
+        panel_text(120,178,1,C_WHITE,ALIGN_CENTER,notice?"OCT- BACK":"OCT- CANCEL     OCT+ CONFIRM");
         return;
     }
     char swing[6];
     char *percent = panel_uint(swing, city_swing[active_city]);
     *percent++ = '%';
     *percent = 0;
-    const char *const values[] = {tempo_manual[active_city] ? "MANUAL" : "AUTO", swing,
-        city_bass_alien[active_city] ? "ALIEN" : "HOLD", city_lead_alien[active_city] ? "ALIEN" : "HOLD",
-        "", "", reset_all_cities ? "ALL CITIES" : "CURRENT CITY", sources[qa_source]};
-    for (unsigned i = 0; i < GLO_COUNT; ++i) {
-        const int y = 44 + 24 * (int)i;
-        const bool selected = global_row == i;
-        panel_row(y, 21, selected, colour);
-        if (selected) panel_text(14, y + 14, 1, colour, ALIGN_LEFT, ">");
-        panel_text(24, y + 14, 1, selected ? colour : C_WHITE, ALIGN_LEFT, names[i]);
-        panel_text(226, y + 14, 1, selected ? colour : PANEL_OFF, ALIGN_RIGHT, values[i]);
+    char slots[]="0/8";
+    slots[0]='0'+city_count;
+    const char *palette=display_palette->name;
+    char automatic[16]="AUTO ";
+    if(!palette_override[city_pattern_bank(active_city)]){
+        memcpy(automatic+5,palette,panel_text_length(palette)+1);
+        palette=automatic;
+    }
+    const char *const values[GLO_COUNT]={
+        tempo_manual[active_city]?"MANUAL":"AUTO",sources[qa_source],swing,
+        city_bass_alien[active_city]?"ALIEN":"HOLD",city_lead_alien[active_city]?"ALIEN":"HOLD",
+        prisma?"PRISMA":"CLASSIC",palette,slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
+        reset_all_cities?"ALL CITIES":"CURRENT CITY"};
+    int y=38;
+    for(unsigned i=0;i<GLO_COUNT;i++){
+        const bool selected=i==global_row, danger=i>=GLO_DELETE;
+        const uint16_t accent=danger?ALERT:colour;
+        if(headings[i]){
+            int end=panel_text(8,y+9,1,danger?ALERT:prisma?colour:PANEL_OFF,ALIGN_LEFT,headings[i]);
+            cv_rect(end+4,y+6,228-end,1,danger?ALERT:PANEL_DIM);
+            y+=12;
+        }
+        panel_row(y,13,selected,accent);
+        panel_text(14,y+10,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
+        panel_text(216,y+10,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
+        if(selected && i!=GLO_CREATE && i!=GLO_DELETE){
+            panel_text(205-6*panel_text_length(values[i]),y+10,1,accent,ALIGN_LEFT,"<");
+            panel_text(226,y+10,1,accent,ALIGN_RIGHT,">");
+        }
+        y+=14;
+    }
+    if(global_row==GLO_SKIN || global_row==GLO_PALETTE)panel_text(120,235,1,PANEL_OFF,ALIGN_CENTER,"SESSION ONLY");
+    if(global_row==GLO_RESET || global_row==GLO_DELETE){
+        const char *scope=global_row==GLO_DELETE?(active_city<FACTORY_COUNT?"FACTORY CITY PROTECTED":"REMOVE CITY AND EDITS"):
+            reset_all_cities?"RESET ALL CITY SLOTS":"RESET CURRENT CITY";
+        panel_text(120,235,1,ALERT,ALIGN_CENTER,scope);
     }
 }
 
@@ -572,12 +669,13 @@ static void panel_save(void)
     const char *city_target=reset_target<city_count?panel_city_name(reset_target):"ALL CITIES";
     panel_header("SAVE", colour);
     if (save_confirm || qa_save_pending) {
-        panel_row(82, 104, true, colour);
+        const uint16_t accent=save_confirm && (save_row==SAVE_RESET_CITY || (save_kind && save_action))?ALERT:SUCCESS;
+        panel_row(82,104,true,accent);
         if(!save_kind && save_row==SAVE_MAIN)
             panel_text(120,102,1,C_WHITE,ALIGN_CENTER,restore_pending?"USB RESTORE":save_current_city?panel_city_name(active_city):"ALL CITY SLOTS");
-        panel_text(120, 124, 1, colour, ALIGN_CENTER, save_confirm ? (save_row==SAVE_RESET_CITY?"RESET?":save_kind?(save_action==1?"LOAD POINT?":save_action==2?"DELETE POINT?":"SAVE POINT?"):save_current_city?"SAVE CURRENT CITY?":"SAVE ALL CITIES?") : "SAVING");
-        panel_text(120, 144, 1, C_WHITE, ALIGN_CENTER, save_confirm ? (save_row==SAVE_RESET_CITY?city_target:save_kind?"RETURN POINT":"SAVE TO DEVICE") : quiet()?"WRITING AND VERIFYING":"WAITING FOR SILENCE");
-        if (save_confirm) panel_text(120, 164, 1, C_WHITE, ALIGN_CENTER, "OCT+ CONFIRM * OCT- CANCEL");
+        panel_text(120, 124, 1, accent, ALIGN_CENTER, save_confirm ? (save_row==SAVE_RESET_CITY?"RESET?":save_kind?(save_action==1?"LOAD POINT?":save_action==2?"DELETE POINT?":"SAVE POINT?"):save_current_city?"SAVE CURRENT CITY?":"SAVE ALL CITIES?") : "SAVING");
+        panel_text(120, 144, 1, C_WHITE, ALIGN_CENTER, save_confirm ? (save_row==SAVE_RESET_CITY?city_target:save_kind?(save_action==2?"REMOVE RETURN POINT":save_action==1?"REPLACE CITY SETTINGS":"WRITE RETURN POINT"):save_current_city?"AUTOSAVE WILL PAUSE":"WRITE ALL CITY SLOTS") : quiet()?"WRITING AND VERIFYING":"WAITING FOR SILENCE");
+        if (save_confirm) panel_text(120, 164, 1, C_WHITE, ALIGN_CENTER, "OCT- CANCEL     OCT+ CONFIRM");
     } else {
         static const char *const rows[]={"SAVE","POINT","DELETE POINT"};
         static const char *const actions[]={"SAVE","LOAD","DELETE"};
@@ -586,7 +684,9 @@ static void panel_save(void)
             panel_row(y,36,i==save_row,colour);
             if(i==save_row)cv_rect(13,y+11,3,14,colour);
             panel_text(23,y+21,1,i==save_row?colour:C_WHITE,ALIGN_LEFT,rows[i]);
-            panel_text(226,y+21,1,i==save_row?colour:PANEL_OFF,ALIGN_RIGHT,i==SAVE_RESET_CITY?city_target:!i?(save_current_city?"CURRENT CITY":"ALL CITIES"):
+            if(i==save_row && (i==SAVE_MAIN || (i==SAVE_POINT && point_present[RETURN_POINT_KIND] && point_available[RETURN_POINT_KIND])))
+                panel_text(228,y+21,1,colour,ALIGN_RIGHT,">");
+            panel_text(218,y+21,1,i==save_row?colour:PANEL_OFF,ALIGN_RIGHT,i==SAVE_RESET_CITY?city_target:!i?(save_current_city?"CURRENT CITY":"ALL CITIES"):
                 !point_available[RETURN_POINT_KIND]?(point_present[RETURN_POINT_KIND]?(i==SAVE_POINT && i==save_row?"LOAD":"READ ONLY"):
                     point_block_reason[RETURN_POINT_KIND]?point_block_reason[RETURN_POINT_KIND]:"FLASH OFFLINE"):i==SAVE_POINT && i==save_row?actions[save_action]:point_present[RETURN_POINT_KIND]?"SAVED":"EMPTY");
         }
@@ -643,7 +743,7 @@ static void meter_column(unsigned layer,int x,int y)
 }
 static void panel_mix_page(void)
 {
-    panel_header(mix_calibration?"ENCODERS":"MIXER",layer_ink[selected_layer]);
+    panel_header(mix_calibration?"ENCODERS":"MIXER",display_palette->accent);
     panel_footer(51,false);
     if(listen_mask==63u)panel_fill_banner(101,33,ALIGN_CENTER);
     else panel_listen_note(33,ALIGN_CENTER,101);
@@ -667,7 +767,7 @@ static void panel_mix_page(void)
         panel_text(12,208,1,C_WHITE,ALIGN_LEFT,load);
         unsigned percent=used>=256u*544u?100u:used*100u/(256u*544u);
         cv_rect(132,202,96,6,PANEL_DIM);
-        cv_rect(132,202,percent*96/100,6,percent>=100?RGB(255,75,85):percent>=80?scene_ink[1]:city_ink[0]);
+        cv_rect(132,202,percent*96/100,6,percent>=100?RGB(255,75,85):percent>=80?scene_ink[1]:SUCCESS);
         panel_text(12,222,1,audio_lite?layer_ink[1]:PANEL_OFF,ALIGN_LEFT,phase_relief?"LOAD GUARD: SHELF / DRY PHS":compact_fx?"LOAD GUARD: 11K + FX LITE":drum_stride==4?"LOAD GUARD: DRUMS 11K":drum_stride==2?"LOAD GUARD: DRUMS 22K":audio_lite?"LOAD GUARD: REVERB OFF":"LOAD GUARD: OFF");
         return;
     }
@@ -716,7 +816,7 @@ static void panel_live(void)
             if (width == visible_levels[layer]) continue;
             visible_levels[layer] = width;
             cv_begin(55, 6, PANEL_DIM);
-            cv_rect(0, 0, width, 6, layer_ink[layer]);
+            cv_rect(0,0,width,6,prisma || layer==selected_layer?layer_ink[layer]:C_WHITE);
             cv_blit(171, 68 + 22 * i);
         }
     } else if(page==PAGE_PERF && arp_display!=arp_activity()){
@@ -828,6 +928,7 @@ static void panel_render(void)
     static unsigned last_fill, last_bpm, last_master, last_transport;
     static uint32_t full_at;
     static bool initial_draw = true, last_saving;
+    if(panel_dirty)display_palette=city_palette(active_city);
     const bool show_help=edit_held && !edit_used && fm1_ms-edit_at>=500u && !panel_modal();
     if(show_help!=help_visible){help_visible=show_help;panel_dirty=true;}
     if(help_visible){
@@ -850,7 +951,7 @@ static void panel_render(void)
     const unsigned transport = (qa_running?2u:0u) | !!groove_enabled;
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
     const bool live_due = fm1_ms - panel_live_at >= interval;
-    if(page==PAGE_LAB && fm1_ms-full_at>=(lab_tab==LAB_SCOPE?interval*2:500u) &&
+    if(page==PAGE_LAB && !tool_menu && fm1_ms-full_at>=(lab_tab==LAB_SCOPE?interval*2:500u) &&
        (lab_tab==LAB_SCOPE || lab_tab==LAB_SYSTEM))panel_dirty=true;
     if (panel_notice && !qa_save_pending && (int32_t)(fm1_ms - panel_notice_until) >= 0) {
         panel_notice = 0;
@@ -881,7 +982,8 @@ static void panel_render(void)
         }
     }
     card_updates=0;
-    const bool refresh_header = live_due && master != last_master;
+    static const char *last_status;
+    const bool refresh_header = live_due && (master!=last_master || last_status!=panel_status());
     if (!panel_dirty && !refresh_header) {
         if (live_due) {
             panel_live_at = fm1_ms;
@@ -900,6 +1002,7 @@ static void panel_render(void)
     last_fill = fill;
     last_bpm = bpm;
     last_master = master;
+    last_status=panel_status();
     last_transport = transport;
     last_saving = qa_save_pending;
     panel_live_at = fm1_ms;

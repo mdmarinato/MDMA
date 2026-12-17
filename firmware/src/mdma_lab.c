@@ -43,10 +43,15 @@ static void undo_apply(void)
     panel_feedback("UNDO");
 }
 
+static bool lab_uses_layer(void)
+{
+    return lab_tab==LAB_MATRIX || lab_tab==LAB_ENV;
+}
+
 static void lab_knobs(int sel)
 {
     int bank=fm1_enc_take(ENC_PRESETS),opt=fm1_enc_take(ENC_ALGORITHM);
-    if(bank)panel_select_layer(panel_layer_turn(selected_layer,bank));
+    if(bank && lab_uses_layer())panel_select_layer(panel_layer_turn(selected_layer,bank));
     const unsigned l=selected_layer;
     volatile ModContour *c=contours+l;
     if(lab_tab==LAB_MATRIX)lab_slot=panel_cycle(lab_slot,sel,4);

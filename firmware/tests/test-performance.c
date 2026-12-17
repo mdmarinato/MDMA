@@ -16,8 +16,9 @@ static void performance(void)
 {
     panel_defaults();groove_publish();
     page=PAGE_HOME;panel_set_layers(3);drum_mutes=21;
-    press(BTN_REC);assert(!prisma && page==PAGE_HOME && groove_enabled==3 && drum_mutes==21);
-    press(BTN_REC);assert(prisma && groove_enabled==3);
+    press(BTN_REC);fm1_ms+=599;release(BTN_REC);assert(prisma);
+    press(BTN_REC);fm1_ms+=600;panel_buttons(0,0);release(BTN_REC);assert(!prisma && page==PAGE_HOME && groove_enabled==3 && drum_mutes==21);
+    press(BTN_REC);fm1_ms+=650;release(BTN_REC);assert(prisma && groove_enabled==3);
     press(BTN_ARP);assert(page==PAGE_PERF && arp_on);
     panel_key(10);assert(snapshots[0].ready);
     panel_mix[0][2][0]=85;drum_mutes=47;panel_set_layers(5);
@@ -29,9 +30,18 @@ static void performance(void)
     qa_source=qa_running=1;++qa_start_serial;
     for(unsigned i=0;i<49;i++){
         tick(i+1);
-        assert(live_scene==scene_chain[(i/16)%3]);
+        assert(live_scene==scene_chain[(i/16)%3] && panel_scene()==live_scene);
     }
     panel_key(20);assert(!chain_run && !chain_length);
+    page=PAGE_HOME;
+    /* The panel follows each press. Audio keeps the bar and takes the last choice. */
+    panel_key(3);assert(panel_scene()==1 && live_scene==0);
+    panel_key(8);assert(panel_scene()==3 && live_scene==0);
+    panel_key(5);assert(panel_scene()==2 && live_scene==0);
+    for(unsigned i=50;i<=64;i++){tick(i);assert(!live_scene && panel_scene()==2);}
+    tick(65);assert(live_scene==2 && panel_scene()==2);
+    panel_key(1);assert(!panel_scene() && live_scene==2);
+    page=PAGE_PERF;
     selected_layer=1;
     qa_running=0;arp_keys=5;arp_poll();
     assert(arp_waiting() && !arp_note && !key_gate[1]);
@@ -149,9 +159,39 @@ static void display_gestures(void)
     fm1_ms+=100;panel_render();assert(!panel_notice);
 }
 
+static void quick_tools(void)
+{
+    page=PAGE_LAB;lab_tab=LAB_MATRIX;lab_slot=0;
+    press(BTN_REC);fm1_ms+=349;release(BTN_REC);
+    assert(lab_tab==LAB_ENV && !tool_menu);
+    press(BTN_REC);fm1_ms+=350;panel_buttons(0,0);
+    assert(tool_menu && tool_choice==LAB_ENV);
+    enc[ENC_SELECT]=2;panel_scan_knobs();
+    assert(tool_choice==LAB_GROUPS && lab_tab==LAB_ENV);
+    release(BTN_REC);assert(!tool_menu && lab_tab==LAB_GROUPS);
+    press(BTN_REC);fm1_ms+=400;panel_buttons(0,0);
+    press(BTN_HOME);release(BTN_REC);
+    assert(!tool_menu && page==PAGE_HOME && lab_tab==LAB_GROUPS);
+    press(BTN_REC);press(BTN_HOME);fm1_ms+=700;release(BTN_REC);
+    assert(page==PAGE_STAGE && rec_gesture==REC_IDLE);
+
+    DrumMarks m;
+    memset(step_shapes,0,sizeof step_shapes);
+    assert(shape_set(step_key(1,4,2,7),0,5));
+    assert(rule_edit(rule_key(1,4,2,7),0,-10));
+    assert(rule_edit(rule_key(1,4,2,7),2,2));
+    assert(shape_set(lock_key(1,4,8),0,3));
+    drum_marks(&m,1,4);
+    assert(m.velocity[2][7]==5 && m.probability[2]==128 && m.repeat[2]==128 && m.locks==256);
+    drum_marks(&m,1,5); /* Rules span scenes, locks and velocity do not. */
+    assert(!m.velocity[2][7] && m.probability[2]==128 && !m.locks);
+    drum_marks(&m,0,4);
+    assert(!m.probability[2] && !m.repeat[2] && !m.locks);
+}
+
 int main(void)
 {
-    performance();notes();drums();
+    performance();notes();drums();quick_tools();
     int32_t v[]={60000,-30000};stereo_peak(v);
     assert(v[0]<=32767 && v[0]>26214 && abs(v[0]+2*v[1])<=1);
     for(unsigned skin=0;skin<2;skin++){

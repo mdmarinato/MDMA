@@ -52,6 +52,34 @@ static void session(void)
     drum_mutes=0;
 }
 
+static void layer_navigation(void)
+{
+    const unsigned bpm=groove_edits[active_city].bpm;
+    const unsigned order[]={0,1,4,2,3,5};
+    page=PAGE_LAB;lab_slot=3;
+    for(unsigned tab=0;tab<LAB_COUNT;tab++){
+        lab_tab=tab;selected_layer=0;
+        for(unsigned i=1;i<=6;i++){
+            press(BTN_OCT_UP);fm1_ms+=400;release(BTN_OCT_UP);
+            assert(selected_layer==(tab<=LAB_ENV?order[i%6]:0));
+            assert(page==PAGE_LAB && lab_tab==tab && lab_slot==3);
+        }
+        press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+        assert(selected_layer==(tab<=LAB_ENV?5:0));
+        input(ENC_PRESETS,1);
+        assert(selected_layer==0);
+    }
+    page=PAGE_SEQ;seq_layer=0;held_seq_step=16;
+    press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+    assert(seq_layer==5 && page==PAGE_SEQ && !selected_layer);
+    held_seq_step=3;
+    press(BTN_OCT_UP);release(BTN_OCT_UP);assert(seq_layer==5);
+    held_seq_step=16;
+    press(BTN_OCT_UP);release(BTN_OCT_UP);assert(!seq_layer);
+    assert(!tempo_direction && groove_edits[active_city].bpm==bpm);
+    lab_slot=lab_tab=0;
+}
+
 static void modulate(void)
 {
     page=PAGE_EDIT;selected_layer=1;press(BTN_REC);
@@ -70,7 +98,7 @@ static void modulate(void)
         assert(groove_inc(25)==3374406u*4);
     }
     cents[0]=0;
-    press(BTN_REC);assert(lab_tab==LAB_ENV);
+    press(BTN_REC);release(BTN_REC);assert(lab_tab==LAB_ENV);
     input(ENC_KNOB1,-127);input(ENC_KNOB2,-127);input(ENC_KNOB3,-16);
     input(ENC_KNOB4,-127);
     assert(mod_envelope(1,true)==127);
@@ -122,7 +150,7 @@ static void meters(void)
 int main(void)
 {
     panel_defaults();groove_publish();
-    session();modulate();meters();
+    session();layer_navigation();modulate();meters();
     memset(flash,0x55,sizeof flash);safe_boot=true;save_probe_boot();
     assert(!groove_save_ready);
     for(unsigned i=0;i<5;i++){

@@ -63,12 +63,28 @@ static void lab_system(uint16_t ink)
         groove_save_ready?"SAVE READY":"SAVE PROTECTED");
 }
 static const char *const lab_names[]={"MATRIX","CONTOUR","TUNING","GROUPS","SCOPE","SYSTEM"};
+static void panel_tool_menu(void)
+{
+    const uint16_t ink=layer_ink[selected_layer];
+    panel_header("TOOLS",ink);
+    for(unsigned i=0;i<LAB_COUNT;i++){
+        int y=45+31*i;
+        bool chosen=tool_choice==i;
+        panel_row(y,28,chosen,ink);
+        char n[]={(char)('1'+i),0};
+        panel_text(18,y+18,1,PANEL_OFF,ALIGN_LEFT,n);
+        panel_text(45,y+20,2,chosen?ink:C_WHITE,ALIGN_LEFT,lab_names[i]);
+        if(i==lab_tab)cv_rect(214,y+11,6,6,ink);
+    }
+}
+
 static void panel_lab(void)
 {
     static const char *const sources[]={"OFF","SINE","TRI","ENV","VEL"};
     static const char *const targets[]={"VOL","PAN","FLT","RES","REV","DLY","PHS","SAT","PITCH"};
     const unsigned l=selected_layer;
     const uint16_t ink=layer_ink[l];
+    if(tool_menu){panel_tool_menu();return;}
     panel_header(lab_names[lab_tab],ink);
     if(lab_tab<=LAB_ENV)panel_text(98,33,1,ink,ALIGN_CENTER,layer_label[l]);
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}

@@ -2,6 +2,11 @@
 enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB };
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_SYSTEM, LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
+enum { REC_IDLE, REC_SKIN, REC_TOOL };
+enum { SKIN_HOLD_MS=600, TOOL_HOLD_MS=350 };
+static unsigned rec_gesture,tool_choice;
+static bool tool_menu;
+static uint32_t rec_at;
 static unsigned page, selected_layer = 1;
 static const char *const layer_label[6]={"DRUMS","BASS","PLUCK","LEAD","AMB","SPARKS"};
 
@@ -21,7 +26,7 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_RELEASE, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_CLOCK, GLO_COUNT };
+enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
@@ -310,6 +315,12 @@ static void panel_adjust_global(int32_t direction)
         break;
     case GLO_BASS: city_bass_alien[active_city] ^= (unsigned)direction & 1u; break;
     case GLO_LEAD: city_lead_alien[active_city] ^= (unsigned)direction & 1u; break;
+    case GLO_PALETTE:{
+        uint8_t *choice=&palette_override[city_pattern_bank(active_city)];
+        *choice=panel_cycle(*choice,direction,PALETTE_COUNT+1);
+        break;
+    }
+    case GLO_SKIN: if(direction&1)prisma=!prisma; break;
     case GLO_CLOCK: panel_clock(direction); break;
     case GLO_RESET: reset_all_cities ^= (unsigned)direction & 1u; break;
     default: return;
@@ -458,6 +469,17 @@ static int32_t panel_knob_motion(unsigned knob,int32_t motion,bool editing)
 static void panel_scan_knobs(void)
 {
     const int32_t select=fm1_enc_take(ENC_SELECT);
+    if(page==PAGE_LAB && tool_menu){
+        if(select){
+            tool_choice=panel_cycle(tool_choice,select,LAB_COUNT);
+            panel_show();
+        }
+        /* Discard movement during selection so it cannot edit the next tool. */
+        fm1_enc_take(ENC_ALGORITHM);
+        fm1_enc_take(ENC_PRESETS);
+        for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
+        return;
+    }
     if(page==PAGE_LAB){lab_knobs(select);return;}
     if(page==PAGE_PERF){performance_knobs(select);return;}
     if(select && page==PAGE_SAVE){
@@ -543,9 +565,10 @@ static void panel_scan_knobs(void)
             }
         } else if (preset) {
             const unsigned city = city_turn(queued_city < CITY_COUNT ? queued_city : active_city, preset);
-            if (groove_enabled || qa_running)
+            if (groove_enabled || qa_running) {
                 queued_city = city == active_city ? CITY_COUNT : city;
-            else {
+                panel_show();
+            } else {
                 city_select(city, true);
                 panel_show();
             }
@@ -596,7 +619,9 @@ static void panel_scan_knobs(void)
             panel_show();
         } else if (page == PAGE_GLO) {
             global_confirmation = 0;
-            global_row = knob;
+            /* Preserve the physical knob assignment across the grouped rows. */
+            static const unsigned rows[]={GLO_RELEASE,GLO_SWING,GLO_BASS,GLO_LEAD};
+            global_row=rows[knob];
             panel_adjust_global(motion);
         } else if (page == PAGE_SCL && knob < 2) {
             if (knob == 0) city_tonic[active_city] = (uint8_t)panel_cycle(city_tonic[active_city], motion, 12);
@@ -609,9 +634,39 @@ static void panel_scan_knobs(void)
 
 static bool panel_buttons(uint32_t b, uint32_t released)
 {
-    if((b&(1u<<BTN_REC)) && (page==PAGE_EDIT || page==PAGE_STAGE || page==PAGE_LAB)){
-        lab_tab=page==PAGE_LAB?(lab_tab+1u)%LAB_COUNT:page==PAGE_STAGE?LAB_SCOPE:LAB_MATRIX;
+    /* A hold belongs to the page where it started. Other buttons cancel it. */
+    const uint32_t rec=1u<<BTN_REC;
+    if(rec_gesture && ((b&~rec) || page!=(rec_gesture==REC_SKIN?PAGE_HOME:PAGE_LAB))){
+        rec_gesture=REC_IDLE;
+        tool_menu=false;
+        panel_show();
+    }
+    if((b&rec) && (page==PAGE_EDIT || page==PAGE_STAGE)){
+        tempo_direction=0;
+        lab_tab=page==PAGE_STAGE?LAB_SCOPE:LAB_MATRIX;
         page=PAGE_LAB;stage_enabled=false;panel_show();return false;
+    }
+    if(b==rec && !edit_held && (page==PAGE_HOME || page==PAGE_LAB)){
+        rec_at=fm1_ms;
+        rec_gesture=page==PAGE_HOME?REC_SKIN:REC_TOOL;
+    }
+    if(rec_gesture==REC_SKIN && fm1_ms-rec_at>=SKIN_HOLD_MS){
+        prisma=!prisma;
+        rec_gesture=REC_IDLE;
+        panel_show();
+    }
+    if(rec_gesture==REC_TOOL && !tool_menu && fm1_ms-rec_at>=TOOL_HOLD_MS){
+        tool_choice=lab_tab;
+        tool_menu=true;
+        panel_show();
+    }
+    if(released&rec){
+        if(rec_gesture==REC_TOOL){
+            lab_tab=tool_menu?tool_choice:(lab_tab+1u)%LAB_COUNT;
+            tool_menu=false;
+            panel_show();
+        }
+        rec_gesture=REC_IDLE;
     }
     if(page==PAGE_SEQ && held_seq_step==16 && (b&(1u<<BTN_REC))){
         undo_apply();return false;
@@ -620,7 +675,6 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(undo.kind==UNDO_CHAIN)undo_apply();
         return false;
     }
-    if((b&(1u<<BTN_REC)) && page==PAGE_HOME){prisma=!prisma;panel_show();}
     if(b&(1u<<BTN_ARP)){
         arp_on = page != PAGE_PERF;
         page = arp_on ? PAGE_PERF : PAGE_HOME;
@@ -768,13 +822,18 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if (b & ((1u << BTN_SEL) | (1u << BTN_PLAY)))
         panel_show();
     GrooveEdit *edit = &groove_edits[active_city];
-    if (page == PAGE_EDIT) {
-        /* In EDIT the OCT buttons walk the layer list in HOME order instead of changing BPM. */
+    /* Keep the active editor and slot. SEQ has its own layer cursor. */
+    if (page == PAGE_EDIT || page == PAGE_LAB || page == PAGE_SEQ) {
         tempo_direction = 0;
-        if (direction) {
+        if (!direction) return false;
+        if (page == PAGE_SEQ) {
+            if (held_seq_step < 16) return false;
+            seq_layer = panel_layer_turn(seq_layer, direction);
+        } else {
+            if (page == PAGE_LAB && !lab_uses_layer()) return false;
             panel_select_layer(panel_layer_turn(selected_layer, direction));
-            panel_show();
         }
+        panel_show();
         return false;
     }
     if (page != PAGE_GLO) {

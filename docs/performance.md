@@ -30,7 +30,7 @@ SHAPE and RULES enable the hit when you edit it. Rules belong to a lane, step an
 
 ## Edit a melody
 
-In SEQ, turn knob 4 to BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. A dash marks an AUTO step that follows the built-in phrase. Hold the step to see its full value. Hold the key and use knob 1 for MIDI pitch 24–96, knob 2 for mode, knob 3 for octave or knob 4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
+In SEQ, release all steps and use OCT−/+, or turn knob 4, to choose BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. A dash marks an AUTO step that follows the built-in phrase. Hold the step to see its full value. Hold the key and use knob 1 for MIDI pitch 24–96, knob 2 for mode, knob 3 for octave or knob 4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
 
 Step memory holds **16 shared records** in the main save. A group of four adjacent melodic steps costs one record. Each edited drum shape, rule or bus lock costs one record. A full set of 64 edited melodic steps uses all 16 records. Returning all values in a record to neutral frees it. Back up before upgrading. Older firmware can reject saves with the new step types.
 

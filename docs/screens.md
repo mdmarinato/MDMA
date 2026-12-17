@@ -1,4 +1,4 @@
-# FM-1 visual guide · MDMA 0.8.0-rc1
+# FM-1 visual guide · MDMA 0.8.0-rc2
 
 Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold EDIT for half a second** for the current controls, then release to return. Tap EDIT briefly to edit the sound. Count black and white keys separately from the left. ALGO stands for ALGORITHM. SELECT is the encoder. SEL is the button.
 
@@ -9,8 +9,11 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma LIST](screens/prisma-home.png) | ![Classic LIST](screens/classic-home.png) | **LIST** HOME cycles through three stage views. SELECT highlights a layer. PRESETS changes city. Turn ALGORITHM to choose a variation. K1–4 adjust volume, pan, filter and resonance. |
-| ![Prisma Layer switches](screens/prisma-list.png) | ![Classic Layer switches](screens/classic-list.png) | **Layer switches** Count black keys from the left. Keys 1–4 select Intro, Groove, Tension or Peak. Keys 5–10 switch Drums, Bass, Amb, Pluck, Lead and Sparks. Key 11 silences or recalls the mix. PLAY/STOP flips Drums and Bass. |
+| ![Prisma LIST](screens/prisma-home.png) | ![Classic LIST](screens/classic-home.png) | **LIST** HOME cycles through three stage views. SELECT highlights a layer. PRESETS changes city. Hold REC for 600 ms to switch skins. Turn ALGORITHM to choose a variation. K1–4 adjust volume, pan, filter and resonance. |
+| ![Prisma Ibiza](screens/prisma-ibiza.png) | ![Classic Ibiza](screens/classic-ibiza.png) | **Ibiza** Turn PRESETS one click clockwise from Búzios. AUTO selects Lilac. |
+| ![Prisma Rio](screens/prisma-rio.png) | ![Classic Rio](screens/classic-rio.png) | **Rio** One more click selects Rio with the Guava accent. |
+| ![Prisma Generated city](screens/prisma-generated.png) | ![Classic Generated city](screens/classic-generated.png) | **Generated city** Generate a city in GLO. Both captures show the same recipe and its automatic color. |
+| ![Prisma Layer switches](screens/prisma-list.png) | ![Classic Layer switches](screens/classic-list.png) | **Layer switches** Count black keys from the left. Keys 1–4 select Intro, Groove, Tension or Peak. Keys 5–10 switch Drums, Bass, Amb, Pluck, Lead and Sparks. Key 11 silences or recalls the mix. The LED and display follow scene taps immediately. The last choice takes effect at the next bar. |
 | ![Prisma FX](screens/prisma-fx.png) | ![Classic FX](screens/classic-fx.png) | **FX** Press FX once from MIX. K1 reverb, K2 delay, K3 phaser, K4 saturation. Hold LFO for solo or ENV to mute the selected layer. |
 | ![Prisma EQ](screens/prisma-eq.png) | ![Classic EQ](screens/classic-eq.png) | **EQ** Press FX again. K1–4 adjust low, low mid, high mid and high bands. Each click is 1 dB. Press FX again for MIX. |
 | ![Prisma Stage Map](screens/prisma-map.png) | ![Classic Stage Map](screens/classic-map.png) | **Stage Map** HOME from LIST. The dots locate each layer in the stereo and filter field. Turn SELECT to follow a layer. REC opens Scope. |
@@ -35,7 +38,8 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma SEQ](screens/prisma-sequence.png) | ![Classic SEQ](screens/classic-sequence.png) | **SEQ** Tap SEQ. K4 changes layer. On Drums, SELECT chooses a lane. Tap a white key to toggle a hit. Hold a step for about 0.3 seconds to edit. REC with no step held undoes one edit. |
+| ![Prisma SEQ](screens/prisma-sequence.png) | ![Classic SEQ](screens/classic-sequence.png) | **SEQ** Tap SEQ. With no step held, K4 or OCT−/+ changes layer. On Drums, SELECT chooses a lane. Tap a white key to toggle a hit. Hold a step for about 0.3 seconds to edit. REC with no step held undoes one edit. |
+| ![Prisma Step marks](screens/prisma-markers.png) | ![Classic Step marks](screens/classic-markers.png) | **Step marks** Look at the first kick. Height or a stripe shows velocity, gaps mark probability, an underline marks a rule and the dot above the column flags a lock. |
 | ![Prisma Drum mutes](screens/prisma-drums.png) | ![Classic Drum mutes](screens/classic-drums.png) | **Drum mutes** Black 5–10 toggle Kick, Hat, Open, Clap, Perc and Noise. Hold LFO and tap a lane to solo it. Release LFO and add any other lanes. Black 11 restores all six. |
 | ![Prisma Shape](screens/prisma-shape.png) | ![Classic Shape](screens/classic-shape.png) | **Shape** Hold a drum step. K1 velocity, K2 timing, K3 attack, K4 release. Press ENV for Rules. |
 | ![Prisma Rules](screens/prisma-rules.png) | ![Classic Rules](screens/classic-rules.png) | **Rules** K1 probability, K2 bar interval, K3 repeats, K4 tone. Press ENV for Locks. |
@@ -62,8 +66,9 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma Matrix](screens/prisma-matrix.png) | ![Classic Matrix](screens/classic-matrix.png) | **Matrix** Tap EDIT, release it and press REC. PRESETS picks a layer. SELECT picks one of four routes. K1 source, K2 target, K3 depth, K4 speed. REC advances. HOME exits. |
-| ![Prisma Contour](screens/prisma-contour.png) | ![Classic Contour](screens/classic-contour.png) | **Contour** K1 attack, K2 decay, K3 sustain, K4 release. SELECT shapes the curve. ALGORITHM sets amount. Choose ENV in Matrix to hear it. |
+| ![Prisma Matrix](screens/prisma-matrix.png) | ![Classic Matrix](screens/classic-matrix.png) | **Matrix** Tap EDIT, release it and press REC. OCT−/+ or PRESETS picks a layer. SELECT picks one of four routes. K1 source, K2 target, K3 depth, K4 speed. REC advances. HOME exits. |
+| ![Prisma Contour](screens/prisma-contour.png) | ![Classic Contour](screens/classic-contour.png) | **Contour** OCT−/+ changes layers. K1 attack, K2 decay, K3 sustain, K4 release. SELECT shapes the curve. ALGORITHM sets amount. Choose ENV in Matrix to hear it. |
+| ![Prisma Tool picker](screens/prisma-tools.png) | ![Classic Tool picker](screens/classic-tools.png) | **Tool picker** Hold REC for 350 ms, turn SELECT and release REC. Tap REC to advance by one tool. |
 | ![Prisma Tuning](screens/prisma-tuning.png) | ![Classic Tuning](screens/classic-tuning.png) | **Tuning** SELECT chooses a pitch class. Turn K1 to tune it by up to 50 cents either way. |
 | ![Prisma Mute groups](screens/prisma-groups.png) | ![Classic Mute groups](screens/classic-groups.png) | **Mute groups** SELECT chooses a scene. Turn K1 clockwise to store its drum mutes or counterclockwise to clear. K2 recalls the group. |
 | ![Prisma Scope](screens/prisma-scope.png) | ![Classic Scope](screens/classic-scope.png) | **Scope** The top trace shows the waveform. The bars show frequency bands and L/R show stereo peaks. REC opens System. |
@@ -73,13 +78,16 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma Global](screens/prisma-global.png) | ![Classic Global](screens/classic-global.png) | **Global** GLO opens settings. SELECT chooses a row. ALGORITHM changes a value. PRESETS chooses a city. K1–4 adjust the first four settings. GLO exits. |
+| ![Prisma Global](screens/prisma-global.png) | ![Classic Global](screens/classic-global.png) | **Global** GLO opens settings. SELECT chooses a row. ALGORITHM changes a value. PRESETS chooses a city. K1–4 adjust BPM release, swing, Bass and Lead modes. GLO exits. |
+| ![Prisma City palette](screens/prisma-palette.png) | ![Classic City palette](screens/classic-palette.png) | **City palette** AUTO follows the city. PRESETS chooses a city. ALGORITHM chooses its color. |
+| ![Prisma Manual color](screens/prisma-custom.png) | ![Classic Manual color](screens/classic-custom.png) | **Manual color** This example gives Búzios the Guava accent until restart. Select AUTO to restore Mint. |
 | ![Prisma Factory reset](screens/prisma-reset.png) | ![Classic Factory reset](screens/classic-reset.png) | **Factory reset** Select FACTORY RESET. ALGORITHM chooses the current city or all cities. All cities removes generated cities. Back up first. |
 | ![Prisma Review](screens/prisma-review.png) | ![Classic Review](screens/classic-review.png) | **Review** OCT+ opens the prompt for generate, delete or reset. Check the exact target. OCT− cancels. A second OCT+ applies the change. |
 | ![Prisma Save](screens/prisma-save.png) | ![Classic Save](screens/classic-save.png) | **Save** Press SAVE. SELECT chooses a row. On the SAVE row turn ALGORITHM for current city or all cities. PRESETS selects a city. SAVE exits. |
 | ![Prisma Return point](screens/prisma-point.png) | ![Classic Return point](screens/classic-point.png) | **Return point** Choose POINT. Store a separate copy of the selected city. When available, ALGORITHM switches between saving and loading. POINT is separate from exported JSON. |
 | ![Prisma Delete point](screens/prisma-delete.png) | ![Classic Delete point](screens/classic-delete.png) | **Delete point** DELETE POINT removes only the return point. Check the prompt before confirming. |
 | ![Prisma Confirm save](screens/prisma-confirm.png) | ![Classic Confirm save](screens/classic-confirm.png) | **Confirm save** Press OCT+ to review and again to confirm. OCT− cancels. Stop playback and allow the tails to decay. Wait for CITY SAVED or SAVED AND VERIFIED before cycling power. |
+| ![Prisma Autosave paused](screens/prisma-paused.png) | ![Classic Autosave paused](screens/classic-paused.png) | **Autosave paused** Saving only one city pauses autosave. Review your other cities and save ALL CITIES to resume. |
 
 ## Safe boot
 
@@ -89,7 +97,7 @@ Hold HOME at startup to bypass city loading and block writes. Release HOME at Sy
 
 ## Menu help
 
-Hold EDIT for 500 ms and release to return. The two columns pair each physical control with its current action. The list follows the selected row, held step or active ARP task. A confirmation stays visible until you resolve it.
+Hold EDIT for 500 ms and release to return. Stage, SEQ and ARP show the eleven black keys and the active K1–4 bank. Other tools pair controls with their actions. The list follows the selected row, held step or active ARP task. A confirmation stays visible until you resolve it.
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |

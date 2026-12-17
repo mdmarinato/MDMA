@@ -1,5 +1,71 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* One screen, six pairs at most. The manual carries the longer combinations. */
+/* The key groups follow the hardware from left to right. */
+static void panel_key_map(uint16_t ink)
+{
+    const bool arp=page==PAGE_PERF,seq=page==PAGE_SEQ,drums=seq && !seq_layer;
+    const bool held=seq && held_seq_step<16;
+    panel_header(arp?"ARP":seq?"SEQ":page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST",ink);
+    panel_text(98,33,1,ink,ALIGN_CENTER,"CONTROLS");
+    panel_text(8,54,1,PANEL_OFF,ALIGN_LEFT,"BLACK KEYS");
+    for(unsigned i=0;i<11;i++){
+        const int x=8+i*20;
+        const uint16_t colour=i<4?scene_ink[i]:i==10?C_WHITE:layer_ink[layer_order[i-4]];
+        const uint16_t face=prisma && (!arp || i<4)?colour:PANEL_HIT;
+        char digit[4];
+        panel_uint(digit,i+1);
+        cv_rect(x,62,18,19,face);
+        panel_text(x+9,74,1,C_BLACK,ALIGN_CENTER,digit);
+    }
+    cv_rect(8,84,78,2,ink);
+    panel_text(47,98,1,C_WHITE,ALIGN_CENTER,arp?"ADD SCENE":"SCENES");
+    if(arp){
+        cv_rect(88,84,78,2,ink);
+        cv_rect(168,84,38,2,ink);
+        panel_text(127,98,1,C_WHITE,ALIGN_CENTER,"SAVE/LOAD AB");
+        panel_text(187,98,1,C_WHITE,ALIGN_CENTER,"CHAIN");
+    }else{
+        cv_rect(88,84,118,2,ink);
+        panel_text(147,98,1,C_WHITE,ALIGN_CENTER,drums?"DRUM MUTES":"LAYERS");
+    }
+    cv_rect(208,84,18,2,ink);
+    panel_text(217,98,1,C_WHITE,ALIGN_CENTER,arp?"ARP":"ALL");
+
+    static const char *const knobs[][4]={
+        {"VOL","PAN","FLT","RES"},{"REV","DLY","PHS","SAT"},{"LO","L-MID","H-MID","HI"},
+        {"ORDER","RATE","OCTAVES","GATE"},{"DRAFT","PREVIEW","APPLY","LAYER"},
+        {"VEL","TIME","ATK","REL"},{"HIT %","EVERY","REPEAT","TONE"},{"FLT","RES","REV","DLY"},
+        {"NOTE","MODE","OCTAVE","RESET"},{"-","-","-","LAYER"}};
+    unsigned bank=arp?3:!seq?knob_bank:drums?(held?5+step_bank:4):held?8:9;
+    for(int i=0;i<4;i++){
+        const int x=8+56*i;
+        const char key[]={'K',(char)('1'+i),0};
+        cv_rect(x,110,53,34,PANEL_ROW);
+        panel_text(x+26,122,1,ink,ALIGN_CENTER,key);
+        panel_text(x+26,137,1,C_WHITE,ALIGN_CENTER,knobs[bank][i]);
+    }
+    const char *keys[]={arp || seq?"WHITE":"PRESETS",seq?"ENV":"SELECT",
+        page==PAGE_HOME?"HOLD REC":"REC",arp?"SEL":seq?"SEQ":"HOME"};
+    const char *actions[]={arp?"PLAY":seq?(seq_layer==4?"DRONE":"STEPS"):"CITY",
+        arp?"CC TARGET":seq?"BANK":"LAYER",
+        arp?"FILL":seq?(held?"CLEAR":"UNDO"):page==PAGE_HOME?"SKIN":page==PAGE_STAGE?"SCOPE":"ENCODERS",
+        arp?"MIDI LEARN":seq?"EXIT":page==PAGE_HOME?"MAP":page==PAGE_STAGE?"MIXER":"LIST"};
+    if(drums && !held){keys[3]="OCT +/-";actions[3]="LAYER";}
+    if(seq && !drums){keys[1]=held?"SELECT":"OCT +/-";actions[1]="LAYER";}
+    if(arp && perf_focus==PERF_CHAIN){
+        keys[0]="9 / 10";actions[0]="CLEAR / RUN";
+        keys[1]="LFO";actions[1]="UNDO";
+    }else if(arp && (learn_armed || perf_focus==PERF_MIDI)){
+        keys[0]="ENV";actions[0]="CLEAR CC";
+        if(learn_armed)actions[3]="CANCEL";
+    }
+    for(unsigned i=0;i<4;i++){
+        int y=151+i*21;
+        if(!(i&1))cv_rect(8,y,224,20,PANEL_ROW);
+        panel_text(14,y+13,1,ink,ALIGN_LEFT,keys[i]);
+        panel_text(226,y+13,1,C_WHITE,ALIGN_RIGHT,actions[i]);
+    }
+}
+
 typedef struct { const char *control, *action; } ControlHint;
 static void panel_help(void)
 {
@@ -12,51 +78,17 @@ static void panel_help(void)
 } while(0)
     switch(page){
     case PAGE_PERF:
-        title="ARP";
-        if(learn_armed || perf_focus==PERF_MIDI){
-            TIP("SELECT","TARGET");
-            TIP("SEL",learn_armed?"CANCEL":"LEARN");
-            TIP("ENV","CLEAR CC");
-        }else if(perf_focus==PERF_CHAIN){
-            TIP("BLACK 1-4","ADD");
-            TIP("BLACK 9","CLEAR");
-            TIP("BLACK 10",chain_run?"STOP":"RUN");
-            TIP("LFO","UNDO");
-        }else{
-            TIP("PRESETS","SOUND");
-            TIP("WHITE","PLAY");
-            TIP("BLACK 11","ON / OFF");
-            TIP("SEL","LEARN CC");
-        }
-        TIP("ALGO","FILL LEN");
-        TIP("REC","FILL");
-        break;
     case PAGE_SEQ:
-        title=layer_label[seq_layer];
-        if(held_seq_step<16 && seq_layer!=4){
-            if(seq_layer){
-                TIP("K1","NOTE");
-                TIP("K2","MODE");
-                TIP("K3","OCTAVE");
-                TIP("K4","RESET");
-            }else{
-                TIP("ENV","BANK");
-                TIP("K1 - K4","VALUES");
-            }
-            TIP("REC","CLEAR");
-        }else{
-            TIP("K4","LAYER");
-            TIP("ALGO","VARIATION");
-            if(!seq_layer){
-                TIP("SELECT","LANE");
-                TIP("WHITE","STEP");
-                TIP("ENV","BANK");
-            }else if(seq_layer==4){
-                TIP("WHITE","PLAY");
-                TIP("EDIT","TONE");
-            }else TIP("HOLD KEY","EDIT STEP");
-            TIP("REC","UNDO");
-        }
+    case PAGE_HOME:
+    case PAGE_STAGE:
+    case PAGE_FX:
+        panel_key_map(ink);
+        return;
+    case PAGE_MIX:
+        if(!mix_calibration){panel_key_map(ink);return;}
+        title="ENCODERS";
+        TIP("K1 - K4","MEASURE");
+        TIP("REC","MIXER");
         break;
     case PAGE_EDIT:
         title="EDIT";
@@ -97,11 +129,11 @@ static void panel_help(void)
         title=lab_names[lab_tab];
         if(lab_tab==LAB_MATRIX){
             TIP("SELECT","SLOT");
-            TIP("PRESETS","LAYER");
+            TIP("OCT +/-","LAYER");
             TIP("K1 / K2","FROM / TO");
             TIP("K3 / K4","AMT / HZ");
         }else if(lab_tab==LAB_ENV){
-            TIP("PRESETS","LAYER");
+            TIP("OCT +/-","LAYER");
             TIP("K1 - K4","ADSR");
             TIP("SELECT","CURVE");
             TIP("ALGO","AMOUNT");
@@ -122,22 +154,8 @@ static void panel_help(void)
             TIP("L / R","PEAKS");
         }
         TIP("REC","NEXT");
-        TIP("HOME","LIST");
+        TIP("HOLD REC","TOOLS");
         break;
-    default:
-        if(page==PAGE_MIX && mix_calibration){
-            title="ENCODERS";
-            TIP("K1 - K4","MEASURE");
-            TIP("REC","MIXER");
-            break;
-        }
-        title=page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST";
-        TIP("PRESETS","CITY");
-        TIP("SELECT","LAYER");
-        TIP("ALGO","VARIATION");
-        TIP("FX","BANK");
-        TIP("REC",page==PAGE_MIX?"ENCODERS":page==PAGE_STAGE?"SCOPE":"SKIN");
-        TIP("HOME",page==PAGE_MIX?"LIST":page==PAGE_STAGE?"MIXER":"MAP");
     }
 #undef TIP
     panel_header(title,ink);

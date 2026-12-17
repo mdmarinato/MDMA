@@ -30,8 +30,8 @@ static int32_t fm1_enc_take(unsigned e){int32_t v=enc[e];enc[e]=0;return v;}
 static uint32_t fm1_ms;
 static volatile uint32_t mdma_audio_max_ticks;
 static uint16_t cv_px[240*240];
-#define RGB(r,g,b) 0
-#define C_WHITE 1
+#define RGB(r,g,b) ((uint16_t)((((r)>>3)<<11)|(((g)>>2)<<5)|((b)>>3)))
+#define C_WHITE 0xffff
 #define C_BLACK 0
 static void cv_rect(int x,int y,int w,int h,uint16_t c){(void)x;(void)y;(void)w;(void)h;(void)c;}
 static void cv_pset(int x,int y,uint16_t c){(void)x;(void)y;(void)c;}

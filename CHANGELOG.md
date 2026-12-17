@@ -2,7 +2,16 @@
 
 [Install and verify](docs/install.md) · [Roadmap](docs/roadmap.md)
 
-## 0.8.0-rc1 · under review
+## 0.8.0-rc2 · pre-release
+
+- Restored immediate manual scene feedback on the display and key LEDs from 0.5.7. Audio and mute groups follow the bar boundary.
+- Use OCT− and OCT+ to change layers within EDIT, MATRIX, CONTOUR and SEQ. A held step blocks the shortcut. Global REC tools ignore layer buttons.
+- Tap REC to advance through tools or hold REC and turn SELECT to jump. In LIST, hold REC for 600 ms to switch skins.
+- Choose SKIN and PALETTE in GLOBAL. Both skins use black backgrounds and 19 automatic city accents. Manual choices last until restart.
+- See the active scene, layer state, variation, edited hits and storage warnings. Hold EDIT for the physical key map or contextual controls.
+- Review the exact target before a delete or reset. Existing city files and the stable 0.7.7 download remain unchanged.
+
+## 0.8.0-rc1 · internal test build
 
 - Moved navigation hints into a two-column control list. Hold EDIT for 500 ms to see up to six controls for the current task. The overlay leaves review dialogs in place.
 - Added live ARP key and gate indicators, mixer volume values and a shared transport indicator. Expanded the map, tone controls and melodic grid. Matrix now shows the rate in hertz.
