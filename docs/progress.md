@@ -87,3 +87,7 @@ The [release](../downloads/v0.8.2/README.md) includes the firmware, checksum and
 ## 16. Playback budget and recovery
 
 The first timing pass met all 49,638 simulated deadlines. The closest workload was Studio at 60 MHz with 10.13% spare time. Synchronized routes share one tempo calculation per block. The guard can skip the intermediate drum rate on an over-budget attack, and aligned mixer ticks no longer calculate discarded drum interpolation. The recovery test covers both a drum-only reduction and full protection, including a load spike that restarts the eight-second timer. Repeat the complete timing matrix on the final image.
+
+## 17. Browser playback diagnostics
+
+The browser harness records request count, p99 and maximum render times and estimates gaps in a 1,024-frame queue. Run python3 firmware/tests/browser-audio.py DIST IMAGE --diagnose for a separate Firefox process with the baseline WebAssembly compiler disabled. This diagnostic leaves user preferences untouched. The simulation excludes output-device scheduling and the browser audio thread.
