@@ -1,14 +1,12 @@
 # Install MDMA on the M-VAVE FM-1
 
-[Download MDMA 0.7.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.7.7) · [Visual guide](screens.md)
+[Download MDMA 0.8.0](../downloads/v0.8.0/README.md) · [Visual guide](screens.md)
 
 **Before updating**, export the original cities with [City Designer](backup.md). Keep that JSON and your previous firmware package. POINT is stored separately. If upgrading from 0.6.2, [avoid resetting edited generated cities](backup.md#reset-warning-for-062).
 
-**Testing 0.8.0-rc2?** Follow the [candidate checklist](candidate.md) and use the matching RC2 firmware and checksum together. The download and terminal examples below cover stable 0.7.7.
+## Download MDMA 0.8.0
 
-## Download MDMA 0.7.7
-
-Save [mdma-0.7.7.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/mdma-0.7.7.fwsc) and [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/SHA256SUMS) in the same folder. Use **Save link as** if the checksum opens in the browser. The [HTML editor](https://github.com/mdmarinato/MDMA/releases/download/v0.7.7/MDMA-City-Designer-0.7.7.html) is optional.
+Use **Download raw file** for [mdma-0.8.0.fwsc](../downloads/v0.8.0/mdma-0.8.0.fwsc) and [SHA256SUMS](../firmware/release.sha256) in the same folder. Name the checksum file SHA256SUMS. Use **Save link as** if the checksum opens in the browser. The [HTML editor](backup.html) is optional.
 
 ## Verify the download
 
@@ -17,7 +15,7 @@ Open a terminal in the folder containing both files. Run the command for your sy
 ### Windows PowerShell
 
 ```powershell
-Get-FileHash -Path .\mdma-0.7.7.fwsc -Algorithm SHA256
+Get-FileHash -Path .\mdma-0.8.0.fwsc -Algorithm SHA256
 Get-Content -Path .\SHA256SUMS
 ```
 
@@ -43,7 +41,7 @@ On macOS and Linux, look for the firmware filename followed by `OK`. **Stop if v
 2. Follow the updater prompts with the verified `.fwsc` file.
 3. After installation, check for the USB product name `MDMA FM-1` and updater ID `FM-1_63770001`.
 
-A user reported a successful installation of 0.6.2 on a physical FM-1. Installation, upgrade, USB and recovery tests for 0.7.7 are still pending.
+The RC2 build worked on a user device. Installation, upgrade, USB and recovery tests for 0.8.0 are still pending.
 
 ## Recovery
 

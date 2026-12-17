@@ -2,7 +2,13 @@
 
 [Install and verify](docs/install.md) · [Roadmap](docs/roadmap.md)
 
-## 0.8.0-rc2 · pre-release
+## 0.8.0 · hardware review
+
+- Show the scene name on the layer list and one volume value in MIX. Move SYSTEM to GLO. Give the five REC tools descriptive names, usage hints and a power-off reminder.
+- Rebalance the six layers, soften high peaks with a linked stereo knee and cache send gains and drone fades. Keep the ARP gestures and MGR6 layout.
+- [Hardware checklist](docs/hardware.md) · [Emulator measurements](docs/lab.md#emulator-results)
+
+## 0.8.0-rc2 · test build
 
 - Restored immediate manual scene feedback on the display and key LEDs from 0.5.7. Audio and mute groups follow the bar boundary.
 - Use OCT− and OCT+ to change layers within EDIT, MATRIX, CONTOUR and SEQ. A held step blocks the shortcut. Global REC tools ignore layer buttons.
@@ -16,7 +22,7 @@
 - Moved navigation hints into a two-column control list. Hold EDIT for 500 ms to see up to six controls for the current task. The overlay leaves review dialogs in place.
 - Added live ARP key and gate indicators, mixer volume values and a shared transport indicator. Expanded the map, tone controls and melodic grid. Matrix now shows the rate in hertz.
 - Added brief feedback for snapshots, chain edits, undo and verified saves. Flash warnings stay visible longer.
-- Both skins share the same firmware, controls, audio engine and MGR6 data format. [Testing checklist](docs/candidate.md) · [Screen guide](docs/screens.md)
+- Both skins share the same firmware, controls, audio engine and MGR6 data format. [Testing checklist](docs/hardware.md) · [Screen guide](docs/screens.md)
 
 ## 0.7.7 · stable
 
