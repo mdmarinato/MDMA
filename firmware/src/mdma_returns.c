@@ -24,8 +24,26 @@ static int32_t comp_gain(unsigned kind,int32_t l,int32_t r)
     if(i>=1024)return table[kind][1024];
     return table[kind][i]+((table[kind][i+1]-table[kind][i])*(int32_t)(x&127)>>7);
 }
+/* Four decorrelated delays with an orthogonal Hadamard feedback mix. */
+static int16_t fdn_line[4][443] __attribute__((section(".pool")));
+static int32_t fdn_run(unsigned ch,int32_t input)
+{
+    static const unsigned length[]={307,349,397,443};
+    static unsigned at[4];
+    static int32_t right;
+    if(ch)return right;
+    int32_t a=fdn_line[0][at[0]],b=fdn_line[1][at[1]],c=fdn_line[2][at[2]],d=fdn_line[3][at[3]];
+    int32_t h[]={a+b+c+d,a-b+c-d,a+b-c-d,a-b-c+d};
+    for(unsigned i=0;i<4;i++){
+        fdn_line[i][at[i]]=qa_clip16(input+h[i]*39/100);
+        if(++at[i]==length[i])at[i]=0;
+    }
+    right=b+d;
+    return a-c;
+}
 static int32_t room_run(unsigned ch,int32_t input)
 {
+    if(studio[REVERB_MODEL])return fdn_run(ch,input);
     static const uint16_t lengths[2][12]={
         {279,297,319,339,356,373,389,404,139,110,85,56},
         {285,303,325,345,361,379,395,410,145,116,91,62}
@@ -96,7 +114,10 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
             return_lp[1].z1=return_lp[1].z2=0;
         }
     }
-    if(room_clear)room_lines[--room_clear]=0;
+    if(room_clear){
+        room_lines[--room_clear]=0;
+        if(room_clear<4*443)fdn_line[room_clear/443][room_clear%443]=0;
+    }
     if(!audio_lite && room_gain<32768)room_gain+=64;
     const int32_t delay_return=(int32_t)((int64_t)wet*p->dlLvl>>16);
     int32_t pair[2];

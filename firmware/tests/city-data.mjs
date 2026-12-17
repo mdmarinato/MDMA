@@ -22,7 +22,7 @@ assert.equal(data.length,19);
 const file=source.replace(/^const factory=.*;$/m,'const factory='+JSON.stringify(data)+';');
 if(process.argv.includes('--update'))writeFileSync(target,file);
 else assert(source===file,'Regenerate the city table with --update');
-const api=vm.runInNewContext(file.split('<script>')[1].split('// Browser controls')[0]+'\n({fresh,addCity,hit,toggle,decode,encode,step,variation,origin,tone,mode,mixer,eq,row,vary,stepCount})',{atob,btoa,Uint8Array});
+const api=vm.runInNewContext(file.split('<script>')[1].split('// Browser controls')[0]+'\n({upgrade,wireBytes,fresh,addCity,hit,toggle,decode,encode,step,variation,origin,tone,mode,mixer,eq,row,vary,stepCount})',{atob,btoa,Uint8Array});
 const bytes=api.fresh();
 const verify=()=>assert.deepEqual(execFileSync(executable,['--verify'],{input:bytes}),Buffer.from(bytes));
 verify();
@@ -86,3 +86,19 @@ for(const bad of [
   execFileSync(executable,['--reject'],{input:broken});
 }
 console.log('City Designer data, pattern edits, JSON, capacity and firmware round trips passed.');
+const project=api.upgrade(original);
+for(let i=0;i<64;i++)project.set([i+1,0,1,0,0,0],3976+6*i);
+project.set([5,8,201,3],4360);
+project[4492]=219;
+project[4508]=90;
+assert.equal(api.stepCount(project),64);
+const wire=api.wireBytes(project);
+assert.deepEqual(api.decode(api.encode(project)),project);
+assert.deepEqual(execFileSync(executable,['--verify'],{input:wire}),Buffer.from(wire));
+for(const [index,value] of [[4360,6],[4362,128],[4492,70],[4504,1],[4555,2]]){
+  const bad=project.slice();bad[index]=value;
+  assert.throws(()=>api.decode(api.encode(bad)));
+  execFileSync(executable,['--reject'],{input:api.wireBytes(bad)});
+}
+assert.throws(()=>api.wireBytes(project.fill(42)),/sector/);
+console.log('MGR7 City Designer and C agree on a full edit pool, settings and invalid cases.');

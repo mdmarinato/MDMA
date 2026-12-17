@@ -105,6 +105,8 @@ function addCity(b,bank){
   const r=row(b);
   r.set(tables[bank].subarray(0,496));
   r.fill(b[4],105,111);
+  const id=bank-2;
+  for(let l=0;l<6;l++)variation(b,l,1+(id*5+l*3+Math.floor(id/(l+1)))%7);
 }
 const slot=r=>r[1]+4*(r[99]&7);
 const maskAt=(r,lane,step)=>(lane?115+64*(lane-1):35)+2*slot(r)+(step>>3);
@@ -119,14 +121,62 @@ function crc32(bytes){
   for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}
   return (~c)>>>0;
 }
-function encode(b){
-  return {format:'mdma-native-mgr6',bytes:b.length,crc32:crc32(b),data:btoa(String.fromCharCode(...b))};
+// MGR7 uses a fixed transport envelope. Keep this layout aligned with mdma_project.c.
+const limits=[127,127,127,127,6,3,127,127,127,127,127,127,127,127,127,16,
+  5,8,127,127,127,127,127,127,40,40,40,40,5,16,16,15,127,100,2,1,
+  127,127,127,127,127,127,8,2,3,3,1,1];
+const extended=b=>b.length===4556;
+function upgrade(b){
+  if(extended(b))return b.slice();
+  const result=new Uint8Array(4556);result.set(b);
+  for(let i=0;i<24;i++)result[4363+4*i]=10;
+  for(let i=0;i<6;i++)result.set([3,18,80,30,64,127],4456+6*i);
+  return result;
+}
+function wireBytes(raw){
+  if(!extended(raw))return raw.slice();
+  const b=new Uint8Array(4072);
+  b.set([77,71,82,55]);
+  let src=0,dst=4;
+  while(src<raw.length){
+    const start=src,zeros=raw[src]===0&&raw[src+1]===0;
+    do{src++}while(src<raw.length && src-start<128 &&
+      (zeros?!raw[src]:raw[src]||raw[src+1]!==0));
+    const len=src-start;
+    if(dst+1+(zeros?0:len)>4072)throw Error('Project exceeds one sector. Reduce edits before transfer.');
+    b[dst++]=(zeros?128:0)+len-1;
+    if(!zeros){b.set(raw.subarray(start,src),dst);dst+=len}
+  }
+  return b;
+}
+function expandProject(b){
+  if(b.length!==4072||String.fromCharCode(...b.slice(0,4))!=='MGR7')throw Error('Invalid MGR7 signature.');
+  let src=4,dst=0;
+  const raw=new Uint8Array(4556);
+  while(dst<raw.length){
+    const tag=b[src++],len=(tag&127)+1;
+    if(tag===undefined||dst+len>raw.length||(!(tag&128)&&src+len>b.length))throw Error('Invalid project length.');
+    if(!(tag&128)){raw.set(b.subarray(src,src+len),dst);src+=len}
+    dst+=len;
+  }
+  if(b.subarray(src).some(Boolean))throw Error('Invalid project padding.');
+  for(let i=4360;i<4456;i+=4){
+    if(raw[i]>5||raw[i+1]>8||raw[i+2]===128||raw[i+3]<1||raw[i+3]>120)throw Error('Invalid modulation route.');
+  }
+  if(raw.subarray(4456,4492).some(v=>v>127)||raw.subarray(4492,4504).some(v=>Math.abs(v<<24>>24)>50)||
+     raw.subarray(4504,4508).some(v=>v>127||(v&&v<64))||limits.some((v,i)=>raw[4508+i]>v))
+    throw Error('Invalid project settings.');
+  return raw;
+}
+function encode(raw){
+  const b=wireBytes(raw);
+  return {format:b[3]===55?'mdma-native-mgr7':'mdma-native-mgr6',bytes:b.length,crc32:crc32(b),data:btoa(String.fromCharCode(...b))};
 }
 // MGR6 stores 16 shared six-byte records after the eight city slots.
 // Keep the ranges aligned with groove_decode in mdma_save_probe.c.
 function stepCount(b){
   const keys=new Set();
-  for(let i=8+8*496;i<b.length;i+=6){
+  for(let i=8+8*496;i<(extended(b)?4360:4072);i+=6){
     const key=b[i]+256*b[i+1], index=(key&32767)-1, offset=index%3072;
     const values=Array.from(b.slice(i+2,i+6),v=>v<128?v:v-256);
     const small=v=>Math.abs(v)<=10;
@@ -145,9 +195,12 @@ function stepCount(b){
   return keys.size;
 }
 function decode(obj){
-  if(obj.format!=='mdma-native-mgr6'||obj.bytes!==4072||typeof obj.data!=='string')throw Error('Expected a native MGR6 backup.');
-  const b=unpack(obj.data);
-  if(b.length!==4072 || crc32(b)!==obj.crc32 || b[5]<3 || b[5]>8 || b[4]>=b[5] ||
+  const project=obj.format==='mdma-native-mgr7';
+  if((!project&&obj.format!=='mdma-native-mgr6')||obj.bytes!==4072||typeof obj.data!=='string')throw Error('Expected a native MGR6 or MGR7 backup.');
+  const wire=unpack(obj.data);
+  if(wire.length!==4072||crc32(wire)!==obj.crc32)throw Error('Invalid city backup or checksum.');
+  const b=project?expandProject(wire):wire;
+  if(b[5]<3 || b[5]>8 || b[4]>=b[5] ||
      b[6] || b[7] || String.fromCharCode(...b.slice(0,4))!=='MGR6')throw Error('Invalid city backup or checksum.');
   const seen=new Set();
   for(let i=0;i<b[5];i++){
@@ -243,7 +296,7 @@ function step(b,l,n,value){
   if(base==null || n<0 || n>=16)throw Error('Choose a melodic step.');
   const key=32768+1+3072*b[4]+base+4*(row(b)[99+l]&7)+(n>>2);
   let free=0,pos=0;
-  for(let i=3976;i<b.length;i+=6){
+  for(let i=3976;i<(extended(b)?4360:4072);i+=6){
     const id=b[i]+256*b[i+1];
     if(id===key){pos=i;break}
     if(!id && !free)free=i;
@@ -274,7 +327,7 @@ const noteList=[['Auto',0],['Rest',-1],['Tie',-2],...Array.from({length:73},(_,i
   const n=i+24;return [pitches[n%12]+(Math.floor(n/12)-1)+' · '+n,n];
 })];
 function summary(){
-  el('summary').textContent=bytes[5]+' of 8 cities · '+stepCount(bytes)+' of 16 shared step records';
+  el('summary').textContent=bytes[5]+' of 8 cities · '+stepCount(bytes)+' of '+(extended(bytes)?64:16)+' shared step records · '+(extended(bytes)?'MGR7 project':'MGR6 compatible');
 }
 function drawLayer(){
   const r=row(bytes),l=layer;
@@ -399,7 +452,7 @@ function download(b){
   const a=document.createElement('a');a.href=url;a.download='MDMA-cities.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-el('export').onclick=()=>{download(bytes);dirty=false;status('JSON export prepared.')};
+el('export').onclick=()=>{try{download(bytes);dirty=false;status('JSON export prepared.')}catch(e){status(e.message)}};
 const digits=n=>Array.from({length:5},(_,i)=>(n>>>(7*i))&127);
 const prefix=[125,77,68,77,65];
 function ports(){
@@ -436,16 +489,17 @@ function command(input,output,op,...payload){
 }
 async function transfer(restore){
   if(busy)return;
-  const b=bytes.slice();
+  let b;
+  try{b=restore?wireBytes(bytes):new Uint8Array(4072)}catch(e){return progress(e.message)}
   const input=midi.inputs.get(el('input').value),output=midi.outputs.get(el('output').value);
   if(!input||!output)return progress('Reconnect MIDI.');
-  if(restore && !confirm('Replace the entire main save with '+cityNames(b).join(', ')+'? Any other cities and unsaved changes on the FM-1 will be lost.'))return;
+  if(restore && !confirm('Replace the entire main save with '+cityNames(bytes).join(', ')+'? Any other cities and unsaved changes on the FM-1 will be lost.'))return;
   busy=true;el('work').disabled=true;
   const send=command.bind(null,input,output);
   try{
     const start=await send(restore?3:1);
     if(!restore&&(start.length!==18 || start[10]+128*start[11]!==b.length))throw Error('Unsupported backup size.');
-    for(let i=0;i<b.length;i+=64){
+    for(let i=0;i<(extended(b)?4360:4072);i+=64){
       progress((restore?'Sending ':'Reading ')+Math.floor(i*100/b.length)+'%');
       if(restore)await send(4,i&127,i>>7,...Array.from(b.slice(i,i+64)).flatMap(v=>[v&127,v>>7]));
       else{

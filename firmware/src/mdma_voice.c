@@ -81,6 +81,9 @@ static HitVoice plucks[8], sparks_pool[6];
 static unsigned hit_count;
 static void hit_start(bool spark,unsigned inc,unsigned length,unsigned velocity,unsigned pan,unsigned profile)
 {
+#ifdef MDMA_RENDER
+    note_event(spark?5:2,inc,velocity*127/1000,0);
+#endif
     mod_trigger(spark?5:2,velocity*127/1000);
     HitVoice *pool=spark?sparks_pool:plucks;
     /* Let existing tails decay when entering load guard. Reuse the oldest

@@ -142,6 +142,7 @@ static unsigned voice_bank[6];
 #include "mdma_lead.c"
 #include "mdma_voice.c"
 #include "mdma_drone.c"
+#include "mdma_finish.c"
 #include "mdma_melody.c"
 #include "mdma_stage.c"
 #include "mdma_returns.c"
@@ -296,6 +297,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             }
         }
 #endif
+#ifdef MDMA_RENDER
+        frame=block_start+i;
+#endif
         const bool step_due = external ? (running && !i && tick_goal != consumed_ticks) : !groove_remaining;
         if (step_due && (enabled || manual_bass_inc || external)) {
             elapsed=0;
@@ -442,6 +446,10 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 }else if(!sequenced_lead_pitch)
                     sequenced_lead_pitch=(uint32_t)lead_ghost.target_pitch;
                 lead_ghost_advance(period, lead_profile, harmonic_controls);
+#ifdef MDMA_RENDER
+                if(!lead_step_rest && custom!=STEP_TIE)
+                    note_event(3,lead_ghost.target_pitch,scene_lead_gain*100u/32768u,0);
+#endif
             }
             unsigned generated=enabled;
             for(unsigned lane=2;lane<4;lane++){
@@ -487,9 +495,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             stage_update(phase,enabled);
             refresh_mix=true;
         }
-        /* Under load, advance the same exponential ramp every 64 frames.
+        /* Under load, advance the same exponential ramp every 64 or 128 frames.
          * The event still takes effect at the next control tick. */
-        if(!(stage_clock&(audio_lite?63u:15u)) && (refresh_mix || mixer_moving)){
+        if(!(stage_clock&(compact_fx?127u:audio_lite?63u:15u)) && (refresh_mix || mixer_moving)){
             mixer_slew();
             gain_pending=true;
             refresh_mix=false;
@@ -536,16 +544,25 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             const int32_t drum_vol_ctrl=heard_mix[0]&127;
             mix_room_send=compact_fx?0:room_sum*drum_vol_ctrl/(4*127);
             mix_delay_send=delay_sum*drum_vol_ctrl/(4*127);
-            qa_layer(0,drum_low,drum_low,&db[0],&db[1]);
+            int32_t drum_bus=drum_low;
+            if(studio[DRUM_BODY])drum_bus=strip_color(0,drum_bus,studio[DRUM_BODY]);
+            if(studio[TRANSIENT]){
+                static int32_t last_drum;
+                drum_bus=qa_clip16(drum_bus+(drum_low-last_drum)*(int)studio[TRANSIENT]/192);
+                last_drum=drum_low;
+            }
+            qa_layer(0,drum_bus,drum_bus,&db[0],&db[1]);
             bass_duck=duck_attack(bass_duck,duck_left);
             synth_duck=duck_attack(synth_duck,synth_duck_left);
             int32_t bass_sample=acid_render(((enabled&2u)&&!bass_step_rest)||manual_bass_inc)*(int32_t)bass_vol/100;
+            if(studio[BASS_BITE])bass_sample=strip_color(1,bass_sample,studio[BASS_BITE]);
             if(bass_sample||acid.gain)qa_layer(1,bass_sample,bass_sample,&bb[0],&bb[1]);
             /* A short treble shelf after decimation leaves the oscillator
              * and its pitch trajectory intact. */
             static int32_t previous_lead;
             const int32_t lead_bus=lead_sum/4;
-            const int32_t silk=lead_bus+(previous_lead-lead_bus)/8;
+            int32_t silk=lead_bus+(previous_lead-lead_bus)/8;
+            if(studio[LEAD_EDGE])silk=strip_color(3,silk,studio[LEAD_EDGE]);
             previous_lead=lead_bus;
             if(silk)qa_layer(3,silk,silk,&sb[0],&sb[1]);
             if((enabled&(GROOVE_PLUCK|GROOVE_AMB|GROOVE_SPARKS)) || melody_sounding())
@@ -555,6 +572,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 for(unsigned c=0;c<2;++c)sb[c]=sb[c]*gain>>15;
             }
             master_mix(playing_city,3u*step_frames/4u,db,bb,sb,next_out);
+            if(studio[HP_CUT] || studio[MONO_LOW] || studio[AIR] || studio[TRIM])finish_pair(next_out);
             if(batch)stereo_peak(next_out);
             for(unsigned c=0;c<2;++c)slope[c]=(next_out[c]-mixed[c])/4;
             drum_sum=lead_sum=room_sum=delay_sum=0;
@@ -605,6 +623,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             out[i*2+c]+=result[c];
         }
     }
+    delivery(out,n);
 #ifdef MDMA_PANEL_LCD
     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
         const unsigned decay = (panel_pcm_peaks[layer] * 15u) >> 4;

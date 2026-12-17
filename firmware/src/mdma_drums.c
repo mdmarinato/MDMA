@@ -68,6 +68,9 @@ static void drum_start(unsigned kind,unsigned f,unsigned end,unsigned q,unsigned
 static void drum_hit(unsigned lane,unsigned step,unsigned delay,unsigned velocity)
 {
     if(drum_muted(lane))return;
+#ifdef MDMA_RENDER
+    note_event(0,lane+1,velocity*127u/1000u,delay);
+#endif
     mod_trigger(0,velocity*127u/1000u);
     drum_source=lane;
     const bool kit=voice_bank[0]!=0;

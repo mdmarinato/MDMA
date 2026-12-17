@@ -27,3 +27,7 @@ New cities choose deterministic per-layer variations. Existing sets keep their s
 A guard trial gave 12.39% stress and 11.76% Lab margin at 60 MHz and at least 38.47% EQ margin at 100 MHz. The guard lengthens the mixer control interval under load and fades the room out in 64 mixer ticks. Run the complete matrix again on the final binary.
 
 The opt-in MGR7 record keeps the 4,072-byte sector payload. SYSTEM K2 clockwise arms project mode and pauses autosave until an explicit full save. Legacy K1 behavior stays available. Eight-city migration, 64 edits, boot, POINT, partial save, downgrade and malformed data passed the host project suite. Project settings belong to SAVE ALL. Keep an external MGR6 backup. Compression can refuse a dense set before writing. Never downgrade firmware with MGR7 on flash.
+
+## 5. Audio experiments and offline renderer
+
+The Studio sanitizer test passed with Euclidean previews, history rollover, independent S&H, the 88-frame limiter impulse, all five paths and extreme settings. Added opt-in strip colors, master conditioning, TPT and ladder bass alternatives, four-line feedback delay network, linked lookahead and dither. A separate freestanding build of the same C sources now renders at a fixed drum rate and collects note events without a device. The JavaScript and C project codecs agreed on all 64 records across eight cities, invalid settings and the sector size limit. Full emulator qualification is running.

@@ -9,6 +9,9 @@ static Acid acid;
 static void acid_note(unsigned inc,unsigned base,unsigned top,unsigned decay,unsigned res,bool fresh,
                       unsigned glide,unsigned attack,unsigned level,unsigned duration)
 {
+#ifdef MDMA_RENDER
+    note_event(1,inc,fresh?112:82,0);
+#endif
     if(!manual_bass_inc)mod_trigger(1,100);
     if(fresh || inc!=acid.goal_inc){
         acid.start_inc=fresh&&acid.held?inc*2u:(bass_inc?bass_inc:inc);
@@ -92,7 +95,20 @@ static int32_t acid_render(bool enabled)
     const unsigned lo=pitch-voice_scale(pitch,227),hi=pitch+voice_scale(pitch,228);
     bass_phase+=4u*lo;bass_phase2+=4u*hi;bass_sub_phase+=4u*pitch;
     int32_t x=(lead_saw(bass_phase,4u*lo)+lead_saw(bass_phase2,4u*hi))*32/100;
-    x=voice_filter(&acid.second,voice_filter(&acid.first,x));
+    const unsigned model=studio[BASS_MODEL];
+    if(model==1){
+        static MixFilter state;
+        x=qa_filter(x,16+((heard_mix[1]>>16)&127)/3,(heard_mix[1]>>24)&127,&state,0);
+    }else if(model==2){
+        static int32_t pole[4];
+        int cutoff=30+(int)(heard_mix[1]>>16&127);
+        int feedback=(int)(heard_mix[1]>>24&127);
+        x=signed_tanh(x-pole[3]*feedback/48);
+        for(unsigned i=0;i<4;i++){
+            pole[i]+=(x-pole[i])*cutoff/256;
+            x=pole[i];
+        }
+    }else x=voice_filter(&acid.second,voice_filter(&acid.first,x));
     x=signed_tanh(qa_clip16(x)*11/10)*32768/26231;
     x=voice_filter(&acid.hp,x)+lead_sin(bass_sub_phase)*9/32;
     unsigned gain=acid.gain>>9;
