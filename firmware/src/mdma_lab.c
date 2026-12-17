@@ -106,7 +106,13 @@ static void lab_knobs(int sel)
             if(k==1 && (scene_mutes[lab_scene]&64u))drum_mutes=scene_mutes[lab_scene]&63u;
         }else if(lab_tab==LAB_STUDIO){
             unsigned param=studio_page*4+k;
-            studio[param]=groove_adjust(studio[param],motion,0,studio_limit[param]);
+            unsigned value=groove_adjust(studio[param],motion,0,studio_limit[param]);
+            if(project_mode && (param==PHRASE_MODE || param==BASS_CYCLE) &&
+               value>=4 && studio[param]<4){
+                autosave_suspended=AUTO_NEW_PROJECT;
+                save_current_city=false;
+            }
+            studio[param]=value;
         }else if(lab_tab==LAB_SYSTEM && k==1 && motion>0 && !project_mode){
             /* Opt in only. Require an explicit full save before autosave can
              * migrate an existing main slot. Restore MGR6 to switch back. */

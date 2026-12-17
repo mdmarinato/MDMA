@@ -118,13 +118,15 @@ static void studio_draw(uint16_t ink)
         panel_text(15,y+18,1,ink,ALIGN_LEFT,number);
         panel_text(58,y+18,1,C_WHITE,ALIGN_LEFT,labels[p]);
         if(p==PHRASE_MODE || p==BASS_CYCLE){
-            static const char *const cycles[]={"OFF","4 BAR","2 BAR","1 BAR"};
+            static const char *const cycles[]={"OFF","4 BARS","2 BARS","1 BAR","CITY 4","CITY 8","CITY 16"};
             panel_text(221,y+18,1,ink,ALIGN_RIGHT,cycles[studio[p]]);
         }else if(p==PHRASE_DENSITY && !studio[p])
             panel_text(221,y+18,1,ink,ALIGN_RIGHT,"AUTO");
         else lab_value(221,y+20,studio[p],2,ink);
     }
-    if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK    KNOBS 1 TO 4 ADJUST",PANEL_OFF);
+    if((studio_page==PHRASE_MODE/4 || studio_page==BASS_CYCLE/4) && studio[studio_page*4]>=4)
+        panel_hint(project_mode?"CITY BARS / SAVE ALL NEEDS 0.9.1":"CITY BARS / TEMPORARY IN MGR6",PANEL_OFF);
+    else if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK    KNOBS 1 TO 4 ADJUST",PANEL_OFF);
     else{
         panel_text(120,213,1,ink,ALIGN_CENTER,"EXTRA HATS AND PERCUSSION");
         panel_text(120,229,1,PANEL_OFF,ALIGN_CENTER,"ALL LAYERS  FILTER / REVERB / DRIVE");

@@ -123,11 +123,21 @@ for(const offset of [3,8,9,10,11]){
   assert.throws(()=>api.expandProject(bad));
   execFileSync(executable,['--reject'],{input:bad});
 }
+for(const mode of [4,5,6])for(const [l,b] of [[mode,0],[0,mode],[mode,mode]]){
+  const city=project.slice();city.fill(0,4556);city[4556]=l;city[4560]=b;
+  const packed=api.wireBytes(city);
+  assert.equal(Buffer.from(packed).lastIndexOf('PHR3'),tag);
+  assert.deepEqual(api.decode(api.encode(city)),city);
+  assert.deepEqual(execFileSync(executable,['--verify'],{input:packed}),Buffer.from(packed));
+  packed[tag+3]=50;
+  assert.throws(()=>api.expandProject(packed));
+  execFileSync(executable,['--reject'],{input:packed});
+}
 project.fill(0,4560);
 assert.deepEqual(api.wireBytes(project),phrased);
 project.fill(0,4556);
 assert.deepEqual(api.wireBytes(project),wire);
-for(const [index,value] of [[4556,4],[4557,101],[4558,128],[4559,128],[4360,6],[4362,128],[4492,70],[4504,1],[4555,2]]){
+for(const [index,value] of [[4556,7],[4560,7],[4557,101],[4558,128],[4559,128],[4360,6],[4362,128],[4492,70],[4504,1],[4555,2]]){
   const bad=project.slice();bad[index]=value;
   assert.throws(()=>api.decode(api.encode(bad)));
   execFileSync(executable,['--reject'],{input:api.wireBytes(bad)});

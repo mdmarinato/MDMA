@@ -260,7 +260,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         consumed_ticks = 0;
         groove_remaining = groove_step = groove_bar = 0;
     }
-    static unsigned current_scene, pattern_city,early_lanes;
+    static unsigned current_scene, pattern_city,early_lanes,arrangement_start;
     static uint32_t patterns, origins;
     const unsigned next = (cfg >> 8) & 31u;
     unsigned lead_city = pattern_origin(enabled && (groove_step || groove_remaining) ? origins : layer_origins_command, 3);
@@ -358,6 +358,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                         rolls[lane].remaining=0;rolling&=~(1u<<lane);
                     }
                 }
+                /* A new city starts its first call. Chains keep counting
+                 * through scene changes so short links can still answer. */
+                if(!groove_bar || old_city!=playing_city)arrangement_start=groove_bar;
                 if(studio[MORPH_BARS] && (old_city!=playing_city || live_scene!=current_scene))
                     morph_begin(studio[MORPH_BARS]*step_frames*16);
                 live_scene=current_scene;
@@ -428,7 +431,8 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 int custom=melody_value(pattern_city,1,bass_variation,groove_step);
                 unsigned cycle=studio[BASS_CYCLE],velocity=0;
                 if(cycle && !manual_bass_inc && !bass_alien_active && custom==STEP_AUTO)
-                    custom=bass_phrase(voice_bank[1],current_scene,bass_variation,pos,harmonic_controls,cycle,&velocity);
+                    custom=bass_phrase(voice_bank[1],current_scene,bass_variation,
+                        cycle>=4?pos-16u*arrangement_start:pos,harmonic_controls,cycle,&velocity);
 #ifdef MDMA_RENDER
                 if(custom!=STEP_TIE)end_gate(1);
 #endif
@@ -485,7 +489,8 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 if(mode && !lead_alien){
                     scene_lead_degree=0;
                     if(custom==STEP_AUTO){
-                        PhraseStep phrase=phrase_step(voice_bank[3],current_scene,variation,lead_step,harmonic_controls,mode);
+                        PhraseStep phrase=phrase_step(voice_bank[3],current_scene,variation,
+                            mode>=4?lead_step-16u*arrangement_start:lead_step,harmonic_controls,mode);
                         custom=phrase.note;
                         velocity=phrase.velocity;
                         reply=phrase.reply;

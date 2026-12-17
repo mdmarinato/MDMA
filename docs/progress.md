@@ -99,3 +99,7 @@ Both backup orientations now recover a valid older city beside a newer CRC-corre
 ## 19. City arrangements
 
 Three factory sounds and sixteen recipes each have complementary Bass and Lead answers, percussion accents, an ambience colour and a Pluck reply. The new modes follow layer origins. Shaped steps and manual notes stay in control. Studio checks cover all banks and scenes at four, eight and sixteen bars, including independent answer rhythms, downbeats and repetition.
+
+## 20. Scene turns, playback and project compatibility
+
+Studio banks 13 and 14 offer City 4, 8 and 16. City changes start a call on the next bar. Scenes share the phrase clock so short chain entries still reach the answer. The PHR3 trailer is emitted only for the new cycles. The existing MGR6, PHR1 and PHR2 formats stay unchanged. Entering a City cycle in project mode pauses automatic writes until Save All. Both codecs passed round trips and malformed trailer checks. The rebuilt editor exports all three lengths and tests manual overrides. Keep a separate 0.8.2 backup.

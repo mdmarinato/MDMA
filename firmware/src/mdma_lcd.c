@@ -515,7 +515,7 @@ static void panel_save(void)
             save_current_city?"SAVE CURRENT CITY?":"SAVE ALL CITIES?";
         const char *effect=save_kind?(save_action==1?"REPLACE UNSAVED CITY EDITS":"MAIN SAVE UNCHANGED"):
             save_current_city?"SAVE ONE CITY AND PAUSE AUTOSAVE":
-            autosave_suspended==AUTO_NEW_PROJECT?"SWITCH TO MGR7 AND ENABLE AUTOSAVE":
+            autosave_suspended==AUTO_NEW_PROJECT?"SAVE PROJECT AND ENABLE AUTOSAVE":
             autosave_suspended?"RESUME AUTOSAVE":"KEEP AUTOSAVE ON";
         panel_row(67,132,true,accent);
         panel_text(120,94,1,C_WHITE,ALIGN_CENTER,restore_pending?"USB RESTORE":

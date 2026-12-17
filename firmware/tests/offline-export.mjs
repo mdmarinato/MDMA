@@ -104,6 +104,18 @@ for(const [mask,index,name] of [[2,4562,'Bass'],[8,4563,'Lead']]){
   assert.deepEqual(a.ends,b.ends);
   assert.notDeepEqual(a.pcm,b.pcm);
 }
+const arranged=hand.slice();
+arranged[4556]=arranged[4560]=5;
+const cityTake=await bounce(module,arranged,63,1);
+assert.deepEqual(readMidi(renderMidi(cityTake,arranged),1).filter(([c])=>c===0),
+  [[0,45,0,240],[0,52,360,480]]);
+if(dir)for(const mode of [4,5,6]){
+  const v=bass.slice(),bars=4<<(mode-4);
+  v[4556]=v[4560]=mode;
+  const t=await print(v,63,bars,'City-'+bars);
+  readMidi(renderMidi(t,v),bars);
+  writeFileSync(join(dir,'City-'+bars+'.mid'),renderMidi(t,v));
+}
 const alien=bass.slice();row(alien)[32]=1;alien.fill(0,4562);
 const bypass=alien.slice();bypass.fill(0,4560);
 assert.deepEqual((await bounce(module,alien,2,1)).pcm,(await bounce(module,bypass,2,1)).pcm);
@@ -132,12 +144,19 @@ for(const [i,name] of [[0,'Duck'],[8,'Energy'],[16,'Map']]){
 console.log('Offline renderer passed synchronized WAV, MIDI, fixed drum rates and independent controls.');
 if(dir){
   writeFileSync(join(dir,'measurements.json'),JSON.stringify(report,null,2));
-  const recipes=[];
+  const recipes=[],cities=[];
   for(let bank=3;bank<19;bank++){
     const city=upgrade(fresh());addCity(city,bank);
     const r=row(city);r[0]=132;r[111]=0;r[113]=0;
     for(let scene=0;scene<4;scene++){
       r[1]=scene;
+      const arranged=city.slice();
+      arranged.set([4,0,86,85,4,72,82,88],4556);
+      const take=await bounce(module,arranged,63,4);
+      assert.equal(take.clipped,0);
+      const notes=readMidi(renderMidi(take,arranged),4);
+      const onsets=channel=>notes.filter(([c])=>c===channel).map(n=>n[2]);
+      cities.push({bank,scene,bass:onsets(0),lead:onsets(2)});
       // Apply both optional banks to the same project and variations.
       for(const legacy of [true,false]){
         const copy=city.slice();
@@ -158,6 +177,9 @@ if(dir){
       }
     }
   }
+  writeFileSync(join(dir,'arrangements.json'),JSON.stringify(cities,null,2));
+  for(const part of ['bass','lead'])
+    assert.equal(new Set(cities.map(r=>JSON.stringify(r[part]))).size,64,part);
   const groove=recipes.filter(r=>!r.legacy && r.scene===1);
   for(const layer of [1,3])
     assert.equal(new Set(groove.map(r=>JSON.stringify(r.signatures[layer].onsets))).size,16);

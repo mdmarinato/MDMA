@@ -7,6 +7,7 @@ enum {
     P_CENTS=P_ENV+6*6, P_MUTES=P_CENTS+12, P_STUDIO=P_MUTES+4,
     P_PHRASE=P_STUDIO+PHRASE_MODE, PHRASE_MAGIC=0x31524850, /* PHR1 */
     P_BASS=P_STUDIO+BASS_CYCLE, BASS_MAGIC=0x32524850, /* PHR2 */
+    ARRANGE_MAGIC=0x33524850, /* PHR3 */
     PROJECT_BYTES=P_STUDIO+STUDIO_COUNT
 };
 _Static_assert(P_PHRASE==4556 && P_BASS==4560 && PROJECT_BYTES==4564 && sizeof routes==96 && sizeof contours==36,
@@ -44,11 +45,12 @@ static bool project_pack(uint8_t *wire,const uint8_t *raw)
         if(!zeros){memcpy(wire+dst,raw+start,len);dst+=len;}
     }
     /* Keep the original RLE stream byte-identical for unextended projects. */
-    const bool bass=get32(raw+P_BASS)!=0;
+    const bool arrangement=raw[P_PHRASE]>=4 || raw[P_BASS]>=4;
+    const bool bass=arrangement || get32(raw+P_BASS)!=0;
     if(bass || get32(raw+P_PHRASE)){
         unsigned bytes=bass?8:4;
         if(dst+4+bytes>GROOVE_RECORD)return false;
-        put32(wire+dst,bass?BASS_MAGIC:PHRASE_MAGIC);
+        put32(wire+dst,arrangement?ARRANGE_MAGIC:bass?BASS_MAGIC:PHRASE_MAGIC);
         memcpy(wire+dst+4,raw+P_PHRASE,bytes);
         dst+=4+bytes;
     }
@@ -75,10 +77,11 @@ static bool project_unpack(uint8_t *raw,const uint8_t *wire)
     if(src<GROOVE_RECORD && wire[src]){
         if(src+8>GROOVE_RECORD)return false;
         unsigned tag=get32(wire+src);
-        if(tag!=PHRASE_MAGIC && tag!=BASS_MAGIC)return false;
-        unsigned bytes=tag==BASS_MAGIC?8:4;
-        if(src+4+bytes>GROOVE_RECORD || !get32(wire+src+bytes))return false;
+        if(tag!=PHRASE_MAGIC && tag!=BASS_MAGIC && tag!=ARRANGE_MAGIC)return false;
+        unsigned bytes=tag==PHRASE_MAGIC?4:8;
+        if(src+4+bytes>GROOVE_RECORD || (tag!=ARRANGE_MAGIC && !get32(wire+src+bytes)))return false;
         memcpy(raw+P_PHRASE,wire+src+4,bytes);
+        if((tag==ARRANGE_MAGIC)!=(raw[P_PHRASE]>=4 || raw[P_BASS]>=4))return false;
         src+=4+bytes;
     }
     while(src<GROOVE_RECORD)if(wire[src++])return false;

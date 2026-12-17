@@ -44,6 +44,12 @@ int main(void)
     assert(project_load(wire,sizeof wire,true) && !studio[PHRASE_MODE] && !studio[PLUCK_REPLY]);
     assert(project_load(extended,sizeof extended,true) && studio[PHRASE_MODE]==1 && studio[PLUCK_REPLY]==87);
     assert(project_load(wire,sizeof wire,true) && project_encode(again) && !memcmp(again,wire,sizeof wire));
+    lab_tab=LAB_STUDIO;studio_page=PHRASE_MODE/4;
+    enc[ENC_KNOB1]=5;panel_scan_knobs();
+    assert(studio[PHRASE_MODE]==5 && autosave_suspended==AUTO_NEW_PROJECT);
+    assert(project_encode(extended) && project_load(extended,sizeof extended,true));
+    assert(studio[PHRASE_MODE]==5 && extra_steps()==48);
+    assert(project_load(wire,sizeof wire,true) && !studio[PHRASE_MODE]);
     ++city_ghost_time_q12[7];
     assert(fingerprint==autosave_fingerprint(again));
     groove_edits[7].bpm=92;

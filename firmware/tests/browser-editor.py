@@ -89,6 +89,9 @@ def check(engine, folder):
     assert "Groove" in page.inner_text("#rollLabel")
     b.evaluate("b=>b.play()")
     assert "Tension" in page.inner_text("#rollLabel")
+    page.click("#arrange")
+    assert page.locator("#bars").input_value() == "8"
+    assert "City cycles require 0.9.1" in page.inner_text("#summary")
     page.select_option("#bars", "1")
     page.select_option("#bounce", "7")
     page.click("#render")
