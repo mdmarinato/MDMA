@@ -213,6 +213,29 @@ static inline __attribute__((always_inline)) void stereo_peak(int32_t pair[2])
     for(unsigned c=0;c<2;c++)pair[c]=(int32_t)(((int64_t)pair[c]*gain+16384)>>15);
 }
 
+static void audio_budget(uint32_t used,uint32_t n)
+{
+    static uint32_t quiet_frames;
+    /* The FM-1 DAC advances one frame per 544 timer ticks at 24 MHz.
+     * Preserve full-rate drums until the first load guard is insufficient. */
+    const uint32_t budget=n*TICKS_PER_FRAME;
+    if(compact_fx && (phase_relief || used>budget*60u/100u)){
+        if(phase_relief<8)++phase_relief;
+    }else if(phase_relief)--phase_relief;
+    if(drum_stride==4 && !room_gain && used>budget*56u/100u)compact_fx=true;
+    if(drum_stride==2 && used>budget*68u/100u)drum_rate(4);
+    else if(drum_stride==1 && used>budget*72u/100u)drum_rate(2);
+    if(used>budget*3u/4u)audio_lite=true;
+    /* A drum-only reduction can precede the effects guard. Recover
+     * either tier after eight consecutive seconds with spare capacity. */
+    if(used>budget*3u/5u)quiet_frames=0;
+    else if((audio_lite || drum_stride>1) && (quiet_frames+=n)>=DAC_HZ*8u){
+        audio_lite=compact_fx=false;
+        phase_relief=quiet_frames=0;
+        drum_rate(1);
+    }
+}
+
 static void groove_audio(int32_t *out, uint32_t n, bool manual)
 {
 #ifdef MDMA_PANEL_LCD
@@ -293,7 +316,10 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 audio_lite=true;
                 group_allowed=automatic_only;
                 grouped=group_allowed && !(lead_edits & (1u<<(24+LEAD_EDIT_GLIDE)));
-                if(drum_stride<4u)drum_rate(drum_stride*2u);
+                if(drum_stride<4u){
+                    /* Skip the intermediate tier on an attack already consuming a full frame budget. */
+                    drum_rate(elapsed_ticks>=i*TICKS_PER_FRAME?4u:drum_stride*2u);
+                }
                 else if(!room_gain)compact_fx=true;
                 compact=steady && drum_stride==4 && group_allowed && !(stage_clock&3u);
             }
@@ -542,14 +568,8 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         stage_clock+=frames;
         if(elapsed<step_frames)elapsed+=frames;
         stage_spark_remaining=stage_spark_remaining>frames?stage_spark_remaining-frames:0;
-        int32_t drums=drum_sample_run();
-        if(batch){
-            drums=drum_previous;
-            drum_send_r=previous_room;
-            drum_send_d=previous_delay;
-            drum_pending=0;
-            if(rolling)for(unsigned t=1;t<4;++t)drum_roll_tick();
-        }
+        const int32_t drums=drum_sample_run(batch);
+        if(batch && rolling)for(unsigned t=1;t<4;++t)drum_roll_tick();
         duck_left=duck_left>frames?duck_left-frames:0;
         const int32_t drum_sample=drums*(int32_t)drum_vol/100;
         int32_t lead=0;
@@ -674,20 +694,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
 #endif
 #ifdef MDMA_PANEL_LCD
     if(scope_active)scope_capture(out,n);
-    static uint32_t quiet_frames;
-    const uint32_t used=fm1_ticks()-render_started;
-    /* The FM-1 DAC advances one frame per 544 timer ticks at 24 MHz.
-     * Preserve full-rate drums until the first load guard is insufficient. */
-    const uint32_t budget=n*TICKS_PER_FRAME;
-    if(compact_fx && (phase_relief || used>budget*60u/100u)){
-        if(phase_relief<8)++phase_relief;
-    }else if(phase_relief)--phase_relief;
-    if(drum_stride==4 && !room_gain && used>budget*56u/100u)compact_fx=true;
-    if(drum_stride==2 && used>budget*68u/100u)drum_rate(4);
-    else if(drum_stride==1 && used>budget*72u/100u)drum_rate(2);
-    if(used>budget*3u/4u){audio_lite=true;quiet_frames=0;}
-    else if(audio_lite && used>budget*3u/5u)quiet_frames=0;
-    else if(audio_lite && (quiet_frames+=n)>=44100u*8u){audio_lite=compact_fx=false;quiet_frames=0;drum_rate(1);}
+    audio_budget(fm1_ticks()-render_started,n);
 #endif
     if(emitted)++audio_activity_serial;
     city_ghost_time_q12[audio_lead_city] = (uint32_t)(ghost_time_q24 >> 12);

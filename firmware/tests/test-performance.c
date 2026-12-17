@@ -98,11 +98,11 @@ static void drums(void)
     assert(rule_edit(rule,0,100) && rule_edit(rule,1,1) && rule_edit(rule,2,2));
     groove_bar=1;drum_sequence(0,0,3,2,0,4000);assert(!drum_live);
     groove_bar=2;drum_sequence(0,0,3,2,0,4000);assert(rolls[3].remaining==3);
-    drum_sample_run();assert(drum_live==1 && roll_due==1333);
-    for(unsigned i=1;i<=2666;i++)drum_sample_run();
+    drum_sample_run(false);assert(drum_live==1 && roll_due==1333);
+    for(unsigned i=1;i<=2666;i++)drum_sample_run(false);
     assert(!rolling && drum_live==1 && !rolls[3].remaining);
     drum_mutes=63;drum_mute_tails();
-    for(unsigned i=0;i<70;i++)drum_sample_run();
+    for(unsigned i=0;i<70;i++)drum_sample_run(false);
     assert(!drum_live);
     assert(shape_set(lock_key(0,0,4),0,4));
     step_locks(0,0,4);assert(drum_lock[0]==4);

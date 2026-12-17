@@ -106,6 +106,23 @@ int main(void)
 {
     panel_defaults();
     panel_reset_city(0);
+    const unsigned budget=256*TICKS_PER_FRAME;
+    audio_budget(budget*74/100,256);
+    assert(drum_stride==2 && !audio_lite);
+    for(unsigned i=0;i<1300;i++)audio_budget(0,256);
+    audio_budget(budget*62/100,256);
+    for(unsigned i=0;i<1378;i++)audio_budget(0,256);
+    assert(drum_stride==2);
+    audio_budget(0,256);
+    assert(drum_stride==1);
+    const unsigned initial_room=room_gain;room_gain=0;
+    audio_budget(budget,256);
+    audio_budget(budget,256);
+    audio_budget(budget,256);
+    assert(drum_stride==4 && audio_lite && compact_fx);
+    for(unsigned i=0;i<1379;i++)audio_budget(0,256);
+    assert(drum_stride==1 && !audio_lite && !compact_fx && !phase_relief);
+    room_gain=initial_room;
     check_phrases();check_bass();
     studio[EU_PULSES]=5;studio[EU_LENGTH]=16;studio[EU_ROTATE]=3;
     panel_draft(0,1);

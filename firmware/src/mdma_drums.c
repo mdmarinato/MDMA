@@ -165,11 +165,15 @@ static __attribute__((noinline)) void drum_control(DrumVoice *v,unsigned age)
     }
 }
 
-static int32_t drum_sample_run(void)
+static int32_t drum_sample_run(bool batch)
 {
     if(rolling)drum_roll_tick();
     /* Keep triggers and the output clock at 44.1 kHz. In dense mixes
      * interpolate between half-rate drum samples, including their sends. */
+    if(batch && drum_pending){
+        drum_pending=0;drum_send_r=previous_room;drum_send_d=previous_delay;
+        return drum_previous;
+    }
     if(drum_pending){
         if(!--drum_pending){
             drum_send_r=previous_room;drum_send_d=previous_delay;
@@ -180,7 +184,7 @@ static int32_t drum_sample_run(void)
         drum_send_d=previous_delay+(delay_prior-previous_delay)*t/4;
         return drum_previous+(drum_prior-drum_previous)*t/4;
     }
-    drum_pending=drum_stride-1;
+    drum_pending=batch?0:drum_stride-1;
     drum_send_r=drum_send_d=0;
     if(!drum_live){drum_pending=0;previous_room=previous_delay=drum_previous=0;return 0;}
     const uint32_t edits=city_voice_edit[playing_city][0];
@@ -238,6 +242,11 @@ static int32_t drum_sample_run(void)
     if(drive>0)sum=(voice_mode[0]&8)?qa_clip16((int32_t)((int64_t)sum*voice_gain[0][3]>>16)):drum_drive(sum,voice_gain[0][3]/2);
     int32_t output=sum;
     const int32_t r=drum_send_r,d=drum_send_d;
+    if(batch){
+        /* The mixer consumes the endpoint directly on aligned ticks. */
+        drum_previous=sum;previous_room=r;previous_delay=d;
+        return sum;
+    }
     if(drum_stride==4){
         drum_prior=drum_previous;room_prior=previous_room;delay_prior=previous_delay;
         output=drum_previous+(sum-drum_previous)/4;

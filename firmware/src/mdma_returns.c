@@ -107,7 +107,8 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
     /* Once muted, retire old echoes gradually. A full memset of the delay
      * bank in one audio interrupt would consume the remaining budget. */
     if(audio_lite && room_gain>0){
-        room_gain=room_gain>512?room_gain-512:0;
+        /* Retire the room within half a DAC block under load. */
+        room_gain=room_gain>1024?room_gain-1024:0;
         if(!room_gain){
             room_clear=2*ROOM_SAMPLES;
             memset(room_damp,0,sizeof room_damp);

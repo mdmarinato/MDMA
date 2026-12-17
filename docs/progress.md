@@ -7,7 +7,7 @@ The work started at `8d36e8e`. The internal 0.9.0 release candidates below led t
 ## Resume
 
 [PR #26](https://github.com/mdmarinato/MDMA/pull/26) · 0.8.2 · [software report](qualification.md) · [device checklist](hardware.md)
-Next · run the physical checklist on an FM-1. Record save and recovery behavior, USB, MIDI and long-session audio margins. Retain an external MGR6 backup.
+Development · feature/fm1-audio-091. Continue from the last numbered entry below. Keep 0.8.2 published and retain an external MGR6 backup.
 Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks.
 Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
 
@@ -83,3 +83,7 @@ Commit `2f8361a` updates drum scenes, ARP, MAP, kit mute and the two SAVE rows. 
 The numbered build at `2056d00` uses the stable USB identity and includes the previous candidate features. Both skins show NEXT across screens. The review closes when a queued city arrives. GLOBAL scrolls through eleven settings, with six rows above a dedicated footer. The help panels spell out the controls and the drum sequencer lists the current knob assignments.
 
 The [release](../downloads/v0.8.2/README.md) includes the firmware, checksum and offline City Designer. The public download list retains 0.5.7 for comparison and migration. [Measurements](qualification.md) cover software tests. Hardware validation remains open.
+
+## 16. Playback budget and recovery
+
+The first timing pass met all 49,638 simulated deadlines. The closest workload was Studio at 60 MHz with 10.13% spare time. Synchronized routes share one tempo calculation per block. The guard can skip the intermediate drum rate on an over-budget attack, and aligned mixer ticks no longer calculate discarded drum interpolation. The recovery test covers both a drum-only reduction and full protection, including a load spike that restarts the eight-second timer. Repeat the complete timing matrix on the final image.

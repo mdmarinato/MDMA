@@ -272,7 +272,7 @@ int main(void){
     press(BTN_LFO);panel_key(17);release(BTN_LFO);assert(drum_mutes==55);
     panel_key(22);assert(drum_mutes==23);
     drum_hit(5,0,706,900);assert(drum_live);
-    panel_key(22);drum_mute_tails();drum_sample_run();assert(!drum_live);
+    panel_key(22);drum_mute_tails();drum_sample_run(false);assert(!drum_live);
     panel_key(25);assert(!drum_mutes);
     panel_key(25);assert(drum_mutes==63);
     panel_key(25);assert(!drum_mutes);
