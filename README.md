@@ -15,11 +15,11 @@ Play six layers, switch between four scenes and shape a groove without stopping 
 3. Press **ARP** and hold a chord. Release to stop. Press **ARP** again to exit.
 4. Hold **EDIT** for help. For modulation, tap **EDIT**, release it and press **REC**. Hold **REC** and turn **SELECT** to pick another tool.
 
-Before installing, [back up your cities](docs/backup.md). Keep the original JSON and your previous firmware.
+Before updating, [back up your cities](docs/backup.md) with [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/MDMA-City-Designer-0.8.0.html). Keep your original JSON and previous firmware.
 
 [Install and recover](docs/install.md) · [Screen guide](docs/screens.md) · [Controls](docs/controls.md) · [Live performance](docs/performance.md) · [All guides](docs/README.md)
 
-[Build and test](docs/build.md) · [Measurements](docs/lab.md#emulator-results) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md)
+[Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Build and test](docs/build.md)
 
 ## Attribution and use
 

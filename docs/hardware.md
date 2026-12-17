@@ -31,3 +31,15 @@ Start with the master volume low. Use HOME to return to LIST, the six-layer view
 Start with the master low. Play all six layers for 30 minutes. Cycle through the scenes, trigger rolls, move the FX controls and view Scope. Compare with RC2 at matched volume. Check for harsh attacks, dropouts, clicks, unstable pitch and missing notes. Return to GLO → SYSTEM. Require zero new late blocks and a maximum below 5,803 µs. Verify USB and TRS sync separately.
 
 **Report back.** Record the city, skin, screen, button sequence and SYSTEM late block count before and after playback. Include the installed version and any visible clipping, missing controls or audio glitches. Keep the original JSON until you have checked a restart. The stable firmware and [recovery instructions](install.md#recovery) remain available.
+
+## Additional device tests
+
+Record device revision, previous firmware, package digest, host OS and result for each test. Keep city backups private.
+
+| Order | Test | Evidence to collect |
+| --- | --- | --- |
+| 1 | Backup and recovery | Export cities. On a test unit verify rescue mode and a return to the exact stock revision. |
+| 2 | Installation and upgrades | Test a first installation and upgrades from 0.5.7 and 0.6.2. Confirm USB name, updater ID, cities and POINT after power cycling. |
+| 3 | Storage and safe boot | Test HOME startup and write protection on each supported flash revision. Restore JSON, save one city and check the others after 33 seconds of silence and restart. Repeat the generated-city reset on disposable data. |
+| 4 | Live performance | Switch skins, use arbitrary drum subsets, chains, rolls and scene changes. Check legibility, peak audio time, stack use and display transfer time. |
+| 5 | MIDI and audio | Check USB and TRS clock, CC learn and timing under load. Compare level-matched analog recordings with 0.5.7 for clicks, lost steps, cymbal brightness, room tails, EQ and phaser changes. |

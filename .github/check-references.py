@@ -1,6 +1,7 @@
 """Check Markdown links, the Firmware Hub cover and the pinned emulator image."""
 
 from pathlib import Path
+import hashlib
 import json
 import re
 import subprocess
@@ -52,10 +53,24 @@ if not cover.is_relative_to(root) or not cover.is_file():
 
 # Require a single immutable launch URL. Compare bytes when the commit is
 # available locally. Shallow CI clones still check the URL and package name.
-urls = re.findall(r"\((https://joakimeriksson.github.io/fm1-emu/\?[^)]+)\)",
-                  (root / "README.md").read_text())
+manifest = (root / "firmware/release.sha256").read_text().strip()
+release = re.fullmatch(r"([a-f0-9]{64})  mdma-(\d+\.\d+\.\d+)\.fwsc", manifest)
+if not release:
+    raise SystemExit("Invalid firmware/release.sha256")
+digest, version = release.groups()
+filename = f"mdma-{version}.fwsc"
+image = f"downloads/v{version}/{filename}"
+if hashlib.sha256((root / image).read_bytes()).hexdigest() != digest:
+    errors.append(f"{image}: release digest mismatch")
+
+readme = (root / "README.md").read_text()
+download = f"https://github.com/mdmarinato/MDMA/releases/download/v{version}/{filename}"
+if f"({download})" not in readme:
+    errors.append(f"README.md: missing official {version} download")
+urls = re.findall(r"\((https://joakimeriksson.github.io/fm1-emu/\?[^)]+)\)", readme)
 query = parse_qs(urlsplit(urls[0]).query) if len(urls) == 1 else {}
-image = "downloads/v0.8.0/" + (root / "firmware/release.sha256").read_text().split()[1]
+if query.get("name") != [f"MDMA {version}"]:
+    errors.append(f"README.md: expected MDMA {version} in the emulator")
 pin = re.fullmatch(r"https://raw\.githubusercontent\.com/mdmarinato/MDMA/([a-f0-9]{40})/"
                    + re.escape(image), query.get("package", [""])[0])
 if not pin or query.get("mhz") != ["100"]:

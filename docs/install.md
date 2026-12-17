@@ -1,16 +1,12 @@
 # Install MDMA on the M-VAVE FM-1
 
-[Download MDMA 0.8.0](../downloads/v0.8.0/README.md) · [Visual guide](screens.md)
+[Firmware 0.8.0](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/mdma-0.8.0.fwsc) · [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/SHA256SUMS) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.0/MDMA-City-Designer-0.8.0.html)
 
-**Before updating**, export the original cities with [City Designer](backup.md). Keep that JSON and your previous firmware package. POINT is stored separately. If upgrading from 0.6.2, [avoid resetting edited generated cities](backup.md#reset-warning-for-062).
-
-## Download MDMA 0.8.0
-
-Use **Download raw file** for [mdma-0.8.0.fwsc](../downloads/v0.8.0/mdma-0.8.0.fwsc) and [SHA256SUMS](../firmware/release.sha256) in the same folder. Name the checksum file SHA256SUMS. Use **Save link as** if the checksum opens in the browser. The [HTML editor](backup.html) is optional.
+[Back up your cities](backup.md) before updating. Keep the original JSON and previous firmware. POINT is stored separately. If you are upgrading from 0.6.2, read the [reset warning](backup.md#reset-warning-for-062).
 
 ## Verify the download
 
-Open a terminal in the folder containing both files. Run the command for your system.
+Save the firmware and SHA256SUMS in the same folder. Open a terminal there. Run the command for your system.
 
 ### Windows PowerShell
 
@@ -45,6 +41,6 @@ A user confirmed successful operation on an FM-1. See the [hardware checklist](h
 
 ## Recovery
 
-To return to [0.5.7](../downloads/v0.5.7/README.md), use its own package, checksum and [controls](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md). Older firmware may reject newer steps, rules and parameter locks. Keep the original backup from before the upgrade.
+For the previous stable version, download [0.7.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.7.7). To return to [0.5.7](../downloads/v0.5.7/README.md), use its own package, checksum and [controls](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md). Older firmware may reject newer steps, rules and parameter locks. Keep the original backup from before the upgrade.
 
 Dinghy documents a USB rescue mode. Hold **OCT−** while turning on the FM-1 to enter it. Then select the official M-VAVE firmware package for your device in the updater. Returning to stock V16 and compatibility with stock V15 and V16 still need to be checked on a physical FM-1. [Dinghy recovery reference](https://github.com/zvenson/dinghy/tree/ea1b6bf5973b11f9b4b806d08155602aaa0b505e)
