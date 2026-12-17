@@ -1,6 +1,12 @@
 # FM-1 controls · MDMA 0.8.1
 
-**[Visual guide](screens.md)** · Hold EDIT for half a second to see controls for the current screen. Release it to return. ALGO stands for ALGORITHM. SELECT is the encoder. SEL is the button. Tap EDIT, release it and press REC to open MOD ROUTES. Tap REC for the next tool. Hold REC for 350 ms, turn SELECT and release REC to jump between the five [performance tools](lab.md). From MAP, press REC for SCOPE. On SEQ, release all steps before pressing REC to undo. Hold HOME at startup for safe mode.
+[Visual guide](screens.md) · [Menu help](screens.md#menu-help) · [Safe boot](screens.md#safe-boot)
+
+Hold **EDIT** for half a second to see the current controls. Release to return. **SELECT** is the encoder, **SEL** is the button and **ALGO** means ALGORITHM.
+
+- **Performance tools** — Tap EDIT, release it and press REC for [Mod Routes](lab.md). Tap REC to advance. Hold REC for 350 ms and turn SELECT to jump between tools.
+- **MAP** — Press REC for [Scope](lab.md#scope-and-diagnostics).
+- **SEQ** — Release all steps and press REC to undo the last edit.
 
 [Live performance](performance.md) · [Prisma and Classic](skins.md) · [MIDI](performance.md#midi) · [Backups](backup.md)
 

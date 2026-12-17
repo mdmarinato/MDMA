@@ -34,7 +34,7 @@ On macOS and Linux, look for the firmware filename followed by `OK`. **Stop if v
 ## Install over USB
 
 1. Connect the FM-1 over USB and open the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/mdma).
-2. Follow the updater prompts with the verified `.fwsc` file.
+2. Check the version shown by the Hub. If its catalog still lists an earlier release, choose the verified `mdma-0.8.1.fwsc` file from GitHub in the updater. Stop if the target version differs.
 3. After installation, check for the USB product name `MDMA FM-1` and updater ID `FM-1_63770001`.
 
 The 0.8.1 startup works on a physical FM-1 and in FM-1 Emu. Press a key or turn an encoder to skip it. See the [hardware checklist](hardware.md) for further tests, including recovery.

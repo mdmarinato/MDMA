@@ -6,7 +6,9 @@
 
 The new startup animation plays once for 1.2 seconds. Press a button, play a note or turn an encoder to skip it. Hold HOME at power-on to go straight to diagnostics.
 
-The artwork uses the existing display buffer. Both skins retain the same sound engine, controls and MGR6 city format. Startup was tested in FM-1 Emu at 60 and 100 MHz. A user also confirmed that the animation works on a physical FM-1 running 0.8.1.
+Prisma and Classic share the same controls, audio engine and MGR6 city format. Startup was confirmed on a physical FM-1. The [timing results](https://github.com/mdmarinato/MDMA/blob/v0.8.1/docs/lab.md#emulator-results) come from FM-1 Emu at 60 and 100 MHz.
+
+[Stage views](https://github.com/mdmarinato/MDMA/blob/v0.8.1/docs/screens.md#playing-live) · [Keys and knobs](https://github.com/mdmarinato/MDMA/blob/v0.8.1/docs/controls.md) · [Hardware checks](https://github.com/mdmarinato/MDMA/blob/main/docs/hardware.md)
 
 [Back up your cities](https://github.com/mdmarinato/MDMA/blob/v0.8.1/docs/backup.md) before [installing](https://github.com/mdmarinato/MDMA/blob/v0.8.1/docs/install.md).
 
