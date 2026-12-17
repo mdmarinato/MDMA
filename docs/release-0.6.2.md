@@ -1,6 +1,6 @@
 # MDMA 0.6.2 for M-VAVE FM-1
 
-**Test build for hardware evaluation.** [Download and verify this build](install.md). Prisma and Classic are two display skins in the same firmware. They share the engine, menus, controls and save format.
+**Experimental branch build perf-03.** Keep the [published pre-release](https://github.com/mdmarinato/MDMA/releases/tag/v0.6.2) unchanged. This candidate requires a new version and hardware validation before distribution. Prisma and Classic are two display skins in the same firmware. They share the engine, menus, controls and save format.
 
 [Controls](controls.md) · [Performance guide](performance.md) · [Compare skins](skins.md) · [City Designer](backup.md) · [Build and test](build.md)
 
@@ -49,11 +49,17 @@ Both guards clear after about eight consecutive seconds at or below 60% load. Th
 
 ## Verification
 
-Two clean Dinghy builds produced the same 612,218-byte package for updater ID `FM-1_63620001`. [Build instructions](build.md) · [Checksum](../firmware/release.sha256)
+The 612,218-byte package still carries updater ID `FM-1_63620001`. Check the full digest before interpreting a test. [Build instructions](build.md) · [Branch checksum](../firmware/release.sha256)
 
-```text
-444a28e76aebc97f96de13025f89ae6fb8f415f2db8db7c51ecc0210fed3b0a5  mdma-0.6.2.fwsc
-```
+| Source | SHA-256 |
+| --- | --- |
+| Public v0.6.2 | `06a11eaccc32647f5495429f0b2e7b2afa289601b578f36d100d68f3bde5334d` |
+| PR #13 at `5b9f9179b54447fb08e229c966149b8910a96151` | `dd543fc6e183097096313fefd0955910995e89ae69a8ebba7839594a65a42036` |
+| perf-03 | `0e6b52c13ef5a2e5b1c8d9c1717b4c63f673f24080664eea1596a0e7b20942b7` |
+
+The final overload guard now uses one all-pass stage per channel instead of two. Normal operation still uses four stages. Full-drive saturation reduces the common factor in the table index and remainder, keeping integer interpolation. Check the audible phaser change on hardware before promotion.
+
+### Earlier verification
 
 - `make verify` passed 608 pattern comparisons, 64 mute masks, control and MIDI checks, PCM tests, saved data, failed writes and editor round trips. The C and browser decoders rejected the same malformed step fixtures, including duplicate keys.
 - FM-1 Emu at 100 MHz exercised both skins, keys, LCD updates, saves, reboot, fills and a POINT created on 0.5.7.
@@ -64,16 +70,18 @@ Two clean Dinghy builds produced the same 612,218-byte package for updater ID `F
 
 [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu) revision `59842ca`, JIT enabled, timed LCD. The [audio tests](../firmware/tests/audio-budget.mjs) check for non-silent output and missed deadlines. Each 256-frame block has 5,802.67 µs at 544 timer ticks per frame and a 24 MHz timer.
 
-| 100 MHz scenario | Blocks | Peak service time | Late blocks |
-| --- | ---: | ---: | ---: |
-| Default EQ | 6,205 | 4,965.50 µs | 0 |
-| Adjusted EQ | 6,205 | 4,521.88 µs | 0 |
-| Six drum lanes with rolls | 1,379 | 3,777.29 µs | 0 |
-| Six layers, rolls, EQ, FX and held OCT+ at 240 BPM | 6,891 | 5,274.71 µs | 0 |
+| MHz | Workload | Blocks | Peak µs | Late during edits | Late during playback |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 60 | dry | 6,205 | 4,902.79 | 0 | 0 |
+| 60 | eq | 6,205 | 4,483.21 | 0 | 0 |
+| 60 | roll | 1,379 | 4,350.58 | 0 | 0 |
+| 60 | stress | 6,629 | 6,164.00 | 0 | 260 |
+| 100 | dry | 6,205 | 4,472.83 | 0 | 0 |
+| 100 | eq | 6,206 | 4,536.42 | 0 | 0 |
+| 100 | roll | 1,378 | 4,971.46 | 0 | 0 |
+| 100 | stress | 6,891 | 4,281.12 | 0 | 0 |
 
-The 40-second stress peak fell from 5,527.04 µs at the start of this revision to 5,274.71 µs. The margin is **527.96 µs (9.10%)**. The default EQ peak was higher than the [published pre-release](https://github.com/mdmarinato/MDMA/blob/v0.6.2/docs/release-0.6.2.md) measurement of 4,459.42 µs.
-
-At 60 MHz, the default test passed. Adjusted EQ, rolls and the stress test missed deadlines. Use 100 MHz for browser evaluation. See the [stabilization log](0.6.2-stabilization.md) for results and remaining tests. These measurements cannot establish physical FM-1 performance or analog sound quality.
+In the same Node and WebAssembly setup the PR #13 stress baseline had 878 late blocks out of 6,011 at 60 MHz and 11 during edits. The candidate reduced the late fraction from 14.6% to 3.9%. At 100 MHz the baseline peaked at 4,278.50 µs and the candidate at 4,281.13 µs, leaving **26.22%** headroom. Use 100 MHz for emulator testing. These firmware timer counts exclude browser audio scheduling and cannot certify a physical FM-1. Keep six-layer testing, both skins, USB and TRS MIDI, backup, restore and rollback on the [hardware checklist](0.6.2-stabilization.md).
 
 The emulator inputs can be identified with SHA-256.
 

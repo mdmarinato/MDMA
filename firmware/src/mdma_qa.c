@@ -227,7 +227,16 @@ static int16_t qa_clip16(int32_t value)
 /* Oversample only the nonlinear residual. Dry audio stays sample aligned. */
 static int32_t sat_residual(int32_t x,unsigned drive)
 {
-    int32_t driven=drive==127?3*x:x+x*(int32_t)drive*2/127;
+    /* At full drive the input and table step have a common factor of
+     * three. Reduce it before interpolation, preserving integer rounding. */
+    if(drive==127){
+        const unsigned mag=x<0?0u-(unsigned)x:(unsigned)x;
+        const unsigned index=mag>>8;
+        const int32_t curve=index>=128u?32767:mix_tanh[index]+
+            (mix_tanh[index+1]-mix_tanh[index])*(int32_t)(mag&255u)/256;
+        return (x<0?-curve:curve)-x;
+    }
+    int32_t driven=x+x*(int32_t)drive*2/127;
     unsigned mag=(unsigned)(driven<0?-driven:driven);
     unsigned index=mag/768u,rem=mag%768u;
     int32_t curve=index>=128u?32767:mix_tanh[index]+(mix_tanh[index+1]-mix_tanh[index])*(int32_t)rem/768;
@@ -256,7 +265,7 @@ static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, u
 #endif
             for(unsigned i=0;i<4u;i++){
                 /* Keep both modes on the same LFO and delay states. */
-                if(i==2 && compact)break;
+                if(i==1 && compact)break;
                 const int32_t y=fx->phase_state[c][i]+(int32_t)(((int64_t)x*fx->phase_coeff)>>15);
                 fx->phase_state[c][i]=x-(int32_t)(((int64_t)y*fx->phase_coeff)>>15);
                 x=y;
