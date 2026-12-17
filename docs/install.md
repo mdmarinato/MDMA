@@ -37,7 +37,7 @@ On macOS and Linux, look for the firmware filename followed by `OK`. **Stop if v
 2. Follow the updater prompts with the verified `.fwsc` file.
 3. After installation, check for the USB product name `MDMA FM-1` and updater ID `FM-1_63770001`.
 
-The 0.8.1 startup has been tested in FM-1 Emu. Press a key or turn an encoder to skip it. See the [hardware checklist](hardware.md) for further tests, including recovery.
+The 0.8.1 startup works on a physical FM-1 and in FM-1 Emu. Press a key or turn an encoder to skip it. See the [hardware checklist](hardware.md) for further tests, including recovery.
 
 ## Recovery
 

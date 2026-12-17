@@ -6,7 +6,7 @@
 
 The new startup animation plays once for 1.2 seconds. Press a button, play a note or turn an encoder to skip it. Hold HOME at power-on to go straight to diagnostics.
 
-The artwork uses the existing display buffer. Both skins retain the same sound engine, controls and MGR6 city format. Startup was tested in FM-1 Emu at 60 and 100 MHz. Physical testing of this version is pending.
+The artwork uses the existing display buffer. Both skins retain the same sound engine, controls and MGR6 city format. Startup was tested in FM-1 Emu at 60 and 100 MHz. A user also confirmed that the animation works on a physical FM-1 running 0.8.1.
 
 [Back up your cities](https://github.com/mdmarinato/MDMA/blob/v0.8.1/docs/backup.md) before [installing](https://github.com/mdmarinato/MDMA/blob/v0.8.1/docs/install.md).
 
