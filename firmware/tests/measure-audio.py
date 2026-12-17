@@ -51,7 +51,7 @@ def reconstruction():
 def oversampling():
     """Matched test signals for processing-rate experiments, not device captures."""
     results = {}
-    for rate in (11025, 22050):
+    for rate in (11025, 22050, 44100):
         t = np.arange(rate) / rate
         tone = np.sin(2*np.pi*2400*t)
         saturated = np.tanh(2.5*tone)
@@ -61,7 +61,19 @@ def oversampling():
         # Dotted-eighth delay and four real-time-equivalent comb lengths.
         delay = round(rate*.75)
         taps = [round(n*rate/11025) for n in (307,349,397,443)]
-        results[rate] = dict(saturation_nonharmonic_dbc=db(np.linalg.norm(residual)/spectrum[2400]),
+        # Keep the fundamental at 110 Hz and a 1.2 kHz corner while
+        # varying the nonlinear stage and the time resolution of the taps.
+        bass = signal.sawtooth(2*np.pi*110*t)
+        filtered = signal.sosfilt(signal.butter(2, 1200, fs=rate, output="sos"), bass)
+        bass_out = signal.resample_poly(np.tanh(2*filtered), 44100//rate, 1)
+        echoes = np.zeros(rate)
+        for n in taps:
+            echoes[n::n] += .78**np.arange(1, 1+(rate-1)//n)
+        results[rate] = dict(bass_rms_dbfs=db(np.mean(bass_out**2)**.5),
+                             echo_energy_db=db(np.linalg.norm(echoes)),
+                             tap_error_us=round(max(abs(n/rate-k/11025) for n,k in
+                                 zip(taps, (307,349,397,443)))*1e6, 3),
+                             delay_seconds=delay/rate, saturation_nonharmonic_dbc=db(np.linalg.norm(residual)/spectrum[2400]),
                              delay_bytes=2*delay, fdn_tap_bytes=2*sum(taps))
     return results
 

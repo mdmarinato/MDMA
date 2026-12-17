@@ -50,7 +50,8 @@ static inline __attribute__((always_inline)) void delayed_pair(int32_t *pcm,int3
  * envelope holds the peak through the selected 44 or 88 frame delay. */
 static void delivery(int32_t *pcm,unsigned frames)
 {
-    static int32_t ring[88][2],prev[2];
+    static int32_t ring[88][2],prev[2],older[2];
+    static bool warmed;
     static unsigned cursor,hold,env,delay;
     static uint32_t noise=7;
     const unsigned look=44u*studio[LIMITER];
@@ -59,6 +60,7 @@ static void delivery(int32_t *pcm,unsigned frames)
         cursor=hold=env=0;delay=look;
         memset(ring,0,sizeof ring);
     }
+    if(!smooth || audio_lite)warmed=false;
     if(!look && !smooth && !dither)return;
     /* The real-time guard already limits each stereo pair before delivery.
      * Keep the requested delay and reserve a fixed 1.5 dB of headroom.
@@ -89,10 +91,17 @@ static void delivery(int32_t *pcm,unsigned frames)
         unsigned pk=0;
         for(unsigned c=0;c<2;c++){
             int32_t x=pcm[c];
-            if(smooth){pcm[c]=(x+prev[c])/2;prev[c]=x;}
+            /* Symmetric three-tap reconstruction, unity DC and one DAC
+             * frame of latency. Seed from the input after every bypass. */
+            if(smooth){
+                if(!warmed)older[c]=prev[c]=x;
+                pcm[c]=(x+2*prev[c]+older[c])/4;
+                older[c]=prev[c];prev[c]=x;
+            }
             unsigned mag=pcm[c]<0?0u-(unsigned)pcm[c]:(unsigned)pcm[c];
             if(mag>pk)pk=mag;
         }
+        warmed=smooth;
         if(pk>=env){env=pk;hold=look;}
         else if(hold)--hold;
         else env-=env/2048+(env!=0);

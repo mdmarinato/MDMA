@@ -3,18 +3,19 @@ import math
 from pathlib import Path
 
 tables = {}
-g, wet, damping = [], [], []
+g, wet, damping, pole = [], [], [], []
 for i in range(128):
     x = i / 128 if i <= 64 else .5 + (i-64)/126
     sweep = 2 * abs(x-.5)
     high = 11025 * .45
     cutoff = high * (18/high)**sweep if x < .5 else 18*(high/18)**sweep
     g.append(round(65536 * math.tan(math.pi*cutoff/11025)))
+    pole.append(round(32768 * (1 - math.exp(-2*math.pi*cutoff/11025))))
     blend = min(1, sweep/.10)
     wet.append(round(32768*blend**2*(3-2*blend)))
     bias = 2*x-1
     damping.append(round(65536/(math.sqrt(.5)+(.35*bias if bias<0 else 3.3*bias*bias))))
-tables.update(mix_g=g, mix_wet=wet, mix_damp=damping,
+tables.update(mix_g=g, mix_pole=pole, mix_wet=wet, mix_damp=damping,
               mix_tanh=[round(32767*math.tanh(i*3/128)) for i in range(129)],
               mix_phaser=[round(32768*(v-1)/(v+1)) for i in range(129)
                           for v in [math.tan(math.pi*180*14**(i/128)/11025)]])

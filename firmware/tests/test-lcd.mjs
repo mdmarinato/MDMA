@@ -625,6 +625,10 @@ for(const skin of ['prisma','classic']){
   assert(Buffer.from(x.memory.buffer).includes(Buffer.from([1,0,86,85,1,72,82,88])),
     skin+' Studio banks 13 and 14 do not match the guide');
   shot('synth');
+  turn(2,5);shot('city-bass');
+  turn(0,-1);turn(2,4);shot('city-lead');
+  assert(Buffer.from(x.memory.buffer).includes(Buffer.from([5,0,86,85,6,72,82,88])),
+    skin+' City cycles are unavailable');
   tap(12);tap(13);level(.4);shot('live');
 }
 console.log('Both skins matched all eight Phrase and Bass / Synth controls.');

@@ -107,3 +107,7 @@ Studio banks 13 and 14 offer City 4, 8 and 16. City changes start a call on the 
 ## 21. Instrument tone and transient tests
 
 The colour controls now use separate shelves for drum body and melodic presence. Pluck and Sparks can shorten their attacks. Sparks retain their pan, and the ambience side signal rejects low frequencies. The alternate Bass filters now follow the note envelope. Drum transients follow the difference between fast and slow levels. The host tests passed. The first 60 MHz Studio run had 8.68% spare time, below the 10% target. The peak occurred in the highest protection tier. Keep this build out of distribution.
+
+## 22. Dynamics, stereo output and returns
+
+Studio recovered to 11.09% margin at 60 MHz. City 16 held 11.07% at the same clock across 32 seconds. Both timed runs used all 56 verified controls. The last guard keeps a one-pole cutoff and dry blend, omits extra transient shaping and uses a slower stereo detector with compensated attack and release. Changing tempo crossfades the delay over 128 mixer ticks. A reverb change fades out and retires both networks before reopening. The optional symmetric output filter adds one frame. Host impulse tests passed for both room directions, delay, stereo compression, smoothing, three filter rates and tails on 19 banks.

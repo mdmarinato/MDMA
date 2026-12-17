@@ -18,7 +18,7 @@ FW = TESTS.parent
 ROOT = FW.parent
 BUILD = ROOT / "build"
 QUICK = ("storage", "project", "studio", "panel", "lab", "performance", "cities", "export")
-MODES = ("studio", "stress", "lab", "eq", "dry", "roll")
+MODES = ("studio", "city", "stress", "lab", "eq", "dry", "roll")
 
 
 def generate(work):

@@ -10,16 +10,44 @@ static unsigned room_index[2][12], delay_index, tail_frames;
 static int32_t room_damp[2][8];
 static VoiceFilter return_lp[2];
 static int32_t room_gain=32768;
-static unsigned room_clear;
+static unsigned room_clear,room_model;
+static unsigned delay_tap,delay_goal,delay_fade;
+static int32_t delay_read(unsigned frames)
+{
+    unsigned rd=delay_index+DELAY_CAP-frames;
+    return delay_line[rd>=DELAY_CAP?rd-DELAY_CAP:rd];
+}
+/* Leave repeats in place on tempo changes. Finish a short crossfade
+ * before accepting another target so rapid turns cannot jump the tap. */
+static int32_t delay_sample(unsigned frames)
+{
+    if(frames>=DELAY_CAP)frames=DELAY_CAP-1;
+    if(!delay_tap)delay_tap=frames;
+    if(!delay_fade && frames!=delay_tap){
+        delay_goal=frames;
+        delay_fade=128;
+    }
+    int32_t sample=delay_read(delay_tap);
+    if(delay_fade){
+        sample+=(delay_read(delay_goal)-sample)*(int32_t)(128-delay_fade)/128;
+        if(!--delay_fade)delay_tap=delay_goal;
+    }
+    return sample;
+}
 static int32_t comp_envelope[3];
-static int32_t comp_gain(unsigned kind,int32_t l,int32_t r)
+static int32_t comp_gain(unsigned kind,int32_t l,int32_t r,bool reduced)
 {
     static const int32_t attack[]={19304090,47605579,93110628}, release[]={778850,1216699,1946051};
+    /* At half the update rate use 1 - (1 - coefficient)^2. */
+    static const int32_t slow_attack[]={38261125,93100510,178147072};
+    static const int32_t slow_release[]={1557135,2432019,3888575};
     static const int32_t *const table[]={mix_comp0,mix_comp1,mix_comp2};
     int32_t pk=l<0?-l:l, rp=r<0?-r:r;
     if(rp>pk) pk=rp;
     int32_t delta=pk*256-comp_envelope[kind];
-    comp_envelope[kind]+=(int32_t)(((int64_t)delta*(delta>0?attack[kind]:release[kind]))>>30);
+    int32_t coefficient=reduced?(delta>0?slow_attack[kind]:slow_release[kind]):
+                                (delta>0?attack[kind]:release[kind]);
+    comp_envelope[kind]+=(int32_t)(((int64_t)delta*coefficient)>>30);
     unsigned x=(unsigned)comp_envelope[kind]>>8, i=x>>7;
     if(i>=1024)return table[kind][1024];
     return table[kind][i]+((table[kind][i+1]-table[kind][i])*(int32_t)(x&127)>>7);
@@ -43,7 +71,7 @@ static int32_t fdn_run(unsigned ch,int32_t input)
 }
 static int32_t room_run(unsigned ch,int32_t input)
 {
-    if(studio[REVERB_MODEL])return fdn_run(ch,input);
+    if(room_model)return fdn_run(ch,input);
     static const uint16_t lengths[2][12]={
         {279,297,319,339,356,373,389,404,139,110,85,56},
         {285,303,325,345,361,379,395,410,145,116,91,62}
@@ -92,21 +120,20 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
         voice_filter_set(&return_lp[1],0,filter_at_rate(p->rvLp>>16,MIX_DIV),29205);
         previous=profile;
     }
-    if(delay_frames>=DELAY_CAP)delay_frames=DELAY_CAP-1;
-    unsigned rd=delay_index+DELAY_CAP-delay_frames;
-    if(rd>=DELAY_CAP)rd-=DELAY_CAP;
-    const int32_t wet=voice_filter(&return_lp[0],delay_line[rd]);
+    const int32_t wet=voice_filter(&return_lp[0],delay_sample(delay_frames));
     delay_line[delay_index]=qa_clip16(mix_delay_send+(int32_t)((int64_t)wet*p->dlFb>>16));
     if(++delay_index==DELAY_CAP)delay_index=0;
     int32_t room_in=room_gain || !audio_lite ? voice_filter(&return_lp[1],mix_room_send)*6/100 : 0;
     static unsigned dynamics_clock;
     static int32_t gains[3]={32768,32768,32768};
-    const bool update=!(dynamics_clock++&1u);
-    if(update)gains[0]=comp_gain(0,synth[0],synth[1]);
+    const bool reduced=compact_fx;
+    const bool update=!(dynamics_clock++&(reduced?3u:1u));
+    if(update)gains[0]=comp_gain(0,synth[0],synth[1],reduced);
     int32_t dyn=gains[0];
     /* Once muted, retire old echoes gradually. A full memset of the delay
      * bank in one audio interrupt would consume the remaining budget. */
-    if(audio_lite && room_gain>0){
+    const unsigned requested=studio[REVERB_MODEL];
+    if((audio_lite || requested!=room_model) && room_gain>0){
         /* Retire the room within half a DAC block under load. */
         room_gain=room_gain>1024?room_gain-1024:0;
         if(!room_gain){
@@ -116,10 +143,15 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
         }
     }
     if(room_clear){
-        room_lines[--room_clear]=0;
-        if(room_clear<4*443)fdn_line[room_clear/443][room_clear%443]=0;
+        /* Retire a few cells per tick. Never re-open an uncleared room. */
+        unsigned count=audio_lite?1:12;
+        do{
+            room_lines[--room_clear]=0;
+            if(room_clear<4*443)fdn_line[room_clear/443][room_clear%443]=0;
+        }while(room_clear && --count);
     }
-    if(!audio_lite && room_gain<32768)room_gain+=64;
+    if(!room_gain && !room_clear)room_model=requested;
+    if(!audio_lite && !room_clear && room_model==requested && room_gain<32768)room_gain+=64;
     const int32_t delay_return=(int32_t)((int64_t)wet*p->dlLvl>>16);
     int32_t pair[2];
     for(unsigned c=0;c<2;++c){
@@ -135,7 +167,7 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
         pair[c]=dry-(dc[c]>>8);
     }
     for(unsigned k=1;k<=2;++k){
-        if(update)gains[k]=comp_gain(k,pair[0],pair[1]);
+        if(update)gains[k]=comp_gain(k,pair[0],pair[1],reduced);
         dyn=gains[k];
         for(unsigned c=0;c<2;++c)pair[c]=(int32_t)((int64_t)pair[c]*dyn>>15);
     }

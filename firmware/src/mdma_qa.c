@@ -196,6 +196,15 @@ static int32_t qa_filter(int32_t input, unsigned filter, unsigned resonance, Mix
         m->s1[ch]=m->s2[ch]=0;
         return input;
     }
+    /* In the last protection tier retain the cutoff and dry blend.
+     * Reuse the Q8 low-pass history, dropping resonance until recovery. */
+    if(phase_relief==8){
+        int32_t low=m->s2[ch];
+        low+=(int32_t)(((int64_t)(input*256-low)*mix_pole[filter])>>15);
+        m->s1[ch]=0;m->s2[ch]=low;
+        int32_t diff=filter<64?(low>>8)-input:-(low>>8);
+        return input+(int32_t)(((int64_t)diff*mix_wet[filter])>>15);
+    }
     const unsigned key = 1u + filter + (resonance<<8);
     if (key != m->key) {
         const int32_t g=mix_g[filter], k=mix_damp[resonance];

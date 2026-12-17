@@ -143,6 +143,22 @@ for(const [i,name] of [[0,'Duck'],[8,'Energy'],[16,'Map']]){
 }
 console.log('Offline renderer passed synchronized WAV, MIDI, fixed drum rates and independent controls.');
 if(dir){
+  const colour=b.slice();
+  // Exercise Bass filter, stereo space, colour and the output path.
+  colour.set([80,60,88,54,96,76,0,1,0,0,1,1],4508+36);
+  colour.set([16,80,48,12],4508+20);
+  colour[4508+7]=80;
+  colour[4508+34]=2;
+  colour[4508+35]=1;
+  const processed=await print(colour,63,4,'Master');
+  assert.notDeepEqual(processed.pcm.slice(0,mix.pcm.length),mix.pcm);
+  for(const [i,name] of ['Drums','Bass','Pluck','Lead','Amb','Sparks'].entries()){
+    const v=b.slice();v[4508+36+i]=96;
+    const wet=await print(v,1<<i,1,name+'-colour');
+    const original=await bounce(module,b,1<<i,1);
+    assert.deepEqual(wet.events,original.events);
+    assert.notDeepEqual(wet.pcm,original.pcm,name+' colour is inaudible');
+  }
   writeFileSync(join(dir,'measurements.json'),JSON.stringify(report,null,2));
   const recipes=[],cities=[];
   for(let bank=3;bank<19;bank++){

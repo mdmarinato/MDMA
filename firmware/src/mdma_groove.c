@@ -619,7 +619,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             mix_delay_send=delay_sum*drum_vol_ctrl/(4*127);
             int32_t drum_bus=drum_low;
             if(studio[DRUM_BODY])drum_bus=strip_color(0,drum_bus,studio[DRUM_BODY]);
-            if(studio[TRANSIENT]){
+            if(studio[TRANSIENT] && !compact_fx){
                 /* Emphasize the onset, not every high-frequency cycle. */
                 static int32_t fast,slow;
                 int32_t magnitude=drum_low<0?-drum_low:drum_low;
