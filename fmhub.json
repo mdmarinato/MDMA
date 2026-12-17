@@ -1,7 +1,7 @@
 {
-  "what": "Independent performance firmware for the M-VAVE FM-1.",
+  "what": "Six-layer groovebox for the M-VAVE FM-1 with live scenes, a step sequencer and an arpeggiator.",
   "author": "mdmarinato",
   "kinds": ["groove"],
-  "image": "docs/mdma-cover.png",
+  "image": "docs/screens/boot.png",
   "sounds": "none"
 }

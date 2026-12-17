@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-typedef struct { uint8_t left,right,y,ink; } BootRun;
+typedef struct { uint8_t left,y,packed; } BootRun;
 #include "mdma_splash.h"
 
 static void boot_print(const BootRun *runs,unsigned count,int zoom,int dx,int dy)
@@ -8,11 +8,12 @@ static void boot_print(const BootRun *runs,unsigned count,int zoom,int dx,int dy
                                      RGB(48,0,142),RGB(255,246,0),RGB(248,19,21)};
     for(unsigned i=0;i<count;i++){
         const BootRun r=runs[i];
+        const int right=r.left+1+(r.packed&31);
         int x=120+dx+(((int)r.left-120)*zoom>>8);
-        int end=120+dx+(((int)r.right-120)*zoom>>8);
+        int end=120+dx+((right-120)*zoom>>8);
         int y=94+dy+(((int)r.y-94)*zoom>>8);
         int bottom=94+dy+(((int)r.y-93)*zoom>>8);
-        if(end>x && bottom>y)cv_rect(x,y,end-x,bottom-y,palette[r.ink]);
+        if(end>x && bottom>y)cv_rect(x,y,end-x,bottom-y,palette[r.packed>>5]);
     }
 }
 

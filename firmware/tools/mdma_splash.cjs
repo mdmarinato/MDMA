@@ -8,8 +8,9 @@ function emit(name,pixels){
     const runs=[];
     for(let y=0;y<240;y++)for(let x=0;x<240;){
         const start=x, color=pixels[y*240+x++];
-        while(x<240 && pixels[y*240+x]===color)x++;
-        if(color)runs.push(`{${start},${x},${y},${color}}`);
+        // Pack the palette index and a 1–32 pixel width into one byte.
+        while(x<240 && x-start<32 && pixels[y*240+x]===color)x++;
+        if(color)runs.push(`{${start},${y},${(color<<5)|(x-start-1)}}`);
     }
     header.push(`static const BootRun boot_${name}[]={\n${runs.join(',\n')}\n};`);
 }
