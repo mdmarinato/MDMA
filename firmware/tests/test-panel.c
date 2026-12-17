@@ -316,4 +316,26 @@ int main(void){
     unsigned previous_erases = erases;
     save_probe_poll(true);
     assert(!strcmp(panel_notice, "BACKUP LOADED") && erases == previous_erases);
+
+    /* A pending change must never retarget a confirmed destructive action. */
+    for(unsigned tab=0;tab<=LAB_SYSTEM;tab++)assert(panel_text_length(lab_names[tab])<=8);
+    for(unsigned i=0;i<2;i++){
+        page=i?PAGE_SAVE:PAGE_GLO;
+        groove_enabled=GROOVE_DRUMS;
+        panel_turn_city(1);
+        const unsigned next=queued_city;
+        assert(next<CITY_COUNT && next!=active_city);
+        if(i)save_confirm=true;
+        else global_confirmation=GLO_RESET+1;
+        ++city_switch_serial;
+        panel_city_poll();
+        assert(active_city==next && queued_city==CITY_COUNT);
+        assert(!save_confirm && !global_confirmation);
+        panel_turn_city(1);
+        enc[ENC_PRESETS]=-1;
+        panel_scan_knobs();
+        assert(queued_city==CITY_COUNT && active_city!=next);
+        assert(erases==previous_erases);
+    }
+    puts("Queued cities leave no stale reviews or pending destination after immediate selection");
 }

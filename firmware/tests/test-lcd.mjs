@@ -478,9 +478,9 @@ for (const skin of ['prisma', 'classic']) {
   shortEdit();tap(3);shot('scale');tap(3);
   tap(7);shot('global');
   turn(0,5);
-  const skinRow=box(132,13);
-  turn(1,1);assert.notDeepEqual(box(132,13),skinRow,'GLO skin switch failed');
-  turn(1,-1);assert.deepEqual(box(132,13),skinRow);
+  const skinRow=box(123,13);
+  turn(1,1);assert.notDeepEqual(box(123,13),skinRow,'GLO skin switch failed');
+  turn(1,-1);assert.deepEqual(box(123,13),skinRow);
   turn(0,-5);tap(7);
   tap(9);shot('save');tap(1);shot('confirm');
   const dialog=box(82,104);
@@ -557,7 +557,7 @@ console.log('Quick tool selection and autosave pause status passed.');
 // Matrix, envelope, tuning, groups, scope and diagnostics on the real panel.
 boot();level(1.5);tap(12);shortEdit();tap(13);
 turn(2,1);turn(3,2);turn(4,24);
-let diagnostics;
+let diagnostics,systemTitle;
 const titles=[];
 for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
   if(name==='system'){tap(7);turn(0,7);tap(1)}
@@ -565,7 +565,7 @@ for(const name of ['matrix','contour','tuning','groups','scope','studio','live',
   if(name==='groups')turn(2,1);
   level(.6);
   capture(name);
-  if(name==='system')diagnostics=box(46,12);
+  if(name==='system'){diagnostics=box(46,12);systemTitle=area(8,4,126,18);}
   const title=box(0,21);
   for(const prev of titles)assert.notDeepEqual(title,prev,'duplicate '+name);
   titles.push(title);
@@ -580,9 +580,10 @@ boot();
 assert.equal(x.fm1_flash_restore(copy(restore),restore.length),0);
 x.fm1_key(8,1);level(1.5);x.fm1_key(8,0);level(.4);
 capture('safe');
-// SAFE changes the size of the title. Flash ID and firmware version stay identical.
+// SAFE replaces the tempo label. The title and hardware identity stay fixed.
 assert.deepEqual(box(46,12),diagnostics,'HOME boot did not reach diagnostics');
-assert(area(118,6,30,14).some(p=>(p>>11)>24 && ((p>>5)&63)<30),'Missing SAFE badge');
+assert.deepEqual(area(8,4,126,18),systemTitle,"SAFE changed the SYSTEM title");
+assert(area(147,6,32,14).some(p=>(p>>11)>24 && ((p>>5)&63)<30),'Missing SAFE badge');
 const safeRevision=x.fm1_flash_revision();
 tap(11);
 assert.equal(pixel(50,107),hat,'Safe mode loaded the edited hat');
@@ -675,3 +676,36 @@ for(const skin of ['prisma','classic']){
   }
 }
 console.log('Manual scene feedback passed on both skins within the first bar.');
+
+
+// A pending city must survive navigation, leave the title alone and clear
+// when cancelled or played. Use short taps to stay inside the first bar.
+for(const skin of ['prisma','classic']){
+  boot();level(1.8);if(skin==='classic')changeSkin();
+  const destination=()=>area(8,24,121,13);
+  const title=()=>area(8,4,126,18);
+  tap(12);
+  const original=destination(),before=title();
+  turn(6,1,.14);
+  const pending=destination();
+  assert.notDeepEqual(pending,original,'Missing pending city');
+  assert.deepEqual(title(),before,'Queue changed the title');
+  capture(skin+'-next');
+  for(const key of [8,8,11,10]){
+    tap(key);
+    assert.deepEqual(destination(),pending,'Missing NEXT on key '+key);
+  }
+  turn(6,-1,.12);
+  assert.notDeepEqual(destination(),pending,'Cancelled city still visible');
+  tap(8);level(1);
+  assert.deepEqual(destination(),original,'Cancelled city took effect');
+  turn(6,1,.15);
+  assert.deepEqual(destination(),pending);
+  shortEdit(false);tap(13);
+  assert.deepEqual(destination(),pending,'Missing NEXT in Tools');
+  level(2);
+  assert.notDeepEqual(destination(),pending,'Stale NEXT after the bar');
+  tap(8);
+  assert.notDeepEqual(destination(),original,'Queued city failed to play');
+}
+console.log('City queue, cancellation and bar transition passed on both skins.');

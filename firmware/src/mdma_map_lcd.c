@@ -29,8 +29,10 @@ static void panel_stage(void)
     panel_header("MAP",display_palette->accent);
     panel_footer(51,false);
     panel_text(201,51,1,map_static?display_palette->accent:PANEL_OFF,ALIGN_RIGHT,map_static?"STATIC":"MOTION");
-    if(listen_mask==63u)panel_fill_banner(101,33,ALIGN_CENTER);
-    else panel_listen_note(33,ALIGN_CENTER,101);
+    if(queued_city>=CITY_COUNT){
+        if(listen_mask==63u)panel_fill_banner(95,34,ALIGN_CENTER);
+        else panel_listen_note(34,ALIGN_CENTER,95);
+    }
     cv_rect(5, 55, 230, 151, PANEL_ROW);
     cv_line(6, 130, 233, 130, PANEL_DIM);
     cv_line(120, 56, 120, 204, PANEL_DIM);

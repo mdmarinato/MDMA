@@ -58,8 +58,11 @@ static void panel_city_poll(void)
     if (queued_city >= CITY_COUNT) return;
     if (city_switch_serial != observed_city_switch || (!groove_enabled && !qa_running)) {
         observed_city_switch = city_switch_serial;
-        city_select(playing_city == queued_city ? playing_city : queued_city, true);
-        queued_city = CITY_COUNT;
+        city_select(queued_city,true);
+        queued_city=CITY_COUNT;
+        /* A review belongs to the city shown when it opened. */
+        save_confirm=false;
+        global_confirmation=0;
         panel_dirty = true;
     }
 }
@@ -359,6 +362,9 @@ static void panel_scan_knobs(void)
         panel_adjust_global(variation);
     }
     if ((page == PAGE_GLO || page == PAGE_SAVE) && preset) {
+        /* An immediate choice supersedes any pending stage change. */
+        queued_city=CITY_COUNT;
+        observed_city_switch=city_switch_serial;
         city_select(city_turn(active_city, preset), false);
         global_confirmation = 0;
         save_confirm = false;

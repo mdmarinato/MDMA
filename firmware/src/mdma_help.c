@@ -5,7 +5,7 @@ static void panel_key_map(uint16_t ink)
     const bool arp=page==PAGE_PERF,seq=page==PAGE_SEQ,drums=seq && !seq_layer;
     const bool held=seq && held_seq_step<16;
     panel_header(arp?"ARP":seq?"SEQ":page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST",ink);
-    panel_text(98,33,1,ink,ALIGN_CENTER,"CONTROLS");
+    panel_context("CONTROLS",ink);
     panel_text(8,54,1,PANEL_OFF,ALIGN_LEFT,"BLACK KEYS");
     for(unsigned i=0;i<11;i++){
         const int x=8+i*20;
@@ -45,7 +45,7 @@ static void panel_key_map(uint16_t ink)
     }
     const char *keys[]={seq?"WHITE":"PRESETS",seq?"ENV":"SELECT",
         page==PAGE_HOME?"HOLD REC":"REC",seq?"SEQ":"HOME"};
-    const char *actions[]={seq?(seq_layer==4?"DRONE":"STEPS"):"CITY",seq?"BANK":"LAYER",
+    const char *actions[]={seq?(seq_layer==4?"DRONE":"STEPS"):"CITY",seq?"STEP BANK":"LAYER",
         seq?(held?"CLEAR":"UNDO"):page==PAGE_HOME?"SKIN":page==PAGE_STAGE?"SCOPE":"ENCODERS",
         seq?"EXIT":page==PAGE_HOME?"MAP":page==PAGE_STAGE?"MIXER":"LIST"};
     if(page==PAGE_STAGE){keys[3]="SEL";actions[3]=map_static?"SHOW MOTION":"STATIC VIEW";}
@@ -101,7 +101,7 @@ static void panel_help(void)
         if(!mix_calibration){panel_key_map(ink);return;}
         title="ENCODERS";
         TIP("K1 - K4","MEASURE");
-        TIP("CPU GUARD","REDUCED FX");
+        TIP("CPU GUARD","FX LIMIT");
         TIP("REC","MIXER");
         break;
     case PAGE_EDIT:
@@ -110,7 +110,7 @@ static void panel_help(void)
         TIP("K1 - K4","VALUES");
         TIP("ALGO","MODE");
         TIP("OCT +/-","LAYER");
-        TIP("REC","MOD ROUTES");
+        TIP("REC","ROUTES");
         TIP("EDIT","LIST");
         break;
     case PAGE_GLO:
@@ -131,7 +131,7 @@ static void panel_help(void)
         if(save_row==SAVE_POINT && point_present[RETURN_POINT_KIND] && point_available[RETURN_POINT_KIND])
             TIP("ALGO","ACTION");
         TIP("OCT+","REVIEW");
-        TIP("SAVE ALL","AUTO ON");
+        TIP("SAVE ALL","AUTOSAVE");
         TIP("SAVE","EXIT");
         break;
     case PAGE_SCL:
@@ -162,16 +162,16 @@ static void panel_help(void)
             TIP("K1 -","CLEAR");
             TIP("K2","RECALL");
         }else if(lab_tab==LAB_STUDIO){
-            TIP("SELECT","CONTROL BANK");
+            TIP("SELECT","BANK");
             TIP("K1-K4","ADJUST");
-            TIP("SEQ K1","DRAFT RHYTHM");
+            TIP("SEQ K1","DRAFT");
         }else if(lab_tab==LAB_LIVE){
             TIP("METERS","STRIP LEVELS");
             TIP("PEAK","MASTER LIMIT");
         }else if(lab_tab==LAB_SYSTEM){
             TIP("K1 +","RAM STEPS");
             TIP("K1 -","SAVED");
-            TIP("K2 +","MGR7 PROJECT");
+            TIP("K2 +","PROJECT");
             TIP("GLO","BACK");
             break;
         }else{
@@ -185,7 +185,7 @@ static void panel_help(void)
     }
 #undef TIP
     panel_header(title,ink);
-    panel_text(98,33,1,ink,ALIGN_CENTER,"CONTROLS");
+    panel_context("CONTROLS",ink);
     for(unsigned i=0;i<count;i++){
         const int y=45+31*i;
         panel_row(y,28,false,ink);

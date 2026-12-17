@@ -37,7 +37,7 @@ static void panel_seq(void)
     const unsigned origin = layer_origin[active_city][seq_layer];
     const uint16_t colour = layer_ink[seq_layer];
     panel_header("SEQ",colour);
-    panel_text(98,33,1,scene_ink[edit->scene],ALIGN_CENTER,scene_names[edit->scene]);
+    panel_context(scene_names[edit->scene],scene_ink[edit->scene]);
     panel_variation_pixels(8, 56, variation, colour);
     char context[18] = "> V1";
     context[3] = (char)('1' + variation);
@@ -46,7 +46,7 @@ static void panel_seq(void)
     panel_text(62, 60, 1, C_WHITE, ALIGN_LEFT, context);
     if(seq_layer==4){
         panel_text(120,133,2,colour,ALIGN_CENTER,"DRONE");
-        if(panel_event)panel_text(120,224,1,colour,ALIGN_CENTER,panel_event);
+        panel_hint(panel_event?panel_event:"HOLD WHITE KEYS TO PLAY",colour);
         return;
     }
     if(seq_layer){
@@ -65,8 +65,8 @@ static void panel_seq(void)
                             note>0?digits:note==STEP_TIE?"TIE":note==STEP_REST?"REST":"AUTO");
             if(visible_playhead==i)cv_rect(x,y+31,53,2,C_WHITE);
         }
-        if(shape_full || panel_event)
-            panel_text(120,224,1,colour,ALIGN_CENTER,shape_full?"STEP MEMORY FULL":panel_event);
+        panel_hint(shape_full?"STEP MEMORY FULL":panel_event?panel_event:
+                   "TAP STEP    HOLD TO EDIT NOTE",colour);
         return;
     }
 
@@ -130,7 +130,15 @@ static void panel_seq(void)
         const char *state=shape_full?"STEP MEMORY FULL":panel_event?panel_event:
             draft_matches(active_city,slot)?(draft.preview?"PLAYING DRAFT":"DRAFT READY"):
             drum_solo?"DRUM SOLO":drum_mutes==63?"ALL DRUMS MUTED":
-            step_bank==1?"HIT RULES":step_bank==2?"STEP EFFECTS":"HIT SHAPE";
-        panel_text(120,230,1,colour,ALIGN_CENTER,state);
+            0;
+        if(state)panel_hint(state,colour);
+        else{
+            static const char *const banks[]={
+                "VELOCITY / TIMING / ATTACK / RELEASE",
+                "CHANCE / EVERY / REPEAT / TONE",
+                "FILTER / RESONANCE / REVERB / DELAY"};
+            panel_text(120,221,1,colour,ALIGN_CENTER,banks[step_bank]);
+            panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,"HOLD STEP + K1-K4    ENV NEXT BANK");
+        }
     }
 }
