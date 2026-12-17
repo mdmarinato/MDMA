@@ -1,4 +1,4 @@
-name: Prepare FM-1 pre-release or attach checksum
+name: Publish verified FM-1 firmware or attach checksum
 
 on:
   workflow_dispatch:
@@ -7,10 +7,14 @@ on:
         description: Existing firmware tag
         required: true
         type: string
-      prerelease:
-        description: Create a pre-release from verified tagged files
-        type: boolean
-        default: false
+      operation:
+        description: Choose the action for the existing tag
+        type: choice
+        options:
+          - checksum
+          - release
+          - prerelease
+        default: checksum
 
 permissions:
   contents: write
@@ -20,15 +24,16 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ inputs.tag }}
+      OPERATION: ${{ inputs.operation }}
     steps:
       - name: Validate tag
         run: '[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          ref: ${{ inputs.prerelease && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          ref: ${{ inputs.operation != 'checksum' && format('refs/tags/{0}', inputs.tag) || github.ref }}
       - name: Verify the tagged package and prepare assets
-        if: inputs.prerelease
+        if: inputs.operation != 'checksum'
         run: |
           version="${RELEASE_TAG#v}"
           folder="downloads/$RELEASE_TAG"
@@ -39,16 +44,20 @@ jobs:
           cp firmware/release.sha256 verified-release/SHA256SUMS
           cp docs/backup.html "verified-release/MDMA-City-Designer-$version.html"
           (cd verified-release && sha256sum -c SHA256SUMS)
-      - name: Publish verified pre-release
-        if: inputs.prerelease
+      - name: Publish verified assets
+        if: inputs.operation != 'checksum'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$RELEASE_TAG" --verify-tag --prerelease --latest=false \
+          flags=(--latest)
+          if [ "$OPERATION" = prerelease ]; then
+            flags=(--prerelease --latest=false)
+          fi
+          gh release create "$RELEASE_TAG" --verify-tag "${flags[@]}" \
             --title "MDMA ${RELEASE_TAG#v} for FM-1" \
             --notes-file "downloads/$RELEASE_TAG/README.md" verified-release/*
       - name: Verify the published firmware and attach its checksum
-        if: '!inputs.prerelease'
+        if: inputs.operation == 'checksum'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
