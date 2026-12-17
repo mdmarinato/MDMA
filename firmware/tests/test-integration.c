@@ -294,7 +294,7 @@ int main(void){
         groove_edits[o].bpm=old_other==170?171:170;groove_edits[c].bpm=111;
         groove_sounding=groove_enabled=qa_running=0;
         save_kind=0;save_current_city=true;
-        save_probe_poll(true);service();assert(!strcmp(shown,"SAVED AND VERIFIED"));
+        save_probe_poll(true);service();assert(!strcmp(shown,"CITY SAVED"));
         assert(mdma_store_load(&groove_store,0,stored,sizeof stored,&n)&&n==GROOVE_RECORD);
         assert(stored[8+c*GROOVE_CITY_BYTES]==111 && stored[8+o*GROOVE_CITY_BYTES]==old_other);
         assert(!memcmp(other_row,stored+8+o*GROOVE_CITY_BYTES,sizeof other_row));

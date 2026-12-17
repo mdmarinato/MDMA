@@ -113,6 +113,18 @@ static unsigned panel_cycle(unsigned,int32_t,unsigned);
 static unsigned panel_layer_turn(unsigned,int32_t);
 static void panel_select_layer(unsigned);
 static unsigned lcd_peak_us;
+static const char *panel_event;
+static uint32_t event_until;
+static unsigned event_page;
+
+static void panel_feedback(const char *message)
+{
+    panel_event=message;
+    event_page=page;
+    event_until=fm1_ms+1050u;
+    panel_show();
+}
+
 #include "mdma_lab.c"
 #include "mdma_performance.c"
 #include "mdma_lcd.c"
@@ -573,7 +585,7 @@ static void panel_scan_knobs(void)
                     panel_set_layers(qa_ready_mask | (1u << selected_layer));
             }
             panel_publish();
-            if(layers!=qa_ready_mask || page==PAGE_STAGE)panel_show();
+            if(layers!=qa_ready_mask || page==PAGE_STAGE || (page==PAGE_MIX && knob_bank==BANK_MIX && knob==MIX_VOL))panel_show();
             else card_updates|=1u<<knob;
         } else if (page == PAGE_EDIT && knob < panel_edit_count(selected_layer)) {
             edit_row = knob;
@@ -612,9 +624,10 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(b&(1u<<BTN_ARP)){
         arp_on = page != PAGE_PERF;
         page = arp_on ? PAGE_PERF : PAGE_HOME;
-        perf_focus=PERF_PLAY;performance_status=0;panel_show();return false;
+        perf_focus=PERF_PLAY;panel_event=0;panel_show();return false;
     }
     if(page==PAGE_PERF){
+        if(b&((1u<<BTN_REC)|(1u<<BTN_SEL)|(1u<<BTN_ENV)))panel_event=0;
         if(b&(1u<<BTN_REC))perf_focus=PERF_FILL;
         if(b&((1u<<BTN_SEL)|(1u<<BTN_ENV)))perf_focus=PERF_MIDI;
         if(b&(1u<<BTN_REC)){fill_queued=!fill_queued;panel_show();}
@@ -670,12 +683,12 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if (b & (1u << BTN_FX)) {if(!mix_page()){page=PAGE_HOME;stage_enabled=false;knob_bank=BANK_FX;} else knob_bank=(knob_bank+1)%3; panel_show();}
     if (b & (1u << BTN_EDIT)) {
         edit_held = true;
-        edit_used = false;
+        edit_used = panel_modal();
         edit_at = fm1_ms;
     }
     if (released & (1u << BTN_EDIT)) {
         if(help_visible){help_visible=false;edit_used=true;panel_show();}
-        if (edit_held && !edit_used) {
+        if (edit_held && !edit_used && !panel_modal() && fm1_ms-edit_at<500u) {
             page = page == PAGE_EDIT ? PAGE_HOME : PAGE_EDIT;
 
             panel_show();

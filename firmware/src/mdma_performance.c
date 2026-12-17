@@ -6,7 +6,7 @@ typedef struct {
     bool ready;
 } MixSnapshot;
 static MixSnapshot snapshots[2];
-static const char *performance_status;
+static unsigned arp_key_index;
 static enum {PERF_PLAY,PERF_CHAIN,PERF_FILL,PERF_MIDI} perf_focus;
 static bool arp_on;
 static uint8_t arp_direction,arp_rate=2,arp_octaves=1,arp_gate=65;
@@ -16,13 +16,13 @@ enum { ARP_KEY_ID=1024 };
 
 static void performance_key(unsigned i)
 {
-    performance_status=0;
+    panel_event=0;
     perf_focus=(i<4 || i==8 || i==9)?PERF_CHAIN:PERF_PLAY;
     if((i<4 && !chain_run && chain_length<8) || i==8)remember(UNDO_CHAIN,0,0);
     if(i<4){
-        if(chain_run)performance_status="STOP CHAIN FIRST";
+        if(chain_run)panel_feedback("CHAIN RUNNING");
         else if(chain_length<8){scene_chain[chain_length]=i;++chain_length;}
-        else performance_status="CHAIN FULL";
+        else panel_feedback("CHAIN FULL");
     }else if(i<8){
         MixSnapshot *s=&snapshots[i&1];
         if(i<6){
@@ -30,20 +30,21 @@ static void performance_key(unsigned i)
             memcpy(s->fx,panel_fx[active_city],sizeof s->fx);
             memcpy(s->eq,panel_eq[active_city],sizeof s->eq);
             s->layers=qa_ready_mask;s->mutes=drum_mutes;s->ready=true;
-            performance_status=i==4?"A STORED":"B STORED";
+            panel_feedback(i==4?"A STORED":"B STORED");
         }else if(s->ready){
             memcpy(panel_mix[active_city],s->mix,sizeof s->mix);
             memcpy(panel_fx[active_city],s->fx,sizeof s->fx);
             memcpy(panel_eq[active_city],s->eq,sizeof s->eq);
             drum_mutes=s->mutes;
             panel_publish();panel_set_layers(s->layers);
-            performance_status=i==6?"A RECALLED":"B RECALLED";
-        }else performance_status="EMPTY SNAPSHOT";
+            panel_feedback(i==6?"A RECALLED":"B RECALLED");
+        }else panel_feedback("EMPTY SNAPSHOT");
     }else if(i==8){
         chain_run=false;chain_length=chain_cursor=0;
+        panel_feedback("CHAIN CLEARED");
     }else if(i==9){
         chain_cursor=0;chain_run=chain_length && !chain_run;
-        if(!chain_length)performance_status="ADD SCENES WITH BLACK 1-4";
+        if(!chain_length)panel_feedback("CHAIN EMPTY");
     }else arp_on=!arp_on;
 }
 static void performance_knobs(int select)
@@ -53,14 +54,14 @@ static void performance_knobs(int select)
     if(length)fill_length=groove_adjust(fill_length,length,1,16);
     if(layer)panel_select_layer(panel_layer_turn(selected_layer,layer));
     if(length || layer || select){
-        performance_status=0;
+        panel_event=0;
         perf_focus=select?PERF_MIDI:length?PERF_FILL:PERF_PLAY;
         panel_show();
     }
     for(unsigned k=0;k<4;k++){
         int v=fm1_enc_take(ENC_KNOB1+k);
         if(!v)continue;
-        perf_focus=PERF_PLAY;performance_status=0;
+        perf_focus=PERF_PLAY;panel_event=0;
         if(!k)arp_direction=panel_cycle(arp_direction,v,3);
         if(k==1)arp_rate=groove_adjust(arp_rate,v,0,3);
         if(k==2)arp_octaves=groove_adjust(arp_octaves,v,1,3);
@@ -95,7 +96,8 @@ static void arp_poll(void)
         pos=arp_step%(2*total-2);
         if(pos>=total)pos=2*total-2-pos;
     }
-    unsigned degree=notes[pos%count]+7*(pos/count);
+    arp_key_index=notes[pos%count];
+    unsigned degree=arp_key_index+7*(pos/count);
     unsigned pitch=lead_scale_degree(degree,harmonic_controls);
     arp_note=pitch+24;
     arp_channel=selected_layer;

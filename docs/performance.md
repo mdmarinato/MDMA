@@ -30,18 +30,18 @@ SHAPE and RULES enable the hit when you edit it. Rules belong to a lane, step an
 
 ## Edit a melody
 
-In SEQ, turn knob 4 to BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. AUTO follows the built-in phrase. Hold the key and use knob 1 for MIDI pitch 24–96, knob 2 for mode, knob 3 for octave or knob 4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
+In SEQ, turn knob 4 to BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. A dash marks an AUTO step that follows the built-in phrase. Hold the step to see its full value. Hold the key and use knob 1 for MIDI pitch 24–96, knob 2 for mode, knob 3 for octave or knob 4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
 
 Step memory holds **16 shared records** in the main save. A group of four adjacent melodic steps costs one record. Each edited drum shape, rule or bus lock costs one record. A full set of 64 edited melodic steps uses all 16 records. Returning all values in a record to neutral frees it. Back up before upgrading. Older firmware can reject saves with the new step types.
 
 ## ARP and performance controls
 
-1. Tap **ARP**. It opens enabled. Select a sound with **PRESETS**.
-2. Hold a chord on the white keys. Release the keys to stop. With an external clock, start the MIDI transport on the source.
+1. Tap **ARP**. It opens enabled. Select a sound with **PRESETS**. READY means the arpeggiator is enabled. MIDI WAIT means the external clock is stopped.
+2. Hold a chord on the white keys. While PLAYING, colored bars mark held keys and a white bar marks the sounding step. Release the keys to stop. With an external clock, start the MIDI transport on the source.
 3. Turn K1 for note order, K2 for speed, K3 for octaves and K4 for note length. Percussive sounds still decay naturally.
-4. Tap the last black key for direct play. Tap it again to resume arpeggiation. Press **ARP** to exit.
+4. Tap the last black key for DIRECT play. Tap it again to resume arpeggiation. Press **ARP** to exit.
 
-Hold **EDIT** for a [shortcut map](screens.md#arpeggiator). Black keys count from the left.
+Hold **EDIT** for the [current controls](screens.md#arpeggiator). The full shortcut list follows. Black keys count from the left.
 
 | Gesture on the ARP page | Action |
 | --- | --- |

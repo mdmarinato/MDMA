@@ -1,6 +1,6 @@
-# FM-1 visual guide · MDMA 0.7.7
+# FM-1 visual guide · MDMA 0.8.0-rc1
 
-Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold EDIT for half a second** for the current controls, then release to return. Tap EDIT briefly to edit the sound. Count black and white keys separately from the left. SELECT is the encoder. SEL is the button.
+Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold EDIT for half a second** for the current controls, then release to return. Tap EDIT briefly to edit the sound. Count black and white keys separately from the left. ALGO stands for ALGORITHM. SELECT is the encoder. SEL is the button.
 
 [Playing live](#playing-live) · [Arpeggiator](#arpeggiator) · [Sequencer](#sequencer) · [Tone and scale](#tone-and-scale) · [Performance tools](#performance-tools) · [Cities and storage](#cities-and-storage) · [Safe boot](#safe-boot) · [Menu help](#menu-help) · [City Designer](#city-designer)
 
@@ -15,6 +15,7 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 | ![Prisma EQ](screens/prisma-eq.png) | ![Classic EQ](screens/classic-eq.png) | **EQ** Press FX again. K1–4 adjust low, low mid, high mid and high bands. Each click is 1 dB. Press FX again for MIX. |
 | ![Prisma Stage Map](screens/prisma-map.png) | ![Classic Stage Map](screens/classic-map.png) | **Stage Map** HOME from LIST. The dots locate each layer in the stereo and filter field. Turn SELECT to follow a layer. REC opens Scope. |
 | ![Prisma Mixer](screens/prisma-mixer.png) | ![Classic Mixer](screens/classic-mixer.png) | **Mixer** HOME from MAP. Watch all six meters. An exclamation mark flags a peak. REC opens diagnostics. HOME goes back to LIST. |
+| ![Prisma levels](screens/prisma-levels.png) | ![Classic levels](screens/classic-levels.png) | **Playback** The meters follow the audio. Each number below a meter is the layer volume. |
 | ![Prisma Encoder check](screens/prisma-calibration.png) | ![Classic Encoder check](screens/classic-calibration.png) | **Encoder check** Turn each knob once around to see clicks and peak movement. Read audio time and load protection at the bottom. REC returns to Mixer. |
 
 ## Arpeggiator
@@ -22,8 +23,9 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 | Prisma | Classic | Controls |
 | --- | --- | --- |
 | ![Prisma ARP on](screens/prisma-performance.png) | ![Classic ARP on](screens/classic-performance.png) | **ARP on** Press ARP once. Hold two or more white keys. Release them to stop. PRESETS changes sound. K1 order, K2 speed, K3 octaves, K4 note length. In external clock mode start the MIDI transport. |
+| ![Prisma chord](screens/prisma-playing.png) | ![Classic chord](screens/classic-playing.png) | **Playing** Colored bars mark held keys. A white bar follows the sounding step. MIDI WAIT indicates a stopped external clock. |
 | ![Prisma ARP off](screens/prisma-direct.png) | ![Classic ARP off](screens/classic-direct.png) | **ARP off** Tap the last black key to play directly. Tap it again to arpeggiate. Press ARP to leave the page. The next visit starts with ARP on. |
-| ![Prisma ARP shortcuts](screens/prisma-help.png) | ![Classic ARP shortcuts](screens/classic-help.png) | **ARP shortcuts** Hold EDIT for half a second on ARP to show the black key map. Release EDIT to return. This gesture also works in the other menus. |
+| ![Prisma ARP shortcuts](screens/prisma-help.png) | ![Classic ARP shortcuts](screens/classic-help.png) | **ARP shortcuts** Hold EDIT for half a second on ARP to show the current controls. Release EDIT to return. This gesture also works in the other menus. |
 | ![Prisma Scene chain](screens/prisma-chain.png) | ![Classic Scene chain](screens/classic-chain.png) | **Scene chain** Black 1–4 append a scene while stopped. Each entry plays for one bar. Key 10 starts or stops the chain. Key 9 clears it. LFO undoes the last chain edit. |
 | ![Prisma Mixer snapshots](screens/prisma-snapshot.png) | ![Classic Mixer snapshots](screens/classic-snapshot.png) | **Mixer snapshots** Black 5 and 6 store the mix in A and B. Keys 7 and 8 recall A and B. A snapshot includes active layers, drum mutes, mix, FX and EQ. |
 | ![Prisma Fill](screens/prisma-fill.png) | ![Classic Fill](screens/classic-fill.png) | **Fill** Turn ALGORITHM for 1–16 steps. REC queues or cancels a fill. Enable Drums first. |
@@ -40,7 +42,7 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 | ![Prisma Locks](screens/prisma-locks.png) | ![Classic Locks](screens/classic-locks.png) | **Locks** K1 filter, K2 resonance, K3 reverb, K4 delay for this step. Press ENV for Shape. REC while holding the step clears the selected edit. |
 | ![Prisma Draft](screens/prisma-draft.png) | ![Classic Draft](screens/classic-draft.png) | **Draft** With no key held on Drums, turn K1 to propose changes to Hat and Perc. The saved pattern is untouched. |
 | ![Prisma Preview](screens/prisma-preview.png) | ![Classic Preview](screens/classic-preview.png) | **Preview** Turn K2 clockwise to hear the draft. Turn K3 clockwise to apply. Turn either counterclockwise to discard. |
-| ![Prisma Melodic steps](screens/prisma-melody.png) | ![Classic Melodic steps](screens/classic-melody.png) | **Melodic steps** Select Bass, Pluck, Lead or Sparks. Hold a white step. K1 pitch, K2 Auto, Note, Rest or Tie, K3 octave, K4 reset. REC clears a held edit. |
+| ![Prisma Melodic steps](screens/prisma-melody.png) | ![Classic Melodic steps](screens/classic-melody.png) | **Melodic steps** A dash means AUTO. Select Bass, Pluck, Lead or Sparks. Hold a white step. K1 pitch, K2 Auto, Note, Rest or Tie, K3 octave, K4 reset. REC clears a held edit. |
 | ![Prisma Amb](screens/prisma-drone.png) | ![Classic Amb](screens/classic-drone.png) | **Amb** Play white keys to audition the continuous drone. Tap EDIT to shape its texture. It has no 16-step note lane. |
 
 ## Tone and scale
@@ -74,10 +76,10 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 | ![Prisma Global](screens/prisma-global.png) | ![Classic Global](screens/classic-global.png) | **Global** GLO opens settings. SELECT chooses a row. ALGORITHM changes a value. PRESETS chooses a city. K1–4 adjust the first four settings. GLO exits. |
 | ![Prisma Factory reset](screens/prisma-reset.png) | ![Classic Factory reset](screens/classic-reset.png) | **Factory reset** Select FACTORY RESET. ALGORITHM chooses the current city or all cities. All cities removes generated cities. Back up first. |
 | ![Prisma Review](screens/prisma-review.png) | ![Classic Review](screens/classic-review.png) | **Review** OCT+ opens the prompt for generate, delete or reset. Check the exact target. OCT− cancels. A second OCT+ applies the change. |
-| ![Prisma Save](screens/prisma-save.png) | ![Classic Save](screens/classic-save.png) | **Save** Press SAVE. SELECT chooses a row. On SAVE TO DEVICE turn ALGORITHM for current city or all cities. PRESETS selects a city. SAVE exits. |
+| ![Prisma Save](screens/prisma-save.png) | ![Classic Save](screens/classic-save.png) | **Save** Press SAVE. SELECT chooses a row. On the SAVE row turn ALGORITHM for current city or all cities. PRESETS selects a city. SAVE exits. |
 | ![Prisma Return point](screens/prisma-point.png) | ![Classic Return point](screens/classic-point.png) | **Return point** Choose POINT. Store a separate copy of the selected city. When available, ALGORITHM switches between saving and loading. POINT is separate from exported JSON. |
 | ![Prisma Delete point](screens/prisma-delete.png) | ![Classic Delete point](screens/classic-delete.png) | **Delete point** DELETE POINT removes only the return point. Check the prompt before confirming. |
-| ![Prisma Confirm save](screens/prisma-confirm.png) | ![Classic Confirm save](screens/classic-confirm.png) | **Confirm save** Press OCT+ to review and again to confirm. OCT− cancels. Stop playback and allow the tails to decay. Wait for SAVED AND VERIFIED before cycling power. |
+| ![Prisma Confirm save](screens/prisma-confirm.png) | ![Classic Confirm save](screens/classic-confirm.png) | **Confirm save** Press OCT+ to review and again to confirm. OCT− cancels. Stop playback and allow the tails to decay. Wait for CITY SAVED or SAVED AND VERIFIED before cycling power. |
 
 ## Safe boot
 
@@ -87,26 +89,26 @@ Hold HOME at startup to bypass city loading and block writes. Release HOME at Sy
 
 ## Menu help
 
-The help card follows the current page. On Global and Save it also follows the selected row. A review prompt keeps priority over help.
+Hold EDIT for 500 ms and release to return. The two columns pair each physical control with its current action. The list follows the selected row, held step or active ARP task. A confirmation stays visible until you resolve it.
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma List](screens/prisma-list-help.png) | ![Classic List](screens/classic-list-help.png) | **List** Hold EDIT here. Release it to resume. |
-| ![Prisma Map](screens/prisma-map-help.png) | ![Classic Map](screens/classic-map-help.png) | **Map** Hold EDIT here. Release it to resume. |
-| ![Prisma Mixer](screens/prisma-mixer-help.png) | ![Classic Mixer](screens/classic-mixer-help.png) | **Mixer** Hold EDIT here. Release it to resume. |
-| ![Prisma Edit](screens/prisma-edit-help.png) | ![Classic Edit](screens/classic-edit-help.png) | **Edit** Hold EDIT here. Release it to resume. |
-| ![Prisma Sequence](screens/prisma-sequence-help.png) | ![Classic Sequence](screens/classic-sequence-help.png) | **Sequence** Hold EDIT here. Release it to resume. |
-| ![Prisma Melody](screens/prisma-melody-help.png) | ![Classic Melody](screens/classic-melody-help.png) | **Melody** Hold EDIT here. Release it to resume. |
-| ![Prisma Drone](screens/prisma-drone-help.png) | ![Classic Drone](screens/classic-drone-help.png) | **Drone** Hold EDIT here. Release it to resume. |
-| ![Prisma Scale](screens/prisma-scale-help.png) | ![Classic Scale](screens/classic-scale-help.png) | **Scale** Hold EDIT here. Release it to resume. |
-| ![Prisma Global](screens/prisma-global-help.png) | ![Classic Global](screens/classic-global-help.png) | **Global** Hold EDIT here. Release it to resume. |
-| ![Prisma Save](screens/prisma-save-help.png) | ![Classic Save](screens/classic-save-help.png) | **Save** Hold EDIT here. Release it to resume. |
-| ![Prisma Matrix](screens/prisma-matrix-help.png) | ![Classic Matrix](screens/classic-matrix-help.png) | **Matrix** Hold EDIT here. Release it to resume. |
-| ![Prisma Contour](screens/prisma-contour-help.png) | ![Classic Contour](screens/classic-contour-help.png) | **Contour** Hold EDIT here. Release it to resume. |
-| ![Prisma Tuning](screens/prisma-tuning-help.png) | ![Classic Tuning](screens/classic-tuning-help.png) | **Tuning** Hold EDIT here. Release it to resume. |
-| ![Prisma Groups](screens/prisma-groups-help.png) | ![Classic Groups](screens/classic-groups-help.png) | **Groups** Hold EDIT here. Release it to resume. |
-| ![Prisma Scope](screens/prisma-scope-help.png) | ![Classic Scope](screens/classic-scope-help.png) | **Scope** Hold EDIT here. Release it to resume. |
-| ![Prisma System](screens/prisma-system-help.png) | ![Classic System](screens/classic-system-help.png) | **System** Hold EDIT here. Release it to resume. |
+| ![Prisma List](screens/prisma-list-help.png) | ![Classic List](screens/classic-list-help.png) | **List** |
+| ![Prisma Map](screens/prisma-map-help.png) | ![Classic Map](screens/classic-map-help.png) | **Map** |
+| ![Prisma Mixer](screens/prisma-mixer-help.png) | ![Classic Mixer](screens/classic-mixer-help.png) | **Mixer** |
+| ![Prisma Edit](screens/prisma-edit-help.png) | ![Classic Edit](screens/classic-edit-help.png) | **Edit** |
+| ![Prisma Sequence](screens/prisma-sequence-help.png) | ![Classic Sequence](screens/classic-sequence-help.png) | **Sequence** |
+| ![Prisma Melody](screens/prisma-melody-help.png) | ![Classic Melody](screens/classic-melody-help.png) | **Melody** |
+| ![Prisma Drone](screens/prisma-drone-help.png) | ![Classic Drone](screens/classic-drone-help.png) | **Drone** |
+| ![Prisma Scale](screens/prisma-scale-help.png) | ![Classic Scale](screens/classic-scale-help.png) | **Scale** |
+| ![Prisma Global](screens/prisma-global-help.png) | ![Classic Global](screens/classic-global-help.png) | **Global** |
+| ![Prisma Save](screens/prisma-save-help.png) | ![Classic Save](screens/classic-save-help.png) | **Save** |
+| ![Prisma Matrix](screens/prisma-matrix-help.png) | ![Classic Matrix](screens/classic-matrix-help.png) | **Matrix** |
+| ![Prisma Contour](screens/prisma-contour-help.png) | ![Classic Contour](screens/classic-contour-help.png) | **Contour** |
+| ![Prisma Tuning](screens/prisma-tuning-help.png) | ![Classic Tuning](screens/classic-tuning-help.png) | **Tuning** |
+| ![Prisma Groups](screens/prisma-groups-help.png) | ![Classic Groups](screens/classic-groups-help.png) | **Groups** |
+| ![Prisma Scope](screens/prisma-scope-help.png) | ![Classic Scope](screens/classic-scope-help.png) | **Scope** |
+| ![Prisma System](screens/prisma-system-help.png) | ![Classic System](screens/classic-system-help.png) | **System** |
 
 ## City Designer
 

@@ -1,13 +1,13 @@
-# MDMA 0.7.7 · Performance tools
+# MDMA · Performance tools
 
 [Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.7.7/README.md) · [Roadmap](roadmap.md)
 
-Use 100 MHz in FM-1 Emu. The 0.7.7 updater ID is `FM-1_63770001`. The measurements below cover the emulator. A physical installation was reported for 0.6.2. Hardware validation of 0.7.7 is pending.
+The screens show [0.8.0-rc1](candidate.md). The historical measurements below cover 0.7.7. Use 100 MHz in FM-1 Emu. The 0.7.7 updater ID is `FM-1_63770001`. The measurements below cover the emulator. A physical installation was reported for 0.6.2. Hardware validation of 0.7.7 is pending.
 
 ## First minute
 
 1. Start playback. Tap EDIT and release it, then press REC to open MATRIX. Turn PRESETS until BASS appears.
-2. Select slot 1 with SELECT. Set K1 to SINE, K2 to FLT, K3 to +24 and K4 to 10. The cutoff moves at 1 Hz. Set K3 to zero to hear the base sound again.
+2. Select slot 1 with SELECT. Set K1 to SINE, K2 to FLT, K3 to +24 and K4 to 1.0 Hz. The cutoff moves at 1 Hz. Set K3 to zero to hear the base sound again.
 3. Use REC to cycle through CONTOUR, TUNING, GROUPS, SCOPE, SYSTEM and back to MATRIX. HOME exits to LIST. From MAP, REC opens SCOPE directly and leaves the stage modulation page.
 4. To check the overload protection during a set, open MIXER and press REC. This resets the peak timer. Check the late block counter in SYSTEM before and after the set.
 
@@ -29,7 +29,7 @@ Each of the six layers has four routes. The panel changes session controls. The 
 | K1 | OFF, sine LFO, triangle LFO, envelope or velocity. |
 | K2 | Volume, pan, filter, resonance, reverb send, delay send, phaser, saturation or pitch. Pitch acts on pitched oscillators. Noise remains unpitched. |
 | K3 | Signed depth from −127 to +127. The mixer sums the routes and clamps each control. Pitch is limited to approximately ±11.6% in frequency. |
-| K4 | LFO rate in tenths of a hertz, 1–120. Envelope and velocity ignore rate. |
+| K4 | LFO rate from 0.1 to 12.0 Hz in 0.1 Hz steps. Envelope and velocity ignore rate. |
 
 In CONTOUR, K1–K4 set attack, decay, sustain and release. SELECT sets curvature and ALGORITHM sets amount. Set an ENV route with nonzero depth to hear it. A time setting specifies the number of control blocks for a full-range ramp, plus one block. Shorter level changes finish sooner. Manual gates sustain while held. Percussive triggers have a bounded hold. The graph is a schematic of the control envelope.
 

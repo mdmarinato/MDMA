@@ -83,7 +83,7 @@ static void prisma_title(const char *title,uint16_t ink,const char *tempo,const 
     /* Three parallel traces bend around the negative space after the title. */
     static const int8_t wave[]={0,0,0,-1,-1,-2,-2,-3,-4,-4,-5,-5,-5,-5,-5,-4,-4,-3,-2,-1,0,1,2,3,4,4,5,5,5,5,5,4,4,3,2,2,1,1,0,0};
     uint16_t trace[]={layer_ink[3],layer_ink[4],ink};
-    int width=158-end;
+    int width=147-end;
     if(width>20)for(int k=0;k<3;k++)for(int dx=0;dx<width;dx++){
         int i=dx*40/width;
         cv_rect(end+dx,7+k*4+wave[i],1,3,trace[k]);

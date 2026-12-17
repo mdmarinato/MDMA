@@ -114,6 +114,41 @@ static void drums(void)
     puts("Muted fills, early hits, shaker, hit rules, repeats, locks and invalid backup rejection passed");
 }
 
+static void display_gestures(void)
+{
+    page=PAGE_HOME;
+    press(BTN_EDIT);fm1_ms+=499;panel_render();assert(!help_visible);
+    ++fm1_ms;panel_render();assert(help_visible);
+    unsigned original=layer_origin[active_city][selected_layer];
+    enc[ENC_PRESETS]=1;panel_scan_knobs();panel_render();
+    assert(!help_visible && layer_origin[active_city][selected_layer]!=original);
+    release(BTN_EDIT);assert(page==PAGE_HOME);
+    press(BTN_EDIT);fm1_ms+=500;release(BTN_EDIT);
+    assert(page==PAGE_HOME); /* A delayed frame cannot turn a hold into a tap. */
+
+    press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_EDIT);
+    unsigned layer=selected_layer;
+    press(BTN_EDIT);enc[ENC_SELECT]=1;panel_scan_knobs();
+    fm1_ms+=510;panel_render();release(BTN_EDIT);
+    assert(page==PAGE_EDIT && selected_layer!=layer && !help_visible);
+
+    press(BTN_GLO);global_confirmation=GLO_RESET+1;
+    press(BTN_EDIT);fm1_ms+=510;panel_render();release(BTN_EDIT);
+    assert(!help_visible && page==PAGE_GLO && global_confirmation==GLO_RESET+1);
+    press(BTN_OCT_DOWN);assert(!global_confirmation);
+    press(BTN_ARP);panel_key(1);panel_key(20);
+    assert(panel_event && !strcmp(panel_event,"CHAIN CLEARED"));
+    press(BTN_LFO);release(BTN_LFO);
+    assert(panel_event && !strcmp(panel_event,"UNDO") && chain_length);
+    fm1_ms+=1100;panel_render();assert(!panel_event);
+    panel_key(10);assert(panel_event);
+    press(BTN_HOME);panel_render();assert(!panel_event);
+    fm1_ms=UINT32_MAX-400u;
+    panel_set_notice("CITY SAVED");panel_save_complete();
+    fm1_ms+=1000;panel_render();assert(panel_notice);
+    fm1_ms+=100;panel_render();assert(!panel_notice);
+}
+
 int main(void)
 {
     performance();notes();drums();
@@ -121,6 +156,7 @@ int main(void)
     assert(v[0]<=32767 && v[0]>26214 && abs(v[0]+2*v[1])<=1);
     for(unsigned skin=0;skin<2;skin++){
         prisma=skin;
+        display_gestures();
         for(page=PAGE_HOME;page<=PAGE_LAB;page++){
             fm1_ms+=50;panel_dirty=true;panel_render();assert(!panel_dirty);
             press(BTN_EDIT);fm1_ms+=500;panel_render();assert(help_visible);

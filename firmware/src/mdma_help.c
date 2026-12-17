@@ -1,124 +1,151 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Show only controls that apply to the current page. */
+/* One screen, six pairs at most. The manual carries the longer combinations. */
+typedef struct { const char *control, *action; } ControlHint;
 static void panel_help(void)
 {
     const uint16_t ink=layer_ink[page==PAGE_SEQ?seq_layer:selected_layer];
-    const char *title="LIVE";
-    const char *rows[9]={0};
+    const char *title="LIST";
+    ControlHint rows[6];
     unsigned count=0;
-#define TIP(line) rows[count++]=(line)
+#define TIP(key, action) do { \
+    if(count<sizeof rows/sizeof rows[0])rows[count++]=(ControlHint){key,action}; \
+} while(0)
     switch(page){
     case PAGE_PERF:
         title="ARP";
-        TIP("PRESETS     CHOOSE SOUND");
-        TIP("WHITE KEYS  HOLD A CHORD");
-        TIP("BLACK 11    ARP ON / OFF");
-        TIP("1-4         ADD SCENE");
-        TIP("9 / 10      CLEAR / RUN CHAIN");
-        TIP("5/6  7/8    STORE / LOAD MIX A/B");
-        TIP("LFO         UNDO CHAIN EDIT");
-        TIP("ALG / REC   FILL LENGTH / QUEUE");
-        TIP("SELECT CC   SEL LEARN   ENV CLEAR");
+        if(learn_armed || perf_focus==PERF_MIDI){
+            TIP("SELECT","TARGET");
+            TIP("SEL",learn_armed?"CANCEL":"LEARN");
+            TIP("ENV","CLEAR CC");
+        }else if(perf_focus==PERF_CHAIN){
+            TIP("BLACK 1-4","ADD");
+            TIP("BLACK 9","CLEAR");
+            TIP("BLACK 10",chain_run?"STOP":"RUN");
+            TIP("LFO","UNDO");
+        }else{
+            TIP("PRESETS","SOUND");
+            TIP("WHITE","PLAY");
+            TIP("BLACK 11","ON / OFF");
+            TIP("SEL","LEARN CC");
+        }
+        TIP("ALGO","FILL LEN");
+        TIP("REC","FILL");
         break;
     case PAGE_SEQ:
         title=layer_label[seq_layer];
-        TIP("K4          CHOOSE LAYER");
-        TIP("ALGORITHM   VARIATION");
-        if(!seq_layer){
-            TIP("SELECT      DRUM LANE");
-            TIP("WHITE KEY   TAP OR HOLD A STEP");
-            TIP("BLACK 5-10  MUTE   11 ALL ON");
-            TIP("LFO + 5-10  SOLO");
-            TIP("ENV         SHAPE / RULES / LOCKS");
-            TIP("K1 DRAFT    K2 HEAR   K3 APPLY");
-        }else if(seq_layer==4){
-            TIP("WHITE KEYS  PLAY DRONE");
-            TIP("TAP EDIT    SHAPE THE SOUND");
+        if(held_seq_step<16 && seq_layer!=4){
+            if(seq_layer){
+                TIP("K1","NOTE");
+                TIP("K2","MODE");
+                TIP("K3","OCTAVE");
+                TIP("K4","RESET");
+            }else{
+                TIP("ENV","BANK");
+                TIP("K1 - K4","VALUES");
+            }
+            TIP("REC","CLEAR");
         }else{
-            TIP("WHITE KEY   HOLD A STEP");
-            TIP("K1 / K3     NOTE / OCTAVE");
-            TIP("K2          AUTO / NOTE / REST / TIE");
-            TIP("K4          RESET HELD STEP");
+            TIP("K4","LAYER");
+            TIP("ALGO","VARIATION");
+            if(!seq_layer){
+                TIP("SELECT","LANE");
+                TIP("WHITE","STEP");
+                TIP("ENV","BANK");
+            }else if(seq_layer==4){
+                TIP("WHITE","PLAY");
+                TIP("EDIT","TONE");
+            }else TIP("HOLD KEY","EDIT STEP");
+            TIP("REC","UNDO");
         }
-        TIP("REC         UNDO   SEQ EXIT");
         break;
     case PAGE_EDIT:
         title="EDIT";
-        TIP("SELECT      HIGHLIGHT PARAMETER");
-        TIP("K1 - K4     ADJUST MATCHING ROW");
-        TIP("ALGORITHM   CHANGE ROW MODE");
-        TIP("OCT +/-     CHANGE LAYER");
-        TIP("REC         OPEN MATRIX");
-        TIP("TAP EDIT    BACK TO LIST");
+        TIP("SELECT","ROW");
+        TIP("K1 - K4","VALUES");
+        TIP("ALGO","MODE");
+        TIP("OCT +/-","LAYER");
+        TIP("REC","MATRIX");
+        TIP("EDIT","LIST");
         break;
-    case PAGE_GLO:{
-        static const char *const hints[]={
-            "CHOOSE AUTO OR MANUAL TEMPO","SET SWING FROM 0 TO 40%",
-            "CHOOSE HOLD OR ALIEN BASS","CHOOSE HOLD OR ALIEN LEAD",
-            "ADD A CITY IN A FREE SLOT","REMOVE THE SELECTED CUSTOM CITY",
-            "RESET ONE OR RESTORE FACTORY SET","CHOOSE INTERNAL, USB OR TRS"};
+    case PAGE_GLO:
         title="GLOBAL";
-        TIP(hints[global_row]);
-        TIP("SELECT      CHOOSE ROW");
-        TIP("PRESETS     CHOOSE CITY");
+        TIP("SELECT","ROW");
+        TIP("PRESETS","CITY");
         if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
-            TIP("ALGORITHM   CHANGE VALUE");
-        if(global_row>=GLO_CREATE && global_row<=GLO_RESET)
-            TIP("OCT+        REVIEW FIRST");
-        TIP("GLO         EXIT");
+            TIP("ALGO",global_row==GLO_RESET?"SCOPE":"VALUE");
+        if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW");
+        TIP("GLO","EXIT");
         break;
-    }
     case PAGE_SAVE:
         title="SAVE";
-        TIP(save_row==SAVE_MAIN?"SAVE ONE CITY OR THE WHOLE SET":
-            save_row==SAVE_POINT?"KEEP A SEPARATE CITY COPY":"REMOVE ONLY THE RETURN POINT");
-        TIP("SELECT      CHOOSE ROW");
-        TIP("PRESETS     CHOOSE CITY");
-        if(save_row==SAVE_MAIN)TIP("ALGORITHM   ONE CITY / ALL");
+        TIP("SELECT","ROW");
+        TIP("PRESETS","CITY");
+        if(save_row==SAVE_MAIN)TIP("ALGO","SCOPE");
         if(save_row==SAVE_POINT && point_present[RETURN_POINT_KIND] && point_available[RETURN_POINT_KIND])
-            TIP("ALGORITHM   SAVE / LOAD");
-        TIP("OCT+        REVIEW FIRST");
-        TIP("SAVE        EXIT");
+            TIP("ALGO","SAVE/LOAD");
+        TIP("OCT+","REVIEW");
+        TIP("SAVE","EXIT");
         break;
     case PAGE_SCL:
         title="SCALE";
-        TIP("K1          ROOT NOTE");
-        TIP("K2          MAJOR / MINOR");
-        TIP("WHITE 1-12  SET ROOT");
-        TIP("SEL         EXIT");
+        TIP("K1","ROOT");
+        TIP("K2","MAJ / MIN");
+        TIP("WHITE","ROOT");
+        TIP("SEL","EXIT");
         break;
-    case PAGE_LAB:{
-        static const char *const lab_tips[][3]={
-            {"SELECT      ROUTE SLOT","K1 SOURCE   K2 TARGET","K3 DEPTH    K4 SPEED"},
-            {"K1 ATTACK   K2 DECAY","K3 SUSTAIN  K4 RELEASE","SELECT CURVE   ALG AMOUNT"},
-            {"SELECT      NOTE","K1          TUNE IN CENTS",0},
-            {"SELECT      SCENE","K1 + STORE  K1 - CLEAR","K2          RECALL DRUM MUTES"},
-            {"TOP         WAVEFORM","BARS        FREQUENCIES","L / R       STEREO PEAKS"},
-            {"K1 +        EXTRA RAM STEPS","K1 -        SAVED STEPS ONLY","RAM STEPS ARE TEMPORARY"}};
-        title="TOOLS";
-        if(lab_tab<=LAB_ENV)TIP("PRESETS     CHOOSE LAYER");
-        for(unsigned i=0;i<3 && lab_tips[lab_tab][i];++i)TIP(lab_tips[lab_tab][i]);
-        TIP("REC         NEXT TOOL");
-        TIP("HOME        EXIT");
+    case PAGE_LAB:
+        title=lab_names[lab_tab];
+        if(lab_tab==LAB_MATRIX){
+            TIP("SELECT","SLOT");
+            TIP("PRESETS","LAYER");
+            TIP("K1 / K2","FROM / TO");
+            TIP("K3 / K4","AMT / HZ");
+        }else if(lab_tab==LAB_ENV){
+            TIP("PRESETS","LAYER");
+            TIP("K1 - K4","ADSR");
+            TIP("SELECT","CURVE");
+            TIP("ALGO","AMOUNT");
+        }else if(lab_tab==LAB_TUNE){
+            TIP("SELECT","NOTE");
+            TIP("K1","CENTS");
+        }else if(lab_tab==LAB_GROUPS){
+            TIP("SELECT","SCENE");
+            TIP("K1 +","STORE");
+            TIP("K1 -","CLEAR");
+            TIP("K2","RECALL");
+        }else if(lab_tab==LAB_SYSTEM){
+            TIP("K1 +","RAM STEPS");
+            TIP("K1 -","SAVED");
+        }else{
+            TIP("TRACE","WAVE");
+            TIP("BARS","SPECTRUM");
+            TIP("L / R","PEAKS");
+        }
+        TIP("REC","NEXT");
+        TIP("HOME","LIST");
         break;
-    }
     default:
-        TIP("SELECT      CHOOSE LAYER");
-        TIP("PRESETS     CHOOSE CITY");
-        TIP("ALGORITHM   VARIATION");
-        TIP("BLACK 1-4   SCENES");
-        TIP("BLACK 5-10  LAYERS   11 ALL");
-        TIP("FX          MIX / FX / EQ");
-        TIP("LFO / ENV   SOLO / MUTE");
-        TIP(page==PAGE_MIX?"REC         METER CHECK":page==PAGE_STAGE?"REC         SCOPE":"REC         SWITCH SKIN");
-        TIP("HOME        LIST / MAP / MIXER");
+        if(page==PAGE_MIX && mix_calibration){
+            title="ENCODERS";
+            TIP("K1 - K4","MEASURE");
+            TIP("REC","MIXER");
+            break;
+        }
+        title=page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST";
+        TIP("PRESETS","CITY");
+        TIP("SELECT","LAYER");
+        TIP("ALGO","VARIATION");
+        TIP("FX","BANK");
+        TIP("REC",page==PAGE_MIX?"ENCODERS":page==PAGE_STAGE?"SCOPE":"SKIN");
+        TIP("HOME",page==PAGE_MIX?"LIST":page==PAGE_STAGE?"MIXER":"MAP");
     }
 #undef TIP
     panel_header(title,ink);
+    panel_text(98,33,1,ink,ALIGN_CENTER,"CONTROLS");
     for(unsigned i=0;i<count;i++){
-        int y=43+19*i;
-        if(!(i&1))cv_rect(8,y,224,18,PANEL_ROW);
-        panel_text(12,y+12,1,i?C_WHITE:ink,ALIGN_LEFT,rows[i]);
+        const int y=45+31*i;
+        panel_row(y,28,false,ink);
+        panel_text(13,y+20,2,ink,ALIGN_LEFT,rows[i].control);
+        panel_text(227,y+20,2,C_WHITE,ALIGN_RIGHT,rows[i].action);
     }
-    panel_text(120,231,1,ink,ALIGN_CENTER,"RELEASE EDIT TO RETURN");
 }

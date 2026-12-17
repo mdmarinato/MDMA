@@ -320,6 +320,7 @@ static bool groove_erase(void *ctx,uint32_t addr)
 }
 #ifdef MDMA_PANEL_LCD
 static void panel_set_notice(const char *text);
+static void panel_save_complete(void);
 static void groove_show(const char *text)
 {
     panel_set_notice(text);
@@ -549,7 +550,12 @@ static void save_probe_poll(bool pressed)
 #if defined(MDMA_PANEL_LCD) || defined(TEST_AUTOSAVE)
         if(ok && !kind && !autosave_suspended)autosave_hash=saved_fingerprint(record);
 #endif
-        groove_show(ok?(kind?(n==1?"POINT DELETED":"POINT SAVED"):"SAVED AND VERIFIED"):"SAVE VERIFY FAIL");
+        const char *saved=kind?(n==1?"POINT DELETED":"POINT SAVED"):
+            autosave_suspended?"CITY SAVED":"SAVED AND VERIFIED";
+        groove_show(ok?saved:"SAVE VERIFY FAIL");
+#ifdef MDMA_PANEL_LCD
+        if(ok)panel_save_complete();
+#endif
     } else if(status==MDMA_STORE_FAILED) {
         reset_pending=false;
         pending_single=false;

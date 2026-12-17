@@ -40,7 +40,7 @@ static void undo_apply(void)
         draft.preview=draft.ready=shape_full=false;
     }
     undo.kind=UNDO_NONE;
-    panel_show();
+    panel_feedback("UNDO");
 }
 
 static void lab_knobs(int sel)

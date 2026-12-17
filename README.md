@@ -5,11 +5,13 @@
 
 Play six sound layers on the M-VAVE FM-1. Each city stores its own sounds, settings and four drum scenes. Switch scenes, mute individual drums and shape a 16-step pattern while it plays.
 
+**0.8.0-rc1 is under review.** The [screen guide](docs/screens.md) and [test checklist](docs/candidate.md) cover this candidate. The public download and online emulator below still use 0.7.7.
+
 **[Download 0.7.7](https://github.com/mdmarinato/MDMA/releases/tag/v0.7.7)** · **[Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F4081eb40fcb8e4cac70e40640637e46baa7daed1%2Fdownloads%2Fv0.7.7%2Fmdma-0.7.7.fwsc&name=MDMA%200.7.7&mhz=100)** · [Visual guide](docs/screens.md) · [Controls](docs/controls.md) · [All guides](docs/README.md)
 
-| ARP | Hold EDIT for help | Drum mutes |
+| Arpeggiator | Controls | Drum mutes |
 | --- | --- | --- |
-| ![Ready to play](docs/screens/prisma-performance.png) | ![ARP key map](docs/screens/prisma-help.png) | ![Drum sequencer](docs/screens/prisma-drums.png) |
+| ![Playing a chord](docs/screens/prisma-playing.png) | ![ARP controls](docs/screens/prisma-help.png) | ![Drum sequencer](docs/screens/prisma-drums.png) |
 
 [What changed](downloads/v0.7.7/README.md) · [Install and recover](docs/install.md) · [Earlier 0.5.7](downloads/v0.5.7/README.md) · [Roadmap](docs/roadmap.md)
 

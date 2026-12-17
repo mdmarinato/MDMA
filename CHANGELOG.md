@@ -2,6 +2,13 @@
 
 [Install and verify](docs/install.md) · [Roadmap](docs/roadmap.md)
 
+## 0.8.0-rc1 · under review
+
+- Moved navigation hints into a two-column control list. Hold EDIT for 500 ms to see up to six controls for the current task. The overlay leaves review dialogs in place.
+- Added live ARP key and gate indicators, mixer volume values and a shared transport indicator. Expanded the map, tone controls and melodic grid. Matrix now shows the rate in hertz.
+- Added brief feedback for snapshots, chain edits, undo and verified saves. Flash warnings stay visible longer.
+- Both skins share the same firmware, controls, audio engine and MGR6 data format. [Testing checklist](docs/candidate.md) · [Screen guide](docs/screens.md)
+
 ## 0.7.7 · stable
 
 - ARP opens enabled. Hold EDIT for half a second to see shortcuts for the current page. [Visual guide](docs/screens.md)

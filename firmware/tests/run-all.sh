@@ -44,7 +44,9 @@ for city in 0 1 2; do node "$package/tests/lead-reference.cjs" "$ref" "$tmp/lead
 for mode in alien offset sync band linear; do node "$package/tests/lead-reference.cjs" "$ref" "$tmp/lead" 0 "$mode"; done
 run_sanitized eq
 if [ "$#" -gt 0 ]; then
-  read -r checksum filename < "$package/release.sha256"
+  manifest="$package/release.sha256"
+  if [ -f "$package/candidate.sha256" ]; then manifest="$package/candidate.sha256"; fi
+  read -r checksum filename < "$manifest"
   fw="${2:-$PWD/build/$filename}"
   test -s "$fw" || { echo "Build the release first or provide the firmware path." >&2; exit 1; }
   node "$package/tests/test-lcd.mjs" "$1" "$fw"
