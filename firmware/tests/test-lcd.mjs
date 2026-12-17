@@ -341,6 +341,11 @@ console.log('Calibration, held-step editing, generation, preview and apply check
 boot();level(1.8);
 tap(10);
 assert(level(.35)<.0001,'ARP activated a layer');
+x.fm1_key(14,1);x.fm1_key(18,1);
+assert(level(.55)>.001,'ARP did not play a held chord on entry');
+tap(39);level(2);
+assert(level(.4)<.001,'Disabling ARP left a sounding note');
+x.fm1_key(14,0);x.fm1_key(18,0);level(.25);
 shortEdit();
 const bassEditTitle=box(0,21);
 const tempo=area(175,2,57,17);
@@ -378,7 +383,7 @@ for(const skin of ['prisma','classic']){
   tap(27);capture(skin+'-drums');
   tap(39);tap(11);
   assert.deepEqual(box(3,19),header);
-  tap(10);tap(15);tap(17);capture(skin+'-arp');tap(34);tap(10);
+  tap(10);tap(15);tap(17);capture(skin+'-chain');tap(34);tap(10);
   tap(13);
   assert.notDeepEqual(box(3,19),header,'REC did not switch skins');
 }
@@ -414,6 +419,15 @@ for (const skin of ['prisma', 'classic']) {
   tap(9);shot('save');tap(1);shot('confirm');tap(0);tap(8);
   tap(11);shot('sequence');turn(5,1);shot('melody');tap(11);
   tap(10);shot('performance');
+  const playPrompt=box(56,40);
+  x.fm1_key(6,1);level(.75);shot('help');
+  assert.notDeepEqual(box(56,40),playPrompt,'Hold EDIT to open help');
+  x.fm1_key(6,0);level(.35);
+  assert.deepEqual(box(56,40),playPrompt,'Help changed page on release');
+  tap(39);shot('direct');
+  assert.notDeepEqual(box(56,40),playPrompt,'Last black key did not disable ARP');
+  tap(10);tap(10);
+  assert.deepEqual(box(56,40),playPrompt,'ARP did not reopen ready to play');
 }
 console.log('Both display skins passed the menu tour and persistent value checks.');
 // Matrix, envelope, tuning, groups, scope and diagnostics on the real panel.

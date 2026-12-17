@@ -33,7 +33,7 @@ static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
 static unsigned global_row, seq_layer, drum_lane, edit_row;
-static bool edit_held, edit_used;
+static bool edit_held, edit_used, help_visible;
 static uint32_t edit_at, seq_at, observed_city_switch;
 static bool seq_held, seq_fill_gesture, seq_fired;
 static int tempo_direction, tempo_start;
@@ -610,10 +610,13 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     }
     if((b&(1u<<BTN_REC)) && page==PAGE_HOME){prisma=!prisma;panel_show();}
     if(b&(1u<<BTN_ARP)){
-        page=page==PAGE_PERF?PAGE_HOME:PAGE_PERF;
-        performance_status=0;panel_show();return false;
+        arp_on = page != PAGE_PERF;
+        page = arp_on ? PAGE_PERF : PAGE_HOME;
+        perf_focus=PERF_PLAY;performance_status=0;panel_show();return false;
     }
     if(page==PAGE_PERF){
+        if(b&(1u<<BTN_REC))perf_focus=PERF_FILL;
+        if(b&((1u<<BTN_SEL)|(1u<<BTN_ENV)))perf_focus=PERF_MIDI;
         if(b&(1u<<BTN_REC)){fill_queued=!fill_queued;panel_show();}
         if(b&(1u<<BTN_SEL)){learn_armed=!learn_armed;panel_show();return false;}
         if(b&(1u<<BTN_ENV)){learned_cc[learn_target]=0;learn_armed=false;panel_show();}
@@ -671,6 +674,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         edit_at = fm1_ms;
     }
     if (released & (1u << BTN_EDIT)) {
+        if(help_visible){help_visible=false;edit_used=true;panel_show();}
         if (edit_held && !edit_used) {
             page = page == PAGE_EDIT ? PAGE_HOME : PAGE_EDIT;
 

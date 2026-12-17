@@ -13,7 +13,7 @@ help:
 check:
 	@python3 .github/check-references.py
 	@sha256sum -c downloads/v*/SHA256SUMS
-	@cd downloads/lab && sha256sum -c ../../firmware/release.sha256
+	@cd downloads/v0.7.7 && sha256sum -c ../../firmware/release.sha256
 
 verify: check
 

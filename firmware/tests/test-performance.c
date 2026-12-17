@@ -18,7 +18,7 @@ static void performance(void)
     page=PAGE_HOME;panel_set_layers(3);drum_mutes=21;
     press(BTN_REC);assert(!prisma && page==PAGE_HOME && groove_enabled==3 && drum_mutes==21);
     press(BTN_REC);assert(prisma && groove_enabled==3);
-    press(BTN_ARP);assert(page==PAGE_PERF);
+    press(BTN_ARP);assert(page==PAGE_PERF && arp_on);
     panel_key(10);assert(snapshots[0].ready);
     panel_mix[0][2][0]=85;drum_mutes=47;panel_set_layers(5);
     panel_key(13);panel_key(15);
@@ -32,7 +32,16 @@ static void performance(void)
         assert(live_scene==scene_chain[(i/16)%3]);
     }
     panel_key(20);assert(!chain_run && !chain_length);
-    selected_layer=1;panel_key(25);assert(arp_on);
+    selected_layer=1;
+    qa_running=0;arp_keys=5;arp_poll();
+    assert(arp_waiting() && !arp_note && !key_gate[1]);
+    qa_running=1;arp_poll();assert(arp_note && key_gate[1]);
+    qa_running=0;arp_poll();assert(!arp_note && !key_gate[1]);
+    qa_running=1;arp_poll();assert(arp_note && key_gate[1]);
+    panel_key(25);arp_poll();
+    assert(!arp_on && !arp_keys && !arp_note && !key_gate[1]);
+    assert(!(melody_midi_event[4]&127));
+    panel_key(25);assert(arp_on);
     arp_keys=5;arp_poll();
     assert(arp_note==57 && key_gate[1] && (melody_midi_event[4]&127)==57);
     fm1_ms=arp_off;arp_poll();assert(!key_gate[1] && !arp_note);
@@ -40,6 +49,10 @@ static void performance(void)
     arp_direction=1;arp_octaves=2;arp_step=0;fm1_ms=arp_due;arp_poll();assert(arp_note==72);
     press(BTN_ARP);arp_poll();
     assert(!arp_keys && !arp_note && !key_gate[1]);
+    press(BTN_ARP);assert(arp_on);
+    panel_key(25);assert(!arp_on);
+    press(BTN_ARP);press(BTN_ARP);assert(arp_on);
+    press(BTN_HOME);arp_poll();assert(!arp_on);
     puts("Skin switch, A/B recall, bar-quantized chain and ARP gate passed");
 }
 
@@ -108,8 +121,11 @@ int main(void)
     assert(v[0]<=32767 && v[0]>26214 && abs(v[0]+2*v[1])<=1);
     for(unsigned skin=0;skin<2;skin++){
         prisma=skin;
-        for(page=PAGE_HOME;page<=PAGE_PERF;page++){
+        for(page=PAGE_HOME;page<=PAGE_LAB;page++){
             fm1_ms+=50;panel_dirty=true;panel_render();assert(!panel_dirty);
+            press(BTN_EDIT);fm1_ms+=500;panel_render();assert(help_visible);
+            unsigned before=page;
+            release(BTN_EDIT);panel_render();assert(!help_visible && page==before);
         }
     }
     puts("Linked stereo knee and all pages on both skins passed");

@@ -126,7 +126,7 @@ index d143605..80aeee7 100644
 -        name = f"dinghy-{a.release}{suffix}.fwsc"
 +        name = f"mdma-{a.release}{suffix}.fwsc"
 +    if BOARD == "fm1":
-+        PRODUCT = "FM-1_63700001"
++        PRODUCT = "FM-1_63770001"
      fm1pkg_make.SDK = a.sdk
      for rel, sha in SDK_SHA256.items():          # fail early without the SDK
          if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:

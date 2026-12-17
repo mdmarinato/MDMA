@@ -276,7 +276,7 @@ static void panel_home(void)
         cv_rect(171, y + 7, visible_levels[layer], 6, colour);
     }
     panel_footer(204, false);
-    panel_text(198,204,1,PANEL_OFF,ALIGN_RIGHT,safe_boot?"SAFE":prisma?"PRISMA":"CLASSIC");
+    panel_text(198,204,1,PANEL_OFF,ALIGN_RIGHT,safe_boot?"SAFE":"HOLD EDIT: HELP");
     panel_cards();
 }
 
@@ -401,7 +401,7 @@ static void panel_seq(void)
                        note>0?digits:note==STEP_TIE?"TIE":note==STEP_REST?"REST":"AUTO");
             if(visible_playhead==i)cv_rect(x,y+27,53,2,C_WHITE);
         }
-        panel_text(120,224,1,colour,ALIGN_CENTER,shape_full?"STEP MEMORY FULL":"PITCH   MODE   OCT   RESET");
+        panel_text(120,224,1,colour,ALIGN_CENTER,shape_full?"STEP MEMORY FULL":held_seq_step<16?"K1 NOTE  K2 MODE  K3 OCT  K4 RESET":"HOLD A WHITE KEY TO EDIT");
         return;
     }
 
@@ -445,7 +445,7 @@ static void panel_seq(void)
         if(shape_full)panel_text(120,52,1,C_WHITE,ALIGN_CENTER,"STEP MEMORY FULL");
     }else if(draft_matches(active_city,slot))
         panel_text(120,230,1,colour,ALIGN_CENTER,draft.preview?"DRAFT PREVIEW":"DRAFT READY");
-    else panel_text(120,230,1,colour,ALIGN_CENTER,shape_full?"STEP MEMORY FULL":drum_solo?"5-10 SOLO   11 ALL":
+    else panel_text(120,230,1,colour,ALIGN_CENTER,shape_full?"STEP MEMORY FULL":drum_solo?"5-10 SOLO   11 ALL ON":
         step_bank==1?"RULES    5-10 MUTE   11 ALL":step_bank==2?"LOCKS    5-10 MUTE   11 ALL":"SHAPE    5-10 MUTE   11 ALL");
 }
 
@@ -535,6 +535,7 @@ static void panel_edit(void)
     }else if (fill_active) panel_fill_banner(8, 220, ALIGN_LEFT);
     else panel_text(8,220,1,PANEL_OFF,ALIGN_LEFT,"OCT +/- LAYER");
     panel_footer(220, true);
+    panel_text(120,235,1,PANEL_OFF,ALIGN_CENTER,"SELECT ROW   ALG MODE   REC MATRIX");
 }
 
 static void panel_global(void)
@@ -577,7 +578,7 @@ static void panel_global(void)
         panel_text(226, y + 14, 1, selected ? colour : PANEL_OFF, ALIGN_RIGHT, values[i]);
     }
     const bool action=global_row==GLO_CREATE || global_row==GLO_DELETE || global_row==GLO_RESET;
-    panel_text(120,237,1,PANEL_OFF,ALIGN_CENTER,action?"SELECT ROW    OCT+ REVIEW":"SELECT ROW    ALGORITHM CHANGE");
+    panel_text(120,237,1,PANEL_OFF,ALIGN_CENTER,global_row==GLO_RESET?"ALG SCOPE    OCT+ REVIEW":action?"SELECT ROW    OCT+ REVIEW":"SELECT ROW    ALGORITHM CHANGE");
 }
 
 static void panel_save(void)
@@ -755,54 +756,83 @@ static void panel_performance(void)
     panel_header(arp_on?"ARP ON":"ARP OFF",ink);
     static const char *const directions[]={"UP","DOWN","BOUNCE"};
     static const char *const rates[]={"1/4","1/8","1/16","1/32"};
-    char octave[]="1 OCT",gate[8],fill[12]="FILL ";
+    char octave[]="1",gate[8],fill[12]="FILL ";
     octave[0]+=arp_octaves-1;
     memcpy(panel_uint(gate,arp_gate),"%",2);
-    *panel_uint(fill+5,fill_length)=0;
+    panel_uint(fill+5,fill_length);
     const char *values[]={directions[arp_direction],rates[arp_rate],octave,gate};
+
     panel_footer(49,false);
-    panel_text(230,49,1,ink,ALIGN_RIGHT,"11 ARP");
+    panel_text(232,49,1,PANEL_OFF,ALIGN_RIGHT,"PRESETS: SOUND");
+    if(prisma)soft_rect(8,56,224,40,ink);
+    else cv_rect(8,56,224,40,ink);
+    const char *action = !arp_on ? "PLAY DIRECT" :
+        arp_waiting() ? "WAIT FOR MIDI" : "HOLD WHITE KEYS";
+    panel_text(120,75,2,C_BLACK,ALIGN_CENTER,action);
+    panel_text(16,89,1,C_BLACK,ALIGN_LEFT,arp_on?"LAST BLACK: OFF":"LAST BLACK: ON");
+    panel_text(224,89,1,C_BLACK,ALIGN_RIGHT,"ARP: EXIT");
+
+    static const char *const meanings[]={"NOTE ORDER","SPEED","OCTAVES","LENGTH"};
     for(unsigned i=0;i<4;i++){
-        static const char *const labels[]={"DIR","RATE","OCTAVE","GATE"};
-        if(prisma)soft_rect(8+56*i,54,53,27,PANEL_ROW);
-        else cv_rect(8+56*i,54,53,27,PANEL_ROW);
-        panel_text(34+56*i,65,1,ink,ALIGN_CENTER,labels[i]);
-        panel_text(34+56*i,77,1,C_WHITE,ALIGN_CENTER,values[i]);
+        int x=9+113*(i%2),y=103+39*(i/2);
+        if(prisma)soft_rect(x,y,109,35,PANEL_ROW);
+        else cv_rect(x,y,109,35,PANEL_ROW);
+        const char tag[]={'K',(char)('1'+i),0};
+        panel_text(x+6,y+12,1,ink,ALIGN_LEFT,tag);
+        panel_text(x+102,y+12,1,PANEL_OFF,ALIGN_RIGHT,meanings[i]);
+        panel_text(x+54,y+30,2,C_WHITE,ALIGN_CENTER,values[i]);
     }
-    panel_text(8,91,1,PANEL_OFF,ALIGN_LEFT,"1-4 ADD SCENE   9 CLEAR   10 RUN");
-    for(unsigned i=0;i<8;i++){
-        unsigned scene=scene_chain[i];
-        cv_rect(8+i*28,98,25,17,i<chain_length?scene_ink[scene]:PANEL_ROW);
-        if(i<chain_length){
-            char tag[]={scene_names[scene][0],0};
-            panel_text(20+i*28,110,1,C_BLACK,ALIGN_CENTER,tag);
-            if(chain_run && i==chain_cursor)cv_rect(8+i*28,117,25,2,C_WHITE);
+    if(learn_armed || perf_focus==PERF_MIDI){
+        char cc[8];
+        panel_uint(cc,learned_cc[learn_target]?learned_cc[learn_target]-1:0);
+        panel_text(8,197,1,ink,ALIGN_LEFT,learn_armed?"MOVE A MIDI KNOB":"SEL: LEARN CC");
+        panel_text(194,197,1,ink,ALIGN_RIGHT,learn_target<4?mix_label[learn_target]:fx_label[learn_target-4]);
+        panel_text(232,197,1,C_WHITE,ALIGN_RIGHT,learned_cc[learn_target]?cc:"--");
+        panel_text(120,211,1,PANEL_OFF,ALIGN_CENTER,"SELECT: TARGET    ENV: CLEAR");
+    }else if(perf_focus==PERF_FILL || fill_active || fill_queued){
+        panel_text(8,199,1,ink,ALIGN_LEFT,fill);
+        if(fill_active || fill_queued)panel_fill_banner(232,199,ALIGN_RIGHT);
+        else panel_text(232,199,1,C_WHITE,ALIGN_RIGHT,"REC: QUEUE");
+        panel_text(120,212,1,PANEL_OFF,ALIGN_CENTER,"ALGORITHM: LENGTH");
+    }else if(performance_status){
+        panel_text(120,202,1,ink,ALIGN_CENTER,performance_status);
+    }else if(chain_length || perf_focus==PERF_CHAIN){
+        for(unsigned i=0;i<8;i++){
+            const int x=9+i*28;
+            const unsigned scene=scene_chain[i];
+            cv_rect(x,184,25,13,i<chain_length?scene_ink[scene]:PANEL_ROW);
+            if(i<chain_length){
+                char tag[]={scene_names[scene][0],0};
+                panel_text(x+12,193,1,C_BLACK,ALIGN_CENTER,tag);
+                if(chain_run && i==chain_cursor)cv_rect(x,198,25,2,C_WHITE);
+            }
         }
+        panel_text(120,213,1,PANEL_OFF,ALIGN_CENTER,chain_run?"9 CLEAR   10 STOP":"1-4 ADD   9 CLEAR   10 RUN");
+    }else{
+        panel_text(120,201,1,PANEL_OFF,ALIGN_CENTER,arp_on?"RELEASE KEYS TO STOP":"WHITE KEYS PLAY SINGLE NOTES");
     }
-    panel_text(8,134,1,C_WHITE,ALIGN_LEFT,chain_run?"CHAIN ON":"CHAIN OFF");
-    panel_text(230,134,1,ink,ALIGN_RIGHT,fill);
-    panel_text(8,153,1,PANEL_OFF,ALIGN_LEFT,"5/6 STORE   7/8 RECALL");
-    for(unsigned i=0;i<2;i++){
-        const char tag[]={(char)('A'+i),0};
-        int x=182+26*i;
-        cv_rect(x,141,22,16,snapshots[i].ready?ink:PANEL_DIM);
-        panel_text(x+11,153,1,snapshots[i].ready?C_BLACK:C_WHITE,ALIGN_CENTER,tag);
-    }
-    panel_text(8,174,1,C_WHITE,ALIGN_LEFT,learn_armed?"MOVE MIDI CC":"SEL TO LEARN CC");
-    panel_text(172,174,1,ink,ALIGN_RIGHT,learn_target<4?mix_label[learn_target]:fx_label[learn_target-4]);
-    char cc[8];*panel_uint(cc,learned_cc[learn_target]?learned_cc[learn_target]-1:0)=0;
-    panel_text(230,174,1,C_WHITE,ALIGN_RIGHT,learned_cc[learn_target]?cc:"--");
-    panel_text(8,191,1,PANEL_OFF,ALIGN_LEFT,"ENV CLEAR CC     REC QUEUE FILL");
-    if(fill_active || fill_queued)panel_fill_banner(120,221,ALIGN_CENTER);
-    else panel_text(120,221,1,ink,ALIGN_CENTER,performance_status?performance_status:"HOLD WHITE KEYS");
+    panel_text(120,232,1,ink,ALIGN_CENTER,"HOLD EDIT FOR SHORTCUTS");
 }
 #include "mdma_lab_lcd.c"
+#include "mdma_help.c"
 
 static void panel_render(void)
 {
     static unsigned last_fill, last_bpm, last_master, last_transport;
     static uint32_t full_at;
     static bool initial_draw = true, last_saving;
+    const bool show_help=edit_held && !edit_used && fm1_ms-edit_at>=500u &&
+        !qa_save_pending && !(page==PAGE_SAVE && save_confirm) && !(page==PAGE_GLO && global_confirmation);
+    if(show_help!=help_visible){help_visible=show_help;panel_dirty=true;}
+    if(help_visible){
+        if(panel_dirty){
+            cv_begin(240,240,PANEL_BG);
+            panel_help();
+            for(unsigned row=0;row<240;row+=40)lcd_blit(0,row,240,40,cv_px+240u*row);
+            panel_dirty=false;
+        }
+        return;
+    }
     const unsigned fill = fill_active ? 2u : fill_queued ? 1u : 0u;
     const unsigned bpm = qa_source && qa_running ? qa_external_bpm : 0;
     const unsigned master = panel_master_level();

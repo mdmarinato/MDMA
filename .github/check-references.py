@@ -55,18 +55,18 @@ if not cover.is_relative_to(root) or not cover.is_file():
 urls = re.findall(r"\((https://joakimeriksson.github.io/fm1-emu/\?[^)]+)\)",
                   (root / "README.md").read_text())
 query = parse_qs(urlsplit(urls[0]).query) if len(urls) == 1 else {}
-image = "downloads/lab/" + (root / "firmware/release.sha256").read_text().split()[1]
+image = "downloads/v0.7.7/" + (root / "firmware/release.sha256").read_text().split()[1]
 pin = re.fullmatch(r"https://raw\.githubusercontent\.com/mdmarinato/MDMA/([a-f0-9]{40})/"
                    + re.escape(image), query.get("package", [""])[0])
 if not pin or query.get("mhz") != ["100"]:
-    errors.append("README.md: expected one pinned FM-1 Emu link to the lab at 100 MHz")
+    errors.append("README.md: expected one pinned FM-1 Emu link to the firmware at 100 MHz")
 elif checkout:
     # Shallow and squash-merged checkouts may lack the source commit.
     commit = subprocess.run(["git", "cat-file", "-e", pin[1]], cwd=root, capture_output=True)
     if commit.returncode == 0:
         package = subprocess.run(["git", "show", f"{pin[1]}:{image}"], cwd=root, capture_output=True)
         if package.returncode or package.stdout != (root / image).read_bytes():
-            errors.append("README.md: pinned emulator image differs from the lab package")
+            errors.append("README.md: pinned emulator image differs from the release package")
 
 if errors:
     raise SystemExit("Invalid references:\n" + "\n".join(errors))
