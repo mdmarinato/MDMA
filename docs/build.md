@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This checkout builds [MDMA 0.9.1-rc1](../downloads/v0.9.1-rc1/README.md) from the candidate manifest. The release manifest still identifies 0.8.2. Check out the matching tag to reproduce a published package.
+Run commands from the repository root. This checkout builds [MDMA 0.8.5-rc1](../downloads/v0.8.5-rc1/README.md) from the candidate manifest. The release manifest still identifies 0.8.2. Check out the matching tag to reproduce a published package.
 
 ## Short edit cycle
 
@@ -27,7 +27,7 @@ git show v0.8.2:docs/backup.html > build/reference.html
 MDMA_LISTEN=build/listen MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
 python3 firmware/tests/measure-audio.py build/prints > build/audio.json
 python3 firmware/tests/browser-editor.py
-python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.9.1-rc1.fwsc --diagnose
+python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.5-rc1.fwsc --diagnose
 ```
 
 The optional MDMA_LISTEN folder receives six matched Groove and Tension pairs. Each pair uses the same recipe at 132 beats per minute. Bass, Lead and Both identify which banks are enabled in the full mix.
@@ -59,7 +59,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.9.1-rc1.fwsc
+fw=build/mdma-0.8.5-rc1.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```
@@ -72,7 +72,7 @@ Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d0
 
 Full builds, test and verification runs use a fresh temporary checkout of the pinned Dinghy commit. GitHub access is required. The first firmware build downloads the compiler archive and three SDK files into `$XDG_CACHE_HOME/mdma` or `~/.cache/mdma`. The [build script](../firmware/build.py) checks their SHA-256 digests before use. To use existing installations, set `JIELI_TOOLCHAIN` and `AC79_SDK` to their root directories. You are responsible for the provenance of a supplied compiler.
 
-If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. While `firmware/candidate.sha256` exists, the build uses its RC filename and digest. The [published manifest](../firmware/release.sha256) continues to verify the public binary. After approval, remove the candidate manifest and rebuild the numbered release with its own digest. For a new version, commit the verified binary and its digest together, then pin the README launch link to that commit. A checkout with the pinned commit can compare its bytes offline.
+If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. While `firmware/candidate.sha256` exists, the build uses its RC filename and digest. The [published manifest](../firmware/release.sha256) continues to verify the public binary. After approval, remove the candidate manifest and rebuild the numbered release with its own digest. For a new version, commit the verified binary and its digest together, then pin the README launch link to that commit. For a test build, link the raw firmware in the root README and link both the firmware and City Designer at the same commit in the candidate guide. `make check` checks the version, paths and manifests. A checkout with the pinned commit also compares the actual bytes offline.
 
 For debugging, run `./firmware/prepare-dinghy.sh ../dinghy` with an unused destination. The [preparation script](../firmware/prepare-dinghy.sh) applies the platform patch and generates the tables in that checkout.
 

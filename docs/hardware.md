@@ -4,11 +4,19 @@
 
 Startup was previously confirmed on a physical FM-1 with 0.8.1. Physical installation of 0.8.2 and the checks below are still pending.
 
-## 0.9.1-rc1 trial
+## 0.8.5-rc1 trial
 
-Use the [candidate package and checksum](../downloads/v0.9.1-rc1/README.md). Keep the original JSON offline. On MGR6, play all six layers for 30 minutes. Try CITY 8 on Lead and CITY 16 on Bass, then change tempo, scenes, room type and cities. Record the clock, peak block time, late counter before and after playback, guard level, and any unexpected sound. Check both skins and the first key after boot. Allow at least eight seconds of low processing load before checking recovery.
+Use the [candidate package and checksum](../downloads/v0.8.5-rc1/README.md). Keep the original JSON offline. On MGR6, play all six layers for 30 minutes. Try CITY 8 on Lead and CITY 16 on Bass, then change tempo, scenes, room type and cities. Record the clock, peak block time, late counter before and after playback, guard level, and any unexpected sound. Check both skins and the first key after boot. Allow at least eight seconds of low processing load before checking recovery.
 
-Test power cycling, USB restore and the [downgrade path](production.md#city-cycles) separately with a disposable copy of the set. Preserve the original CITY BACKUP. Continue with the general checklist below using the candidate identity and digest above.
+| Check | Expected on 0.8.5-rc1 |
+| --- | --- |
+| GLO → SYSTEM | Version 0.8.5-rc1, expected flash status and starting late count recorded. |
+| [MAP and Levels](../downloads/v0.8.5-rc1/README.md#map-and-levels) | SEL changes only the view. Short and long REC gestures open different tools. Check both skins. |
+| ARP with every layer off | Hold a white key with the internal clock. Sound starts and ends with the key. OCT− and OCT+ change layer. |
+| SEQ on drums | Black key 11 mutes all lanes from an unmuted state. Press again to clear all mutes. |
+| SAVE with a disposable set | A single-city save pauses autosave. Resetting all cities clears that pause. A pending project conversion still requires ALL CITIES. |
+
+Test power cycling, USB restore and the [downgrade path](production.md#city-cycles) separately with a disposable copy of the set. Preserve the original CITY BACKUP. For the trial, skip the 0.8.2 installation section and continue with [both skins](#try-both-skins).
 
 ## Before installing 0.8.2
 

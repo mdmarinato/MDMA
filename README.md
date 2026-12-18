@@ -16,7 +16,11 @@ During playback, **NEXT > city** shows which city will start at the next bar. Tu
 
 ## Device test branch
 
-[0.9.1-rc1 for the FM-1](downloads/v0.9.1-rc1/README.md) adds optional City arrangements, tone controls and revised playback protection. **0.8.2 remains the public release.** Start in MGR6 and read [compatibility and rollback](docs/production.md#city-cycles) before saving a project.
+**[Test 0.8.5-rc1](downloads/v0.8.5-rc1/README.md)** · [Firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/a29d137885110fe201b4bb52aefd9d6871c344a8/downloads/v0.8.5-rc1/mdma-0.8.5-rc1.fwsc) · [Checksum](downloads/v0.8.5-rc1/SHA256SUMS) · [Device checklist](docs/hardware.md#085-rc1-trial)
+
+Hold REC on MAP to adjust motion. Levels follows the audible bar. Studio adds optional City cycles for Bass and Lead. A single-city save keeps pending project changes protected until you save all cities.
+
+**0.8.2 remains the public release.** Back up your set and start in MGR6. Read [compatibility and rollback](docs/production.md#city-cycles) before saving a project.
 
 ## First groove
 

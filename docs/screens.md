@@ -5,6 +5,8 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 [Startup](#startup) · [Playing live](#playing-live) · [Arpeggiator](#arpeggiator) · [Sequencer](#sequencer) · [Tone and scale](#tone-and-scale) · [Performance tools](#performance-tools) · [Cities and storage](#cities-and-storage) · [Safe boot](#safe-boot) · [Menu help](#menu-help) · [City Designer](#city-designer)
 
 
+For the test build, see [MAP motion and Levels in both skins](../downloads/v0.8.5-rc1/README.md#map-and-levels).
+
 ## Startup
 
 ![MDMA startup in FM-1 Emu](screens/boot.gif)

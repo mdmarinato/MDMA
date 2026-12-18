@@ -1,5 +1,7 @@
 # FM-1 controls · MDMA 0.8.2
 
+[Testing 0.8.5-rc1? See the new MAP and Levels controls](../downloads/v0.8.5-rc1/README.md#map-and-levels)
+
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 
 [Visual guide](screens.md) · [Menu help](screens.md#menu-help) · [Safe boot](screens.md#safe-boot)
@@ -77,7 +79,7 @@ Tap EDIT to open the parameters. Tap again to return to LIST. Use OCT− or OCT+
 
 ## SCL · scale
 
-From LIST, press SEL to open SCALE. On MAP the same button toggles motion. Turn the SELECT encoder or knob 1 to choose the root note. The first 12 white keys also select the 12 roots, starting at A. ALGORITHM or knob 2 switches between major and minor. Press SEL again to return to LIST.
+From LIST, press SEL to open SCALE. On MAP, SEL switches between live and manual positions while audio continues. Turn the SELECT encoder or knob 1 to choose the root note. The first 12 white keys also select the 12 roots, starting at A. ALGORITHM or knob 2 switches between major and minor. Press SEL again to return to LIST.
 
 ## GLO · tempo, modes and cities
 
@@ -107,6 +109,8 @@ Press SAVE. Turn SELECT to choose a row and PRESETS to choose the city. Check th
 | MAIN SAVE | Turn ALGORITHM to choose ALL CITIES or CURRENT CITY. First save the entire set if the list has changed. |
 | CITY BACKUP | Turn ALGORITHM to choose SAVE, LOAD or DELETE when a copy is available. Check the city name before confirming. This is the former POINT 2 slot. |
 
-**CURRENT CITY pauses autosave** to protect unsaved edits in other cities. Save ALL CITIES or restart to resume autosave. Restarting discards uncommitted edits. Wait for CITY SAVED (one city) or SAVED AND VERIFIED (all cities) before powering down.
+Autosave normally waits for 33 seconds of silence. **CURRENT CITY pauses autosave** to protect unsaved edits in other cities. Save ALL CITIES or restart to resume autosave. Restarting discards uncommitted edits. Wait for CITY SAVED (one city) or SAVED AND VERIFIED (all cities) before powering down.
+
+A factory reset of ALL CITIES clears a city-only pause. If you changed project format, use ALL CITIES to keep the change.
 
 Use CITY BACKUP before experimenting. Choose LOAD to recall that city. Use MAIN SAVE to keep the result. [Project mode and compatibility](production.md#step-memory-and-migration)

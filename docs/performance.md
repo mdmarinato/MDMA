@@ -37,7 +37,7 @@ Step memory holds **16 shared records** in MGR6 or **64** in [MGR7](production.m
 ## ARP and performance controls
 
 1. Tap **ARP**. It opens enabled. Choose a layer with **OCTAVE −/+**. PRESETS changes the city. READY means the arpeggiator is enabled. MIDI WAIT means the external clock is stopped.
-2. Hold a chord on the white keys. While PLAYING, colored bars mark held keys and a white bar marks the sounding step. Release the keys to stop. With an external clock, start the MIDI transport on the source.
+2. Hold a chord on the white keys, even with all six layers off. While PLAYING, colored bars mark held keys and a white bar marks the sounding step. Release the keys to stop. With an external clock, start the MIDI transport on the source.
 3. Turn knob 1 for note order, knob 2 for speed, knob 3 for octaves and knob 4 for note length. Percussive sounds still decay naturally.
 4. Tap the last black key for DIRECT play. Tap it again to resume arpeggiation. Press **ARP** to exit.
 
@@ -46,13 +46,15 @@ Hold **EDIT** for the [current controls](screens.md#arpeggiator). The full short
 | Gesture on the ARP page | Action |
 | --- | --- |
 | Black keys 1–4 | Append INTRO, GROOVE, TENSION or PEAK to a stopped chain. Up to eight bars fit. |
-| Black keys 9 and 10 | Clear or run the chain. Each entry lasts one bar. Select a scene outside ARP to stop chaining. |
+| Black keys 9 and 10 | Key 9 clears the chain. Key 10 starts or stops it. Each entry lasts one bar. Select a scene outside ARP to stop chaining. |
 | Black keys 5 and 6 | Store the current mixer in A or B. |
 | Black keys 7 and 8 | Recall A or B, including layers, drum mutes, mix, FX and EQ. |
 | ALGORITHM and REC | Set a fill length of 1–16 steps and queue or cancel a fill. Enable DRUMS first. |
 | SELECT and SEL | Choose a MIDI target and arm learning. Move one controller. Press ENV to clear the selected assignment. |
 
-The lower readout shows the last snapshot action, chain, fill or MIDI assignment. Press LFO to undo the last chain edit.
+**DRUM FILL 2 STEPS** means a short drum variation on steps 15 and 16 of the next bar. Set the length with ALGORITHM. The fill waits for REC before it is queued.
+
+**NO MIDI ASSIGNMENT** means the selected parameter has no custom controller. For example, turn SELECT to VOLUME, press SEL and move an external MIDI knob. The MIDI channel selects the layer. Press SEL again to cancel learning or ENV to clear the mapping. Press LFO to undo the last chain edit.
 
 ARP settings, the chain, fill length, learned CCs and A/B snapshots last for the session. Recalling a snapshot changes actual mixer values, which can be saved. Use CITY BACKUP for a separate copy of one city.
 

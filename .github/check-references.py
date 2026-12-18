@@ -33,6 +33,17 @@ def check_link(source, link):
             errors.append(f"{source.relative_to(root)}: missing heading in {link}")
 
 
+def check_pin(revision, path):
+    # Shallow checkouts and source archives may lack the pinned commit.
+    if not checkout:
+        return
+    commit = subprocess.run(["git", "cat-file", "-e", revision], cwd=root, capture_output=True)
+    if commit.returncode == 0:
+        package = subprocess.run(["git", "show", f"{revision}:{path}"], cwd=root, capture_output=True)
+        if package.returncode or package.stdout != (root / path).read_bytes():
+            errors.append(f"{path}: pinned download differs from the checked-in file")
+
+
 # A downloaded source archive has no Git metadata.
 checkout = (root / ".git").exists()
 if checkout:
@@ -75,13 +86,8 @@ pin = re.fullmatch(r"https://raw\.githubusercontent\.com/mdmarinato/MDMA/([a-f0-
                    + re.escape(image), query.get("package", [""])[0])
 if not pin or query.get("mhz") != ["100"]:
     errors.append("README.md: expected one pinned FM-1 Emu link to the firmware at 100 MHz")
-elif checkout:
-    # Shallow and squash-merged checkouts may lack the source commit.
-    commit = subprocess.run(["git", "cat-file", "-e", pin[1]], cwd=root, capture_output=True)
-    if commit.returncode == 0:
-        package = subprocess.run(["git", "show", f"{pin[1]}:{image}"], cwd=root, capture_output=True)
-        if package.returncode or package.stdout != (root / image).read_bytes():
-            errors.append("README.md: pinned emulator image differs from the release package")
+else:
+    check_pin(pin[1], image)
 
 candidate = root / "firmware/candidate.sha256"
 if candidate.exists():
@@ -90,7 +96,26 @@ if candidate.exists():
     if not match:
         raise SystemExit("Invalid firmware/candidate.sha256")
     sha, rc = match.groups()
-    for name in ("README.md", "docs/production.md", "docs/build.md", "docs/roadmap.md",
+    folder = f"downloads/v{rc}"
+    image = f"{folder}/mdma-{rc}.fwsc"
+    sums = root / folder / "SHA256SUMS"
+    if not sums.is_file() or sums.read_text().strip() != f"{sha}  {image}":
+        errors.append(f"{folder}: missing or inconsistent candidate checksum")
+    if not (root / image).is_file() or hashlib.sha256((root / image).read_bytes()).hexdigest() != sha:
+        errors.append(f"{image}: missing or inconsistent candidate firmware")
+    else:
+        base = "https://raw.githubusercontent.com/mdmarinato/MDMA/"
+        pin = re.search(r"\(" + re.escape(base) + r"([a-f0-9]{40})/" + re.escape(image) + r"\)", readme)
+        if not pin:
+            errors.append(f"README.md: missing pinned firmware for {rc}")
+        else:
+            guide = (root / folder / "README.md").read_text()
+            for path in (image, "docs/backup.html"):
+                if f"({base}{pin[1]}/{path})" not in guide:
+                    errors.append(f"{folder}/README.md: expected matching pin for {path}")
+                check_pin(pin[1], path)
+    for name in ("README.md", "CHANGELOG.md", "docs/hardware.md", "docs/backup.md",
+                 "docs/production.md", "docs/build.md", "docs/roadmap.md",
                  "docs/backup.html", "docs/qualification.md"):
         first = re.search(r"\b\d+\.\d+\.\d+-rc\d+\b", (root / name).read_text())
         if not first or first[0] != rc:
@@ -100,4 +125,4 @@ if candidate.exists():
 
 if errors:
     raise SystemExit("Invalid references:\n" + "\n".join(errors))
-print("Markdown links, Firmware Hub cover and emulator link verified.")
+print("Markdown links, Firmware Hub cover and pinned downloads verified.")

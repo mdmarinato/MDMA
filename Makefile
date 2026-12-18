@@ -16,12 +16,6 @@ help:
 check:
 	@python3 .github/check-references.py
 	@sha256sum -c downloads/v*/SHA256SUMS
-	@if test -f firmware/candidate.sha256; then \
-	    version=$$(sed -n 's/^.*  mdma-\(.*\)\.fwsc$$/\1/p' firmware/candidate.sha256); \
-	    if test -d "downloads/v$$version"; then \
-	        cd "downloads/v$$version" && sha256sum -c ../../firmware/candidate.sha256; \
-	    fi; \
-	fi
 
 resume:
 	@git log -1 --format='%h %s' 2>/dev/null || true

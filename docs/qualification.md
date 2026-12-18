@@ -1,32 +1,32 @@
 # MDMA software qualification
 
-## 0.9.1-rc1 device candidate
+## 0.8.5-rc1 device candidate
 
-[Package and first listening test](../downloads/v0.9.1-rc1/README.md) · [Development log](progress.md)
+[Package and first listening test](../downloads/v0.8.5-rc1/README.md) · [Development log](progress.md)
 
-SHA-256 `9b24ba749945bc31b19c9d13adede08ba1dfe5b7f5f552cfbe9055f770b152a5`. The package contains 612,218 bytes. Physical validation is pending. The Studio workload reached 11.09% margin at 60 MHz, up from 10.13% on 0.8.2. City 16 reached 11.07% at 60 MHz and 42.95% at 100 MHz. The stress workload remains close to the threshold.
+SHA-256 `4cee9f708d4fa5c0395ffed8fecb8ca19202296f2d5faed49f1eb08766ad848e`. The package contains 612,218 bytes. Physical validation is pending. Studio reached 11.09% margin at 60 MHz. City 16 reached 11.09% at 60 MHz and 43.56% at 100 MHz. Stress remains close to the 10% threshold.
 
 ### Candidate timing and memory
 
-A clean JieLi build matched the package downloaded from GitHub. All eight quick checks, the host suite and all 20 emulator jobs passed. The 14 timed workloads covered **60,660 blocks with zero late blocks**. Both Studio workloads verify all 56 controls before timing. The City test runs for 32 seconds with both cycles at 16 bars.
+A clean JieLi build matched the package downloaded from GitHub. All eight quick checks, the host suite and all 20 emulator jobs passed. The 14 timed workloads covered **60,662 blocks with zero late blocks**. Both Studio workloads verify all 56 controls before timing. The City test runs for 32 seconds with both cycles at 16 bars.
 
 | Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dry | 3,959.71 µs | 31.76% | 6,207 | 3,454.29 µs | 40.47% | 6,207 |
-| EQ | 4,162.38 µs | 28.27% | 6,206 | 3,489.42 µs | 39.87% | 6,206 |
-| Roll | 4,471.33 µs | 22.94% | 1,379 | 2,839.54 µs | 51.06% | 1,378 |
-| Stress | 5,215.46 µs | 10.12% | 6,891 | 3,857.75 µs | 33.52% | 6,891 |
-| Lab | 5,072.08 µs | 12.59% | 2,068 | 3,025.88 µs | 47.85% | 2,067 |
-| Studio | 5,158.96 µs | 11.09% | 2,067 | 3,931.00 µs | 32.26% | 2,068 |
-| City 16 | 5,160.25 µs | 11.07% | 5,512 | 3,310.25 µs | 42.95% | 5,513 |
+| Dry | 3,958.62 µs | 31.78% | 6,207 | 3,451.75 µs | 40.51% | 6,208 |
+| EQ | 4,180.17 µs | 27.96% | 6,206 | 3,486.88 µs | 39.91% | 6,207 |
+| Roll | 4,469.88 µs | 22.97% | 1,379 | 3,438.17 µs | 40.75% | 1,378 |
+| Stress | 5,217.88 µs | 10.08% | 6,891 | 3,420.21 µs | 41.06% | 6,891 |
+| Lab | 5,040.12 µs | 13.14% | 2,068 | 3,051.83 µs | 47.41% | 2,067 |
+| Studio | 5,159.17 µs | 11.09% | 2,067 | 3,366.25 µs | 41.99% | 2,068 |
+| City 16 | 5,158.96 µs | 11.09% | 5,512 | 3,275.12 µs | 43.56% | 5,513 |
 
-The smallest 60 MHz margin moved from 10.13% to 10.12%. Stress now has just 6.94 µs to spare against the 5,222.4 µs acceptance ceiling. The 100 MHz minimum rose from 32.05% to 32.26%. Keep load protection enabled. The emergency tier drops resonance, keeps the filter sweep and skips extra drum transient shaping. Recovery requires eight consecutive seconds below or at 60% of the block budget.
+The smallest margin was 10.08% at 60 MHz, leaving 4.52 µs before the 5,222.4 µs acceptance ceiling. At 100 MHz the minimum was 39.91%. Keep load protection enabled. The emergency tier drops resonance, keeps the filter sweep and skips extra drum transient shaping. Recovery requires eight consecutive seconds below or at 60% of the block budget.
 
-The application uses 348,904 of 581,564 bytes, RAM code 2,924 of 24,576, data and BSS 58,640 of 98,304 and the pool 157,664 of 344,064. The linker report does not measure the stack high-water mark.
+The application uses 350,712 of 581,564 bytes, RAM code 2,924 of 24,576, data and BSS 58,640 of 98,304 and the pool 157,664 of 344,064. The linker report does not measure the stack high-water mark.
 
 ### Candidate saves and arrangements
 
-- The host suite covered corrupt newer city backups in both slot orders, committed deletions, unavailable flash, an eight-city MGR7 USB round trip with 64 edits, and restoration of the MGR6 image. The project codecs agreed on PHR3 and rejected incorrectly labelled records.
+- A regression test checks that saving one city after a reset cannot lift the pending project conversion guard. The host suite covered corrupt newer city backups in both slot orders, committed deletions, unavailable flash, an eight-city MGR7 USB round trip with 64 edits, and restoration of the MGR6 image. The project codecs agreed on PHR3 and rejected incorrectly labelled records.
 - The 19 one-bar MGR6 reference mixes, note events and gate endings matched the published 0.8.2 renderer byte for byte. With both City 4 cycles enabled, 16 recipes × 4 scenes produced 64 distinct Bass onset lists and 64 distinct Lead onset lists at 132 beats per minute with zero swing. This measures timing diversity. Listening remains a device check.
 - Twelve four-bar full mixes compare Groove and Tension in Babilônia and São Paulo with either bank alone or both. Each pair was matched to within 0.001 dB RMS. Reproduce them with the [listening commands](build.md#candidate-listening-checks).
 - All 28 measured WAV files stayed within the sample range. City 16 measured −12.25 LUFS and −0.20 dBTP. The separate processed master test measured −13.18 LUFS and −1.32 dBTP. Each colour control changed its solo waveform while keeping note events intact.
@@ -34,15 +34,18 @@ The application uses 348,904 of 581,564 bytes, RAM code 2,924 of 24,576, data an
 
 ### Candidate browser results
 
-The standalone editor passed offline rendering, MIDI, matched playback and the 375-pixel layout in Chromium 156 and Firefox 153. The separate headless emulator test used Linux x86-64, 100 MHz, 44.1 kHz, 128-frame requests and 1,024 frames of buffering. Each pass rendered 1,378 firmware blocks with zero late blocks, short renders or internal starvation. The queue estimates use elapsed render times and exclude the operating system audio device.
+The standalone editor passed offline rendering, MIDI, matched playback and the 375-pixel layout in Chromium 156 and Firefox 162. The separate headless emulator test used Linux x86-64, 100 MHz, 44.1 kHz, 128-frame requests and 1,024 frames of buffering. Each pass rendered 1,378 firmware blocks with zero late blocks, short renders or internal starvation. The queue estimates use elapsed render times and exclude the operating system audio device.
 
-| Browser | Speed | 99th percentile request | Estimated queue gaps |
-| --- | ---: | ---: | ---: |
-| Chromium 156 | 3.75× | 2.4 ms | 1 |
-| Firefox 153 | 0.22× | 61 ms | 1,900 |
-| Firefox 153 with optimizing compiler requested | 0.26× | 30 ms | 1,767 |
+| Run | Browser | Speed | 99th percentile request | Estimated queue gaps |
+| --- | --- | ---: | ---: | ---: |
+| First pass | Chromium 156 | 2.54× | 4.0 ms | 1 |
+| First pass | Firefox 162 | 2.04× | 4.0 ms | 0 |
+| First pass | Firefox 162 with optimizing compiler requested | 1.28× | 11.0 ms | 64 |
+| Repeat | Chromium 156 | 1.84× | 5.6 ms | 0 |
+| Repeat | Firefox 162 | 1.47× | 9.0 ms | 28 |
+| Repeat | Firefox 162 with optimizing compiler requested | 1.25× | 10.0 ms | 27 |
 
-The Firefox producer was too slow for sustained live playback here. Prefer Chromium at 100 MHz or offline rendering for this trial. No browser settings were changed outside disposable test profiles. Host scheduling can affect the numbers. Reproducing the original report still requires the affected browser and output device.
+Both engines rendered faster than real time on average. The first pass ran alongside host tests. The repeat ran separately. Firefox had more estimated queue gaps in the repeat, even with a fresh profile. These are simulated gaps, distinct from missed firmware deadlines. Use Chromium at 100 MHz or offline rendering for comparisons. Playback on the originally affected browser and audio device still needs testing.
 
 ## 0.8.2 software qualification
 

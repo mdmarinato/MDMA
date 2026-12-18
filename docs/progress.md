@@ -7,7 +7,7 @@ The work started at `8d36e8e`. The internal 0.9.0 release candidates below led t
 ## Resume
 
 [PR #26](https://github.com/mdmarinato/MDMA/pull/26) · 0.8.2 · [software report](qualification.md) · [device checklist](hardware.md)
-[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) · 0.9.1-rc1 baseline · Next · make MGR7 the default for the firmware and editor, finish pattern transfers and run device simulations. Keep 0.8.2 published.
+[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) · 0.8.5-rc1 · Next, test both skins, saves and sustained playback on the FM-1. Keep MGR6 as the default and 0.8.2 as the official release.
 Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks.
 Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
 
@@ -114,10 +114,19 @@ Studio recovered to 11.09% margin at 60 MHz. City 16 held 11.07% at the same clo
 
 ## 23. Device handoff
 
-[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) keeps the [candidate](../downloads/v0.9.1-rc1/README.md) separate from the published releases. The raw firmware from commit `a5d3007` matched the fresh JieLi build. The full emulator suite passed 20 jobs with zero late blocks across 60,660 timed blocks. Both skins passed the LCD tour. The editor passed in Chromium and Firefox. Headless Firefox emulation remained below real time. See the [candidate results](qualification.md#candidate-timing-and-memory) and [FM-1 trial](hardware.md#091-rc1-trial). Keep the release unchanged until physical testing.
+[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) keeps the [earlier 0.9.1-rc1 test build](https://github.com/mdmarinato/MDMA/blob/9631d0b/downloads/v0.9.1-rc1/README.md) separate from the published releases. The raw firmware from commit `a5d3007` matched the fresh JieLi build. The full emulator suite passed 20 jobs with zero late blocks across 60,660 timed blocks. Both skins passed the LCD tour. The editor passed in Chromium and Firefox. Headless Firefox emulation remained below real time. See the [original results](https://github.com/mdmarinato/MDMA/blob/9631d0b/docs/qualification.md). Keep the release unchanged until physical testing.
 
 ## 24. Live performance controls
 
 Hold Record on MAP for 350 milliseconds to adjust motion without stopping playback. Select and Algorithm choose the horizontal and vertical destinations. Knobs 1 through 4 set path, cycles per eight beats, size and reverb. Release to see the assigned axes. Tap Record for Scope. Levels follows the audible bar through step 16 and distinguishes a full-scale layer from master limiting. The performance, panel and Studio host tests passed. The LCD tour now captures the new controls on both skins.
 
-The next checkpoint starts with MGR7 as the default for new projects. Read existing sets into memory and require Save All before automatically writing a converted set. Keep the official release at 0.8.2.
+## 25. Consolidated 0.8.5 hardware trial
+
+[0.8.5-rc1](../downloads/v0.8.5-rc1/README.md) replaces the previous test build in this branch. It includes the MAP and Levels changes from `eab5afe`. The SAVE screen keeps the project warning after a single-city save. Only a verified Save All re-enables automatic project saves. The [timing report](qualification.md#candidate-timing-and-memory) and [FM-1 checklist](hardware.md#085-rc1-trial) cover the new package. Defer changes to the MGR6 default until physical testing and rollback are complete.
+
+### Repository audit
+
+- The 0.8.2 tag and main both pointed at `fa0205f` at the start of the trial. All 22 merged PRs (#1–9, #11–12 and #16–26) have their merge commits on that line. All 17 local tags match the remote. Both published firmware assets (0.5.7 and 0.8.2) passed their release checksums and matched the repository files. The released 0.8.2 editor also matched its tagged HTML.
+- PRs #10 and #13–15 closed without merging. The heads of #13–15 are already ancestors of main. #10 only changed the old 0.5.7 checksum instructions. The [install guide](install.md#verify-the-download) covers the current files.
+- [PR #26](https://github.com/mdmarinato/MDMA/pull/26) includes the historical [0.9.0-rc4 package](https://github.com/mdmarinato/MDMA/tree/51d475d/downloads/v0.9.0-rc4). Its SHA-256 is `a19699e445211c9ffce6201e81bd067a73d92b4b73db2882657c30c4519f9f59`. A fresh RC4 build matched the archived package byte for byte and passed all eight quick checks. ARP sounded after boot, after muting all layers together and after switching them off individually. The RC4, 0.8.2 and original PR #27 packages matched their respective manifests. Each build has its own checksum.
+- [PR #27](https://github.com/mdmarinato/MDMA/pull/27) was the only open PR. Its 11 commits through `eab5afe` already included the full main history. The previous test package predates the live controls. Use the pinned firmware and matching editor for the current trial.
