@@ -54,7 +54,7 @@ Hold **EDIT** for the [current controls](screens.md#arpeggiator). The full short
 
 **DRUM FILL 2 STEPS** means a short drum variation on steps 15 and 16 of the next bar. Set the length with ALGORITHM. The fill waits for REC before it is queued.
 
-**NO MIDI ASSIGNMENT** means the selected parameter has no custom controller. For example, turn SELECT to VOLUME, press SEL and move an external MIDI knob. The MIDI channel selects the layer. Press SEL again to cancel learning or ENV to clear the mapping. Press LFO to undo the last chain edit.
+**NO MIDI KNOB** in RC2 (**NO MIDI ASSIGNMENT** in 0.8.2) means the selected parameter has no custom controller. For example, turn SELECT to VOLUME, press SEL and move an external MIDI knob. The MIDI channel selects the layer. Press SEL again to cancel learning or ENV to clear the mapping. Press LFO to undo the last chain edit.
 
 ARP settings, the chain, fill length, learned CCs and A/B snapshots last for the session. Recalling a snapshot changes actual mixer values, which can be saved. Use CITY BACKUP for a separate copy of one city.
 

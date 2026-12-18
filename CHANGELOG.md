@@ -2,7 +2,17 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
-## Unreleased · 0.8.5-rc1
+## Unreleased · 0.8.5-rc2
+
+### RC2
+
+- Open GLO → SYSTEM to measure audio headroom, late blocks and active processing quality. Press SEL to start a fresh measurement. Turn SELECT for device details and the lifetime late count.
+- Separate CITIES and PROJECT on the main SYSTEM page. Keep the format identifier under details. Clarify ARP, fill, MIDI controller and save prompts.
+- Prevent an in-flight autosave from approving a later project conversion. Protect the affected flash pair after a failed readback. Keep a manual save request out of a busy write.
+- Reduce work in the final audio protection tier, skip silent ambience voices and preserve roll timing. Test normal and guarded playback against RC1 across all 19 city banks.
+- Add `make report` to check the benchmark identity before printing its timing table.
+
+### RC1
 
 - Hold REC on MAP to edit motion. Tap REC for Scope. Levels now follows the audible bar and separates layer peaks from master limiting.
 - Keep pending project changes protected across single-city saves after a reset. The SAVE screen explains when Save All is required.
@@ -10,7 +20,7 @@
 - Added PHR3 only for projects using City cycles. Existing cycle values and MGR6 retain their formats. [Rollback instructions](docs/production.md#city-cycles)
 - Fixed backup selection when the newer record has a valid checksum but contains an invalid city. Restoring the older copy keeps writes blocked.
 - Restored full drum rate after sustained spare capacity. Added a lighter emergency filter, adjusted the instrument envelopes and colour controls, and faded tempo and room changes.
-- Extended browser diagnostics, audio measurements and the timing matrix. [Test package](downloads/v0.8.5-rc1/README.md)
+- Extended browser diagnostics, audio measurements and the timing matrix. [Test package](downloads/v0.8.5-rc2/README.md)
 
 ## [0.8.2](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.2)
 

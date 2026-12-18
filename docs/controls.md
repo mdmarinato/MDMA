@@ -1,6 +1,6 @@
 # FM-1 controls · MDMA 0.8.2
 
-[Testing 0.8.5-rc1? See the new MAP and Levels controls](../downloads/v0.8.5-rc1/README.md#map-and-levels)
+[Testing 0.8.5-rc2? See SYSTEM, MAP and Levels](../downloads/v0.8.5-rc2/README.md#audio-test)
 
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 

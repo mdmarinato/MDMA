@@ -16,9 +16,9 @@ During playback, **NEXT > city** shows which city will start at the next bar. Tu
 
 ## Device test branch
 
-**[Test 0.8.5-rc1](downloads/v0.8.5-rc1/README.md)** · [Firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/a29d137885110fe201b4bb52aefd9d6871c344a8/downloads/v0.8.5-rc1/mdma-0.8.5-rc1.fwsc) · [Checksum](downloads/v0.8.5-rc1/SHA256SUMS) · [Device checklist](docs/hardware.md#085-rc1-trial)
+**[Test 0.8.5-rc2](downloads/v0.8.5-rc2/README.md)** · [Firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/6f924e315a16a6f9243b2e3ace0884624400a69c/downloads/v0.8.5-rc2/mdma-0.8.5-rc2.fwsc) · [Checksum](downloads/v0.8.5-rc2/SHA256SUMS) · [Device checklist](docs/hardware.md#085-rc2-trial)
 
-Hold REC on MAP to adjust motion. Levels follows the audible bar. Studio adds optional City cycles for Bass and Lead. A single-city save keeps pending project changes protected until you save all cities.
+Open **GLO → SYSTEM → OCT+** to see the new [audio test and save modes](downloads/v0.8.5-rc2/README.md#audio-test). RC2 reduces peak processing time on dense six-layer mixes and protects project changes during an autosave. Both skins use the same controls.
 
 **0.8.2 remains the public release.** Back up your set and start in MGR6. Read [compatibility and rollback](docs/production.md#city-cycles) before saving a project.
 
@@ -31,7 +31,7 @@ Hold REC on MAP to adjust motion. Levels follows the audible bar. Studio adds op
 
 ## Development
 
-Run `make resume` for the current checkpoint and `make quick` for offline tests. See [the build guide](docs/build.md#short-edit-cycle) for focused checks, logs and full verification.
+Run `make resume` for the current checkpoint and `make quick` for offline tests. See [the build guide](docs/build.md#short-edit-cycle) for focused checks, logs and full verification. After the emulator suite, run `make report` to print the timing table for the verified binary.
 
 ## Guides
 

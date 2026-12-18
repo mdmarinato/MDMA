@@ -4,14 +4,14 @@
 
 Startup was previously confirmed on a physical FM-1 with 0.8.1. Physical installation of 0.8.2 and the checks below are still pending.
 
-## 0.8.5-rc1 trial
+## 0.8.5-rc2 trial
 
-Use the [candidate package and checksum](../downloads/v0.8.5-rc1/README.md). Keep the original JSON offline. On MGR6, play all six layers for 30 minutes. Try CITY 8 on Lead and CITY 16 on Bass, then change tempo, scenes, room type and cities. Record the clock, peak block time, late counter before and after playback, guard level, and any unexpected sound. Check both skins and the first key after boot. Allow at least eight seconds of low processing load before checking recovery.
+Use the [candidate package and checksum](../downloads/v0.8.5-rc2/README.md). Keep the original JSON offline. On MGR6, play all six layers for 30 minutes. Try CITY 8 on Lead and CITY 16 on Bass, then change tempo, scenes, room type and cities. Record the clock, peak block time, late counter before and after playback, guard level, and any unexpected sound. Check both skins and the first key after boot. Allow at least eight seconds of low processing load before checking recovery.
 
-| Check | Expected on 0.8.5-rc1 |
+| Check | Expected on 0.8.5-rc2 |
 | --- | --- |
-| GLO → SYSTEM | Version 0.8.5-rc1, expected flash status and starting late count recorded. |
-| [MAP and Levels](../downloads/v0.8.5-rc1/README.md#map-and-levels) | SEL changes only the view. Short and long REC gestures open different tools. Check both skins. |
+| GLO → SYSTEM | Check 0.8.5-rc2 and the flash ID. Run the [audio test](../downloads/v0.8.5-rc2/README.md#audio-test). Press SEL once at the start. Turn SELECT to verify the lifetime late count. |
+| [MAP and Levels](../downloads/v0.8.5-rc2/README.md#map-and-levels) | SEL changes only the view. Short and long REC gestures open different tools. Check both skins. |
 | ARP with every layer off | Hold a white key with the internal clock. Sound starts and ends with the key. OCT− and OCT+ change layer. |
 | SEQ on drums | Black key 11 mutes all lanes from an unmuted state. Press again to clear all mutes. |
 | SAVE with a disposable set | A single-city save pauses autosave. Resetting all cities clears that pause. A pending project conversion still requires ALL CITIES. |
@@ -43,13 +43,17 @@ Start with the master volume low. Use HOME to return to LIST, the six-layer view
 | MIXER | Check that only the selected MIX card shows VOLUME. Listen for clicks or dropouts while changing banks, moving between pages and switching skins. Check the late block counter in SYSTEM. |
 | SAVE and GLOBAL | Review the target with OCT+ and cancel with OCT−. Holding EDIT must leave the confirmation visible. Avoid destructive changes during review. |
 
-**Storage reminder.** Saving CURRENT CITY pauses autosave. The SAVE page shows AUTOSAVE OFF. Save ALL CITIES to resume after reviewing the other cities. Wait for CITY SAVED or SAVED AND VERIFIED before switching off.
+**Storage reminder.** Saving CURRENT CITY pauses autosave. On RC2 the SAVE page shows SAVE ALL TO RESUME AUTOSAVE. Save ALL CITIES to resume after reviewing the other cities. Wait for CITY SAVED or SAVED AND VERIFIED before switching off.
 
 ## Sustained audio
 
 Start with the master low. Play all six layers for 30 minutes. Cycle through the scenes, trigger rolls, move the FX controls and view Scope. Compare with your previous build at matched volume. Check for harsh attacks, dropouts, clicks, unstable pitch and missing notes. Return to GLO → SYSTEM. Require zero new late blocks and a maximum below 5,803 µs. Verify USB and TRS sync separately.
 
-**Report back.** Record the city, skin, screen, button sequence and SYSTEM late block count before and after playback. Include the installed version and any visible clipping, missing controls or audio glitches. Keep the original JSON until you have checked a restart. The stable firmware and [recovery instructions](install.md#recovery) remain available.
+**Report back.** Include the firmware version, city, skin, controls, elapsed time and anything unusual you heard or saw. A photo of both SYSTEM views helps distinguish a new late block from an older one.
+
+| Version | City / scene | Layers | Duration | Lowest headroom | Late blocks | Audio mode | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.8.5-rc2 | | | | | | | |
 
 ## Additional device tests
 

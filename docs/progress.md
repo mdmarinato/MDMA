@@ -7,8 +7,8 @@ The work started at `8d36e8e`. The internal 0.9.0 release candidates below led t
 ## Resume
 
 [PR #26](https://github.com/mdmarinato/MDMA/pull/26) · 0.8.2 · [software report](qualification.md) · [device checklist](hardware.md)
-[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) · 0.8.5-rc1 · Next, test both skins, saves and sustained playback on the FM-1. Keep MGR6 as the default and 0.8.2 as the official release.
-Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks.
+[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) · 0.8.5-rc2 · Next, test both skins, saves and sustained playback on the FM-1. Keep MGR6 as the default and 0.8.2 as the official release.
+Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks and make report for the timing table.
 Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
 
 ## 1. Flash integrity and regression tests
@@ -122,7 +122,7 @@ Hold Record on MAP for 350 milliseconds to adjust motion without stopping playba
 
 ## 25. Consolidated 0.8.5 hardware trial
 
-[0.8.5-rc1](../downloads/v0.8.5-rc1/README.md) replaces the previous test build in this branch. It includes the MAP and Levels changes from `eab5afe`. The SAVE screen keeps the project warning after a single-city save. Only a verified Save All re-enables automatic project saves. The [timing report](qualification.md#candidate-timing-and-memory) and [FM-1 checklist](hardware.md#085-rc1-trial) cover the new package. Defer changes to the MGR6 default until physical testing and rollback are complete.
+[0.8.5-rc1](https://github.com/mdmarinato/MDMA/blob/4c4b00b/downloads/v0.8.5-rc1/README.md) replaces the previous test build in this branch. It includes the MAP and Levels changes from `eab5afe`. The SAVE screen keeps the project warning after a single-city save. Only a verified Save All re-enables automatic project saves. The [timing report](https://github.com/mdmarinato/MDMA/blob/4c4b00b/docs/qualification.md#candidate-timing-and-memory) and [FM-1 checklist](https://github.com/mdmarinato/MDMA/blob/4c4b00b/docs/hardware.md#085-rc1-trial) cover the new package. Defer changes to the MGR6 default until physical testing and rollback are complete.
 
 ### Repository audit
 
@@ -130,3 +130,11 @@ Hold Record on MAP for 350 milliseconds to adjust motion without stopping playba
 - PRs #10 and #13–15 closed without merging. The heads of #13–15 are already ancestors of main. #10 only changed the old 0.5.7 checksum instructions. The [install guide](install.md#verify-the-download) covers the current files.
 - [PR #26](https://github.com/mdmarinato/MDMA/pull/26) includes the historical [0.9.0-rc4 package](https://github.com/mdmarinato/MDMA/tree/51d475d/downloads/v0.9.0-rc4). Its SHA-256 is `a19699e445211c9ffce6201e81bd067a73d92b4b73db2882657c30c4519f9f59`. A fresh RC4 build matched the archived package byte for byte and passed all eight quick checks. ARP sounded after boot, after muting all layers together and after switching them off individually. The RC4, 0.8.2 and original PR #27 packages matched their respective manifests. Each build has its own checksum.
 - [PR #27](https://github.com/mdmarinato/MDMA/pull/27) was the only open PR. Its 11 commits through `eab5afe` already included the full main history. The previous test package predates the live controls. Use the pinned firmware and matching editor for the current trial.
+
+## 26. RC2 audio and storage checks
+
+[0.8.5-rc2](../downloads/v0.8.5-rc2/README.md) adds the [SYSTEM test](lab.md#scope-and-diagnostics), read-only details, plain-language save modes and clearer ARP prompts. The firmware and matching City Designer are pinned at `6f924e3`. The original RC1 remains available through its [pinned guide](https://github.com/mdmarinato/MDMA/blob/4c4b00b/downloads/v0.8.5-rc1/README.md).
+
+- A host regression reproduced an older autosave approving a newer conversion. A verified background write now leaves the current permission unchanged. A failed verification protects the affected pair.
+- A dedicated mixer path for the last protection tier, cached shelf gains, silent voice checks and grouped roll timing reduced the 60 MHz stress peak from 5,217.88 to 4,611.58 µs. The 100 MHz stress peak rose from 3,420.21 to 3,760.25 µs. No deadline or test workload was relaxed.
+- See the [measurements](qualification.md#candidate-timing-and-memory) and [device checklist](hardware.md#085-rc2-trial). Physical playback, flash recovery, USB restore and rollback still need a device trial before approval.

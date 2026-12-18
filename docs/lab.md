@@ -51,19 +51,28 @@ In TUNING, SELECT chooses one of twelve pitch classes and knob 1 adjusts it by u
 
 SCOPE takes a 512-frame mono average before the device master control. The audio service publishes a complete snapshot, then stops writing until the panel consumes it. The panel draws 216 samples from a rising zero crossing when available. Twelve triangular-window Goertzel measurements cover selected frequencies from 86 Hz to 11.6 kHz. L and R show the individual channel peaks. These are relative digital indicators. Opposite-polarity channels can cancel in the trace.
 
-Open **GLO → SYSTEM → OCT+**. Press GLO to return. SYSTEM reports the detected flash, firmware version, maximum audio service time, late blocks since boot, static RAM and pool use, longest display pass, maximum MIDI clock gap, largest difference between adjacent intervals and count of intervals over 1.5 times their predecessor. A MIDI Start resets the timing history. Continue excludes the pause. Rapid tempo changes can count as long intervals. These counters cannot identify the cause of a gap.
+Open **GLO → SYSTEM → OCT+**. Press GLO to return. In RC2, press **SEL** to start a new audio measurement. The timer continues on other pages. Opening encoder calibration in MIXER also restarts the measurement.
+
+| Readout | What to check |
+| --- | --- |
+| AUDIO HEADROOM | Time left in the slowest 256-frame block since the reset, rounded down to a whole percent. Higher is better. The block budget is about 5.803 ms. |
+| LATE BLOCKS | Blocks that exceeded the budget since the last meter reset. Aim for zero. This counts firmware deadlines. It cannot detect all USB or browser glitches. |
+| AUDIO | The current processing mode. FULL QUALITY means the full signal path is available. A reduction can stay active after the peak has passed. |
+| SAVE MODE | CITIES is the default. PROJECT includes Studio and other project settings. Only the first page accepts storage adjustments. |
+
+Turn **SELECT** for the peak block time, late blocks since boot, memory use, display time, MIDI statistics and save format. Resetting the audio meters leaves the lifetime count intact. MIDI Start resets the MIDI timing history. Continue excludes the paused interval. Rapid tempo changes can count as long intervals.
 
 **Safe boot.** Hold HOME while starting the emulator, then release it when SYSTEM appears. This bypasses city loading, blocks city saves, CITY BACKUP operations and USB city transfers, and leaves the existing flash contents intact. Restart normally to return. The platform's OCT− rescue path remains separate. The pinned Dinghy flash allow-list includes Puya P25Q80 and UC25HQ80. Unknown chips stay blocked.
 
 ## Processing under pressure
 
-The original protection can fade out the room return, reduce active voices, lower drum processing to half or quarter rate and simplify insert effects. While drums are running above quarter rate, the firmware checks elapsed time every 64 frames. A burst over 80% of the elapsed budget can trigger an earlier rate change. If the compact mixer still exceeds 76% of the block budget, the last tier fades the phaser to dry over eight blocks and uses an outer-band shelf in place of the four EQ bands. The panel shows SHELF / DRY PHS. Brightness, stereo movement and tails may change. Sustained low load allows the full path to return.
+The firmware checks elapsed time every 32 frames during a 256-frame block until the compact path takes over. When load rises, it can fade the room return, reduce the number of voices, lower the drum rate and simplify effects. If the compact path stays busy, the phaser fades to dry over eight blocks. The last tier retains an outer-band EQ shelf, a simpler cutoff and the delay send. The mode reads REDUCED EQ / PHASER OFF. Full processing returns after eight consecutive seconds at or below 60% of the block budget. For a listening comparison, record both the mode and the headroom.
 
 The mixer repaints individual columns and parameter cards. Melody SEQ refreshes the old and new playhead strips. Live updates slow from 40 ms to 80 or 125 ms under pressure. A complete RGB565 canvas remains available for full page changes. Its size and the remaining static memory are measured at link time.
 
 ## Emulator results
 
-The [0.8.2 report](qualification.md) lists measured margins, sound comparisons, memory use and browser limits. Run [the full benchmark](build.md#run-the-tests) before comparing a change. The emulator checks software behavior. Physical flash, audio timing and stack peaks remain separate device checks.
+The [software report](qualification.md) lists measured margins, sound comparisons, memory use and browser limits. Run [the full benchmark](build.md#run-the-tests) before comparing a change. The emulator checks software behavior. Physical flash, audio timing and stack peaks remain separate device checks.
 
 ### Emulator input checksums
 

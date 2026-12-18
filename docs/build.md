@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This checkout builds [MDMA 0.8.5-rc1](../downloads/v0.8.5-rc1/README.md) from the candidate manifest. The release manifest still identifies 0.8.2. Check out the matching tag to reproduce a published package.
+Run commands from the repository root. This checkout builds [MDMA 0.8.5-rc2](../downloads/v0.8.5-rc2/README.md) from the candidate manifest. The release manifest still identifies 0.8.2. Check out the matching tag to reproduce a published package.
 
 ## Short edit cycle
 
@@ -18,6 +18,12 @@ The quick suites use unoptimized host builds. Run `make verify` for sanitizer co
 
 **Reports.** The terminal shows totals and a short error excerpt. Read the failing job in `build/quick/` or `build/bench/`. Each directory has a `results.json` for its most recent run. A focused run lists just the selected tests. The full host log is `build/host.log`. Use `MDMA_JOBS=1` to run serially on a smaller machine. The default is up to three workers. Timing checks require at least 10% headroom at 60 MHz and 20% at 100 MHz, using unrounded times, plus zero late blocks.
 
+## Reproduce the qualification table
+
+Run `make emulator` to compile, verify the checksum, run host tests and exercise the FM-1 emulator. Once it passes, `make report` prints the workload table and minimum margins for the measured binary. It rejects a missing report, mismatched image, incomplete run or late block. Regenerate the build after source edits. The report checks the binary against the manifest and does not compile the current working tree.
+
+The host tour compares deterministic PCM fingerprints over 19 banks and four scenes under both normal and forced load. The reference comes from RC1 at `4c4b00b`. Investigate any difference before accepting a deliberate change to the sound.
+
 ## Candidate listening checks
 
 The City workload runs both banks at CITY 16 for 32 seconds at each emulator clock. The original Studio workload remains a separate test. Run these optional checks with the browser and analysis dependencies installed.
@@ -27,7 +33,7 @@ git show v0.8.2:docs/backup.html > build/reference.html
 MDMA_LISTEN=build/listen MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
 python3 firmware/tests/measure-audio.py build/prints > build/audio.json
 python3 firmware/tests/browser-editor.py
-python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.5-rc1.fwsc --diagnose
+python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.5-rc2.fwsc --diagnose
 ```
 
 The optional MDMA_LISTEN folder receives six matched Groove and Tension pairs. Each pair uses the same recipe at 132 beats per minute. Bass, Lead and Both identify which banks are enabled in the full mix.
@@ -59,7 +65,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.8.5-rc1.fwsc
+fw=build/mdma-0.8.5-rc2.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```

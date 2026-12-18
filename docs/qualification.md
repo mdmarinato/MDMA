@@ -1,30 +1,34 @@
 # MDMA software qualification
 
-## 0.8.5-rc1 device candidate
+## 0.8.5-rc2 device candidate
 
-[Package and first listening test](../downloads/v0.8.5-rc1/README.md) · [Development log](progress.md)
+[Package and first listening test](../downloads/v0.8.5-rc2/README.md) · [Development log](progress.md)
 
-SHA-256 `4cee9f708d4fa5c0395ffed8fecb8ca19202296f2d5faed49f1eb08766ad848e`. The package contains 612,218 bytes. Physical validation is pending. Studio reached 11.09% margin at 60 MHz. City 16 reached 11.09% at 60 MHz and 43.56% at 100 MHz. Stress remains close to the 10% threshold.
+SHA-256 `821c4308043a1e8d3b8e01d44cd9eefdcd59009bee2844c7f214a716cf2d18be`. The package contains 612,218 bytes. Physical validation is pending. The smallest 60 MHz margin rose from 10.08% on RC1 to 20.53% on RC2. At 100 MHz the minimum fell from 39.91% to 35.20%. Both clocks met the 20% goal on this matrix.
 
 ### Candidate timing and memory
 
-A clean JieLi build matched the package downloaded from GitHub. All eight quick checks, the host suite and all 20 emulator jobs passed. The 14 timed workloads covered **60,662 blocks with zero late blocks**. Both Studio workloads verify all 56 controls before timing. The City test runs for 32 seconds with both cycles at 16 bars.
+A clean JieLi build matched the GitHub Raw firmware. All eight quick checks, the host suite and 20 emulator jobs passed. The 14 timed workloads covered **60,661 blocks with zero late blocks**. Studio and City validate all 56 controls before timing. The City test runs both cycles at 16 bars for 32 seconds.
 
 | Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dry | 3,958.62 µs | 31.78% | 6,207 | 3,451.75 µs | 40.51% | 6,208 |
-| EQ | 4,180.17 µs | 27.96% | 6,206 | 3,486.88 µs | 39.91% | 6,207 |
-| Roll | 4,469.88 µs | 22.97% | 1,379 | 3,438.17 µs | 40.75% | 1,378 |
-| Stress | 5,217.88 µs | 10.08% | 6,891 | 3,420.21 µs | 41.06% | 6,891 |
-| Lab | 5,040.12 µs | 13.14% | 2,068 | 3,051.83 µs | 47.41% | 2,067 |
-| Studio | 5,159.17 µs | 11.09% | 2,067 | 3,366.25 µs | 41.99% | 2,068 |
-| City 16 | 5,158.96 µs | 11.09% | 5,512 | 3,275.12 µs | 43.56% | 5,513 |
+| Dry | 3,688.67 µs | 36.43% | 6,207 | 3,558.21 µs | 38.68% | 6,208 |
+| EQ | 3,792.12 µs | 34.65% | 6,205 | 3,630.96 µs | 37.43% | 6,208 |
+| Roll | 4,083.88 µs | 29.62% | 1,378 | 3,519.92 µs | 39.34% | 1,378 |
+| Stress | 4,611.58 µs | 20.53% | 6,891 | 3,760.25 µs | 35.20% | 6,891 |
+| Lab | 4,375.33 µs | 24.60% | 2,068 | 2,979.96 µs | 48.65% | 2,067 |
+| Studio | 4,587.42 µs | 20.94% | 2,067 | 3,498.88 µs | 39.70% | 2,068 |
+| City 16 | 4,598.25 µs | 20.76% | 5,512 | 3,079.21 µs | 46.93% | 5,513 |
 
-The smallest margin was 10.08% at 60 MHz, leaving 4.52 µs before the 5,222.4 µs acceptance ceiling. At 100 MHz the minimum was 39.91%. Keep load protection enabled. The emergency tier drops resonance, keeps the filter sweep and skips extra drum transient shaping. Recovery requires eight consecutive seconds below or at 60% of the block budget.
+Stress was the slowest workload at both clocks. At 60 MHz it took 606.29 µs less than RC1. At 100 MHz it took 340.04 µs more. Load protection adapts to the execution time. Fixed-mode PCM checks alone cannot predict when the device will change modes. Record the quality indicator during the [FM-1 trial](hardware.md#085-rc2-trial).
 
-The application uses 350,712 of 581,564 bytes, RAM code 2,924 of 24,576, data and BSS 58,640 of 98,304 and the pool 157,664 of 344,064. The linker report does not measure the stack high-water mark.
+The application uses 355,908 of 581,564 bytes, RAM code 2,924 of 24,576, data and BSS 58,688 of 98,304 and the pool 157,664 of 344,064. The linker report does not measure the stack high-water mark.
 
 ### Candidate saves and arrangements
+
+- The host tour matched RC1 across 19 city banks, four drum scenes and six layers. The PCM fingerprints were `ac5df08c` at normal load and `ff72fd1a` with forced protection. All 28 offline WAV files were byte-identical to the RC1 renders.
+- The new storage tests change to PROJECT while a CITIES autosave is writing, verify that the conversion stays pending, then inject failed reads after committing the main and backup records. Each affected pair stops accepting writes until a fresh boot scan.
+- The LCD tour checks the audio test, read-only details, return with SEL and canceling a project save without touching flash in both skins.
 
 - A regression test checks that saving one city after a reset cannot lift the pending project conversion guard. The host suite covered corrupt newer city backups in both slot orders, committed deletions, unavailable flash, an eight-city MGR7 USB round trip with 64 edits, and restoration of the MGR6 image. The project codecs agreed on PHR3 and rejected incorrectly labelled records.
 - The 19 one-bar MGR6 reference mixes, note events and gate endings matched the published 0.8.2 renderer byte for byte. With both City 4 cycles enabled, 16 recipes × 4 scenes produced 64 distinct Bass onset lists and 64 distinct Lead onset lists at 132 beats per minute with zero swing. This measures timing diversity. Listening remains a device check.
@@ -38,14 +42,14 @@ The standalone editor passed offline rendering, MIDI, matched playback and the 3
 
 | Run | Browser | Speed | 99th percentile request | Estimated queue gaps |
 | --- | --- | ---: | ---: | ---: |
-| First pass | Chromium 156 | 2.54× | 4.0 ms | 1 |
-| First pass | Firefox 162 | 2.04× | 4.0 ms | 0 |
-| First pass | Firefox 162 with optimizing compiler requested | 1.28× | 11.0 ms | 64 |
-| Repeat | Chromium 156 | 1.84× | 5.6 ms | 0 |
-| Repeat | Firefox 162 | 1.47× | 9.0 ms | 28 |
-| Repeat | Firefox 162 with optimizing compiler requested | 1.25× | 10.0 ms | 27 |
+| First pass | Chromium 156 | 1.99× | 21.5 ms | 35 |
+| First pass | Firefox 162 | 1.06× | 24.0 ms | 140 |
+| First pass | Firefox 162 with optimizing compiler requested | 1.36× | 10.0 ms | 14 |
+| Repeat | Chromium 156 | 2.15× | 4.6 ms | 4 |
+| Repeat | Firefox 162 | 1.73× | 6.0 ms | 7 |
+| Repeat | Firefox 162 with optimizing compiler requested | 1.56× | 7.0 ms | 0 |
 
-Both engines rendered faster than real time on average. The first pass ran alongside host tests. The repeat ran separately. Firefox had more estimated queue gaps in the repeat, even with a fresh profile. These are simulated gaps, distinct from missed firmware deadlines. Use Chromium at 100 MHz or offline rendering for comparisons. Playback on the originally affected browser and audio device still needs testing.
+Both engines rendered faster than real time on average. The first pass ran alongside the emulator suite and host tests. The repeat ran after the emulator suite finished. A few long requests can still cause estimated playback gaps. These estimates exclude the sound card, operating system callback and USB transport. Recheck playback on the originally affected setup.
 
 ## 0.8.2 software qualification
 

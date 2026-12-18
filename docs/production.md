@@ -6,7 +6,7 @@
 
 ## City cycles
 
-[0.8.5-rc1 test package](../downloads/v0.8.5-rc1/README.md) · [Test checksum](../firmware/candidate.sha256)
+[0.8.5-rc2 test package](../downloads/v0.8.5-rc2/README.md) · [Test checksum](../firmware/candidate.sha256)
 
 | Skin | Lead · City 8 | Bass · City 16 |
 | --- | --- | --- |
@@ -23,7 +23,7 @@
 
 ## Performance controls
 
-These controls are shared by [0.8.2](../downloads/v0.8.2/README.md) and [0.8.5-rc1](../downloads/v0.8.5-rc1/README.md). The new MAP shortcut is marked separately.
+These controls are shared by [0.8.2](../downloads/v0.8.2/README.md) and [0.8.5-rc2](../downloads/v0.8.5-rc2/README.md). The new MAP shortcut is marked separately.
 
 | Page | Try this | Expected result |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ These controls are shared by [0.8.2](../downloads/v0.8.2/README.md) and [0.8.5-r
 | ARP · Fill | Start drums, turn ALGORITHM and tap REC. | A two-step fill plays on the last two steps of the next bar. Tap REC again before the bar to cancel. |
 | SEQ · Drums | Press ALL with no lanes muted, then press it again. | All lanes mute together. If any are muted, ALL clears the mutes. |
 | MAP | Press SEL to show manual positions. Tap REC to open Scope. | STATIC hides movement while the audio keeps moving. Press SEL again for live positions. |
-| MAP · 0.8.5-rc1 | [Hold REC](../downloads/v0.8.5-rc1/README.md#map-and-levels) to adjust motion. | Turn SELECT and ALGORITHM to assign X and Y. Release REC to return. |
+| MAP · 0.8.5-rc2 | [Hold REC](../downloads/v0.8.5-rc2/README.md#map-and-levels) to adjust motion. | Turn SELECT and ALGORITHM to assign X and Y. Release REC to return. |
 | SAVE | Use SELECT for MAIN SAVE or CITY BACKUP. Turn ALGORITHM to change scope or action. | OCT+ opens the review. Check the city and action, then confirm with OCT+ or cancel with OCT−. |
 
 **MAIN SAVE** defaults to all cities. Autosave normally waits for 33 seconds of silence. CURRENT CITY leaves other edits in memory and pauses autosave. Use ALL CITIES to keep the whole set and resume autosave. Resetting all cities clears a city-only pause. A pending change to the project format still needs an explicit ALL CITIES save. **CITY BACKUP** uses the former POINT 2 slot. Check the displayed name before replacing, loading or deleting the copy. A USB backup of the main set excludes that copy.
@@ -106,7 +106,11 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 
 Knob 1 changes edit capacity. A melodic record holds up to four consecutive steps. A drum shape, rule or lock uses one record. Ordinary drum hit toggles use city masks. Clear any overflow before turning off RAM+. The sequencer still has 16 steps.
 
+**RC2 labels.** CITIES means MGR6. PROJECT means MGR7. Turn SELECT for the format identifier. Adjust knobs 1 and 2 on the main SYSTEM page. The details page is read-only.
+
 Knob 2 arms project mode and pauses autosave. Explicitly save **all cities** to persist the conversion and resume autosave. A single-city save preserves unrelated saved rows and project controls, then pauses autosave. CITY BACKUP restores one city and its edits. A main-set USB restore preserves the backup. Undo history, drafts, playback phase and current meter readings are temporary.
+
+If an autosave is already writing, stop playback and let it finish before trying the manual save again. An older write cannot approve a newer project conversion. If SAVE VERIFY FAIL appears, the affected pair stays write-protected until the next boot scan. Keep power connected and export readable edits first.
 
 **Capacity.** Each flash payload holds 4,072 bytes. The editor shows how many bytes the compressed MGR7 data needs, including headers and extensions. The same encoder counts and writes the bytes. If the size exceeds the limit, undo or simplify edits before export or transfer. An oversized project cannot be staged. Keep power on until you can export a verified copy.
 
@@ -115,7 +119,7 @@ Knob 2 arms project mode and pauses autosave. Explicitly save **all cities** to 
 | Banks 13 and 14 all zero | None | RC1 |
 | Only bank 13 has nonzero settings, original cycles | PHR1 · 8 bytes | RC2 |
 | Any bank 14 setting is nonzero, original cycles | PHR2 · 12 bytes including bank 13 | RC3 |
-| Either cycle is City 4, 8 or 16 | PHR3 · 12 bytes for both banks | 0.8.5-rc1 |
+| Either cycle is City 4, 8 or 16 | PHR3 · 12 bytes for both banks | 0.8.5-rc2 |
 
 **Rollback.** Firmware 0.8.1 and earlier cannot open MGR7. Before downgrading, export the new set, restore your original MGR6 JSON while 0.8.2 is installed and save ALL CITIES again to rotate both main sectors. Reboot, verify and export again. A separate MGR7 CITY BACKUP can still lock that slot on older firmware. Avoid downgrading with a newer backup in that slot. A main backup cannot restore a deleted city backup. Physical downgrade and recovery remain unverified.
 
@@ -151,7 +155,7 @@ Open **EDIT → REC**. Tap REC to cycle tools or hold it and turn SELECT. STUDIO
 - **Rhythm.** For a Euclidean draft try lane 4, five pulses, length 16 and rotation 2. In SEQ on Drums turn knob 1 to draft, knob 2 clockwise to preview and knob 3 clockwise to apply. Turn knob 2 left to cancel. Length zero restores the original draft. Accent and chance affect that lane during playback. Zero chance control leaves all hits eligible.
 - **Editing.** In SEQ release the step, then tap REC to undo and SEL to redo while redo history is available. Six gestures are retained. Switching sets invalidates history. The editor keeps up to 32 changes per loaded set.
 - **Sound.** Filter 0–2 selects classic, TPT or four-pole ladder. Room 1 selects a four-delay feedback network. HOLD uses its own deterministic sequence. Sync sets one cycle per 1–8 beats across periodic modulation routes. Zero restores per-route rates in tenths of a hertz. Lookahead adds 44 or 88 frames at 44.1 kHz.
-- **Levels.** In 0.8.5-rc1, the bar counter follows the audible step through step 16. LAYER AT FULL SCALE flags an individual layer at its meter limit. MASTER LIMITER ACTIVE signals soft limiting on the combined output. Check the processor guard in the mixer for reduced processing. Under load the firmware may reduce drum rate, fade the room, simplify EQ and modulation updates, and bypass optional smoothing and dither. With lookahead it retains the selected delay and uses fixed attenuation. The emergency tier suspends Amb widening and master tone controls while retaining trim.
+- **Levels.** In 0.8.5-rc2, the bar counter follows the audible step through step 16. LAYER AT FULL SCALE flags an individual layer at its meter limit. MASTER LIMITER ACTIVE signals soft limiting on the combined output. Check the processor guard in the mixer for reduced processing. Under load the firmware may reduce drum rate, fade the room, simplify EQ and modulation updates, and bypass optional smoothing and dither. With lookahead it retains the selected delay and uses fixed attenuation. The emergency tier suspends Amb widening and master tone controls while retaining trim.
 
 ## Physical checks
 

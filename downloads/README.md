@@ -2,7 +2,7 @@
 
 [Back up your cities](../docs/backup.md) before updating. Keep the original JSON and the previous firmware. Download the firmware and checksum from the same row.
 
-For device testing only, see the [0.8.5-rc1 instructions and checksum](v0.8.5-rc1/README.md) or [download the test firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/a29d137885110fe201b4bb52aefd9d6871c344a8/downloads/v0.8.5-rc1/mdma-0.8.5-rc1.fwsc).
+For device testing only, see the [0.8.5-rc2 instructions and checksum](v0.8.5-rc2/README.md) or [download the test firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/6f924e315a16a6f9243b2e3ace0884624400a69c/downloads/v0.8.5-rc2/mdma-0.8.5-rc2.fwsc).
 
 ## Published releases
 

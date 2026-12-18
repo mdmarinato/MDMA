@@ -6,7 +6,7 @@
 
 ## Current test branch
 
-[0.8.5-rc1](../downloads/v0.8.5-rc1/README.md) combines playback, City cycles, sound controls, MAP motion and save protection. The [work log](progress.md) records checkpoints 16–25. The public firmware stays at 0.8.2. Next, test the original set in MGR6, compare the new cycles and check the processor guard on the physical FM-1. Keep a separate backup. The original Firefox audio device and the original affected 0.6.2 save remain outstanding.
+[0.8.5-rc2](../downloads/v0.8.5-rc2/README.md) combines playback, City cycles, sound controls, MAP motion and save protection. The [work log](progress.md) records checkpoints 16–26. RC2 adds on-device timing measurements and storage fault tests. The public firmware stays at 0.8.2. Next, test the original set in MGR6, compare the new cycles and check the processor guard on the physical FM-1. Keep a separate backup. The original Firefox audio device and the original affected 0.6.2 save remain outstanding.
 
 ## Release plan
 
@@ -69,7 +69,7 @@ The 0.8.1 emulator baseline met all 45,497 measured deadlines. The smallest marg
 
 ## Feature scope
 
-The following sections include proposed experiments. See the [candidate changelog](../CHANGELOG.md#unreleased--085-rc1) for what is available in this build.
+The following sections include proposed experiments. See the [candidate changelog](../CHANGELOG.md#unreleased--085-rc2) for what is available in this build.
 
 ### City arrangements · 0.8.5
 
