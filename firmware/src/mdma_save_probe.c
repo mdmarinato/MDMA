@@ -564,6 +564,17 @@ static bool request_city_write(uint8_t kind, const uint8_t *record, uint32_t siz
     return mdma_store_request(&groove_store, kind, record, size);
 }
 
+/* Preserve both copies after any uncertain write. Boot rescans each
+ * pair independently before allowing another erase. */
+static void protect_failed_save(unsigned kind)
+{
+    if(!kind)groove_save_ready=false;
+    else {
+        point_available[kind]=false;
+        point_block_reason[kind]="WRITE ERROR";
+    }
+}
+
 static void save_probe_poll(bool pressed)
 {
     if(safe_boot){if(pressed)groove_show("SAFE MODE");return;}
@@ -595,11 +606,14 @@ static void save_probe_poll(bool pressed)
         const unsigned kind=groove_store.kind;
         bool ok=mdma_store_load(&groove_store,kind,record,sizeof record,&n) && n==groove_store.stage_len && ((kind && n==1 && record[0]==0)||project_load(record,n,false));
         for(unsigned i=0;ok&&i<n;i++) if(record[i]!=groove_store.stage[i]) ok=false;
+        if(!ok)protect_failed_save(kind);
         if(!kind){
             /* A single city does not include project-wide Studio settings.
              * Keep the format guard until a full main record is verified. */
-            if(ok && !pending_single)autosave_suspended=AUTO_ON;
-            else if(ok && autosave_suspended!=AUTO_NEW_PROJECT)autosave_suspended=AUTO_CITY_ONLY;
+            if(ok && !background_save){
+                if(!pending_single)autosave_suspended=AUTO_ON;
+                else if(autosave_suspended!=AUTO_NEW_PROJECT)autosave_suspended=AUTO_CITY_ONLY;
+            }
             pending_single=false;
             if(restore_pending){
                 restore_pending=false;
@@ -615,6 +629,12 @@ static void save_probe_poll(bool pressed)
 #if defined(MDMA_PANEL_LCD) || defined(TEST_AUTOSAVE)
         if(ok && !kind)autosave_hash=saved_fingerprint(record);
 #endif
+        /* The user can change mode while an older autosave is in flight.
+         * Never dismiss a review or report a manual save for that write. */
+        if(background_save){
+            background_save=false;
+            if(ok)return;
+        }
         const char *saved=kind?(n==1?"BACKUP DELETED":"BACKUP SAVED"):
             autosave_suspended?"CITY SAVED":"SAVED AND VERIFIED";
         groove_show(ok?saved:"SAVE VERIFY FAIL");
@@ -624,7 +644,8 @@ static void save_probe_poll(bool pressed)
     } else if(status==MDMA_STORE_FAILED) {
         pending_single=false;
         if(restore_pending){restore_failed=true;restore_pending=false;}
-        if(groove_store.kind){point_available[groove_store.kind]=false;point_block_reason[groove_store.kind]="WRITE ERROR";}else groove_save_ready=false;
+        background_save=false;
+        protect_failed_save(groove_store.kind);
         groove_show(groove_store.read_failed || groove_read_error ? "READ ERROR" : "SAVE FAIL");
     }
 }

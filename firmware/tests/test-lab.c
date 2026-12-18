@@ -165,7 +165,16 @@ int main(void)
     press(BTN_OCT_UP);release(BTN_OCT_UP);
     assert(page==PAGE_LAB && lab_tab==LAB_SYSTEM);
     press(BTN_REC);release(BTN_REC);
-    assert(!tool_menu && lab_tab==LAB_SYSTEM);
+    assert(!tool_menu && lab_tab==LAB_SYSTEM && !system_details);
+    const unsigned budget=256u*TICKS_PER_FRAME;
+    assert(audio_headroom(0)==100 && audio_headroom(budget/2)==50);
+    assert(audio_headroom(budget)==0 && audio_headroom(UINT32_MAX)==0);
+    input(ENC_SELECT,1);assert(system_details);
+    const bool mode=project_mode;
+    input(ENC_KNOB2,1);assert(project_mode==mode);
+    mdma_audio_max_ticks=budget;
+    press(BTN_SEL);release(BTN_SEL);
+    assert(page==PAGE_LAB && lab_tab==LAB_SYSTEM && !system_details && !mdma_audio_max_ticks);
     press(BTN_GLO);release(BTN_GLO);
     assert(page==PAGE_GLO && global_row==GLO_SYSTEM);
     memset(flash,0x55,sizeof flash);safe_boot=true;save_probe_boot();

@@ -5,6 +5,10 @@
 #include "test-panel.c"
 #undef main
 
+/* FNV over numerical PCM words is endian-independent. The reference
+ * runs use RC1 (4c4b00b) with the same deterministic timer and scenes. */
+static uint32_t fingerprint=2166136261u;
+
 static void play_scene(unsigned bank,unsigned scene)
 {
     select_scene(active_city,scene);
@@ -26,6 +30,7 @@ static void play_scene(unsigned bank,unsigned scene)
             assert(live_scene==scene && city_pattern_bank(playing_city)==bank);
         }
         for(unsigned i=0;i<512;++i){
+            fingerprint=(fingerprint^(uint32_t)pcm[i])*16777619u;
             assert(pcm[i]>=-32768 && pcm[i]<=32767);
             unsigned magnitude=pcm[i]<0?-pcm[i]:pcm[i];
             if(magnitude>peak)peak=magnitude;
@@ -53,6 +58,11 @@ int main(int argc,char **argv)
         int32_t release[512]={0};
         groove_audio(release,256,false);
     }
+    const uint32_t expected=guarded?0xff72fd1au:0xac5df08cu;
+    if(fingerprint!=expected)
+        fprintf(stderr,"Playback changed: %08x, expected %08x\n",fingerprint,expected);
+    assert(fingerprint==expected);
+    printf("RC1 PCM fingerprint matched %08x\n",fingerprint);
     printf("%s playback: %u city banks passed all four scenes with six layers, EQ, FX and live transitions\n",
            guarded?"Guarded":"Normal",(unsigned)(FACTORY_COUNT+RECIPE_COUNT));
 }

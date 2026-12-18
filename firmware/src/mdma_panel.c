@@ -239,6 +239,7 @@ static void panel_global_press(int32_t direction)
         if (direction > 0) {
             page = PAGE_LAB;
             lab_tab = LAB_SYSTEM;
+            system_details=false;
             panel_show();
         }
         return;
@@ -587,7 +588,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(page==PAGE_MIX){
         if(b&(1u<<BTN_REC)){
             mix_calibration=!mix_calibration;knob_context=~0u;
-            if(mix_calibration){memset(knob_peak,0,sizeof knob_peak);memset(knob_total,0,sizeof knob_total);mdma_audio_max_ticks=0;}
+            if(mix_calibration){memset(knob_peak,0,sizeof knob_peak);memset(knob_total,0,sizeof knob_total);reset_audio_meter();}
             panel_show();
         }
     }
@@ -650,6 +651,18 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if (direction < 0) {
             save_confirm = false;
         } else if (direction > 0) {
+            if(mdma_store_pending(&groove_store)){
+                save_confirm=false;
+                panel_set_notice("AUTOSAVE BUSY. STOP PLAYBACK");
+                panel_show();
+                return false;
+            }
+            if(!save_kind && !groove_save_ready){
+                save_confirm=false;
+                panel_set_notice("MAIN SAVE PROTECTED");
+                panel_show();
+                return false;
+            }
             if(save_kind && save_action && !point_present[save_kind]){
                 panel_set_notice("NO CITY BACKUP");return false;
             }
@@ -668,6 +681,12 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         return false;
     }
     if (b & (1u << BTN_SEL)) {
+        if(page==PAGE_LAB && lab_tab==LAB_SYSTEM){
+            reset_audio_meter();
+            system_details=false;
+            panel_show();
+            return false;
+        }
         if(page==PAGE_STAGE)map_static=!map_static;
         else page = page == PAGE_SCL ? PAGE_HOME : PAGE_SCL;
         panel_show();

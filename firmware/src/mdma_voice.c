@@ -117,8 +117,8 @@ static int32_t hit_sample(HitVoice *v,bool spark,unsigned frame)
     const unsigned l=spark?5u:2u, mode=voice_mode[l];
     unsigned age=v->age>>8, len=v->len;
     if(age>len+(spark?1323u:2205u)){v->len=0;--hit_count;return 0;}
-    const unsigned u=age>=len?65536u:age*65536u/len;
     if(!(frame&(audio_lite?15u:3u)) || !v->f.b0){
+        const unsigned u=age>=len?65536u:age*65536u/len;
         const unsigned hz=spark?(v->inc/97392u)*(65536u+4u*voice_scale((mode&8)?65536u-u:u,voice_gain[l][3]))/65536u:
             voice_exp(v->cutLog-(int32_t)(((int64_t)(v->cutLog-voice_log(260))*u)>>16)-16*65536);
         voice_filter_set(&v->f,(mode&1)?2:0,4u*voice_scale(hz,voice_gain[l][0]),

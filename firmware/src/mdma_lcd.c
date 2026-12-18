@@ -490,7 +490,7 @@ static void panel_global(void)
     const char *hint="SELECT ROW    ALGORITHM VALUE";
     if(global_row==GLO_SYSTEM)hint="OCTAVE + OPEN SYSTEM";
     if(global_row==GLO_CREATE)hint="OCTAVE + REVIEW NEW CITY";
-    if(global_row==GLO_SKIN || global_row==GLO_PALETTE)hint="ALGORITHM CHANGE    SESSION ONLY";
+    if(global_row==GLO_SKIN || global_row==GLO_PALETTE)hint="ALGORITHM CHANGE   RESETS ON BOOT";
     if(global_row==GLO_DELETE)hint=active_city<FACTORY_COUNT?"FACTORY CITY PROTECTED":"OCTAVE + REVIEW DELETION";
     if(global_row==GLO_RESET)hint="ALGORITHM SCOPE    OCTAVE + REVIEW";
     panel_hint(hint,danger?ALERT:PANEL_OFF);
@@ -515,7 +515,7 @@ static void panel_save(void)
             save_current_city?"SAVE CURRENT CITY?":"SAVE ALL CITIES?";
         const char *effect=save_kind?(save_action==1?"REPLACE UNSAVED CITY EDITS":"MAIN SAVE UNCHANGED"):
             save_current_city?(autosave_suspended==AUTO_NEW_PROJECT?
-                "CITY ONLY. PROJECT CHANGES UNSAVED":"SAVE ONE CITY AND PAUSE AUTOSAVE"):
+                "CITY ONLY. PROJECT CHANGES UNSAVED":"OTHER EDITS UNSAVED / AUTOSAVE OFF"):
             autosave_suspended==AUTO_NEW_PROJECT?"SAVE PROJECT AND ENABLE AUTOSAVE":
             autosave_suspended?"RESUME AUTOSAVE":"KEEP AUTOSAVE ON";
         panel_row(67,132,true,accent);
@@ -537,21 +537,21 @@ static void panel_save(void)
         panel_text(16,y+18,1,ink,ALIGN_LEFT,i?"CITY BACKUP":"MAIN SAVE");
         panel_text(222,y+18,1,selected && i && save_action==2?ALERT:ink,ALIGN_RIGHT,i?action:scope);
         panel_text(16,y+37,1,PANEL_OFF,ALIGN_LEFT,i?(present?"STORED CITY":"ONE SEPARATE COPY"):
-            save_current_city?"SELECTED CITY":"SAVE THE ENTIRE SET");
+            save_current_city?"SELECTED CITY":project_mode?"CITIES / STUDIO / TOOLS":"CITIES / MIX / PATTERNS");
         if(i?present:save_current_city)panel_text(222,y+37,1,C_WHITE,ALIGN_RIGHT,i?backup:city);
     }
     const char *mode=!groove_save_ready?"MAIN SAVE PROTECTED":
         autosave_suspended==AUTO_NEW_PROJECT?"SAVE ALL TO KEEP PROJECT CHANGES":
-        autosave_suspended?"AUTOSAVE OFF. SAVE ALL TO RESUME":"AUTOSAVE AFTER 33 SECONDS OF SILENCE";
+        autosave_suspended?"SAVE ALL TO RESUME AUTOSAVE":"AUTOSAVE AFTER 33 SECONDS OF SILENCE";
     panel_text(120,169,1,C_WHITE,ALIGN_CENTER,mode);
     const char *detail=save_kind?(save_action==2?"DELETE ONLY THE BACKUP":save_action==1?
         "RESTORE THIS CITY FROM BACKUP":present?"SAVE REPLACES THE BACKUP":"BACK UP THE CURRENT CITY"):
-        save_current_city?(autosave_suspended?"OTHER CITIES STAY UNCHANGED":"AUTOSAVE WILL PAUSE"):project_mode?"INCLUDES STUDIO AND TOOLS":"STUDIO AND TOOLS RESET ON POWER OFF";
+        save_current_city?(autosave_suspended?"OTHER CITIES STAY UNCHANGED":"ONLY THIS CITY WILL BE SAVED"):project_mode?"PROJECT MODE":"STUDIO CHANGES RESET ON POWER OFF";
     panel_text(120,187,1,PANEL_OFF,ALIGN_CENTER,detail);
     if(extra_steps() && !project_mode)panel_text(120,204,1,ALERT,ALIGN_CENTER,"RAM STEPS EXCLUDED FROM SAVE");
     if(panel_notice)panel_hint(panel_notice,colour);
     else panel_hint(save_kind && !(present && writable)?
-        "OCTAVE + REVIEW":save_kind?"ALGORITHM ACTION    OCTAVE + REVIEW":"ALGORITHM SCOPE     OCTAVE + REVIEW",colour);
+        "OCTAVE + REVIEW":save_kind?"ALGORITHM ACTION    OCTAVE + REVIEW":"ALGORITHM ONE / ALL   OCTAVE + REVIEW",colour);
 }
 
 static void panel_set_notice(const char *text)
@@ -627,7 +627,7 @@ static void panel_mix_page(void)
         unsigned percent=used>=256u*544u?100u:used*100u/(256u*544u);
         cv_rect(132,202,96,6,PANEL_DIM);
         cv_rect(132,202,percent*96/100,6,percent>=100?RGB(255,75,85):percent>=80?scene_ink[1]:SUCCESS);
-        panel_hint(phase_relief?"SIMPLE EQUALIZER / PHASER OFF":compact_fx?"DRUMS 11 KHZ / FEWER EFFECTS":drum_stride==4?"PROCESSOR GUARD / DRUMS 11 KHZ":drum_stride==2?"PROCESSOR GUARD / DRUMS 22 KHZ":audio_lite?"PROCESSOR GUARD / REVERB OFF":"PROCESSOR GUARD OFF",audio_lite?layer_ink[1]:PANEL_OFF);
+        panel_hint(quality_status(),audio_lite || drum_stride>1?layer_ink[1]:PANEL_OFF);
         return;
     }
     static const char *const tags[]={"DRUMS","BASS","PLUCK","LEAD","AMB","SPARK"};
@@ -751,9 +751,9 @@ static void panel_performance(bool header_only)
         static const char *const targets[]={"VOLUME","PAN","FILTER","RESONANCE","REVERB","DELAY","PHASER","DRIVE"};
         panel_text(8,216,1,ink,ALIGN_LEFT,targets[learn_target]);
         panel_text(232,216,1,C_WHITE,ALIGN_RIGHT,learn_armed?"MOVE A MIDI KNOB":
-            learned_cc[learn_target]?cc:"NO MIDI ASSIGNMENT");
-        panel_text(120,232,1,PANEL_OFF,ALIGN_CENTER,learn_armed?"SELECT BUTTON CANCEL":
-            learned_cc[learn_target]?"SELECT BUTTON LEARN   ENVELOPE CLEAR":"SELECT BUTTON LEARN CONTROLLER");
+            learned_cc[learn_target]?cc:"NO MIDI KNOB");
+        panel_text(120,232,1,PANEL_OFF,ALIGN_CENTER,learn_armed?"SEL CANCEL":
+            learned_cc[learn_target]?"SEL LEARN MIDI KNOB    ENV CLEAR":"SEL ASSIGN MIDI KNOB");
     }else if(perf_focus==PERF_FILL || fill_active || fill_queued){
         char fill[23]="DRUM FILL  ";
         char *unit=panel_uint(fill+11,fill_length);
@@ -761,7 +761,7 @@ static void panel_performance(bool header_only)
         if(fill_length==1)unit[5]=0;
         panel_text(120,216,1,ink,ALIGN_CENTER,fill);
         panel_text(120,232,1,C_WHITE,ALIGN_CENTER,fill_active?"PLAYING THIS BAR":
-            fill_queued?"NEXT BAR    RECORD CANCEL":(groove_enabled&GROOVE_DRUMS)?"RECORD QUEUE FOR NEXT BAR":"START DRUMS FIRST");
+            fill_queued?"NEXT BAR    RECORD CANCEL":(groove_enabled&GROOVE_DRUMS)?"REC PLAY AT END OF NEXT BAR":"START DRUMS FIRST");
     }else if(chain_length){
         panel_text(120,205,1,PANEL_OFF,ALIGN_CENTER,chain_run?"PLAYING DRUM SCENES":"DRUM SCENE CHAIN");
         for(unsigned i=0;i<8;i++){

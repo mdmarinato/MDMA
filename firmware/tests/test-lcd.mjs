@@ -574,6 +574,26 @@ for(const skin of ['prisma','classic']){
   assert.deepEqual(box(157,18),automatic,'SAVE ALL failed to restore autosave');
 }
 console.log('Quick tool selection and autosave pause status passed.');
+// The details page must never arm conversion while the user checks counters.
+for(const skin of ['prisma','classic']){
+  boot();level(1.7);
+  if(skin==='classic')changeSkin();
+  tap(7);turn(0,7);tap(1);level(.55);
+  const version=box(46,12),mode=box(148,32),writes=x.fm1_flash_revision();
+  capture(skin+'-system-test');
+  turn(0,1);level(.55);
+  assert.notDeepEqual(box(148,32),mode);
+  capture(skin+'-system-details');
+  turn(3,1);tap(3);level(.55);
+  assert.deepEqual(box(46,12),version,'SEL left the system page');
+  assert.deepEqual(box(148,32),mode,'A diagnostics knob changed the save mode');
+  turn(3,1);level(.55);
+  assert.notDeepEqual(box(148,32),mode,'Project mode did not appear');
+  tap(9);tap(1);tap(0);level(.4);
+  assert.equal(x.fm1_flash_revision(),writes,'Review or cancellation wrote to flash');
+}
+console.log('System meters, read-only diagnostics and canceled project saves passed.');
+
 // Matrix, envelope, tuning, groups, scope and diagnostics on the real panel.
 boot();level(1.5);tap(12);shortEdit();tap(13);
 turn(2,1);turn(3,2);turn(4,24);

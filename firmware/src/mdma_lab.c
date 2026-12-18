@@ -69,6 +69,39 @@ static bool lab_uses_layer(void)
     return lab_tab==LAB_MATRIX || lab_tab==LAB_ENV;
 }
 
+/* The performance test is a view of the ISR counters. Keep the lifetime
+ * overrun count intact for the device report and any external probes. */
+static bool system_details;
+static uint32_t test_late_base;
+static uint32_t late_blocks(void)
+{
+#ifdef MDMA_TARGET
+    return audio_timing.overruns;
+#else
+    return 0;
+#endif
+}
+static void reset_audio_meter(void)
+{
+    test_late_base=late_blocks();
+    mdma_audio_max_ticks=0;
+}
+
+static unsigned audio_headroom(unsigned ticks)
+{
+    const unsigned budget=256u*TICKS_PER_FRAME;
+    return ticks>=budget?0u:(budget-ticks)*100u/budget;
+}
+
+static const char *quality_status(void)
+{
+    if(phase_relief==8)return "REDUCED EQ / PHASER OFF";
+    if(compact_fx)return "REDUCED EFFECTS";
+    if(drum_stride==4)return "DRUMS AT 11 KHZ";
+    if(drum_stride==2)return "DRUMS AT 22 KHZ";
+    return audio_lite?"REVERB OFF":"FULL QUALITY";
+}
+
 static void lab_knobs(int sel)
 {
     int bank=fm1_enc_take(ENC_PRESETS),opt=fm1_enc_take(ENC_ALGORITHM);
@@ -83,6 +116,7 @@ static void lab_knobs(int sel)
     if(lab_tab==LAB_TUNE)lab_pitch=panel_cycle(lab_pitch,sel,12);
     if(lab_tab==LAB_GROUPS)lab_scene=panel_cycle(lab_scene,sel,4);
     if(lab_tab==LAB_STUDIO)studio_page=panel_cycle(studio_page,sel,STUDIO_COUNT/4);
+    if(lab_tab==LAB_SYSTEM && sel)system_details=panel_cycle(system_details,sel,2);
     if(sel || opt || bank)panel_show();
     for(unsigned k=0;k<4;k++){
         int motion=fm1_enc_take(ENC_KNOB1+k);
@@ -113,6 +147,8 @@ static void lab_knobs(int sel)
                 save_current_city=false;
             }
             studio[param]=value;
+        }else if(lab_tab==LAB_SYSTEM && (system_details || safe_boot)){
+            continue;
         }else if(lab_tab==LAB_SYSTEM && k==1 && motion>0 && !project_mode){
             /* Opt in only. Require an explicit full save before autosave can
              * migrate an existing main slot. Restore MGR6 to switch back. */

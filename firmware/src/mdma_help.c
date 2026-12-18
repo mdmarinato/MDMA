@@ -21,7 +21,7 @@ static void panel_key_map(uint16_t ink)
     if(arp){
         cv_rect(88,84,78,2,ink);
         cv_rect(168,84,38,2,ink);
-        panel_text(127,98,1,C_WHITE,ALIGN_CENTER,"SAVE / LOAD");
+        panel_text(127,98,1,C_WHITE,ALIGN_CENTER,"MIX A / B");
         panel_text(187,98,1,C_WHITE,ALIGN_CENTER,"CHAIN");
     }else{
         cv_rect(88,84,118,2,ink);
@@ -61,13 +61,13 @@ static void panel_key_map(uint16_t ink)
         keys[0]="WHITE KEYS";actions[0]="PLAY NOTES";
         keys[1]="OCTAVE +/-";actions[1]="CHOOSE LAYER";
         keys[2]="PRESETS";actions[2]="CHANGE CITY";
-        keys[3]="SELECT BUTTON";actions[3]="LEARN CONTROLLER";
+        keys[3]="SEL BUTTON";actions[3]="LEARN MIDI KNOB";
     }
     if(drums && !held){keys[3]="OCTAVE +/-";actions[3]="CHOOSE LAYER";}
     if(seq && !drums){keys[1]=held?"SELECT KNOB":"OCTAVE +/-";actions[1]="CHOOSE LAYER";}
     if(arp && perf_focus==PERF_CHAIN){
         keys[0]="KEYS 9 / 10";actions[0]="CLEAR / PLAY CHAIN";
-        keys[1]="LOW FREQUENCY OSCILLATOR";actions[1]="UNDO CHAIN";
+        keys[1]="LFO";actions[1]="UNDO CHAIN";
     }else if(arp && (learn_armed || perf_focus==PERF_MIDI)){
         keys[0]="ENVELOPE";actions[0]="CLEAR ASSIGNMENT";
         keys[1]="SELECT KNOB";actions[1]="CHOOSE TARGET";
@@ -77,7 +77,7 @@ static void panel_key_map(uint16_t ink)
         keys[2]="ALGORITHM";actions[2]="SET FILL LENGTH";
         keys[3]="RECORD";actions[3]="QUEUE OR CANCEL FILL";
     }else if(arp){
-        keys[0]="ALGORITHM / RECORD";actions[0]="SET / QUEUE FILL";
+        keys[3]="ALGORITHM / REC";actions[3]="SET / QUEUE FILL";
     }
     for(unsigned i=0;i<4;i++){
         int y=151+i*21;
@@ -109,7 +109,7 @@ static void panel_help(void)
         if(!mix_calibration){panel_key_map(ink);return;}
         title="ENCODERS";
         TIP("KNOBS 1 TO 4","COUNT CLICKS");
-        TIP("PROCESSOR GUARD","LIMIT EFFECTS");
+        TIP("AUDIO MAX","PEAK BLOCK TIME");
         TIP("RECORD","RETURN TO MIXER");
         break;
     case PAGE_EDIT:
@@ -177,9 +177,16 @@ static void panel_help(void)
             TIP("METERS","LAYER LEVELS");
             TIP("PEAK","MASTER LIMITER");
         }else if(lab_tab==LAB_SYSTEM){
-            TIP("KNOB 1 RIGHT","TEMPORARY STEPS");
-            TIP("KNOB 1 LEFT","SAVED STEPS ONLY");
-            TIP("KNOB 2 RIGHT","ENABLE PROJECT");
+            TIP("SELECT KNOB",system_details?"AUDIO TEST":"DEVICE DETAILS");
+            TIP("SEL BUTTON","RESET AUDIO METERS");
+            if(!system_details && !project_mode && !safe_boot){
+                TIP("KNOB 1 RIGHT","TEMPORARY STEPS");
+                TIP("KNOB 1 LEFT","SAVED STEPS ONLY");
+                TIP("KNOB 2 RIGHT","ENABLE PROJECT");
+            }else{
+                TIP("HEADROOM","FREE AUDIO TIME");
+                TIP("LATE BLOCKS","MISSED DEADLINES");
+            }
             TIP("GLOBAL","GO BACK");
             break;
         }else{

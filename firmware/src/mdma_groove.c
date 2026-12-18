@@ -580,7 +580,11 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         if(elapsed<step_frames)elapsed+=frames;
         stage_spark_remaining=stage_spark_remaining>frames?stage_spark_remaining-frames:0;
         const int32_t drums=drum_sample_run(batch);
-        if(batch && rolling)for(unsigned t=1;t<4;++t)drum_roll_tick();
+        if(batch && rolling){
+            /* Skip the remaining DAC frames only when no roll is due. */
+            if(roll_due-roll_clock>=3u)roll_clock+=3;
+            else for(unsigned t=1;t<4;++t)drum_roll_tick();
+        }
         duck_left=duck_left>frames?duck_left-frames:0;
         const int32_t drum_sample=drums*(int32_t)drum_vol/100;
         int32_t lead=0;
@@ -659,6 +663,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
              * Interpolate the limited stereo pair to the four DAC frames. */
             if(batch){
                 dry_base=drum_low;
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
                 for(unsigned c=0;c<2;++c){
                     int32_t start=mixed[c], step=slope[c];
                     out[2*i+c]+=start+step;

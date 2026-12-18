@@ -40,31 +40,58 @@ static void lab_scope(uint16_t ink)
 
 static void lab_system(uint16_t ink)
 {
-    unsigned ram=0,pool=0,late=0,id=0;
+    unsigned ram=0,pool=0,id=0;
 #ifdef MDMA_TARGET
     extern uint32_t _data_start[],_bss_end[],_pool_start[],_pool_end[];
     ram=(uintptr_t)_bss_end-(uintptr_t)_data_start;
     pool=(uintptr_t)_pool_end-(uintptr_t)_pool_start;
     id=mdma_jedec;
-    late=audio_timing.overruns;
     panel_text(228,55,1,PANEL_OFF,ALIGN_RIGHT,"V" APP_VER);
 #endif
     panel_text(12,55,1,ink,ALIGN_LEFT,id==0x856014?"PUYA P25Q80":id==0xB36014?"UC25HQ80":"UNKNOWN FLASH");
-    const char *labels[]={"AUDIO MAX US","LATE BLOCKS","RAM / 98304","POOL / 344064","LCD MAX US","MIDI GAP MAX MS","JITTER MAX MS","LONG INTERVALS"};
-    unsigned values[]={mdma_audio_max_ticks/FM1_TICKS_PER_US,late,ram,pool,lcd_peak_us,clock_gap_max,clock_jitter_max,clock_gaps};
-    for(unsigned i=0;i<8;i++){
-        int y=70+14*i;
-        panel_text(12,y,1,PANEL_OFF,ALIGN_LEFT,labels[i]);
-        lab_value(228,y,values[i],1,C_WHITE);
+    const unsigned ticks=mdma_audio_max_ticks,late=late_blocks();
+    if(system_details){
+        const char *labels[]={"PEAK BLOCK US","LATE SINCE BOOT","RAM / 98304","POOL / 344064",
+            "LCD MAX US","MIDI GAP MAX MS","JITTER MAX MS","LONG INTERVALS","SAVE FORMAT"};
+        unsigned values[]={ticks/FM1_TICKS_PER_US,late,ram,pool,lcd_peak_us,clock_gap_max,clock_jitter_max,clock_gaps};
+        for(unsigned i=0;i<9;i++){
+            int y=72+17*i;
+            panel_text(12,y,1,PANEL_OFF,ALIGN_LEFT,labels[i]);
+            if(i<8)lab_value(228,y,values[i],1,i==1 && late?ALERT:C_WHITE);
+            else panel_text(228,y,1,C_WHITE,ALIGN_RIGHT,project_mode?"MGR7":"MGR6");
+        }
+        panel_hint("TURN SELECT FOR AUDIO TEST",PANEL_OFF);
+        return;
     }
-    panel_text(12,185,1,ink,ALIGN_LEFT,project_full?"PROJECT TOO LARGE":project_mode?"64 PROJECT SLOTS":live_expand?"16 SAVED + 48 RAM":"16 STEP SLOTS");
+    const unsigned free=audio_headroom(ticks),missed=late-test_late_base;
+    uint16_t status=missed || free<10?ALERT:free<20?scene_ink[1]:SUCCESS;
+    panel_row(63,79,false,ink);
+    panel_text(14,83,1,C_WHITE,ALIGN_LEFT,"AUDIO HEADROOM");
+    char amount[12];
+    char *end=panel_uint(amount,free);
+    *end++='%';*end=0;
+    panel_text(226,83,2,status,ALIGN_RIGHT,ticks?amount:"--");
+    cv_rect(14,91,212,5,PANEL_DIM);
+    if(ticks && free)cv_rect(14,91,free*212/100,5,status);
+    panel_text(14,112,1,PANEL_OFF,ALIGN_LEFT,"LATE BLOCKS");
+    lab_value(226,112,missed,1,missed?ALERT:C_WHITE);
+    panel_text(14,130,1,PANEL_OFF,ALIGN_LEFT,"AUDIO");
+    panel_text(226,130,1,C_WHITE,ALIGN_RIGHT,quality_status());
+    panel_text(12,158,1,ink,ALIGN_LEFT,"SAVE MODE");
+    panel_text(228,158,1,C_WHITE,ALIGN_RIGHT,project_mode?"PROJECT":"CITIES");
+    const char *steps=project_mode?"64 EDITS + STUDIO":live_expand?"16 SAVED + 48 TEMPORARY":"16 SAVED EDITS";
+    panel_text(12,175,1,PANEL_OFF,ALIGN_LEFT,steps);
     if(live_expand){
-        panel_text(201,185,1,PANEL_OFF,ALIGN_RIGHT,"EXTRA USED");
-        lab_value(228,185,extra_steps(),1,C_WHITE);
+        char used[16];
+        char *tail=panel_uint(used,extra_steps());
+        memcpy(tail," EXTRA",7);
+        panel_text(228,175,1,C_WHITE,ALIGN_RIGHT,used);
     }
-    panel_text(12,205,1,C_WHITE,ALIGN_LEFT,safe_boot?"SAFE MODE / WRITES OFF":
-        groove_save_ready?"SAVE READY":"SAVE PROTECTED");
-    panel_text(228,205,1,PANEL_OFF,ALIGN_RIGHT,project_mode?"MGR7":"MGR6");
+    const char *state=safe_boot?"SAFE MODE / WRITES OFF":!groove_save_ready?"SAVE PROTECTED":
+        project_full?"PROJECT TOO LARGE":autosave_suspended==AUTO_NEW_PROJECT?"SAVE ALL TO KEEP PROJECT":
+        project_mode?"STUDIO SETTINGS INCLUDED":"KNOB 1 EXTRA STEPS   KNOB 2 PROJECT";
+    panel_text(120,199,1,project_full || !groove_save_ready?ALERT:C_WHITE,ALIGN_CENTER,state);
+    panel_hint("SEL RESET METERS   SELECT DETAILS",PANEL_OFF);
 }
 static const char *const lab_names[]={"ROUTES","ENVELOPE","TUNING","MUTES","SCOPE","STUDIO","LEVELS","SYSTEM"};
 static void panel_tool_menu(void)
@@ -178,11 +205,7 @@ static void panel_lab(void)
     if(lab_tab==LAB_STUDIO){studio_draw(ink);return;}
     if(lab_tab==LAB_LIVE){live_draw(ink);return;}
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
-    if(lab_tab==LAB_SYSTEM){
-        lab_system(ink);
-        panel_hint(project_mode?"SAVE ALL TO KEEP PROJECT SETTINGS":"KNOB 1 EXTRA STEPS   KNOB 2 PROJECT",PANEL_OFF);
-        return;
-    }
+    if(lab_tab==LAB_SYSTEM){lab_system(ink);return;}
     if(lab_tab==LAB_MATRIX){
         panel_hint("SELECT SLOT    OCTAVE +/- LAYER",PANEL_OFF);
         panel_text(14,58,1,PANEL_OFF,ALIGN_LEFT,"FROM");

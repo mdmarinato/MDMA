@@ -84,7 +84,13 @@ static void melody_sample(unsigned enabled, int32_t *left, int32_t *right)
         hit_start(false,pending_pluck.inc,pending_pluck.len,pending_pluck.vel,64,pending_pluck.profile);
     ++hit_frame;
     int32_t pl=0,sl=0,sr=0;
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
     for(unsigned i=0;i<8;++i) if(plucks[i].len) pl+=hit_sample(&plucks[i],false,hit_frame);
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
     for(unsigned i=0;i<6;++i) if(sparks_pool[i].len){
         HitVoice *v=&sparks_pool[i];
         const int32_t x=hit_sample(v,true,hit_frame);
@@ -96,8 +102,15 @@ static void melody_sample(unsigned enabled, int32_t *left, int32_t *right)
     drone_active=0;
     int32_t amb=0;
     const unsigned base=groove_inc(21u+(harmonic_controls&15u));
-    for(unsigned k=0;k<3;++k) amb+=drone_run(k,enabled&GROOVE_AMB,base);
-    amb+=drone_run(3,manual_amb_inc!=0,manual_amb_inc?manual_amb_inc:drones[3].pitch);
+    /* Skip inactive voices, including suspended harmonics once their
+     * release is over. Preserve the phase order and the manual tail. */
+    if((enabled&GROOVE_AMB) || drones[0].fade)amb=drone_run(0,enabled&GROOVE_AMB,base);
+    if(((enabled&GROOVE_AMB) && !compact_fx) || drones[1].fade || drones[2].fade){
+        amb+=drone_run(1,enabled&GROOVE_AMB,base);
+        amb+=drone_run(2,enabled&GROOVE_AMB,base);
+    }
+    if(manual_amb_inc || drones[3].fade)
+        amb+=drone_run(3,manual_amb_inc!=0,manual_amb_inc?manual_amb_inc:drones[3].pitch);
 
     /* Ease the pluck attack and pull the widest sparks toward center.
      * The stereo correction cancels when summed to mono. */

@@ -51,6 +51,9 @@ static int32_t drone_run(unsigned which,bool enabled,uint32_t target)
     }
     int32_t out=0;
     if(root){
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
         for(unsigned k=0;k<3;++k){
             const unsigned inc=voice_scale(pitch,k==0?65083:k==1?65536:65992);
             d->ph[k]+=inc;

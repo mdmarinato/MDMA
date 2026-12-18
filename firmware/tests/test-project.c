@@ -8,6 +8,12 @@ static void finish_write(void)
     for(unsigned i=0;i<40 && mdma_store_pending(&groove_store);i++)save_probe_poll(false);
     assert(!mdma_store_pending(&groove_store));
 }
+static bool fail_read(void *ctx,uint32_t addr,void *dest,uint32_t len)
+{
+    (void)ctx;(void)addr;(void)dest;(void)len;
+    return false;
+}
+
 int main(void)
 {
     memset(flash,255,sizeof flash);
@@ -141,6 +147,49 @@ int main(void)
     save_probe_poll(true);finish_write();
     assert(!autosave_suspended && erases==saved_city_erases+1);
     save_probe_boot();assert(project_mode && studio[BASS_CYCLE]>=4);
+
+    /* A write staged while idle can finish after a format change.
+     * Its older snapshot cannot authorize the newly selected format. */
+    assert(project_load(legacy,sizeof legacy,true));
+    groove_autosave_boot();
+    groove_edits[0].bpm=151;
+    fm1_ms+=AUTOSAVE_SILENCE_MS;
+    groove_autosave();
+    assert(background_save && mdma_store_pending(&groove_store));
+    save_probe_poll(false);
+    assert(groove_store.phase==S_PROGRAM);
+    page=PAGE_SAVE;save_confirm=true;
+    assert(!panel_buttons(1u<<BTN_OCT_UP,0) && !save_confirm);
+    assert(!strcmp(panel_notice,"AUTOSAVE BUSY. STOP PLAYBACK"));
+    page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
+    assert(autosave_suspended==AUTO_NEW_PROJECT);
+    finish_write();
+    assert(autosave_suspended==AUTO_NEW_PROJECT);
+    unsigned written=erases;
+    fm1_ms+=60000;groove_autosave();
+    assert(!mdma_store_pending(&groove_store) && erases==written);
+    assert(mdma_store_load(&groove_store,0,wire,sizeof wire,0) && get32(wire)!=PROJECT_MAGIC);
+
+    /* A failed post-commit read must lock only the affected slot.
+     * A later idle timeout must never erase its other copy. */
+    for(unsigned k=0;k<=2;k+=2){
+        save_kind=k;save_action=0;save_current_city=false;
+        save_probe_poll(true);
+        for(unsigned n=0;n<30 && groove_store.phase!=S_COMMIT;++n)save_probe_poll(false);
+        assert(groove_store.phase==S_COMMIT);
+        groove_store.flash.read=fail_read;
+        save_probe_poll(false);
+        groove_store.flash.read=groove_read;
+        assert(!strcmp(panel_notice,"SAVE VERIFY FAIL"));
+        assert(!groove_save_ready && (k?!point_available[2]:point_available[2]));
+        assert(autosave_suspended==AUTO_NEW_PROJECT);
+        written=erases;
+        save_probe_poll(true);finish_write();
+        assert(!strcmp(panel_notice,"SAVE BLOCKED") && erases==written);
+    }
+    save_probe_boot();
+    assert(groove_save_ready && project_mode && point_available[2] && point_present[2]);
+    save_kind=0;
 
     /* Boot and restore must choose the same valid backup in either order.
      * Simulate a committed, CRC-correct but semantically invalid city. */

@@ -154,6 +154,9 @@ static void master_mix(unsigned city,unsigned delay_frames,int32_t drums[2],int3
     if(!audio_lite && !room_clear && room_model==requested && room_gain<32768)room_gain+=64;
     const int32_t delay_return=(int32_t)((int64_t)wet*p->dlLvl>>16);
     int32_t pair[2];
+#ifdef __clang__
+#pragma clang loop unroll(full)
+#endif
     for(unsigned c=0;c<2;++c){
         int32_t rv=room_gain?(int32_t)((int64_t)room_run(c,room_in)*p->rvLvl*6>>16):0;
         if(room_gain<32768)rv=(int32_t)((int64_t)rv*room_gain>>15);
