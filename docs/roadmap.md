@@ -6,6 +6,8 @@
 
 ## Current test branch
 
+[Live control decisions and device tests](live-controls.md) cover manual scenes, sound editing in MIXER and the new button layout.
+
 **0.8.5-rc3 is in development.** Try the [four live controls and pattern transfers](production.md), check the remaining edit slots in SYSTEM and compare the saved and live backups. Blank flash starts in MGR7. Existing MGR6 sets require a confirmed full save to convert. Keep 0.8.2 as the public version until [device tests](hardware.md) are complete.
 
 - Make playing and switching patterns easy without leaving the instrument. Keep technical meters in SYSTEM.
