@@ -159,13 +159,14 @@ restart(automatic, backup);
 assert.deepEqual(grid(), original, 'The autosaved city did not survive restart');
 console.log('0.8.2 migration, Save All, MGR7 restart, MGR6 city restore and resumed autosave passed.');
 
-// Cross the immediate predecessor in both of its supported modes. Reopen
-// the converted project in RC2 as well, without touching either sector.
-const rc2 = readFileSync(new URL('../../downloads/v0.8.5-rc2/mdma-0.8.5-rc2.fwsc', import.meta.url));
-for (const format of ['MGR6', 'MGR7']) {
-  bytes = rc2;
+// RC2 can create both formats. RC3 starts a blank project in MGR7.
+// Check the previous firmware can reopen the changes without writing.
+for (const [version, format] of [['rc2','MGR6'], ['rc2','MGR7'], ['rc3','MGR7']]) {
+  const name = '0.8.5-' + version;
+  const previous = readFileSync(new URL('../../downloads/v' + name + '/mdma-' + name + '.fwsc', import.meta.url));
+  bytes = previous;
   boot(); level(2);
-  if (format === 'MGR7') {
+  if (version === 'rc2' && format === 'MGR7') {
     tap(7); turn(0, 7); tap(1); turn(3, 1); tap(8);
   }
   tap(11);
@@ -181,22 +182,22 @@ for (const format of ['MGR6', 'MGR7']) {
 
   bytes = readFileSync(currentFirmware);
   restart(prior, point);
-  assert.deepEqual(grid(), kick, format + ' RC2 kick lost');
+  assert.deepEqual(grid(), kick, name + ' ' + format + ' kick lost');
   tap(16);
   const change = grid();
   assert.notDeepEqual(change, kick);
   tap(9); tap(1); tap(0);
-  assert.deepEqual(flashPair(x), prior, 'Canceled save wrote to RC2 sectors');
+  assert.deepEqual(flashPair(x), prior, 'Canceled save wrote to ' + name + ' sectors');
   confirmAction();
   const next = flashPair(x);
   assert.equal(latestSave(next, 'MGR7').sequence, saved.sequence + 1);
   assert.deepEqual(next.subarray(saved.offset, saved.offset + ss), saved.slot);
   assert.deepEqual(flashPair(x, 2), point);
 
-  bytes = rc2;
+  bytes = previous;
   restart(next, point);
-  assert.deepEqual(grid(), change, 'RC2 could not reopen the edited project');
+  assert.deepEqual(grid(), change, name + ' could not reopen the edited project');
   assert.deepEqual(flashPair(x), next);
   assert.deepEqual(flashPair(x, 2), point);
-  console.log('RC2 ' + format + ' → development → RC2 preserved edits and the city backup.');
+  console.log(name + ' ' + format + ' → development → ' + name + ' preserved edits and the city backup.');
 }
