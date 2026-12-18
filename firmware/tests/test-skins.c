@@ -92,7 +92,9 @@ int main(int argc,char **argv)
     snapshot(PAGE_HOME);
     tap(BTN_HOME);snapshot(PAGE_STAGE);
     tap(BTN_HOME);snapshot(PAGE_MIX);
-    tap(BTN_REC);assert(mix_calibration && prisma!=change);
+    tap(BTN_SEL);assert(page==PAGE_MIX_TOOLS);
+    enc[ENC_SELECT]=-1;panel_scan_knobs();tap(BTN_SEL);
+    assert(mix_calibration && prisma!=change);
     snapshot(PAGE_MIX);
     tap(BTN_REC);assert(!mix_calibration);
     tap(BTN_HOME);

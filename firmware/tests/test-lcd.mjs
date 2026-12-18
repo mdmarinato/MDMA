@@ -386,7 +386,8 @@ console.log('EDIT opens on the selected layer for all six layers.');
 boot();level(2);
 tap(8);tap(8);
 const strips=box(58,143);
-tap(13);assert.notDeepEqual(box(58,143),strips,'REC did not open calibration');
+tap(3);turn(0,-1);tap(3);
+assert.notDeepEqual(box(58,143),strips,'Mixer menu did not open calibration');
 const zeroCounts=box(102,98);turn(2,4);
 assert.notDeepEqual(box(102,98),zeroCounts,'Calibration did not count detents');
 tap(13);tap(8);tap(11);
@@ -408,8 +409,11 @@ assert.deepEqual(area(168,2,64,17),arpTempo);
 const emptyFooter=box(204,30);
 turn(1,-2);assert.notDeepEqual(box(204,30),emptyFooter);
 level(2.8);assert.deepEqual(box(204,30),emptyFooter,'Stale drum fill setting');
-tap(3);level(2.8);assert.notDeepEqual(box(204,30),emptyFooter,'MIDI learning prompt vanished');
-tap(4);level(2.8);assert.deepEqual(box(204,30),emptyFooter,'Stale MIDI assignment');
+tap(7);turn(0,-1);tap(3);
+const noLearn=box(43,193);
+tap(3);level(2.8);assert.notDeepEqual(box(43,193),noLearn,'MIDI learning prompt vanished');
+tap(4);level(2.8);assert.deepEqual(box(43,193),noLearn,'Stale MIDI assignment');
+tap(8);tap(10);
 for(const direct of [false,true]){
   if(direct)tap(39);
   x.fm1_key(14,1);x.fm1_key(18,1);
@@ -464,7 +468,7 @@ for(const skin of ['prisma','classic']){
   tap(27);capture(skin+'-drums');
   tap(39);tap(11);
   assert.deepEqual(box(3,19),header);
-  tap(10);tap(15);tap(17);capture(skin+'-chain');tap(34);tap(10);
+  tap(10);tap(22);capture(skin+'-manual-peak');tap(15);tap(10);
   tap(13);
   assert.deepEqual(box(3,19),header,'A short REC switched skins');
   changeSkin();
@@ -495,8 +499,10 @@ for (const skin of ['prisma', 'classic']) {
   x.fm1_key(6,0);level(.25);
   assert.deepEqual(box(0,238),list,'Help release failed to restore LIST');
   tap(2);shot('fx');
-  reading('FX off',41,225,19,8);
-  tap(2);shot('eq');reading('EQ gain',45,225,15,8);
+  const cardHasDigits=()=>area(41,225,19,8).some(p=>p===0xffff);
+  assert.equal(cardHasDigits(),skin==='classic',skin+' FX value style');
+  tap(2);shot('eq');
+  assert.equal(cardHasDigits(),skin==='classic',skin+' EQ value style');
   tap(2);tap(8);shot('map');
   tap(27);level(.3);tap(3);level(.26);shot('static');
   const fixedMap=box(55,150);
@@ -522,7 +528,7 @@ for (const skin of ['prisma', 'classic']) {
   assert.equal(borders,2,skin+' MAP labels obscured the selected layer');
   tap(13);level(.4);shot('motion-scope');
   tap(27);boot();level(1.8);if(skin==='classic')changeSkin();tap(8);
-  tap(8);shot('mixer');tap(12);level(.38);shot('levels');tap(12);level(.3);tap(13);turn(2,4);shot('calibration');tap(13);tap(8);
+  tap(8);shot('mixer');tap(12);level(.38);shot('levels');tap(12);level(.3);tap(3);turn(0,-1);tap(3);turn(2,4);shot('calibration');tap(13);tap(8);
   shortEdit();shot('edit');
   for(let k=0;k<4;k++)reading('K'+(k+1),188,50+42*k,38,16);
   const before = area(188,50,38,16);
@@ -534,7 +540,7 @@ for (const skin of ['prisma', 'classic']) {
   const top=box(57,153);
   const rail=()=>area(235,57,3,153);
   const start=rail();
-  for(let row=0;row<11;row++){
+  for(let row=0;row<12;row++){
     if(row)turn(0,1,.18);
     assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
     assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
@@ -586,11 +592,12 @@ for (const skin of ['prisma', 'classic']) {
   assert.notDeepEqual(box(45,50),playPrompt,'Last black key did not disable ARP');
   tap(10);tap(10);
   assert.deepEqual(box(45,50),playPrompt,'ARP did not reopen ready to play');
-  const footer=box(200,34);
-  tap(24);
-  assert.notDeepEqual(box(200,34),footer,'No snapshot feedback');
+  tap(8);tap(8);tap(8);tap(13);
+  const footer=box(215,20);
+  tap(3);
+  assert.notDeepEqual(box(215,20),footer,'No snapshot feedback');
   level(2);
-  assert.deepEqual(box(200,34),footer,'Stale snapshot feedback');
+  assert.deepEqual(box(215,20),footer,'Stale snapshot feedback');
 }
 console.log('Both display skins passed the menu tour and persistent value checks.');
 // The selector keeps the active tool intact until REC is released.
@@ -735,13 +742,15 @@ if(captureDir)for(const skin of ['prisma','classic']){
   }
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
-  tap(10);tap(3);shot('learn');tap(4);shot('unassigned');turn(1,-2);shot('fill');tap(24);shot('snapshot');tap(10);
+  tap(7);turn(0,1);tap(3);tap(3);shot('learn');tap(4);shot('unassigned');tap(8);
+  tap(10);turn(1,-2);shot('fill');tap(10);
+  tap(8);tap(8);tap(13);tap(3);shot('snapshot');tap(8);
   tap(11);turn(5,-2);
   x.fm1_key(14,1);level(.36);turn(2,3);tap(4);turn(2,-35);turn(4,1);tap(4);turn(2,3);
   x.fm1_key(14,0);level(.2);shot('markers');tap(8);
   tap(12);shortEdit();tap(13);turn(2,1);turn(3,2);turn(4,24);
   for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
-    if(name==='system'){tap(7);turn(0,-3);tap(1)}
+    if(name==='system'){tap(7);turn(0,-4);tap(1)}
     if(name==='tuning')turn(2,-12);
     if(name==='groups')turn(2,1);
     level(.5);
@@ -820,9 +829,15 @@ for(const skin of ['prisma','classic']){
     const pulse=()=>area(134,baseline-6,38,7);
     const bank=()=>area(176,baseline-6,56,7);
     const original=mixer(),label=bank(),beat=pulse();
-    level(.5);
-    assert.notDeepEqual(pulse(),beat,view+' beat is frozen');
-    assert.deepEqual(bank(),label,view+' beat overwrote the bank');
+    // Sample across more than one beat so a pending full MAP redraw
+    // cannot make two snapshots of a moving pulse look identical.
+    let moved=false;
+    for(let i=0;i<4;i++){
+      level(.2);
+      if(pulse().some((p,n)=>p!==beat[n]))moved=true;
+      assert.deepEqual(bank(),label,view+' beat overwrote the bank');
+    }
+    assert(moved,view+' beat is frozen');
     x.fm1_key(6,1);level(.62);
     const help=mixer();
     turn(2,-25,.2);
@@ -843,3 +858,51 @@ for(const skin of ['prisma','classic']){
   }
 }
 console.log('Beat, live controls and bank restore passed on LIST, MAP and MIXER in both skins.');
+
+// Play through the new shortcuts on real hardware inputs, with the LED
+// scanner, display DMA and audio clock all advancing together.
+for(const skin of ['prisma','classic']){
+  boot();level(1.8);if(skin==='classic')changeSkin();
+  const shot=name=>capture(skin+'-rc4-'+name);
+  const title=()=>area(8,3,125,17);
+  const listTitle=title();
+  const scenes=()=>area(8,40,222,17);
+  const intro=scenes();
+  tap(22);assert.deepEqual(title(),listTitle,'Scene name duplicated in LIST title');
+  assert.notDeepEqual(scenes(),intro);tap(15);
+  tap(12);shot('list');
+  tap(13);tap(18);shot('take');tap(3);
+  tap(8);tap(8);
+  const dry=mixer(),mixTitle=title();
+  x.fm1_key(14,1);level(.22);
+  shortEdit();
+  assert.deepEqual(title(),mixTitle,'EDIT left MIXER');
+  const tone=mixer();assert.notDeepEqual(tone,dry);
+  turn(2,8);assert.notDeepEqual(mixer(),tone);
+  const changed=mixer();
+  shot('tone');shortEdit();
+  assert.deepEqual(mixer(),dry,'Sound edit moved a mix control');
+  shortEdit();assert.deepEqual(mixer(),changed,'Sound bank lost the edit');
+  assert(level(.28)>.001,'Sound editing silenced the groove');
+  x.fm1_key(14,0);level(.2);shortEdit();
+  tap(3);shot('menu');tap(3);shot('levels');tap(3);
+  assert.deepEqual(title(),mixTitle,'SEL did not return to the mixer');
+  tap(13);tap(3);shot('mix-a');tap(13);
+  tap(8);tap(5);shot('routes');tap(5);
+  assert.deepEqual(title(),listTitle,'LFO did not return to LIST');
+  tap(4);shot('env');tap(3);shot('env-linked');tap(4);
+  assert.deepEqual(title(),listTitle,'ENV did not return to LIST');
+  tap(11);shot('seq');
+  turn(2,1);shot('new');
+  const pending=box(215,22);level(2.1);
+  assert.deepEqual(box(215,22),pending,'Proposal disappeared before a decision');
+  turn(3,1);shot('listen');turn(3,-1);level(2);
+  seqTransfer(3);shot('groups');tap(3);
+  tap(8);tap(10);tap(22);shot('peak');
+  const peak=box(202,35);
+  level(8);
+  assert.deepEqual(box(202,35),peak,'ARP advanced away from the last manual scene');
+  tap(7);turn(0,-1);tap(3);shot('midi');
+  tap(8);tap(3);tap(13);shot('tuning');
+}
+console.log('Both skins passed live mixer, tone recall, manual ARP scene, rhythm and tool shortcuts.');

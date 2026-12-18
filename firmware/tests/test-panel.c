@@ -80,7 +80,7 @@ static void test_pattern_transfer(void)
     }
     transfer(BTN_OCT_DOWN);
     transfer(BTN_OCT_UP);
-    assert(draft.ready && !history_at && !strcmp(panel_event,"APPLY OR CANCEL DRAFT FIRST"));
+    assert(draft.ready && !history_at && !strcmp(panel_event,"KEEP OR CANCEL NEW RHYTHM"));
     panel_draft(1,-1);
     city_select(1,false);select_scene(1,2);
     layer_origin[1][0]=2;layer_variation[1][0]=7;
@@ -214,11 +214,11 @@ int main(void){
     selected_layer=1;
     for(unsigned p=0;p<3;++p){
         page=p==0?PAGE_HOME:p==1?PAGE_STAGE:PAGE_MIX;
-        press(BTN_LFO);assert(listen_mask==2u);release(BTN_LFO);assert(listen_mask==63u);
-        press(BTN_ENV);assert(listen_mask==(63u^2u));release(BTN_ENV);assert(listen_mask==63u);
+        press(BTN_LFO);assert(listen_mask==63u);fm1_ms+=230;panel_buttons(0,0);assert(listen_mask==2u);release(BTN_LFO);assert(listen_mask==63u);
+        press(BTN_ENV);assert(listen_mask==63u);fm1_ms+=230;panel_buttons(0,0);assert(listen_mask==(63u^2u));release(BTN_ENV);assert(listen_mask==63u);
     }
     page=PAGE_EDIT;press(BTN_LFO);assert(listen_mask==63u);release(BTN_LFO);
-    page=PAGE_HOME;press(BTN_LFO);assert(listen_mask==2u);page=PAGE_FX;panel_buttons(0,0);assert(listen_mask==63u);
+    page=PAGE_HOME;press(BTN_LFO);assert(listen_mask==63u);fm1_ms+=230;panel_buttons(0,0);assert(listen_mask==2u);page=PAGE_FX;panel_buttons(0,0);assert(listen_mask==63u);
     release(BTN_LFO);
 
     /* MIX: finer at low speed, capped acceleration, no coasting. */
@@ -292,7 +292,7 @@ int main(void){
 
     /* MIXER calibration displays the audio load and resets the peak on entry. */
     page=PAGE_MIX;mix_calibration=true;mdma_audio_max_ticks=240u*900u;panel_dirty=true;panel_render();
-    press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_REC);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
+    press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_SEL);enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_SEL);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
 
     /* 256 stereo frames give 5802.67 us at 544 ticks per frame. */
     int32_t block[512]={0};

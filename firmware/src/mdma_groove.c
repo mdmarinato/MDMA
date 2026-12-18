@@ -68,8 +68,6 @@ static volatile bool mix_break;
 static volatile uint32_t audio_activity_serial;
 static volatile bool fill_queued, fill_active;
 static volatile unsigned fill_length=4,live_scene;
-static volatile uint8_t scene_chain[8],chain_length,chain_cursor;
-static volatile bool chain_run;
 static volatile uint8_t scene_mutes[4]; /* bit 6 marks a stored group */
 static volatile int8_t cents[12];
 static uint32_t tuned_inc(uint32_t inc,unsigned pitch)
@@ -346,10 +344,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                     ++city_switch_serial;
                 }
                 pattern_city = playing_city;
-                if(chain_run && chain_length){
-                    current_scene=scene_chain[chain_cursor];
-                    chain_cursor=(chain_cursor+1u)%chain_length;
-                }else if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
+                if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
                 const unsigned group=scene_mutes[current_scene];
                 if(group&64u){
                     drum_mutes=group&63u;
@@ -358,8 +353,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                         rolls[lane].remaining=0;rolling&=~(1u<<lane);
                     }
                 }
-                /* A new city starts its first call. Chains keep counting
-                 * through scene changes so short links can still answer. */
+                /* Manual scene changes keep the current phrase position. */
                 if(!groove_bar || old_city!=playing_city)arrangement_start=groove_bar;
                 if(studio[MORPH_BARS] && (old_city!=playing_city || live_scene!=current_scene))
                     morph_begin(studio[MORPH_BARS]*step_frames*16);

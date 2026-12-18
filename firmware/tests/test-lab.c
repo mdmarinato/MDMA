@@ -42,9 +42,9 @@ static void session(void)
     press(BTN_REC);assert(!panel_kick[0][0]);
     input(ENC_ALGORITHM,2);assert(layer_variation[0][0]==2);
     press(BTN_REC);assert(!layer_variation[0][0]);
-    page=PAGE_PERF;performance_key(2);performance_key(0);
-    press(BTN_LFO);assert(chain_length==1 && scene_chain[0]==2);
-    performance_key(8);press(BTN_LFO);assert(chain_length==1 && !chain_run);
+    page=PAGE_PERF;unsigned beforeScene=history_at;
+    panel_key(5);assert(panel_scene()==2);
+    panel_key(1);assert(panel_scene()==0 && history_at==beforeScene);
     page=PAGE_LAB;lab_tab=LAB_GROUPS;
     drum_mutes=21;input(ENC_KNOB1,1);drum_mutes=0;
     panel_set_layers(63);

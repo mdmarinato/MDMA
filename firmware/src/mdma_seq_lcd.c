@@ -50,7 +50,7 @@ static void panel_seq(void)
         return;
     }
     const char *transfer=seq_held && !seq_fired && held_seq_step==16?
-        "OCTAVE - COPY     OCTAVE + PASTE":0;
+        seq_layer?"OCTAVE - COPY     OCTAVE + PASTE":"OCT- COPY   OCT+ PASTE   SEL MUTES":0;
     if(seq_layer){
         for(unsigned i=0;i<16;i++){
             int x=8+56*(i%4), y=69+36*(i/4);
@@ -113,7 +113,9 @@ static void panel_seq(void)
         if (visible_playhead < 16u)
             cv_rect(49 + 1115 * visible_playhead / 100, y + 15, 8, 2, colour);
     }
-    if(held_seq_step<16){
+    if(held_seq_step<16 && draft_matches(active_city,slot)){
+        panel_hint("APPLY RHYTHM BEFORE STEP EDITS",colour);
+    }else if(held_seq_step<16){
         static const char *const names[][4]={{"VELOCITY","TIMING","ATTACK","RELEASE"},{"CHANCE %","INTERVAL","REPEAT","TONE"},{"FILTER","RESONANCE","REVERB","DELAY"}};
         unsigned s=held_seq_slot,l=held_seq_lane,t=held_seq_step;
         unsigned key=step_bank==1?rule_key(active_city,s,l,t):step_bank?lock_key(active_city,s,t):step_key(active_city,s,l,t);
@@ -130,17 +132,26 @@ static void panel_seq(void)
         if(shape_full)panel_text(120,72,1,C_WHITE,ALIGN_CENTER,"STEP MEMORY FULL");
     }else{
         const char *state=transfer?transfer:shape_full?"STEP MEMORY FULL":panel_event?panel_event:
-            draft_matches(active_city,slot)?(draft.preview?"PLAYING DRAFT":"DRAFT READY"):
-            drum_solo?"DRUM SOLO":drum_mutes==63?"ALL DRUMS MUTED":
-            0;
+            drum_solo?"DRUM SOLO":0;
         if(state)panel_hint(state,colour);
-        else{
-            static const char *const banks[]={
-                "VELOCITY / TIMING / ATTACK / RELEASE",
-                "CHANCE / EVERY / REPEAT / TONE",
-                "FILTER / RESONANCE / REVERB / DELAY"};
-            panel_text(120,221,1,colour,ALIGN_CENTER,banks[step_bank]);
-            panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,"HOLD STEP + KNOBS   ENVELOPE BANK");
+        else if(prisma){
+            static const char *const actions[]={"GENERATE","LISTEN","APPLY","LAYER"};
+            const bool pending=draft_matches(active_city,slot);
+            for(unsigned i=0;i<4;i++){
+                int x=8+56*i;
+                soft_rect(x,215,54,11,PANEL_ROW);
+                panel_text(x+27,223,1,pending && (i==1 || i==2)?C_WHITE:colour,ALIGN_CENTER,actions[i]);
+            }
+            panel_text(120,236,1,pending?colour:PANEL_OFF,ALIGN_CENTER,pending?
+                (draft.preview?"LISTENING   TURN LEFT TO CANCEL":"NEW RHYTHM   TURN LEFT TO CANCEL"):
+                (drum_mutes==63?"ALL DRUMS MUTED":"HOLD STEP TO EDIT"));
+        }
+        else if(draft_matches(active_city,slot)){
+            panel_text(120,221,1,colour,ALIGN_CENTER,draft.preview?"LISTENING TO NEW RHYTHM":"NEW RHYTHM   K2 RIGHT LISTEN");
+            panel_text(120,234,1,C_WHITE,ALIGN_CENTER,"K3 RIGHT APPLY   K2/K3 LEFT CANCEL");
+        }else{
+            panel_text(120,221,1,colour,ALIGN_CENTER,"K1 GENERATE   K2 LISTEN   K3 APPLY");
+            panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,drum_mutes==63?"ALL DRUMS MUTED   K4 LAYER":"K4 LAYER    HOLD STEP TO EDIT");
         }
     }
 }

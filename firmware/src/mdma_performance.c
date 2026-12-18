@@ -7,7 +7,7 @@ typedef struct {
 } MixSnapshot;
 static MixSnapshot snapshots[2];
 static unsigned arp_key_index;
-static enum {PERF_PLAY,PERF_CHAIN,PERF_FILL,PERF_MIDI} perf_focus;
+static enum {PERF_PLAY,PERF_FILL} perf_focus;
 static bool arp_on;
 static uint32_t perf_until;
 static unsigned direct_keys;
@@ -44,56 +44,40 @@ static void gesture_end(void)
     panel_show();
 }
 
-static void performance_key(unsigned i)
+static void mix_snapshot(unsigned slot,bool recall)
 {
-    panel_event=0;learn_armed=false;
-    perf_focus=(i<4 || i==8 || i==9)?PERF_CHAIN:PERF_PLAY;
-    if((i<4 && !chain_run && chain_length<8) || i==8)remember(UNDO_CHAIN,0,0);
-    if(i<4){
-        if(chain_run)panel_feedback("CHAIN RUNNING");
-        else if(chain_length<8){scene_chain[chain_length]=i;++chain_length;}
-        else panel_feedback("CHAIN FULL");
-    }else if(i<8){
-        MixSnapshot *s=&snapshots[i&1];
-        if(i<6){
-            memcpy(s->mix,panel_mix[active_city],sizeof s->mix);
-            memcpy(s->fx,panel_fx[active_city],sizeof s->fx);
-            memcpy(s->eq,panel_eq[active_city],sizeof s->eq);
-            s->layers=qa_ready_mask;s->mutes=drum_mutes;s->ready=true;
-            panel_feedback(i==4?"MIX A STORED":"MIX B STORED");
-        }else if(s->ready){
-            memcpy(panel_mix[active_city],s->mix,sizeof s->mix);
-            memcpy(panel_fx[active_city],s->fx,sizeof s->fx);
-            memcpy(panel_eq[active_city],s->eq,sizeof s->eq);
-            drum_mutes=s->mutes;
-            panel_publish();panel_set_layers(s->layers);
-            panel_feedback(i==6?"MIX A RECALLED":"MIX B RECALLED");
-        }else panel_feedback(i==6?"MIX A IS EMPTY":"MIX B IS EMPTY");
-    }else if(i==8){
-        chain_run=false;chain_length=chain_cursor=0;
-        panel_feedback("CHAIN CLEARED");
-    }else if(i==9){
-        chain_cursor=0;chain_run=chain_length && !chain_run;
-        if(!chain_length)panel_feedback("ADD A SCENE FIRST");
-    }else arp_on=!arp_on;
+    MixSnapshot *s=&snapshots[slot];
+    if(!recall){
+        memcpy(s->mix,panel_mix[active_city],sizeof s->mix);
+        memcpy(s->fx,panel_fx[active_city],sizeof s->fx);
+        memcpy(s->eq,panel_eq[active_city],sizeof s->eq);
+        s->layers=qa_ready_mask;s->mutes=drum_mutes;s->ready=true;
+        panel_feedback(slot?"MIX B STORED":"MIX A STORED");
+    }else if(s->ready){
+        memcpy(panel_mix[active_city],s->mix,sizeof s->mix);
+        memcpy(panel_fx[active_city],s->fx,sizeof s->fx);
+        memcpy(panel_eq[active_city],s->eq,sizeof s->eq);
+        drum_mutes=s->mutes;
+        panel_publish();panel_set_layers(s->layers);
+        panel_feedback(slot?"MIX B RECALLED":"MIX A RECALLED");
+    }else panel_feedback(slot?"MIX B IS EMPTY":"MIX A IS EMPTY");
 }
 static void performance_knobs(int select)
 {
     int length=fm1_enc_take(ENC_ALGORITHM),preset=fm1_enc_take(ENC_PRESETS);
-    if(select)learn_target=panel_cycle(learn_target,select,8);
+    if(select)panel_select_layer(panel_layer_turn(selected_layer,select));
     if(length)fill_length=groove_adjust(fill_length,length,1,16);
     if(preset)panel_turn_city(preset);
     if(length || preset || select){
-        if(length || preset)learn_armed=false;
         panel_event=0;
-        perf_focus=select?PERF_MIDI:length?PERF_FILL:PERF_PLAY;
+        perf_focus=length?PERF_FILL:PERF_PLAY;
         perf_until=fm1_ms+2600u;
         panel_show();
     }
     for(unsigned k=0;k<4;k++){
         int v=fm1_enc_take(ENC_KNOB1+k);
         if(!v)continue;
-        learn_armed=false;perf_focus=PERF_PLAY;panel_event=0;
+        perf_focus=PERF_PLAY;panel_event=0;
         if(!k)arp_direction=panel_cycle(arp_direction,v,3);
         if(k==1)arp_rate=groove_adjust(arp_rate,v,0,3);
         if(k==2)arp_octaves=groove_adjust(arp_octaves,v,1,3);
@@ -118,7 +102,11 @@ static void arp_poll(void)
         if(gesture_running && !qa_running)gesture_end();
         gesture_running=qa_running;
     }
-    if(page!=PAGE_PERF){arp_on=false;direct_keys=0;}
+    /* Carry a sounding chord into sound design until its last key is
+     * released. A fresh key outside ARP remains a direct performance. */
+    if(page!=PAGE_PERF && (!arp_keys || !(page==PAGE_EDIT || page==PAGE_MIX ||
+       (page==PAGE_LAB && lab_uses_layer()))))arp_on=false;
+    if(qa_save_pending)direct_keys=0;
     if(!arp_on || qa_save_pending)arp_keys=0;
     /* Keep physically held keys while waiting for external transport.
      * A stop still releases the sounding voice and its MIDI note. */

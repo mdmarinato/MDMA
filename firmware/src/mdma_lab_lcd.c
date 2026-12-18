@@ -190,7 +190,7 @@ static void live_draw(uint16_t ink)
         cv_rect(10+14*i,196,11,8,running && (position&15)==i?ink:PANEL_DIM);
     if(peak_hold)panel_hint("MASTER LIMITER ACTIVE",layer_ink[0]);
     else if(full_scale)panel_hint("LAYER AT FULL SCALE",layer_ink[0]);
-    else panel_hint("RECORD FOR NEXT TOOL",PANEL_OFF);
+    else panel_hint(tool_return==PAGE_MIX?"SEL BACK TO MIXER":"RECORD FOR NEXT TOOL",PANEL_OFF);
 }
 
 static void panel_lab(void)
@@ -249,7 +249,8 @@ static void panel_lab(void)
             panel_text(12+i*56,160,1,ink,ALIGN_LEFT,tags[i]);
             lab_value(38+i*56,176,i==2?c.s:lengths[i],1,C_WHITE);
         }
-        panel_hint("SELECT CURVE    ALGORITHM AMOUNT",PANEL_OFF);
+        panel_hint(panel_event?panel_event:envelope_slot(l)==4?
+            "SEL LINK TO FILTER":"SEL VIEW ROUTE    ENV BACK",ink);
         panel_text(12,197,1,PANEL_OFF,ALIGN_LEFT,"CURVE");
         lab_value(96,197,c.curve,1,C_WHITE);
         panel_text(124,197,1,PANEL_OFF,ALIGN_LEFT,"AMOUNT");

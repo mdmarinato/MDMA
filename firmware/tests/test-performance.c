@@ -19,20 +19,24 @@ static void performance(void)
     press(BTN_REC);fm1_ms+=599;release(BTN_REC);assert(prisma);
     press(BTN_REC);fm1_ms+=600;panel_buttons(0,0);release(BTN_REC);assert(!prisma && page==PAGE_HOME && groove_enabled==3 && drum_mutes==21);
     press(BTN_REC);fm1_ms+=650;release(BTN_REC);assert(prisma && groove_enabled==3);
-    press(BTN_ARP);assert(page==PAGE_PERF && arp_on);
-    panel_key(10);assert(snapshots[0].ready);
+    press(BTN_HOME);press(BTN_HOME);press(BTN_REC);
+    assert(page==PAGE_MIX_TOOLS && mix_tool==MIX_STORE_A);
+    press(BTN_SEL);assert(snapshots[0].ready);
     panel_mix[0][2][0]=85;drum_mutes=47;panel_set_layers(5);
-    panel_key(13);panel_key(15);
+    enc[ENC_SELECT]=2;panel_scan_knobs();press(BTN_SEL);
+    enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_SEL);
     assert(drum_mutes==21 && groove_enabled==3 && panel_mix[0][2][0]==102);
-    panel_key(17);assert(drum_mutes==47 && groove_enabled==5 && panel_mix[0][2][0]==85);
-    panel_key(1);panel_key(5);panel_key(3);panel_key(22);
-    assert(chain_run && chain_length==3);
+    enc[ENC_SELECT]=2;panel_scan_knobs();press(BTN_SEL);
+    assert(drum_mutes==47 && groove_enabled==5 && panel_mix[0][2][0]==85);
+    press(BTN_REC);assert(page==PAGE_MIX);
+    press(BTN_ARP);assert(page==PAGE_PERF && arp_on);
+    panel_key(1);panel_key(5);panel_key(8);
+    assert(panel_scene()==3);
     qa_source=qa_running=1;++qa_start_serial;
-    for(unsigned i=0;i<49;i++){
-        tick(i+1);
-        assert(live_scene==scene_chain[(i/16)%3] && panel_scene()==live_scene);
+    for(unsigned i=1;i<=48;i++){
+        tick(i);assert(live_scene==3 && panel_scene()==3);
     }
-    panel_key(20);assert(!chain_run && !chain_length);
+    panel_key(1);tick(49);assert(!live_scene && !panel_scene());
     page=PAGE_HOME;
     /* The panel follows each press. Audio keeps the bar and takes the last choice. */
     panel_key(3);assert(panel_scene()==1 && live_scene==0);
@@ -63,7 +67,7 @@ static void performance(void)
     panel_key(25);assert(!arp_on);
     press(BTN_ARP);press(BTN_ARP);assert(arp_on);
     press(BTN_HOME);arp_poll();assert(!arp_on);
-    puts("Skin switch, A/B recall, bar-quantized chain and ARP gate passed");
+    puts("Skin switch, A/B recall, manual scenes and ARP gate passed");
 }
 
 static void notes(void)
@@ -142,16 +146,16 @@ static void display_gestures(void)
     fm1_ms+=510;panel_render();release(BTN_EDIT);
     assert(page==PAGE_EDIT && selected_layer!=layer && !help_visible);
 
-    press(BTN_GLO);global_confirmation=GLO_RESET+1;
+    press(BTN_GLO);global_row=GLO_RESET;global_confirmation=GLO_RESET+1;
     press(BTN_EDIT);fm1_ms+=510;panel_render();release(BTN_EDIT);
     assert(!help_visible && page==PAGE_GLO && global_confirmation==GLO_RESET+1);
     press(BTN_OCT_DOWN);assert(!global_confirmation);
-    press(BTN_ARP);panel_key(1);panel_key(20);
-    assert(panel_event && !strcmp(panel_event,"CHAIN CLEARED"));
-    press(BTN_LFO);release(BTN_LFO);
-    assert(panel_event && !strcmp(panel_event,"UNDO") && chain_length);
+    press(BTN_ARP);panel_key(1);assert(panel_scene()==0);
+    panel_key(8);assert(panel_scene()==3);
+    page=PAGE_MIX;press(BTN_REC);press(BTN_SEL);
+    assert(panel_event && !strcmp(panel_event,"MIX A STORED"));
     fm1_ms+=1900;panel_render();assert(!panel_event);
-    panel_key(10);assert(panel_event);
+    press(BTN_SEL);assert(panel_event);
     press(BTN_HOME);panel_render();assert(!panel_event);
     fm1_ms=UINT32_MAX-400u;
     panel_set_notice("CITY SAVED");panel_save_complete();
@@ -205,9 +209,10 @@ static void navigation(void)
     press(BTN_REC);assert(!fill_queued && panel_event);
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(perf_focus==PERF_FILL);
     fm1_ms+=2700;panel_render();assert(perf_focus==PERF_PLAY);
-    press(BTN_SEL);fm1_ms+=4000;panel_render();assert(learn_armed && perf_focus==PERF_MIDI);
+    press(BTN_SEL);assert(!arp_on && !learn_armed);
+    press(BTN_GLO);global_row=GLO_MIDI;press(BTN_SEL);assert(page==PAGE_MIDI);
+    press(BTN_SEL);fm1_ms+=4000;panel_render();assert(learn_armed);
     learned_cc[learn_target]=12;press(BTN_ENV);assert(!learn_armed && !learned_cc[learn_target]);
-    fm1_ms+=2700;panel_render();assert(perf_focus==PERF_PLAY);
     press(BTN_HOME);arp_poll();panel_key(25);
     assert(qa_ready_mask==3 && groove_enabled==3 && !mix_break);
     press(BTN_ARP);press(BTN_REC);assert(fill_queued);
@@ -325,6 +330,72 @@ static void live_mix(void)
     puts("Live TONE / ECHO / SPACE / DRIVE, clean save, MIDI refresh and cancellation passed");
 }
 
+static void recording_and_shortcuts(void)
+{
+    panel_defaults();qa_source=0;page=PAGE_HOME;selected_layer=1;
+    active_city=playing_city=0;queued_city=CITY_COUNT;
+    layer_variation[0][0]=layer_variation[0][1]=groove_edits[0].scene=0;
+    panel_drum_position=3;panel_set_layers(3);history_at=history_len=0;
+    memset(step_shapes,0,sizeof step_shapes);
+    project_mode=live_expand=true;
+    PatternClip clipboard=pattern_clip;
+    press(BTN_REC);release(BTN_REC);assert(take_active);
+    take_note(4,72);take_note(5,74);
+    assert(take.notes[3]==62 && !melody_value(0,1,0,3));
+    press(BTN_REC);release(BTN_REC);
+    assert(!take_active && !history_at && !melody_value(0,1,0,3));
+    press(BTN_REC);release(BTN_REC);take_note(5,74);
+    panel_drum_position=7;take_note(3,71);press(BTN_SEL);
+    assert(!take_active && history_at==1 && melody_value(0,1,0,3)==62 && melody_value(0,1,0,7)==59);
+    undo_apply();assert(!melody_value(0,1,0,3) && !melody_value(0,1,0,7));
+    history_apply(true);assert(melody_value(0,1,0,3)==62);
+    assert(!memcmp(&clipboard,&pattern_clip,sizeof clipboard));
+    press(BTN_REC);release(BTN_REC);take_note(4,68);
+    queued_city=1;press(BTN_SEL);
+    assert(!take_active && page==PAGE_HOME && melody_value(0,1,0,7)==59);
+    queued_city=CITY_COUNT;
+    selected_layer=0;
+    PatternClip drums;
+    read_pattern(&drums,0,false);
+    unsigned step=0;
+    while(step<16 && (drums.hits[0]&(1u<<step)))step++;
+    assert(step<16);panel_drum_position=step;
+    press(BTN_REC);release(BTN_REC);take_note(6,0);take_note(5,0);press(BTN_SEL);
+    PatternClip saved;
+    read_pattern(&saved,0,false);
+    assert(saved.hits[0]==(drums.hits[0]|(1u<<step)) && (saved.hits[5]&(1u<<step)));
+    undo_apply();read_pattern(&saved,0,false);
+    assert(!memcmp(drums.hits,saved.hits,sizeof drums.hits));
+    selected_layer=1;
+    memset(step_shapes,0,sizeof step_shapes);
+    for(unsigned i=0;i<LIVE_CAP;i++)assert(shape_set(step_key(0,0,i/16,i%16),0,1));
+    StepShape before[LIVE_CAP];memcpy(before,step_shapes,sizeof before);
+    unsigned at=history_at;
+    press(BTN_REC);release(BTN_REC);take_note(4,72);press(BTN_SEL);
+    assert(!take_active && history_at==at && !memcmp(before,step_shapes,sizeof before));
+    assert(!strcmp(panel_event,"FULL / CLEAR STEP EDITS FIRST"));
+    selected_layer=4;press(BTN_REC);release(BTN_REC);assert(!take_active);
+    /* A temporary rhythm cannot leak a shape change into the project. */
+    page=PAGE_SEQ;seq_layer=0;held_seq_step=held_seq_slot=held_seq_lane=0;
+    held_seq_layer=held_seq_city=0;held_seq_at=fm1_ms;step_bank=0;
+    panel_draft(0,1);fm1_ms+=300;
+    enc[ENC_KNOB1]=3;panel_scan_knobs();press(BTN_REC);
+    assert(draft.ready && history_at==at && !memcmp(before,step_shapes,sizeof before));
+    held_seq_step=16;panel_draft(2,-1);
+    /* Opening the envelope is passive. Linking needs a free route. */
+    page=PAGE_HOME;selected_layer=1;
+    for(unsigned i=0;i<4;i++)routes[1][i]=(ModRoute){MOD_ENV,MIX_FLT,0,10};
+    ModRoute original[4];memcpy(original,routes[1],sizeof original);
+    press(BTN_ENV);release(BTN_ENV);
+    assert(page==PAGE_LAB && lab_tab==LAB_ENV && listen_mask==63);
+    press(BTN_SEL);assert(!memcmp(original,routes[1],sizeof original));
+    routes[1][2].source=MOD_OFF;press(BTN_SEL);
+    assert(envelope_slot(1)==2 && routes[1][2].target==MIX_FLT);
+    press(BTN_SEL);assert(lab_tab==LAB_MATRIX && lab_slot==2);
+    press(BTN_LFO);assert(page==PAGE_HOME);
+    puts("LIST takes, overdub, cancellation, undo, full memory, draft isolation and envelope linking passed");
+}
+
 int main(void)
 {
     performance();notes();drums();quick_tools();navigation();
@@ -347,7 +418,7 @@ int main(void)
     for(unsigned skin=0;skin<2;skin++){
         prisma=skin;
         display_gestures();
-        for(page=PAGE_HOME;page<=PAGE_LAB;page++){
+        for(page=PAGE_HOME;page<=PAGE_MIDI;page++){
             fm1_ms+=50;panel_dirty=true;panel_render();assert(!panel_dirty);
             press(BTN_EDIT);fm1_ms+=500;panel_render();assert(help_visible);
             unsigned before=page;
@@ -356,5 +427,6 @@ int main(void)
     }
     puts("Linked stereo knee and all pages on both skins passed");
     live_mix();
+    recording_and_shortcuts();
     return 0;
 }

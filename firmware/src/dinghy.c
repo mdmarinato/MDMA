@@ -426,7 +426,8 @@ static void app_main(void)
                     note = 24u + lead_scale_degree(degree, harmonic_controls);
                     if(qa_save_pending || page==PAGE_SAVE) continue;
                     const unsigned layer=page==PAGE_SEQ?seq_layer:selected_layer;
-                    if(page==PAGE_PERF)direct_keys|=1u<<degree;
+                    take_note(degree,note);
+                    direct_keys|=1u<<degree;
                     key_press(k,layer,degree,groove_inc(note-24u));
                     held[k]=(uint8_t)note;
                     midi_send(0x90u|out_ch,note,vel);
@@ -483,11 +484,13 @@ static void app_main(void)
 
  #endif
 
+#if !defined(DINGHY_HOST) && !BOARD_SMK37
+        if(page!=PAGE_MIDI)learn_armed=false;
+#endif
         midi_in();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
         save_probe_poll(save_requested);
         groove_autosave();
-        if(page!=PAGE_PERF)learn_armed=false;
         stage_enabled=page==PAGE_STAGE;
         const bool viewing=page==PAGE_LAB && lab_tab==LAB_SCOPE;
         if(!viewing)scope.count=0;
@@ -519,23 +522,21 @@ static void app_main(void)
         fm1_led_key(BTN_HOME, page == PAGE_HOME || page == PAGE_STAGE);
         fm1_led_key(BTN_FX, mix_page() && knob_bank!=BANK_MIX);
         fm1_led_key(BTN_SEQ, page == PAGE_SEQ || fill_active || fill_queued);
-        fm1_led_key(BTN_EDIT, page == PAGE_EDIT || gesture_active);
+        fm1_led_key(BTN_EDIT, page == PAGE_EDIT || sound_bank() || gesture_active);
+        fm1_led_key(BTN_REC,take_active);
+        fm1_led_key(BTN_LFO,page==PAGE_LAB && lab_tab==LAB_MATRIX);
+        fm1_led_key(BTN_ENV,page==PAGE_LAB && lab_tab==LAB_ENV);
         fm1_led_key(BTN_ARP,page==PAGE_PERF);
-        fm1_led_key(BTN_SEL, page==PAGE_SCL || (page==PAGE_STAGE && map_static) || (page==PAGE_PERF && learn_armed));
+        fm1_led_key(BTN_SEL, page==PAGE_SCL || (page==PAGE_STAGE && map_static) || (page==PAGE_MIDI && learn_armed));
         fm1_led_key(BTN_GLO, page == PAGE_GLO);
         fm1_led_key(BTN_SAVE, page == PAGE_SAVE);
         static const uint8_t scene_keys[] = {1,3,5,8};
         static const uint8_t layer_keys[] = {10,13,15,17,20,22};
-        const bool drum_page=page==PAGE_SEQ && !seq_layer;
+        const bool drum_page=(page==PAGE_SEQ && !seq_layer) || (page==PAGE_LAB && lab_tab==LAB_GROUPS);
         fm1_led_key(KEY_LED(25), drum_page?!drum_mutes:qa_ready_mask != 0);
-        if(page==PAGE_PERF){
-            fm1_led_key(KEY_LED(25),arp_on);
-            fm1_led_key(KEY_LED(10),snapshots[0].ready);
-            fm1_led_key(KEY_LED(13),snapshots[1].ready);
-            fm1_led_key(KEY_LED(22),chain_run);
-        }
+        if(page==PAGE_PERF)fm1_led_key(KEY_LED(25),arp_on);
         fm1_led_key(KEY_LED(scene_keys[panel_scene()]),1);
-        if(page!=PAGE_PERF)for (unsigned i = 0; i < LAYER_COUNT; ++i)
+        for (unsigned i = 0; i < LAYER_COUNT; ++i)
             fm1_led_key(KEY_LED(layer_keys[i]), drum_page?!drum_muted(i):(qa_ready_mask >> layer_order[i]) & 1u);
 #else
         fm1_led_key(BTN_HOME, groove_enabled != 0);

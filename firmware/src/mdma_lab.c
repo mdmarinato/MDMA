@@ -1,12 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Store the affected slot and shared sparse edits. Swap on undo/redo so
  * no whole-city snapshot ever overwrites a subsequent mixer edit. */
-enum { UNDO_NONE, UNDO_STEP, UNDO_VARIATION, UNDO_CHAIN };
+enum { UNDO_NONE, UNDO_STEP, UNDO_VARIATION };
 typedef struct {
     unsigned kind,city,slot,layer,old,generation;
     StepShape shapes[LIVE_CAP];
     uint16_t masks[6];
-    uint8_t chain[8];
 } Gesture;
 enum { HISTORY_DEPTH=6 };
 static Gesture history[HISTORY_DEPTH];
@@ -21,10 +20,6 @@ static void capture(Gesture *entry,unsigned kind,unsigned layer,unsigned slot)
         memcpy(undo.shapes,step_shapes,sizeof step_shapes);
         for(unsigned l=0;l<6;l++)undo.masks[l]=drum_edit_mask(active_city,l,slot);
     }else if(kind==UNDO_VARIATION)undo.old=layer_variation[active_city][layer];
-    else{
-        undo.old=chain_length;
-        for(unsigned i=0;i<8;i++)undo.chain[i]=scene_chain[i];
-    }
     *entry=undo;
 }
 static void remember(unsigned kind,unsigned layer,unsigned slot)
@@ -46,11 +41,7 @@ static void history_apply(bool redo)
     if(undo.city!=active_city){panel_feedback("SELECT EDITED CITY");return;}
     capture(&history[at],undo.kind,undo.layer,undo.slot);
     history_at=redo?at+1:at;
-    if(undo.kind==UNDO_CHAIN){
-        chain_run=false;chain_cursor=0;
-        for(unsigned i=0;i<8;i++)scene_chain[i]=undo.chain[i];
-        chain_length=undo.old;
-    }else if(undo.kind==UNDO_VARIATION){
+    if(undo.kind==UNDO_VARIATION){
         layer_variation[active_city][undo.layer]=undo.old;
         groove_publish();
     }else{
@@ -63,6 +54,32 @@ static void history_apply(bool redo)
     panel_feedback(redo?"REDO":"UNDO");
 }
 static void undo_apply(void){history_apply(false);}
+
+/* Offer one explicit, audible starting point for a new envelope. Never
+ * replace a configured route or change the sound just by opening ENV. */
+static unsigned envelope_slot(unsigned layer)
+{
+    for(unsigned i=0;i<4;i++)
+        if(routes[layer][i].source==MOD_ENV && routes[layer][i].depth)return i;
+    return 4;
+}
+
+static void envelope_link(void)
+{
+    unsigned slot=envelope_slot(selected_layer);
+    if(slot<4){
+        lab_slot=slot;
+        lab_tab=LAB_MATRIX;
+    }else{
+        for(slot=0;slot<4 && routes[selected_layer][slot].source!=MOD_OFF;slot++){}
+        if(slot==4){panel_feedback("ROUTES FULL   LFO TO EDIT");return;}
+        routes[selected_layer][slot]=(ModRoute){MOD_ENV,MIX_FLT,32,10};
+        mod_mask|=1u<<selected_layer;
+        lab_slot=slot;
+        panel_feedback("LINKED TO FILTER");
+    }
+    panel_show();
+}
 
 static bool lab_uses_layer(void)
 {
