@@ -1,10 +1,10 @@
 # MDMA Studio and project guide
 
-[Published 0.8.2](../downloads/v0.8.2/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
+[Download 0.8.5](../downloads/v0.8.5/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
 
 **Back up your cities before installing.** Keep the original JSON and previous firmware. The main set and the separate CITY BACKUP use different flash slots. A JSON export covers the main set.
 
-## Playing 0.8.5-rc4
+## Playing 0.8.5
 
 Use the [control guide](controls.md) to play, shape the selected instrument, switch mix banks and record into a pattern. New sets use MGR7. Read the [migration steps](#step-memory-and-migration) before saving.
 
@@ -21,24 +21,24 @@ Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Sp
 
 ## City cycles
 
-[0.8.5-rc4 test package](../downloads/v0.8.5-rc4/README.md) · [Test checksum](../downloads/v0.8.5-rc4/SHA256SUMS)
+[0.8.5 firmware](../downloads/v0.8.5/README.md) · [Checksum](../downloads/v0.8.5/SHA256SUMS)
 
 | Skin | Lead · City 8 | Bass · City 16 |
 | --- | --- | --- |
 | Prisma | ![Prisma Lead](screens/prisma-city-lead.png) | ![Prisma Bass](screens/prisma-city-bass.png) |
 | Classic | ![Classic Lead](screens/classic-city-lead.png) | ![Classic Bass](screens/classic-city-bass.png) |
 
-1. Start with a disposable copy of your project. Open EDIT and press SEL for Studio. Select bank 13 for Lead or 14 for Bass. Turn knob 1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
+1. Start with a disposable copy of your project. Hold FX, turn SELECT to STUDIO and release FX. Select bank 13 for Lead or 14 for Bass. Turn knob 1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
 2. Try Lead with density 0, accent 86 and Pluck reply 85. Add Bass with glide 72, body 82 and Lead triangle 88. Manual steps and Alien voices retain priority. The Bass cycle accents existing percussion. The Lead cycle adjusts the generated ambience and Sparks.
 3. In Babilônia and São Paulo compare Groove with Tension. Listen for the second-bar answer and the final pickup. Intro leaves space, Groove settles, Tension anticipates the beat and Peak doubles the pickup. Chains keep moving through the phrase. A queued city starts its own call at the bar line.
 4. In the offline editor, enable MGR7 on a copy and click **Try City 8 bars**. Compare scenes over four bars or export the full eight bars. Try the colour controls one at a time. Compare the two Bass filters with the same notes. Listen for changes in the attack of Pluck and Sparks. The Smooth setting adds one output frame.
 5. In MGR7, entering a City cycle pauses autosave. **Save All** persists the project using PHR3. The 0.8.2 firmware and editor cannot open PHR3. Avoid writing CITY BACKUP in this format if you plan to downgrade.
 
-**Returning to 0.8.2.** Export your new project separately. To roll back a conversion or a PHR3 save, keep the original 0.8.2-compatible JSON ready. While running this candidate, restore the original compatible JSON twice over USB, waiting for successful verification each time. This rotates both main sectors. With MGR6, do not press Save All on 0.8.5, as that would convert the set again. Reboot and verify the recovered set before installing 0.8.2. A main restore does not replace a separate CITY BACKUP. The physical downgrade remains unverified.
+**Returning to 0.8.2.** Export your new project separately. To roll back a conversion or a PHR3 save, keep the original 0.8.2-compatible JSON ready. While running 0.8.5, restore the original compatible JSON twice over USB, waiting for successful verification each time. This rotates both main sectors. With MGR6, do not press Save All on 0.8.5, as that would convert the set again. Reboot and verify the recovered set before installing 0.8.2. A main restore does not replace a separate CITY BACKUP. The physical downgrade remains unverified.
 
 ## Performance controls
 
-The table follows the current test package. For an older installation, use its [matching guide](../downloads/README.md).
+The table follows 0.8.5. For an older installation, use its [matching guide](../downloads/README.md).
 
 | Page | Try this | Expected result |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ The table follows the current test package. For an older installation, use its [
 | GLO → MIDI LEARN | Open with SEL. Turn SELECT to a target, press SEL and move a MIDI controller. | SEL cancels learning. ENV clears the selected assignment. |
 | ARP · Fill | Start drums, turn ALGORITHM and tap REC. | A two-step fill plays on the last two steps of the next bar. Tap REC again before the bar to cancel. |
 | SEQ · Drums | Press ALL with no lanes muted, then press it again. | All lanes mute together. If any are muted, ALL clears the mutes. |
-| MAP | Press SEL to show manual positions. Tap REC to open Scope. | STATIC hides movement while the audio keeps moving. Press SEL again for live positions. |
+| MAP | Press SEL for STATIC VIEW. Tap REC to open Scope. | Audio continues. Press SEL again for LIVE VIEW. |
 | MAP · Motion | Hold REC to adjust motion. | Turn SELECT and ALGORITHM to assign X and Y. Release REC to return. |
 | SAVE | Use SELECT for MAIN SAVE or CITY BACKUP. Turn ALGORITHM to change scope or action. | OCT+ opens the review. Check the city and action, then confirm with OCT+ or cancel with OCT−. |
 
@@ -70,7 +70,7 @@ Open the standalone [City Designer](backup.html) in a modern browser. Save the r
 | --- | --- |
 | ![Prisma Phrase](screens/prisma-phrase.png) | ![Classic Phrase](screens/classic-phrase.png) |
 
-**On the FM-1** open **EDIT → SEL** for Studio, then turn SELECT to **13 · PHRASE**. Start with an unused variation. Enable the Lead and Pluck layers and select Groove. Start with knob 1 on **4 BAR**, knob 2 on **AUTO**, knob 3 at **86** and knob 4 at **85**. The settings are temporary in MGR6.
+**On the FM-1** hold FX and turn SELECT to STUDIO, then turn SELECT to **13 · PHRASE**. Start with an unused variation. Enable the Lead and Pluck layers and select Groove. Start with knob 1 on **4 BAR**, knob 2 on **AUTO**, knob 3 at **86** and knob 4 at **85**. The settings are temporary in MGR6.
 
 **In City Designer** enable MGR7 in a local copy. Select **Try Lead**, then **Compare off / on**. This renders two mixes without touching the device. Play either loop. Starting the other player moves its playhead to the current position. The score follows the active loop, with Bass in blue, Lead in mint and Pluck in amber. Bass and Lead bars show gate duration and Pluck marks show attacks. New edits take effect on the next render. **Reset phrasing** clears all four settings. Undo restores them.
 
@@ -89,7 +89,7 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 | --- | --- |
 | ![Prisma Bass and Synth](screens/prisma-synth.png) | ![Classic Bass and Synth](screens/classic-synth.png) |
 
-**On the FM-1** start on Búzios with Bass and Lead enabled. Open EDIT and press SEL for Studio. Turn SELECT to bank 14. Set the controls below, play Groove and switch scenes. Try four bars before shortening the cycle. Use HOLD mode for Bass. ALIEN keeps its own note generator.
+**On the FM-1** start on Búzios with Bass and Lead enabled. Hold FX, turn SELECT to STUDIO and release FX. Turn SELECT to bank 14. Set the controls below, play Groove and switch scenes. Try four bars before shortening the cycle. Use HOLD mode for Bass. ALIEN keeps its own note generator.
 
 | Control | Starting value | Listen for |
 | --- | ---: | --- |
@@ -104,18 +104,15 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 
 **Match loop levels** attenuates the louder player to the lower RMS at render time. Uncheck and render again to compare original levels. WAV downloads always contain the original levels. All comparisons run locally and leave the open set unchanged. The project controls show the bank and knobs 1–4 numbers used by the FM-1.
 
-## Install and verify 0.8.2
+## Install and verify
 
-1. Use the [backup procedure](backup.md#transfer-over-usb). Reopen the exported file and check the active city and number of cities. Use a browser that supports Web MIDI and SysEx for USB.
-2. Compare the downloaded file to the [firmware digest](../firmware/release.sha256). In PowerShell use `Get-FileHash .\mdma-0.8.2.fwsc -Algorithm SHA256`.
-3. Use the local firmware file option in the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/mdma). Select the verified firmware for M-VAVE FM-1. Stop on any target mismatch. Keep power connected through completion. The built package identifies as `FM-1_63770001`.
-4. Start with the volume low. Check the version, flash ID and save status in **GLO → SYSTEM → OCT+**. Verify your set in MGR6 before trying MGR7. If save protection is active, export the recovered set and keep the original flash intact.
+Follow the [installation and recovery guide](install.md). Keep the original backup before converting the main save.
 
 ## Step memory and migration
 
-**0.8.5-rc4.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
+**0.8.5.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
 
-**0.8.2.** The public version starts in MGR6 with 16 records. SYSTEM knob 1 enables 48 additional temporary records. Knob 2 arms MGR7 and pauses autosave until a full save.
+**0.8.2.** This older version starts in MGR6 with 16 records. SYSTEM knob 1 enables 48 additional temporary records. Knob 2 arms MGR7 and pauses autosave until a full save.
 
 **RC2 labels.** CITIES means MGR6. PROJECT means MGR7. Turn SELECT for the format identifier. On RC2, knob 2 arms project mode and pauses autosave until you save all cities. RC3 opens in project mode automatically on writable flash.
 
@@ -134,7 +131,7 @@ If an autosave is already writing, stop playback and let it finish before trying
 | Any bank 14 setting is nonzero, original cycles | PHR2 · 12 bytes including bank 13 | RC3 |
 | Either cycle is City 4, 8 or 16 | PHR3 · 12 bytes for both banks | 0.8.5-rc2 |
 
-**Rollback.** Firmware 0.8.1 and earlier cannot open MGR7. Before downgrading, export the new set, restore your original MGR6 JSON while 0.8.2 is installed and save ALL CITIES again to rotate both main sectors. Reboot, verify and export again. A separate MGR7 CITY BACKUP can still lock that slot on older firmware. Avoid downgrading with a newer backup in that slot. A main backup cannot restore a deleted city backup. Physical downgrade and recovery remain unverified.
+**Rollback.** Firmware 0.8.1 and earlier cannot open MGR7. On 0.8.5, follow the [two verified restores](#city-cycles) with an original MGR6 JSON before downgrading. Leave ALL CITIES untouched to avoid reconversion. Reboot, verify and export again. A separate MGR7 CITY BACKUP can still lock that slot on older firmware. Avoid downgrading with a newer backup in that slot. A main backup cannot restore a deleted city backup. Physical downgrade and recovery remain unverified.
 
 ## Studio and Live
 
@@ -143,7 +140,7 @@ If an autosave is already writing, stop playback and let it finish before trying
 | Prisma | ![Prisma Studio](screens/prisma-studio.png) | ![Prisma Live](screens/prisma-live.png) |
 | Classic | ![Classic Studio](screens/classic-studio.png) | ![Classic Live](screens/classic-live.png) |
 
-Open **EDIT → SEL** for Color or choose **MIXER → SEL → SPACE / FX** for Space. In Studio, SELECT changes bank and knobs 1 through 4 edit the row values. Studio settings apply across the set. In MGR6 these are session controls.
+Hold FX and turn SELECT to COLOR or choose **MIXER → SEL → SPACE / FX** for Space. In Studio, SELECT changes bank and knobs 1 through 4 edit the row values. Studio settings apply across the set. In MGR6 these are session controls.
 
 | Bank | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
@@ -168,7 +165,7 @@ Open **EDIT → SEL** for Color or choose **MIXER → SEL → SPACE / FX** for S
 - **Rhythm.** For a Euclidean draft try lane 4, five pulses, length 16 and rotation 2. In SEQ on Drums turn knob 1 to draft, knob 2 clockwise to preview and knob 3 clockwise to apply. Turn knob 2 left to cancel. Length zero restores the original draft. Accent and chance affect that lane during playback. Zero chance control leaves all hits eligible.
 - **Editing.** In SEQ release the step, then tap REC to undo and SEL to redo while redo history is available. Six gestures are retained. Switching sets invalidates history. The editor keeps up to 32 changes per loaded set.
 - **Sound.** Filter 0–2 selects classic, TPT or four-pole ladder. Room 1 selects a four-delay feedback network. HOLD uses its own deterministic sequence. Sync sets one cycle per 1–8 beats across periodic modulation routes. Zero restores per-route rates in tenths of a hertz. Lookahead adds 44 or 88 frames at 44.1 kHz.
-- **Levels.** In 0.8.5-rc2, the bar counter follows the audible step through step 16. LAYER AT FULL SCALE flags an individual layer at its meter limit. MASTER LIMITER ACTIVE signals soft limiting on the combined output. Check the processor guard in the mixer for reduced processing. Under load the firmware may reduce drum rate, fade the room, simplify EQ and modulation updates, and bypass optional smoothing and dither. With lookahead it retains the selected delay and uses fixed attenuation. The emergency tier suspends Amb widening and master tone controls while retaining trim.
+- **Levels.** The bar counter follows the audible step through step 16. LAYER AT FULL SCALE flags an individual layer at its meter limit. MASTER LIMITER ACTIVE signals soft limiting on the combined output. Check the processor guard in the mixer for reduced processing. Under load the firmware may reduce drum rate, fade the room, simplify EQ and modulation updates, and bypass optional smoothing and dither. With lookahead it retains the selected delay and uses fixed attenuation. The emergency tier suspends Amb widening and master tone controls while retaining trim.
 
 ## Physical checks
 

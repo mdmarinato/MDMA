@@ -42,8 +42,8 @@ Prisma uses a hand-drawn seven-column display alphabet, graphite rows tinted by 
 | --- | --- | --- |
 | ![Mixer strips and active bank](screens/prisma-mixer.png) | ![Four labeled knob rows](screens/prisma-edit.png) | ![Global settings](screens/prisma-global.png) |
 
-LIST highlights the selected scene once. Prisma uses dots for variations and bars on the four knob cards. Classic shows V1–V8, key numbers and exact values. The triangle beside BPM marks playback. MIXER shows an exclamation mark when a layer reaches full scale. EDIT retains detailed values. SAVE shows the scope and verification result.
+LIST shows the active scene in the header. Prisma uses dots for variations and bars on the four knob cards. Classic shows V1–V8, key numbers and exact values. The triangle beside BPM marks playback. MIXER shows an exclamation mark when a layer reaches full scale. EDIT retains detailed values. SAVE shows the scope and verification result.
 
-[All screens and shortcuts](screens.md) · [Controls](controls.md) · [Published 0.8.2](../downloads/v0.8.2/README.md) · [Documentation](README.md)
+[All screens and shortcuts](screens.md) · [Controls](controls.md) · [Download 0.8.5](../downloads/v0.8.5/README.md) · [Documentation](README.md)
 
 MDMA by [mdmarinato](https://github.com/mdmarinato)
