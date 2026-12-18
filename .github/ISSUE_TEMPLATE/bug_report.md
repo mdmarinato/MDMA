@@ -5,6 +5,8 @@ title: ""
 labels: bug
 ---
 
+Keep backups, MIDI captures, device IDs and security reports out of public issues. See the [security policy](https://github.com/mdmarinato/MDMA/security/policy).
+
 ## Setup
 
 Include the MDMA version and whether the issue occurred on a physical FM-1 or in an emulator. For timing issues, include the clock source.

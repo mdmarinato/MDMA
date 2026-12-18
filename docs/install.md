@@ -31,6 +31,16 @@ sha256sum -c SHA256SUMS
 
 On macOS and Linux, look for the firmware filename followed by `OK`. **Stop if verification fails** on any system. Download both files again using the links above.
 
+### Verify City Designer
+
+The release file `SHA256SUMS` covers the firmware. Before opening `MDMA-City-Designer-0.8.5.html`, compare its SHA-256 with the digest below.
+
+```text
+37bb1b6449602731499f3a7a9d9b884484a2381bfd0c82cb7369b2054e66489f  MDMA-City-Designer-0.8.5.html
+```
+
+Use `Get-FileHash .\MDMA-City-Designer-0.8.5.html` in PowerShell, `shasum -a 256 MDMA-City-Designer-0.8.5.html` on macOS or `sha256sum MDMA-City-Designer-0.8.5.html` on Linux. Stop if the hash differs.
+
 ## Install over USB
 
 1. Connect the FM-1 over USB and open the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/mdma).
