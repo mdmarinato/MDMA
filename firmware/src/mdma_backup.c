@@ -13,12 +13,22 @@ static int mdma_backup_service(void)
     unsigned size=10,status=0;
     reply[6]=(uint8_t)op;reply[8]=at&127;reply[9]=(at>>7)&127;
     if(safe_boot)status=1;
-    else if(op==1 && n==6){
-        session=project_encode(snapshot)?1:0;
-        if(!session)status=1;
-        reply[size++]=GROOVE_RECORD&127;reply[size++]=(GROOVE_RECORD>>7)&127;
-        uint32_t crc=mdma_crc32(snapshot,GROOVE_RECORD);
-        for(unsigned k=0;k<5;++k)reply[size++]=(crc>>(7*k))&127;
+    else if((op==1 || op==7) && n==6){
+        /* Op 1 captures live edits. Op 7 reads exactly what was committed,
+         * including the legacy signature while conversion is pending. */
+        uint32_t length=0;
+        bool valid=op==1?project_encode(snapshot):
+            groove_save_ready && quiet() && !fm1_in.notes && !qa_save_pending &&
+            !mdma_store_pending(&groove_store) &&
+            mdma_store_load(&groove_store,0,snapshot,sizeof snapshot,&length) &&
+            length==GROOVE_RECORD && project_load(snapshot,length,false);
+        session=valid?1:0;
+        if(!valid)status=1;
+        else{
+            reply[size++]=GROOVE_RECORD&127;reply[size++]=(GROOVE_RECORD>>7)&127;
+            uint32_t crc=mdma_crc32(snapshot,GROOVE_RECORD);
+            for(unsigned k=0;k<5;++k)reply[size++]=(crc>>(7*k))&127;
+        }
     }else if(op==2 && n==8 && session==1 && at<GROOVE_RECORD){
         unsigned len=GROOVE_RECORD-at;if(len>64)len=64;
         for(unsigned k=0;k<len;k++){

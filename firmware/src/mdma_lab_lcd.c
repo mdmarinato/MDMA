@@ -34,37 +34,64 @@ static void lab_scope(uint16_t ink)
         cv_rect(22,y,206*peak[c]/32768,6,peak[c]>=32767?layer_ink[0]:ink);
     }
     panel_text(12,232,1,PANEL_OFF,ALIGN_LEFT,"STEP");
+    panel_text(78,232,1,PANEL_OFF,ALIGN_LEFT,"SEL BACK");
     lab_value(57,232,groove_enabled?(panel_drum_position&15u)+1:0,1,C_WHITE);
     panel_text(228,232,1,ink,ALIGN_RIGHT,"86 HZ - 11.6 KHZ");
 }
 
 static void lab_system(uint16_t ink)
 {
-    unsigned ram=0,pool=0,late=0,id=0;
+    unsigned ram=0,pool=0,id=0;
 #ifdef MDMA_TARGET
     extern uint32_t _data_start[],_bss_end[],_pool_start[],_pool_end[];
     ram=(uintptr_t)_bss_end-(uintptr_t)_data_start;
     pool=(uintptr_t)_pool_end-(uintptr_t)_pool_start;
     id=mdma_jedec;
-    late=audio_timing.overruns;
     panel_text(228,55,1,PANEL_OFF,ALIGN_RIGHT,"V" APP_VER);
 #endif
     panel_text(12,55,1,ink,ALIGN_LEFT,id==0x856014?"PUYA P25Q80":id==0xB36014?"UC25HQ80":"UNKNOWN FLASH");
-    const char *labels[]={"AUDIO MAX US","LATE BLOCKS","RAM / 98304","POOL / 344064","LCD MAX US","MIDI GAP MAX MS","JITTER MAX MS","LONG INTERVALS"};
-    unsigned values[]={mdma_audio_max_ticks/FM1_TICKS_PER_US,late,ram,pool,lcd_peak_us,clock_gap_max,clock_jitter_max,clock_gaps};
-    for(unsigned i=0;i<8;i++){
-        int y=70+14*i;
-        panel_text(12,y,1,PANEL_OFF,ALIGN_LEFT,labels[i]);
-        lab_value(228,y,values[i],1,C_WHITE);
+    const unsigned ticks=mdma_audio_max_ticks,late=late_blocks();
+    if(system_details){
+        const char *labels[]={"PEAK BLOCK US","LATE SINCE BOOT","RAM / 98304","POOL / 344064",
+            "LCD MAX US","MIDI GAP MAX MS","JITTER MAX MS","LONG INTERVALS","SAVE FORMAT"};
+        unsigned values[]={ticks/FM1_TICKS_PER_US,late,ram,pool,lcd_peak_us,clock_gap_max,clock_jitter_max,clock_gaps};
+        for(unsigned i=0;i<9;i++){
+            int y=72+17*i;
+            panel_text(12,y,1,PANEL_OFF,ALIGN_LEFT,labels[i]);
+            if(i<8)lab_value(228,y,values[i],1,i==1 && late?ALERT:C_WHITE);
+            else panel_text(228,y,1,C_WHITE,ALIGN_RIGHT,project_mode?"MGR7":"MGR6");
+        }
+        panel_hint("TURN SELECT FOR AUDIO TEST",PANEL_OFF);
+        return;
     }
-    panel_text(12,185,1,ink,ALIGN_LEFT,project_full?"PROJECT TOO LARGE":project_mode?"64 PROJECT SLOTS":live_expand?"16 SAVED + 48 RAM":"16 STEP SLOTS");
-    if(live_expand){
-        panel_text(201,185,1,PANEL_OFF,ALIGN_RIGHT,"EXTRA USED");
-        lab_value(228,185,extra_steps(),1,C_WHITE);
-    }
-    panel_text(12,205,1,C_WHITE,ALIGN_LEFT,safe_boot?"SAFE MODE / WRITES OFF":
-        groove_save_ready?"SAVE READY":"SAVE PROTECTED");
-    panel_text(228,205,1,PANEL_OFF,ALIGN_RIGHT,project_mode?"MGR7":"MGR6");
+    const unsigned free=audio_headroom(ticks),missed=late-test_late_base;
+    uint16_t status=missed || free<10?ALERT:free<20?scene_ink[1]:SUCCESS;
+    panel_row(63,79,false,ink);
+    panel_text(14,83,1,C_WHITE,ALIGN_LEFT,"AUDIO HEADROOM");
+    char amount[12];
+    char *end=panel_uint(amount,free);
+    *end++='%';*end=0;
+    panel_text(226,83,2,status,ALIGN_RIGHT,ticks?amount:"--");
+    cv_rect(14,91,212,5,PANEL_DIM);
+    if(ticks && free)cv_rect(14,91,free*212/100,5,status);
+    panel_text(14,112,1,PANEL_OFF,ALIGN_LEFT,"LATE BLOCKS");
+    lab_value(226,112,missed,1,missed?ALERT:C_WHITE);
+    panel_text(14,130,1,PANEL_OFF,ALIGN_LEFT,"AUDIO");
+    panel_text(226,130,1,C_WHITE,ALIGN_RIGHT,quality_status());
+    panel_text(12,158,1,ink,ALIGN_LEFT,"SAVE MODE");
+    panel_text(228,158,1,C_WHITE,ALIGN_RIGHT,project_mode?"PROJECT":"CITIES");
+    const char *steps=project_mode?"64 EDITS + STUDIO":live_expand?"16 SAVED + 48 TEMPORARY":"16 SAVED EDITS";
+    panel_text(12,175,1,PANEL_OFF,ALIGN_LEFT,steps);
+    unsigned available=0;
+    for(unsigned i=0;i<edit_capacity();i++)available+=!step_shapes[i].key;
+    char slots[12];
+    memcpy(panel_uint(slots,available)," FREE",6);
+    panel_text(228,175,1,C_WHITE,ALIGN_RIGHT,slots);
+    const char *state=safe_boot?"SAFE MODE / WRITES OFF":!groove_save_ready?"SAVE PROTECTED":
+        project_full?"PROJECT TOO LARGE":autosave_suspended?"AUTOSAVE PAUSED / SAVE ALL":
+        project_mode?"STUDIO SETTINGS INCLUDED":"KNOB 1 EXTRA STEPS   KNOB 2 PROJECT";
+    panel_text(120,199,1,project_full || !groove_save_ready?ALERT:C_WHITE,ALIGN_CENTER,state);
+    panel_hint("SEL RESET METERS   SELECT DETAILS",PANEL_OFF);
 }
 static const char *const lab_names[]={"ROUTES","ENVELOPE","TUNING","MUTES","SCOPE","STUDIO","LEVELS","SYSTEM"};
 static void panel_tool_menu(void)
@@ -95,7 +122,7 @@ static void studio_draw(uint16_t ink)
         "SOURCE","TARGET","VELOCITY","TRANSIENT",
         "INTRO","GROOVE","TENSION","PEAK",
         "TIMING","VELOCITY","SEED","MORPH BARS",
-        "XY PATH","SPEED","SIZE","ROOM SEND",
+        "XY PATH","CYCLES / 8 BEATS","SIZE","ROOM SEND",
         "HIGH PASS","MONO BASS","AIR","TRIM",
         "HAT","OPEN","CLAP","PERCUSSION",
         "LANE","PULSES","LENGTH","ROTATE",
@@ -117,55 +144,69 @@ static void studio_draw(uint16_t ink)
         char number[]="KNOB 1"; number[5]+=(char)k;
         panel_text(15,y+18,1,ink,ALIGN_LEFT,number);
         panel_text(58,y+18,1,C_WHITE,ALIGN_LEFT,labels[p]);
-        if(p==PHRASE_MODE || p==BASS_CYCLE){
-            static const char *const cycles[]={"OFF","4 BAR","2 BAR","1 BAR"};
+        if((p>=XY_PATH && p<=XY_SIZE) || p==XY_X || p==XY_Y){
+            char digits[12];
+            panel_text(221,y+18,1,ink,ALIGN_RIGHT,motion_value(p,digits));
+        }else if(p==PHRASE_MODE || p==BASS_CYCLE){
+            static const char *const cycles[]={"OFF","4 BARS","2 BARS","1 BAR","CITY 4","CITY 8","CITY 16"};
             panel_text(221,y+18,1,ink,ALIGN_RIGHT,cycles[studio[p]]);
         }else if(p==PHRASE_DENSITY && !studio[p])
             panel_text(221,y+18,1,ink,ALIGN_RIGHT,"AUTO");
         else lab_value(221,y+20,studio[p],2,ink);
     }
-    if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK    KNOBS 1 TO 4 ADJUST",PANEL_OFF);
+    if((studio_page==PHRASE_MODE/4 || studio_page==BASS_CYCLE/4) && studio[studio_page*4]>=4)
+        panel_hint(project_mode?"SAVED CITY CYCLES NEED MDMA 0.8.5":"CITY CYCLE RESETS ON POWER OFF",PANEL_OFF);
+    else if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK   K1-4 ADJUST   SEL BACK",PANEL_OFF);
     else{
         panel_text(120,213,1,ink,ALIGN_CENTER,"EXTRA HATS AND PERCUSSION");
         panel_text(120,229,1,PANEL_OFF,ALIGN_CENTER,"ALL LAYERS  FILTER / REVERB / DRIVE");
     }
 }
+/* The sequencer advances its counter as soon as it schedules step 16. */
+static unsigned audible_bar(unsigned bar,unsigned position)
+{
+    return (bar-(bar && (position&15)==15))%1000+1;
+}
 static void live_draw(uint16_t ink)
 {
-    panel_text(12,64,2,ink,ALIGN_LEFT,scene_names[live_scene]);
-    panel_text(158,64,1,PANEL_OFF,ALIGN_LEFT,"BAR");
-    lab_value(227,64,groove_bar%1000+1,2,C_WHITE);
-    for(unsigned l=0;l<6;l++){
+    const unsigned position=panel_drum_position;
+    const bool running=groove_enabled && position!=~0u;
+    const unsigned scene=running?(position>>4)&3:groove_edits[active_city].scene;
+    panel_text(12,64,2,ink,ALIGN_LEFT,scene_names[scene]);
+    if(running){
+        panel_text(141,64,1,PANEL_OFF,ALIGN_LEFT,"BAR");
+        lab_value(227,64,audible_bar(groove_bar,position),2,C_WHITE);
+    }else panel_text(227,64,1,PANEL_OFF,ALIGN_RIGHT,"STOPPED");
+    bool full_scale=false;
+    for(unsigned i=0;i<LAYER_COUNT;i++){
+        const unsigned l=layer_order[i];
         unsigned peak=panel_pcm_peaks[l];
-        int y=78+19*l;
+        if(peak>=32767)full_scale=true;
+        int y=78+19*i;
         panel_text(12,y+9,1,C_WHITE,ALIGN_LEFT,layer_label[l]);
         cv_rect(73,y,153,9,PANEL_ROW);
         cv_rect(73,y,peak>=32767?153:(int)(peak*153/32768),9,peak>=32767?layer_ink[0]:layer_ink[l]);
     }
     for(unsigned i=0;i<16;i++)
-        cv_rect(10+14*i,196,11,8,(panel_drum_position&15)==i?ink:PANEL_DIM);
+        cv_rect(10+14*i,196,11,8,running && (position&15)==i?ink:PANEL_DIM);
     if(peak_hold)panel_hint("MASTER LIMITER ACTIVE",layer_ink[0]);
+    else if(full_scale)panel_hint("LAYER AT FULL SCALE",layer_ink[0]);
+    else panel_hint(tool_return==PAGE_MIX?"SEL BACK TO MIXER":"RECORD FOR NEXT TOOL",PANEL_OFF);
 }
 
 static void panel_lab(void)
 {
-    static const char *const sources[]={"OFF","SINE","TRI","ENV","VEL","HOLD"};
-    static const char *const targets[]={"VOL","PAN","FLT","RES","REV","DLY","PHS","SAT","PITCH"};
     const unsigned l=selected_layer;
-    const uint16_t ink=layer_ink[l];
+    const uint16_t ink=lab_tab==LAB_STUDIO?display_palette->accent:layer_ink[l];
     if(tool_menu){panel_tool_menu();return;}
     panel_header(lab_names[lab_tab],ink);
     if(lab_tab<=LAB_ENV)panel_context(layer_label[l],ink);
-    if(lab_tab==LAB_STUDIO){studio_draw(ink);return;}
+    if(lab_tab==LAB_STUDIO){panel_context("GLOBAL",PANEL_OFF);studio_draw(ink);return;}
     if(lab_tab==LAB_LIVE){live_draw(ink);return;}
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
-    if(lab_tab==LAB_SYSTEM){
-        lab_system(ink);
-        panel_hint(project_mode?"SAVE ALL TO KEEP PROJECT SETTINGS":"KNOB 1 EXTRA STEPS   KNOB 2 PROJECT",PANEL_OFF);
-        return;
-    }
+    if(lab_tab==LAB_SYSTEM){lab_system(ink);return;}
     if(lab_tab==LAB_MATRIX){
-        panel_hint("SELECT SLOT    OCTAVE +/- LAYER",PANEL_OFF);
+        panel_hint("SELECT SLOT   OCT +/- LAYER   SEL BACK",PANEL_OFF);
         panel_text(14,58,1,PANEL_OFF,ALIGN_LEFT,"FROM");
         panel_text(75,58,1,PANEL_OFF,ALIGN_LEFT,"TO");
         panel_text(171,58,1,PANEL_OFF,ALIGN_RIGHT,"DEPTH");
@@ -175,8 +216,8 @@ static void panel_lab(void)
             const int y=66+i*37;
             const uint16_t fg=r.source?C_WHITE:PANEL_OFF;
             panel_row(y,33,i==lab_slot,ink);
-            panel_text(14,y+22,2,r.source?ink:PANEL_OFF,ALIGN_LEFT,sources[r.source]);
-            panel_text(75,y+20,1,fg,ALIGN_LEFT,targets[r.target]);
+            panel_text(14,y+22,2,r.source?ink:PANEL_OFF,ALIGN_LEFT,mod_sources[r.source]);
+            panel_text(75,y+20,1,fg,ALIGN_LEFT,mod_targets[r.target]);
             lab_value(171,y+22,r.depth,2,fg);
             char hz[8];
             char *end=panel_uint(hz,r.rate/10);
@@ -207,7 +248,8 @@ static void panel_lab(void)
             panel_text(12+i*56,160,1,ink,ALIGN_LEFT,tags[i]);
             lab_value(38+i*56,176,i==2?c.s:lengths[i],1,C_WHITE);
         }
-        panel_hint("SELECT CURVE    ALGORITHM AMOUNT",PANEL_OFF);
+        panel_hint(panel_event?panel_event:envelope_slot(l)==4?
+            "SEL LINK TO FILTER":"SEL VIEW ROUTE    ENV BACK",ink);
         panel_text(12,197,1,PANEL_OFF,ALIGN_LEFT,"CURVE");
         lab_value(96,197,c.curve,1,C_WHITE);
         panel_text(124,197,1,PANEL_OFF,ALIGN_LEFT,"AMOUNT");
@@ -220,7 +262,7 @@ static void panel_lab(void)
             panel_text(x+6,y+13,1,i==lab_pitch?C_BLACK:ink,ALIGN_LEFT,note_names[i]);
             lab_value(x+43,y+36,cents[i],2,i==lab_pitch?C_BLACK:C_WHITE);
         }
-        panel_hint("SELECT NOTE    KNOB 1 CENTS",PANEL_OFF);
+        panel_hint("SELECT NOTE   K1 CENTS   SEL BACK",PANEL_OFF);
     }
     if(lab_tab==LAB_GROUPS){
         for(unsigned i=0;i<4;i++){
@@ -231,7 +273,7 @@ static void panel_lab(void)
             if(!(mask&64u))panel_text(216,y,1,PANEL_OFF,ALIGN_RIGHT,"EMPTY");
             else for(unsigned k=0;k<6;k++)cv_rect(106+k*19,y-9,14,9,mask&(1u<<k)?PANEL_DIM:ink);
         }
-        panel_hint("KNOB 1 SAVE / CLEAR   KNOB 2 RECALL",PANEL_OFF);
+        panel_hint(panel_event?panel_event:"K1 RIGHT SAVE   LEFT CLEAR   K2 LOAD",PANEL_OFF);
         for(unsigned k=0;k<6;k++){
             char name[3]={drum_names[k][0],drum_names[k][1],0};
             panel_text(113+19*k,54,1,ink,ALIGN_CENTER,name);

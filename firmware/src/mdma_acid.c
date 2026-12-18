@@ -69,7 +69,10 @@ static int32_t acid_render(bool enabled)
         bass_inc=voice_scale(acid.start_inc,voice_exp((int32_t)((int64_t)acid.pitch_log*u>>16)));
     }else bass_inc=acid.goal_inc;
     unsigned age=acid.env_age>>8;
-    if(!(acid_tick++&7u)){
+    static unsigned last_model,opening;
+    const unsigned model=studio[BASS_MODEL];
+    if(!(acid_tick++&7u) || model!=last_model){
+        last_model=model;
         int32_t cut=acid.base;
         if(age<529)cut+=(int32_t)(acid.top-acid.base)*(int32_t)age/529;
         else if(age<acid.env_len){
@@ -80,14 +83,20 @@ static int32_t acid_render(bool enabled)
         int32_t delta=(int32_t)((int64_t)(cut-(int32_t)acid.base)*voice_gain[1][2]>>16);
         cut=(int32_t)acid.base+((mode&4)?-3*delta/4:delta);
         cut=(int32_t)voice_scale(cut<20?20u:(unsigned)cut,voice_gain[1][0]);
-        cut*=4;
-        const unsigned q=voice_inv_q(acid.res100,voice_gain[1][1],mode&2,mode&1);
-        voice_filter_set(&acid.first,(mode&1)?2:0,(unsigned)cut,q);
-        if(mode&1)voice_filter_set(&acid.second,0,(unsigned)cut,voice_inv_q(acid.res100,voice_gain[1][1],mode&2,false));
-        else {
-            /* Matched low-pass stages share coefficients, never history. */
-            acid.second.a1=acid.first.a1;acid.second.a2=acid.first.a2;
-            acid.second.b0=acid.first.b0;acid.second.b1=acid.first.b1;acid.second.b2=acid.first.b2;
+        if(model){
+            /* The alternate filters also follow the note envelope. Only
+             * compute coefficients for the model that will actually run. */
+            opening=cut>2048?32u:(unsigned)cut>>6;
+        }else{
+            cut*=4;
+            const unsigned q=voice_inv_q(acid.res100,voice_gain[1][1],mode&2,mode&1);
+            voice_filter_set(&acid.first,(mode&1)?2:0,(unsigned)cut,q);
+            if(mode&1)voice_filter_set(&acid.second,0,(unsigned)cut,voice_inv_q(acid.res100,voice_gain[1][1],mode&2,false));
+            else {
+                /* Matched low-pass stages share coefficients, never history. */
+                acid.second.a1=acid.first.a1;acid.second.a2=acid.first.a2;
+                acid.second.b0=acid.first.b0;acid.second.b1=acid.first.b1;acid.second.b2=acid.first.b2;
+            }
         }
         if(!acid.hp.b0)voice_filter_set(&acid.hp,1,filter_at_rate(110,MIX_DIV),32768);
     }
@@ -96,13 +105,12 @@ static int32_t acid_render(bool enabled)
     const unsigned lo=pitch-voice_scale(pitch,227),hi=pitch+voice_scale(pitch,228);
     bass_phase+=4u*lo;bass_phase2+=4u*hi;bass_sub_phase+=4u*pitch;
     int32_t x=(lead_saw(bass_phase,4u*lo)+lead_saw(bass_phase2,4u*hi))*32/100;
-    const unsigned model=studio[BASS_MODEL];
     if(model==1){
         static MixFilter state;
-        x=qa_filter(x,16+((heard_mix[1]>>16)&127)/3,(heard_mix[1]>>24)&127,&state,0);
+        x=qa_filter(x,12+(opening>>1)+((heard_mix[1]>>16)&127)/4,(heard_mix[1]>>24)&127,&state,0);
     }else if(model==2){
         static int32_t pole[4];
-        int cutoff=30+(int)(heard_mix[1]>>16&127);
+        int cutoff=25+(int)opening+(int)(heard_mix[1]>>16&127);
         int feedback=(int)(heard_mix[1]>>24&127);
         x=signed_tanh(x-pole[3]*feedback/48);
         for(unsigned i=0;i<4;i++){

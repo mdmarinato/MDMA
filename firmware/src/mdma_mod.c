@@ -65,6 +65,13 @@ static void mod_advance(unsigned held,unsigned frames)
     static unsigned last;
     const unsigned mask=mod_mask;
     if(!(mask|last))return;
+    const unsigned sync=studio[MOD_SYNC];
+    uint32_t synced_delta=0;
+    if(sync){
+        /* The same tempo and block length apply to all 24 routes. */
+        const unsigned bpm=qa_source?qa_external_bpm:groove_command&255u;
+        synced_delta=(uint32_t)(((uint64_t)frames*bpm<<32)/(60u*DAC_HZ*sync));
+    }
     for(unsigned l=0;l<6;l++){
         if(!((mask|last)&(1u<<l)))continue;
         memset(mod_delta[l],0,sizeof mod_delta[l]);
@@ -75,11 +82,9 @@ static void mod_advance(unsigned held,unsigned frames)
             if(!r.source || !r.depth)continue;
             /* Rate in tenths of a Hz. Unsigned phase wraps once per cycle. */
             static unsigned cycle[6][4];
-            const unsigned sync=studio[MOD_SYNC];
-            const unsigned bpm=qa_source?qa_external_bpm:groove_command&255u;
             uint32_t delta=frames*9739u*r.rate;
             if(sync && (r.source==MOD_HOLD || r.source==MOD_SINE || r.source==MOD_TRI))
-                delta=(uint32_t)(((uint64_t)frames*bpm<<32)/(60u*44100u*sync));
+                delta=synced_delta;
             mod_phase[l][i]+=delta;
             if(mod_phase[l][i]<delta)++cycle[l][i];
             const uint32_t phase=mod_phase[l][i];

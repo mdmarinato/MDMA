@@ -50,6 +50,100 @@ static bool quiet(void){return !groove_enabled && !groove_sounding;}
 static void press(unsigned button){panel_buttons(1u<<button,0);}
 static void release(unsigned button){panel_buttons(0,1u<<button);}
 
+static void transfer(unsigned button)
+{
+    const unsigned layer=seq_layer;
+    press(BTN_SEQ);panel_seq();
+    press(button);release(button);release(BTN_SEQ);
+    assert(page==PAGE_SEQ && layer==seq_layer && !seq_held);
+}
+
+static void test_pattern_transfer(void)
+{
+    page=PAGE_SEQ;seq_layer=0;active_city=0;held_seq_step=16;
+    groove_enabled=GROOVE_ALL;qa_source=0;
+    project_mode=live_expand=true;
+    history_at=history_len=0;draft.ready=draft.preview=false;
+    memset(step_shapes,0,sizeof step_shapes);
+    for(unsigned i=0;i<FACTORY_COUNT;i++)panel_reset_city(i);
+    transfer(BTN_OCT_UP);
+    assert(!history_at && !strcmp(panel_event,"COPY A PATTERN FIRST"));
+    /* Copy a displayed draft, then write the actual hits over a different
+     * city, origin, variation and scene. Local dynamics must not move. */
+    const GroovePattern *src=&groove_patterns[0][0][0];
+    select_scene(0,0);
+    draft.city=draft.slot=0;draft.ready=true;
+    uint16_t hits[6];
+    for(unsigned l=0;l<6;l++){
+        hits[l]=(uint16_t)(0x8421u+l);
+        draft.mask[l]=src->hit[l]^hits[l];
+    }
+    transfer(BTN_OCT_DOWN);
+    transfer(BTN_OCT_UP);
+    assert(draft.ready && !history_at && !strcmp(panel_event,"KEEP OR CANCEL NEW RHYTHM"));
+    panel_draft(1,-1);
+    city_select(1,false);select_scene(1,2);
+    layer_origin[1][0]=2;layer_variation[1][0]=7;
+    const unsigned slot=seq_current_slot();
+    const GroovePattern *dest=&groove_patterns[2][2][7];
+    assert(shape_set(step_key(1,slot,4,8),0,7));
+    assert(rule_edit(rule_key(1,slot,4,8),0,-70));
+    assert(shape_set(lock_key(1,slot,8),1,-6));
+    StepShape before[LIVE_CAP];memcpy(before,step_shapes,sizeof before);
+    transfer(BTN_OCT_UP);
+    assert(history_at==1 && !memcmp(before,step_shapes,sizeof before));
+    for(unsigned l=0;l<6;l++)assert((dest->hit[l]^drum_edit_mask(1,l,slot))==hits[l]);
+    transfer(BTN_OCT_UP);assert(history_at==1);
+    press(BTN_REC);
+    for(unsigned l=0;l<6;l++)assert(!drum_edit_mask(1,l,slot));
+    press(BTN_SEL);
+    for(unsigned l=0;l<6;l++)assert((dest->hit[l]^drum_edit_mask(1,l,slot))==hits[l]);
+    seq_layer=4;transfer(BTN_OCT_DOWN);
+    assert(!strcmp(panel_event,"DRONE HAS NO PATTERN"));
+    seq_layer=1;transfer(BTN_OCT_UP);
+    assert(!strcmp(panel_event,"SELECT DRUMS") && history_at==1);
+    /* A melody can replace its own last group even with all 64 records
+     * occupied. Adding one more group must leave every byte unchanged. */
+    city_select(0,false);
+    assert(melody_write(0,1,0,0,41) && melody_write(0,1,0,1,STEP_REST));
+    assert(melody_write(0,1,0,2,STEP_TIE));
+    transfer(BTN_OCT_DOWN);
+    city_select(2,false);seq_layer=5;layer_variation[2][5]=6;
+    assert(melody_write(2,5,6,15,83));
+    for(unsigned i=0;shape_index(0)>=0;i++)assert(shape_set(step_key(0,0,i/16,i%16),0,2));
+    memcpy(before,step_shapes,sizeof before);
+    transfer(BTN_OCT_UP);
+    for(unsigned t=0;t<16;t++)assert(melody_value(2,5,6,t)==melody_value(0,1,0,t));
+    press(BTN_REC);assert(!memcmp(before,step_shapes,sizeof before));
+    press(BTN_SEL);assert(melody_value(2,5,6,0)==41 && !melody_value(2,5,6,15));
+    seq_layer=3;
+    memcpy(before,step_shapes,sizeof before);
+    transfer(BTN_OCT_UP);
+    assert(!memcmp(before,step_shapes,sizeof before) && history_at==2 && history_len==2);
+    assert(!strcmp(panel_event,"FULL / CLEAR STEP EDITS FIRST"));
+    /* The compressed sector can fill before the sparse pool. */
+    city_count=CITY_COUNT;
+    for(unsigned c=0;c<CITY_COUNT;c++){
+        if(c>=FACTORY_COUNT)city_recipe[c]=c-FACTORY_COUNT+1;
+        panel_reset_city(c);
+        memset(panel_fx[c],63,sizeof panel_fx[c]);
+        for(unsigned s=0;s<32;s++){
+            panel_kick[c][s]=0xa55a;
+            for(unsigned l=0;l<5;l++)panel_drum[c][l][s]=0x55aa;
+        }
+    }
+    for(unsigned i=0;i<LIVE_CAP-1;i++)
+        step_shapes[i]=(StepShape){step_key(2,0,i/16,i%16),{1,2,3,4}};
+    capture_project(project_work);
+    assert(project_apply(project_work,false) && !project_pack(stored_rows,project_work));
+    memcpy(before,step_shapes,sizeof before);
+    transfer(BTN_OCT_UP);
+    assert(!memcmp(before,step_shapes,sizeof before) && history_at==2);
+    assert(!strcmp(panel_event,"PROJECT FULL / SIMPLIFY EDITS"));
+    assert(groove_enabled==GROOVE_ALL);
+    puts("SEQ transfers: six lanes, notes, rests, ties, auto, history and capacity passed");
+}
+
 int main(void){
     panel_defaults();groove_publish();
     page=PAGE_HOME;selected_layer=1;qa_ready_mask=63;
@@ -65,7 +159,7 @@ int main(void){
     memset(layer_variation[0],0,sizeof layer_variation[0]);
     assert(groove_decode(saved,sizeof saved,true));
     panel_key(3);assert(layer_variation[0][1]==3 && layer_variation[0][3]==2);
-    page=PAGE_HOME;press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_EDIT && edit_row==0);
+    page=PAGE_HOME;press(BTN_EDIT);press(BTN_FX);release(BTN_FX);release(BTN_EDIT);assert(page==PAGE_EDIT && edit_row==0);
     panel_select_layer(3);
     enc[ENC_SELECT]=3;panel_scan_knobs();assert(edit_row==3);
     const uint32_t lead_edit_before=city_lead_home[0];
@@ -87,7 +181,7 @@ int main(void){
     for(unsigned layer=1;layer<=3;layer+=2){
         selected_layer=layer;
         for(unsigned gap=120;gap<=2000;gap+=1880){
-            press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_EDIT);
+            press(BTN_EDIT);press(BTN_FX);release(BTN_FX);release(BTN_EDIT);assert(page==PAGE_EDIT);
             fm1_ms+=gap;
             press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_HOME);
         }
@@ -120,11 +214,11 @@ int main(void){
     selected_layer=1;
     for(unsigned p=0;p<3;++p){
         page=p==0?PAGE_HOME:p==1?PAGE_STAGE:PAGE_MIX;
-        press(BTN_LFO);assert(listen_mask==2u);release(BTN_LFO);assert(listen_mask==63u);
-        press(BTN_ENV);assert(listen_mask==(63u^2u));release(BTN_ENV);assert(listen_mask==63u);
+        press(BTN_LFO);assert(listen_mask==63u);fm1_ms+=230;panel_buttons(0,0);assert(listen_mask==2u);release(BTN_LFO);assert(listen_mask==63u);
+        press(BTN_ENV);assert(listen_mask==63u);fm1_ms+=230;panel_buttons(0,0);assert(listen_mask==(63u^2u));release(BTN_ENV);assert(listen_mask==63u);
     }
     page=PAGE_EDIT;press(BTN_LFO);assert(listen_mask==63u);release(BTN_LFO);
-    page=PAGE_HOME;press(BTN_LFO);assert(listen_mask==2u);page=PAGE_FX;panel_buttons(0,0);assert(listen_mask==63u);
+    page=PAGE_HOME;press(BTN_LFO);assert(listen_mask==63u);fm1_ms+=230;panel_buttons(0,0);assert(listen_mask==2u);page=PAGE_FX;panel_buttons(0,0);assert(listen_mask==63u);
     release(BTN_LFO);
 
     /* MIX: finer at low speed, capped acceleration, no coasting. */
@@ -198,7 +292,7 @@ int main(void){
 
     /* MIXER calibration displays the audio load and resets the peak on entry. */
     page=PAGE_MIX;mix_calibration=true;mdma_audio_max_ticks=240u*900u;panel_dirty=true;panel_render();
-    press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_REC);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
+    press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_SEL);enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_SEL);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
 
     /* 256 stereo frames give 5802.67 us at 544 ticks per frame. */
     int32_t block[512]={0};
@@ -272,7 +366,7 @@ int main(void){
     press(BTN_LFO);panel_key(17);release(BTN_LFO);assert(drum_mutes==55);
     panel_key(22);assert(drum_mutes==23);
     drum_hit(5,0,706,900);assert(drum_live);
-    panel_key(22);drum_mute_tails();drum_sample_run();assert(!drum_live);
+    panel_key(22);drum_mute_tails();drum_sample_run(false);assert(!drum_live);
     panel_key(25);assert(!drum_mutes);
     panel_key(25);assert(drum_mutes==63);
     panel_key(25);assert(!drum_mutes);
@@ -338,4 +432,5 @@ int main(void){
         assert(erases==previous_erases);
     }
     puts("Queued cities leave no stale reviews or pending destination after immediate selection");
+    test_pattern_transfer();
 }

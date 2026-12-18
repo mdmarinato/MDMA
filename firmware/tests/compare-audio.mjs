@@ -6,19 +6,21 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 
-const [dist, reference, candidate, output, option] = process.argv.slice(2);
-assert(dist && reference && candidate, 'Usage: compare-audio.mjs EMU_DIR REFERENCE CANDIDATE [OUTPUT_DIR] [matrix]');
+const [dist, reference, candidate, output, option, clock='100'] = process.argv.slice(2);
+assert(dist && reference && candidate, 'Usage: compare-audio.mjs EMU_DIR REFERENCE CANDIDATE [OUTPUT_DIR] [matrix|live|baseline] [60|100]');
+assert(['60','100'].includes(clock));
+assert(!option || ['matrix','live','baseline'].includes(option),'Unknown comparison mode');
 const {jitImports} = await import(pathToFileURL(resolve(dist, 'jit.js')));
 const wasm = await WebAssembly.compile(readFileSync(resolve(dist, 'fm1_web.wasm')));
 const db = x => +(20*Math.log10(x)).toFixed(2);
 
-async function capture(file, six, matrix=false) {
+async function capture(file, six, enabled=false) {
   let x;
   x = (await WebAssembly.instantiate(wasm,{env:jitImports(()=>x)})).exports;
   const bytes = readFileSync(file);
   const addr = x.fm1_alloc(bytes.length);
   new Uint8Array(x.memory.buffer,addr,bytes.length).set(bytes);
-  assert.equal(x.fm1_boot_fwsc(addr,bytes.length,0,0,100),0);
+  assert.equal(x.fm1_boot_fwsc(addr,bytes.length,0,0,+clock),0);
   x.fm1_jit(1,16); x.fm1_ahead(1024); x.fm1_lcd_timed(1);
   function render(count, record=false) {
     const pcm = record ? new Float32Array(count*256) : null;
@@ -39,19 +41,43 @@ async function capture(file, six, matrix=false) {
   render(690);
   if(option==='matrix'){
     // BASS is selected at startup. Both takes use the same elapsed time.
-    for(const button of [6,13]){
-      x.fm1_key(button,1);render(42);x.fm1_key(button,0);render(100);
-    }
+    x.fm1_key(6,1);render(42);x.fm1_key(5,1);render(100);
+    x.fm1_key(5,0);render(42);x.fm1_key(6,0);render(100);
     const turn=(k,steps)=>{if(steps)x.fm1_enc(k,steps);render(70)};
     for(const [source,dest,depth,rate] of [[1,2,47,-4],[2,1,42,-7],[3,7,98,0],[1,8,9,25]]){
-      turn(2,source);turn(3,dest);turn(4,matrix?depth:0);turn(5,rate);turn(0,1);
+      turn(2,source);turn(3,dest);turn(4,enabled?depth:0);turn(5,rate);turn(0,1);
     }
   }
   for(const key of six?[12,29,31,34,36]:[12]){
     x.fm1_key(key,1);render(42);
     x.fm1_key(key,0);render(42);
   }
-  const pcm=render(2756,true);
+  let pcm;
+  if(option==='live'){
+    // First second is identical. Hold through help, sweep all four controls,
+    // release EDIT, then leave two seconds for the returns to decay.
+    const mem=Buffer.from(x.memory.buffer);
+    const timer=Buffer.from('0b111da942a711f7','hex');
+    let at=-1,mark=-1;
+    while((at=mem.indexOf(timer,at+1))>=0)if(mem.readUInt32LE(at+12))mark=at;
+    assert(mark>=0,'No live timer');
+    const before=mem.readUInt32LE(mark+12),revision=x.fm1_flash_revision();
+    mem.writeUInt32LE(0,mark+8);
+    pcm=new Float32Array(8*345*256);
+    for(let second=0;second<8;second++){
+      if(second===1)x.fm1_key(6,1);
+      if(enabled && second>=2 && second<6)x.fm1_enc(second,[-20,16,20,9][second-2]);
+      if(second===6)x.fm1_key(6,0);
+      pcm.set(render(345,true),second*345*256);
+    }
+    const end=Buffer.from(x.memory.buffer);
+    const blocks=end.readUInt32LE(mark+12)-before,overruns=end.readUInt32LE(mark+16);
+    const maxUs=end.readUInt32LE(mark+8)/24,budgetUs=256*544/24;
+    assert(blocks>=1360 && maxUs>0 && !overruns,'Late or missing audio blocks');
+    assert.equal(x.fm1_flash_revision(),revision,'Gesture changed flash');
+    if(enabled)console.log('TIMING '+JSON.stringify({label:'live',blocks,overruns,editing:0,
+      maxUs,budgetUs,marginPercent:+((1-maxUs/budgetUs)*100).toFixed(2)}));
+  }else pcm=render(2756,true);
   let sum=0,peak=0,squares=0,clipped=0;
   for(const v of pcm){
     peak=Math.max(peak,Math.abs(v));
@@ -78,9 +104,26 @@ function writeWav(path, pcm, gain){
 }
 
 if(output)mkdirSync(output,{recursive:true});
-for(const scenario of ['play','six']){
+for(const scenario of option==='live'?['six']:['play','six']){
   const a=await capture(reference,scenario==='six');
-  const b=await capture(candidate,scenario==='six',option==='matrix');
+  const b=await capture(candidate,scenario==='six',option==='matrix'||option==='live');
+  if(option==='live'){
+    const samples=345*256;
+    assert(a.pcm.subarray(0,samples).every((v,i)=>v===b.pcm[i]),'Neutral playback differs');
+    const changed=b.pcm.subarray(2*samples,6*samples).some((v,i)=>Math.abs(v-a.pcm[i+2*samples])>0.01);
+    assert(changed,'EDIT gestures did not change the mix');
+    assert.equal(b.metrics.clipped,0);
+  }
+  if(option==='baseline'){
+    // Compare raw samples before RMS matching or WAV quantization. The
+    // adaptive guard may switch modes at different times on different builds.
+    assert.equal(a.pcm.length,b.pcm.length);
+    const first=a.pcm.findIndex((v,i)=>v!==b.pcm[i]);
+    const delta=20*Math.log10(b.rms/a.rms);
+    console.log(JSON.stringify({scenario,clockMHz:+clock,frames:a.pcm.length/2,
+      identical:first<0,firstChangedFrame:first<0?null:Math.floor(first/2),rmsDeltaDb:+delta.toFixed(4)}));
+    assert.equal(b.metrics.clipped,0);
+  }
   if(option==='matrix'){
     assert.notDeepEqual(a.pcm,b.pcm,'Modulation left the samples unchanged');
     assert.equal(b.metrics.clipped,0);

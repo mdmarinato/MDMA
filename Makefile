@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
-.PHONY: help resume quick bench check doctor build test verify emulator
+.PHONY: help resume quick bench report check doctor build test verify emulator
 
 help:
 	@printf '%s\n' \
 	  'make resume    Print the current checkpoint, versions and next tests' \
 	  'make quick     Run offline smoke tests, optionally TESTS="studio project"' \
 	  'make bench     Run the emulator suite on the verified package already in build/' \
+	  'make report    Print a verified Markdown timing table for the current firmware' \
 	  'make check     Check documentation, emulator link and package checksums offline' \
 	  'make doctor    Check the Linux build environment without downloading anything' \
 	  'make build     Compile the FM-1 firmware into build/' \
@@ -15,13 +16,7 @@ help:
 
 check:
 	@python3 .github/check-references.py
-	@sha256sum -c downloads/v*/SHA256SUMS
-	@if test -f firmware/candidate.sha256; then \
-	    version=$$(sed -n 's/^.*  mdma-\(.*\)\.fwsc$$/\1/p' firmware/candidate.sha256); \
-	    if test -d "downloads/v$$version"; then \
-	        cd "downloads/v$$version" && sha256sum -c ../../firmware/candidate.sha256; \
-	    fi; \
-	fi
+	@sha256sum -c downloads/v*/SHA256SUMS firmware/tests/fixtures/SHA256SUMS
 
 resume:
 	@git log -1 --format='%h %s' 2>/dev/null || true
@@ -31,6 +26,9 @@ resume:
 
 quick bench:
 	@python3 firmware/tests/run.py $@
+
+report:
+	@python3 -B firmware/tests/bench-report.py
 
 verify emulator: check
 

@@ -4,8 +4,8 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const [dist,fw,mhz='100']=process.argv.slice(2);
 const mode=process.argv[5]??'dry';
-if(!dist || !fw || !['60','100'].includes(mhz) || !['dry','eq','roll','stress','lab','studio'].includes(mode))
-  throw Error('usage: audio-budget.mjs emulator-dir firmware.fwsc [60|100] [dry|eq|roll|stress|lab|studio]');
+if(!dist || !fw || !['60','100'].includes(mhz) || !['dry','eq','roll','stress','lab','studio','city'].includes(mode))
+  throw Error('usage: audio-budget.mjs emulator-dir firmware.fwsc [60|100] [dry|eq|roll|stress|lab|studio|city]');
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 let x;
@@ -53,14 +53,15 @@ let mem=Buffer.from(x.memory.buffer),marker=Buffer.from('0b111da942a711f7','hex'
 let idx=-1,found=-1;
 while((idx=mem.indexOf(marker,idx+1))>=0)if(mem.readUInt32LE(idx+12)>0)found=idx;
 if(found<0)throw Error('no live timer');
-if(mode==='studio'){
+if(mode==='studio' || mode==='city'){
   for(const lane of [24,27,29,31,34,36])tap(lane);
-  tap(6);tap(13);
+  x.fm1_key(6,1);render(.05);tap(5);x.fm1_key(6,0);render(.12);
   for(let i=0;i<5;i++)tap(13);
   const turn=(encoder,by)=>{x.fm1_enc(encoder,by);render(.13)};
   const banks=[[75,15,38,85],[0,0,80,75],[45,64,88,105],[22,30,5,1],
     [5,3,64,72],[16,88,40,12],[7,3,5,7],[4,5,16,2],[45,82,2,1],
     [80,87,75,90],[75,84,2,2],[0,0,1,1],[1,90,86,85],[1,72,82,88]];
+  if(mode==='city')banks[12][0]=banks[13][0]=6;
   // The emulator queues detents. Let each bank finish before switching pages,
   // otherwise a long turn can silently edit the following bank.
   for(const [i,values] of banks.entries()){
@@ -74,11 +75,11 @@ if(mode==='studio'){
     throw Error('Studio workload aborted: the 56 controls do not match the requested settings');
   console.log('Studio: all 56 controls verified');
   tap(13);
-  measure('studio',12);
+  measure(mode,mode==='city'?32:12);
 }else if(mode==='lab'){
   // Enable six layers, then set all 24 slots on the panel. Keep Scope active.
   for(const lane of [24,27,29,31,34,36])tap(lane);
-  tap(6);tap(13);
+  x.fm1_key(6,1);render(.05);tap(5);x.fm1_key(6,0);render(.12);
   const turn=(encoder,by)=>{x.fm1_enc(encoder,by);render(.13)};
   for(let layer=0;layer<6;layer++){
     for(let slot=0;slot<4;slot++){

@@ -22,7 +22,7 @@ assert.equal(data.length,19);
 const file=source.replace(/^const factory=.*;$/m,'const factory='+JSON.stringify(data)+';');
 if(process.argv.includes('--update'))writeFileSync(target,file);
 else assert(source===file,'Regenerate the city table with --update');
-const api=vm.runInNewContext(file.split('<script>')[1].split('// Browser controls')[0]+'\n({upgrade,packProject,wireBytes,expandProject,fresh,addCity,hit,toggle,decode,encode,step,variation,origin,tone,mode,mixer,eq,row,vary,stepCount})',{atob,btoa,Uint8Array});
+const api=vm.runInNewContext(file.split('<script>')[1].split('// Browser controls')[0]+'\n({upgrade,packProject,wireBytes,expandProject,fresh,addCity,hit,toggle,decode,encode,step,variation,origin,tone,mode,mixer,eq,row,vary,stepCount,readPattern,stagePattern})',{atob,btoa,Uint8Array});
 const bytes=api.fresh();
 const verify=()=>assert.deepEqual(execFileSync(executable,['--verify'],{input:bytes}),Buffer.from(bytes));
 verify();
@@ -35,6 +35,61 @@ assert.deepEqual(api.decode(api.encode(bytes)),bytes);
 assert.throws(()=>api.decode({...api.encode(bytes),crc32:0}));
 // Changing sound, EQ or a variation must preserve unrelated packed fields.
 const original=bytes.slice(),r=api.row(bytes);
+// Copy resolved hits across unrelated sounds, variations, cities and scenes.
+// Dynamics, lane rules and bus locks belong to the destination.
+const sourceDrums=api.readPattern(original,0);
+for(const target of [original.slice(),api.upgrade(original)]){
+  const capacity=target.length===4072?16:64;
+  target[4]=1;
+  api.row(target)[1]=3;
+  api.origin(target,0,2);
+  api.variation(target,0,6);
+  target.set([33,22,5,3,2,1, 193,142,156,3,3,246, 49,145,10,246,0,0],3976);
+  const saved=target.slice();
+  const {next,changes}=api.stagePattern(target,0,sourceDrums);
+  assert.ok(changes>0);
+  assert.deepEqual(api.readPattern(next,0),sourceDrums);
+  assert.deepEqual(next.slice(3976),target.slice(3976));
+  assert.deepEqual(target,saved);
+  const wire=api.wireBytes(next);
+  assert.deepEqual(execFileSync(executable,['--verify'],{input:wire}),Buffer.from(wire));
+  assert.throws(()=>api.stagePattern(target,1,sourceDrums),/Drums/);
+  assert.throws(()=>api.readPattern(target,4),/no steps/);
+
+  // With every record occupied, replace the last group with the first.
+  // A transfer requiring two groups must fail without changing any bytes.
+  api.variation(target,5,7);
+  api.step(target,5,15,45);
+  for(let i=4;i<capacity;i++)target.set([i,0,5,0,0,0],3976+6*i);
+  assert.equal(api.stepCount(target),capacity);
+  const fullTarget=target.slice(),notes=original.slice();
+  for(const [i,n] of [24,-1,-2,96].entries())api.step(notes,2,i,n);
+  const pattern=api.readPattern(notes,2);
+  const moved=api.stagePattern(target,5,pattern);
+  assert.equal(moved.slots,0);
+  assert.equal(moved.changes,5);
+  assert.deepEqual(api.readPattern(moved.next,5),pattern);
+  assert.deepEqual(api.decode(api.encode(moved.next)),moved.next);
+  const packed=api.wireBytes(moved.next);
+  assert.deepEqual(execFileSync(executable,['--verify'],{input:packed}),Buffer.from(packed));
+  api.step(notes,2,4,65);
+  assert.throws(()=>api.stagePattern(target,5,api.readPattern(notes,2)),/memory full/);
+  assert.deepEqual(target,fullTarget);
+}
+// A 16-record project can run out of compressed bytes well before 64.
+// Reject a paste that fits the record pool but would make a save impossible.
+const dense=api.upgrade(original);
+for(let i=0;i<8;i++){
+  const r=api.row(dense,i);
+  r.fill(77,35,99);r.fill(77,115,459);r.fill(4,99,111);r[2]=4;
+}
+for(let i=0;i<16;i++)dense.set([i+1,0,1,2,3,4],3976+6*i);
+assert.deepEqual(api.decode(api.encode(dense)),dense);
+const beforePaste=dense.slice(),melody=api.fresh();
+for(let i=0;i<16;i++)api.step(melody,3,i,64);
+assert.throws(()=>api.stagePattern(dense,1,api.readPattern(melody,3)),/flash capacity/);
+assert.deepEqual(dense,beforePaste);
+console.log('Atomic drum and melody transfers passed across cities at both record limits.');
 for(let l=0;l<6;l++){
   api.origin(bytes,l,1);
   api.variation(bytes,l,7);
@@ -123,11 +178,21 @@ for(const offset of [3,8,9,10,11]){
   assert.throws(()=>api.expandProject(bad));
   execFileSync(executable,['--reject'],{input:bad});
 }
+for(const mode of [4,5,6])for(const [l,b] of [[mode,0],[0,mode],[mode,mode]]){
+  const city=project.slice();city.fill(0,4556);city[4556]=l;city[4560]=b;
+  const packed=api.wireBytes(city);
+  assert.equal(Buffer.from(packed).lastIndexOf('PHR3'),tag);
+  assert.deepEqual(api.decode(api.encode(city)),city);
+  assert.deepEqual(execFileSync(executable,['--verify'],{input:packed}),Buffer.from(packed));
+  packed[tag+3]=50;
+  assert.throws(()=>api.expandProject(packed));
+  execFileSync(executable,['--reject'],{input:packed});
+}
 project.fill(0,4560);
 assert.deepEqual(api.wireBytes(project),phrased);
 project.fill(0,4556);
 assert.deepEqual(api.wireBytes(project),wire);
-for(const [index,value] of [[4556,4],[4557,101],[4558,128],[4559,128],[4360,6],[4362,128],[4492,70],[4504,1],[4555,2]]){
+for(const [index,value] of [[4556,7],[4560,7],[4557,101],[4558,128],[4559,128],[4360,6],[4362,128],[4492,70],[4504,1],[4555,2]]){
   const bad=project.slice();bad[index]=value;
   assert.throws(()=>api.decode(api.encode(bad)));
   execFileSync(executable,['--reject'],{input:api.wireBytes(bad)});

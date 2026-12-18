@@ -102,11 +102,64 @@ static void check_bass(void)
     studio[BASS_GLIDE]=0;
     puts("19 Bass rhythms, downbeats, tie ownership, cycles and portamento across rests passed");
 }
+static void check_arrangements(void)
+{
+    for(unsigned mode=4;mode<=6;mode++){
+        unsigned bars=cycle_bars(mode);
+        assert(bars==(4u<<(mode-4)));
+        for(unsigned bank=0;bank<FACTORY_COUNT+RECIPE_COUNT;bank++){
+            for(unsigned j=0;j<bank;j++){
+                assert(arrangements[j].bass!=arrangements[bank].bass);
+                assert(arrangements[j].lead!=arrangements[bank].lead);
+            }
+            for(unsigned scene=0;scene<4;scene++){
+                unsigned lead=0,bass=0;
+                for(unsigned i=0;i<16*bars;i++){
+                    unsigned v=0,w=0;
+                    int n=bass_phrase(bank,scene,0,i,0,mode,&v);
+                    assert(n==bass_phrase(bank,scene,0,i+16*bars,0,mode,&w) && v==w);
+                    PhraseStep a=phrase_step(bank,scene,0,i,0,mode);
+                    PhraseStep b=phrase_step(bank,scene,0,i+16*bars,0,mode);
+                    assert(a.note==b.note && a.velocity==b.velocity && a.reply==b.reply);
+                    if(!(i&15))assert(n>0 && a.note>0);
+                    if(i>=16 && i<32){
+                        if(a.note>0)lead|=1u<<(i-16);
+                        if(n>0)bass|=1u<<(i-16);
+                    }
+                }
+                assert(lead==arrangements[bank].lead && bass==arrangements[bank].bass);
+            }
+        }
+    }
+}
 int main(void)
 {
     panel_defaults();
     panel_reset_city(0);
-    check_phrases();check_bass();
+    const unsigned budget=256*TICKS_PER_FRAME;
+    audio_budget(budget*74/100,256);
+    assert(drum_stride==2 && !audio_lite);
+    for(unsigned i=0;i<1300;i++)audio_budget(0,256);
+    audio_budget(budget*62/100,256);
+    for(unsigned i=0;i<1378;i++)audio_budget(0,256);
+    assert(drum_stride==2);
+    audio_budget(0,256);
+    assert(drum_stride==1);
+    const unsigned initial_room=room_gain;room_gain=0;
+    audio_budget(budget,256);
+    audio_budget(budget,256);
+    audio_budget(budget,256);
+    assert(drum_stride==4 && audio_lite && compact_fx);
+    for(unsigned i=0;i<1379;i++)audio_budget(0,256);
+    assert(drum_stride==1 && !audio_lite && !compact_fx && !phase_relief);
+    room_gain=initial_room;
+    for(unsigned l=0;l<6;l++)if(l!=4){
+        for(unsigned i=0;i<128;i++)strip_color(l,1000,127);
+        assert(fabs((double)strip_color(l,1000,127)-1000)<4);
+        int edge=strip_color(l,-1000,127);
+        assert(l?edge< -1000:edge> -1000);
+    }
+    check_phrases();check_bass();check_arrangements();
     studio[EU_PULSES]=5;studio[EU_LENGTH]=16;studio[EU_ROTATE]=3;
     panel_draft(0,1);
     const unsigned before=groove_patterns[0][0][0].hit[0];

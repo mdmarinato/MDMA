@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Check the standalone editor without a server, network or MIDI device."""
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,6 +9,114 @@ from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 
 EDITOR = Path(__file__).resolve().parents[2] / "docs" / "backup.html"
+
+
+def check_backup_sources(page, folder):
+    # A device with an old flash save, a different RAM project and no
+    # connection to the editor's local working copy. Exercise real MIDI framing.
+    page.evaluate("""() => {
+      const input = Object.assign(new EventTarget(),{id:'in',name:'FM-1'});
+      const flash=fresh(), ram=upgrade(fresh());
+      row(flash)[0]=112;row(ram)[0]=156;
+      window.device={flash:encode(flash),ram:encode(ram),ops:[]};
+      let snapshot;
+      const output={id:'out',name:'FM-1',send(request){
+        const op=request[6],at=op===2?request[7]+(request[8]<<7):0;
+        device.ops.push(op);
+        const reply=[240,...prefix,op,0,at&127,at>>7];
+        if(op===7&&device.reject)reply[7]=1;
+        else if(op===1||op===7){
+          snapshot=wireBytes(op===7?flash:ram);
+          reply.push(snapshot.length&127,snapshot.length>>7,...digits(crc32(snapshot)));
+        }else if(op===2){
+          for(const v of snapshot.slice(at,at+64))reply.push(v&127,v>>7);
+          if(device.corrupt&&at===0)reply[10]^=1;
+        }else throw Error('Unexpected MIDI write');
+        const event=new Event('midimessage');
+        event.data=Uint8Array.from([...reply,247]);
+        queueMicrotask(()=>input.dispatchEvent(event));
+      }};
+      midi={inputs:new Map([['in',input]]),outputs:new Map([['out',output]])};ports();
+    }""")
+    before = page.evaluate("Array.from(bytes)")
+    for button, source, op in [("lastSave", "flash", 7), ("save", "ram", 1)]:
+        page.evaluate("device.ops=[]")
+        with page.expect_download() as download:
+            page.click("#" + button)
+        path = folder / (source + ".json")
+        download.value.save_as(path)
+        assert json.loads(path.read_bytes()) == page.evaluate("device." + source)
+        assert page.evaluate("device.ops") == [op] + [2] * 64
+    page.evaluate("device.ops=[];device.reject=true")
+    page.click("#lastSave")
+    assert "valid save" in page.inner_text("#progress")
+    assert page.evaluate("device.ops") == [7]
+    page.evaluate("device.reject=false;device.corrupt=true")
+    page.click("#lastSave")
+    assert "Invalid device checksum" in page.inner_text("#progress")
+    assert page.evaluate("Array.from(bytes)") == before
+
+    # Explicit conversion can be undone without re-encoding the old file.
+    page.set_input_files("#file", folder / "flash.json")
+    page.wait_for_selector("#upgrade")
+    assert page.evaluate("encode(bytes)") == page.evaluate("device.flash")
+    page.click("#upgrade")
+    assert page.evaluate("encode(bytes).format") == "mdma-native-mgr7"
+    page.click("#undo")
+    assert page.evaluate("encode(bytes)") == page.evaluate("device.flash")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#fresh")
+    assert page.evaluate("Array.from(bytes)") == before
+
+
+def check_patterns(page):
+    page.click('#tabs [value="1"]')
+    for i, note in enumerate(("56", "-2", "-1")):
+        page.locator("#steps select").nth(i).select_option(note)
+    page.click("#copy")
+    assert page.is_disabled("#paste")
+    page.click('#tabs [value="4"]')
+    assert page.is_disabled("#paste") and page.is_disabled("#copy")
+    page.click('#tabs [value="0"]')
+    assert page.is_disabled("#paste")
+    page.select_option("#city", "1")
+    page.click('#tabs [value="3"]')
+    assert "3 melodic steps" in page.inner_text("#pastePlan")
+    before = page.evaluate("Array.from(bytes)")
+    page.click("#listenPaste")
+    page.wait_for_function("!document.querySelector('#work').disabled", timeout=90000)
+    a, b = page.locator("#audition audio").all()
+    checksums = page.locator("#audition audio").evaluate_all(
+        "players=>Promise.all(players.map(async p=>crc32(new Uint8Array(await (await fetch(p.src)).arrayBuffer()))))"
+    )
+    assert checksums[0] != checksums[1]
+    a.evaluate("a=>{a.currentTime=0.5;return a.play()}")
+    b.evaluate("a=>a.play()")
+    assert a.evaluate("a=>a.paused") and b.evaluate("a=>a.currentTime>=0.5")
+    assert page.evaluate("Array.from(bytes)") == before
+    page.click("#paste")
+    assert page.locator("#audition audio").count() == 0
+    assert page.evaluate("readPattern(bytes,3)[0]") == [56, -2, -1] + [0] * 13
+    page.click("#undo")
+    assert page.evaluate("Array.from(bytes)") == before
+    page.click("#redo")
+    page.click("#left")
+    assert page.evaluate("readPattern(bytes,3)[0]") == [-2, -1] + [0] * 13 + [56]
+    page.click("#right")
+    assert page.evaluate("readPattern(bytes,3)[0]") == [56, -2, -1] + [0] * 13
+    page.click('#tabs [value="0"]')
+    page.click("#copy")
+    hits = page.evaluate("readPattern(bytes,0)")
+    page.click("#right")
+    assert page.evaluate("readPattern(bytes,0)") == [[line[-1], *line[:-1]] for line in hits]
+    page.click("#paste")
+    assert page.evaluate("readPattern(bytes,0)") == hits
+    page.set_viewport_size({"width": 375, "height": 812})
+    assert page.evaluate("document.documentElement.scrollWidth") == 375
+    page.set_viewport_size({"width": 1200, "height": 860})
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#fresh")
+    assert page.is_hidden("#upgrade") and page.is_disabled("#undo")
 
 
 def check(engine, folder):
@@ -21,8 +130,10 @@ def check(engine, folder):
     page.route(url, lambda route: route.fulfill(path=EDITOR, content_type="text/html"))
     page.goto(url)
     page.context.set_offline(True)
+    assert page.is_hidden("#upgrade") and "64 shared" in page.inner_text("#summary")
+    check_backup_sources(page, folder)
+    check_patterns(page)
     page.click("#add")
-    page.click("#upgrade")
     assert "bytes" in page.inner_text("#capacity")
     page.select_option("#bank", "7")
     page.locator("#macros input").nth(0).fill("5")
@@ -89,6 +200,9 @@ def check(engine, folder):
     assert "Groove" in page.inner_text("#rollLabel")
     b.evaluate("b=>b.play()")
     assert "Tension" in page.inner_text("#rollLabel")
+    page.click("#arrange")
+    assert page.locator("#bars").input_value() == "8"
+    assert "City cycles require 0.8.5" in page.inner_text("#summary")
     page.select_option("#bars", "1")
     page.select_option("#bounce", "7")
     page.click("#render")
@@ -104,7 +218,7 @@ def check(engine, folder):
     page.set_viewport_size({"width": 375, "height": 812})
     assert page.evaluate("document.documentElement.scrollWidth") == 375
     assert not errors, errors
-    print(engine.name, browser.version, "offline bank and scene A/B, playhead, score, six stems, MIDI and mobile width passed", flush=True)
+    print(engine.name, browser.version, "mock SysEx backups, migration, paste A/B, rotation, bank and scene A/B, playhead, score, six stems, MIDI and mobile width passed", flush=True)
     browser.close()
     return path.read_bytes()
 

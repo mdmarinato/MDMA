@@ -12,6 +12,48 @@ const shared=source.split('// Browser controls')[0];
 const audio=source.slice(source.indexOf('function makeWav'),source.indexOf('// Browser export controls'));
 const {fresh,addCity,row,step,upgrade,bounce,makeWav,makeMidi}=vm.runInNewContext(shared+audio+
   '\n({fresh,addCity,row,step,upgrade,bounce,makeWav,makeMidi})',{atob,btoa,Uint8Array,WebAssembly,setTimeout});
+// Optional published reference. Compare the actual embedded engines
+// using identical MGR6 input, including note-on and note-off timing.
+if(process.env.MDMA_REFERENCE_EDITOR){
+  const previous=readFileSync(process.env.MDMA_REFERENCE_EDITOR,'utf8');
+  const data=previous.match(/const embeddedCore='([^']+)'/)[1];
+  const reference=new WebAssembly.Module(gunzipSync(Buffer.from(data,'base64')));
+  for(let bank=0;bank<19;bank++){
+    const input=fresh();
+    if(bank<3)input[4]=bank;
+    else addCity(input,bank);
+    const a=await bounce(reference,input,63,1);
+    const b=await bounce(module,input,63,1);
+    for(const key of ['pcm','events','ends'])
+      assert.deepEqual(b[key],a[key],'MGR6 bank '+bank+' changed '+key);
+  }
+  console.log('All 19 MGR6 mixes and event streams match the reference.');
+}
+// Print matched pairs independently of the full measurement sweep.
+if(process.env.MDMA_LISTEN){
+  const dest=process.env.MDMA_LISTEN;
+  mkdirSync(dest,{recursive:true});
+  for(const [bank,city] of [[5,'Babilonia'],[18,'Sao-Paulo']]){
+    for(const [label,banks] of [['Bass',[0,0,0,0,4,72,82,0]],['Lead',[4,0,86,85,0,0,0,88]],['Both',[4,0,86,85,4,72,82,88]]]){
+      const pair=[];
+      for(const [scene,name] of [[1,'Groove'],[2,'Tension']]){
+        const input=upgrade(fresh());addCity(input,bank);
+        row(input)[0]=132;row(input)[1]=scene;
+        input.set(banks,4556);
+        const take=await bounce(module,input,63,4);
+        assert.equal(take.clipped,0);
+        assert.ok(take.rms>0);
+        pair.push({take,name});
+      }
+      const target=Math.min(...pair.map(p=>p.take.rms));
+      for(const {take,name} of pair){
+        const scaled=take.pcm.map(v=>Math.round(v*target/take.rms));
+        writeFileSync(join(dest,city+'-'+label+'-'+name+'.wav'),Buffer.from(makeWav(scaled)));
+      }
+      console.log(city,label,target);
+    }
+  }
+}
 const b=upgrade(fresh());
 const dir=process.argv[2];
 if(dir)mkdirSync(dir,{recursive:true});
@@ -104,6 +146,18 @@ for(const [mask,index,name] of [[2,4562,'Bass'],[8,4563,'Lead']]){
   assert.deepEqual(a.ends,b.ends);
   assert.notDeepEqual(a.pcm,b.pcm);
 }
+const arranged=hand.slice();
+arranged[4556]=arranged[4560]=5;
+const cityTake=await bounce(module,arranged,63,1);
+assert.deepEqual(readMidi(renderMidi(cityTake,arranged),1).filter(([c])=>c===0),
+  [[0,45,0,240],[0,52,360,480]]);
+if(dir)for(const mode of [4,5,6]){
+  const v=bass.slice(),bars=4<<(mode-4);
+  v[4556]=v[4560]=mode;
+  const t=await print(v,63,bars,'City-'+bars);
+  readMidi(renderMidi(t,v),bars);
+  writeFileSync(join(dir,'City-'+bars+'.mid'),renderMidi(t,v));
+}
 const alien=bass.slice();row(alien)[32]=1;alien.fill(0,4562);
 const bypass=alien.slice();bypass.fill(0,4560);
 assert.deepEqual((await bounce(module,alien,2,1)).pcm,(await bounce(module,bypass,2,1)).pcm);
@@ -131,13 +185,36 @@ for(const [i,name] of [[0,'Duck'],[8,'Energy'],[16,'Map']]){
 }
 console.log('Offline renderer passed synchronized WAV, MIDI, fixed drum rates and independent controls.');
 if(dir){
+  const colour=b.slice();
+  // Exercise Bass filter, stereo space, colour and the output path.
+  colour.set([80,60,88,54,96,76,0,1,0,0,1,1],4508+36);
+  colour.set([16,80,48,12],4508+20);
+  colour[4508+7]=80;
+  colour[4508+34]=2;
+  colour[4508+35]=1;
+  const processed=await print(colour,63,4,'Master');
+  assert.notDeepEqual(processed.pcm.slice(0,mix.pcm.length),mix.pcm);
+  for(const [i,name] of ['Drums','Bass','Pluck','Lead','Amb','Sparks'].entries()){
+    const v=b.slice();v[4508+36+i]=96;
+    const wet=await print(v,1<<i,1,name+'-colour');
+    const original=await bounce(module,b,1<<i,1);
+    assert.deepEqual(wet.events,original.events);
+    assert.notDeepEqual(wet.pcm,original.pcm,name+' colour is inaudible');
+  }
   writeFileSync(join(dir,'measurements.json'),JSON.stringify(report,null,2));
-  const recipes=[];
+  const recipes=[],cities=[];
   for(let bank=3;bank<19;bank++){
     const city=upgrade(fresh());addCity(city,bank);
     const r=row(city);r[0]=132;r[111]=0;r[113]=0;
     for(let scene=0;scene<4;scene++){
       r[1]=scene;
+      const arranged=city.slice();
+      arranged.set([4,0,86,85,4,72,82,88],4556);
+      const take=await bounce(module,arranged,63,4);
+      assert.equal(take.clipped,0);
+      const notes=readMidi(renderMidi(take,arranged),4);
+      const onsets=channel=>notes.filter(([c])=>c===channel).map(n=>n[2]);
+      cities.push({bank,scene,bass:onsets(0),lead:onsets(2)});
       // Apply both optional banks to the same project and variations.
       for(const legacy of [true,false]){
         const copy=city.slice();
@@ -158,6 +235,9 @@ if(dir){
       }
     }
   }
+  writeFileSync(join(dir,'arrangements.json'),JSON.stringify(cities,null,2));
+  for(const part of ['bass','lead'])
+    assert.equal(new Set(cities.map(r=>JSON.stringify(r[part]))).size,64,part);
   const groove=recipes.filter(r=>!r.legacy && r.scene===1);
   for(const layer of [1,3])
     assert.equal(new Set(groove.map(r=>JSON.stringify(r.signatures[layer].onsets))).size,16);

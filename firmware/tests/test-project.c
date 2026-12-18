@@ -8,11 +8,18 @@ static void finish_write(void)
     for(unsigned i=0;i<40 && mdma_store_pending(&groove_store);i++)save_probe_poll(false);
     assert(!mdma_store_pending(&groove_store));
 }
+static bool fail_read(void *ctx,uint32_t addr,void *dest,uint32_t len)
+{
+    (void)ctx;(void)addr;(void)dest;(void)len;
+    return false;
+}
+
 int main(void)
 {
     memset(flash,255,sizeof flash);
     panel_defaults();
-    save_probe_boot();
+    save_probe_boot();groove_autosave_boot();
+    assert(project_mode && live_expand && !autosave_suspended && !erases);
     for(unsigned i=0;i<CITY_COUNT;i++){
         if(i>=FACTORY_COUNT)city_recipe[i]=i-FACTORY_COUNT+1;
         panel_reset_city(i);
@@ -24,14 +31,28 @@ int main(void)
     groove_encode(legacy);
     assert(request_city_write(0,legacy,sizeof legacy));finish_write();
     assert(request_city_write(2,legacy,sizeof legacy));finish_write();
-    page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
-    assert(autosave_suspended && project_mode && live_expand);
+    unsigned initial=erases;
+    save_probe_boot();groove_autosave_boot();
+    assert(autosave_suspended==AUTO_NEW_PROJECT && project_mode && live_expand);
+    assert(active_city==7 && city_count==8 && !extra_steps());
+    ++groove_edits[0].bpm;
+    fm1_ms+=60000;groove_autosave();
+    assert(!mdma_store_pending(&groove_store) && erases==initial);
+    page=PAGE_SAVE;save_row=SAVE_MAIN;enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(!save_current_city && !save_confirm);
+    save_current_city=true;save_probe_poll(true);
+    assert(!mdma_store_pending(&groove_store) && erases==initial);
+    save_probe_boot();groove_autosave_boot();
+    assert(groove_edits[0].bpm==legacy[8] && autosave_suspended==AUTO_NEW_PROJECT);
+    save_kind=2;save_probe_poll(true);finish_write();
+    assert(autosave_suspended==AUTO_NEW_PROJECT && !memcmp(flash+MDMA_STORE_HEADER,legacy,sizeof legacy));
+    save_kind=0;
     for(unsigned i=16;i<64;i++)assert(shape_set(step_key(i%8,0,i/16,i%16),0,1));
     studio[DUCK_DEPTH]=75;cents[2]=-37;scene_mutes[0]=70;
     routes[1][3]=(ModRoute){MOD_HOLD,MOD_PITCH,-16,2};
     assert(project_encode(wire) && project_load(wire,sizeof wire,false));
     assert(!memcmp(project_work,legacy,sizeof legacy));
-    assert(request_city_write(0,wire,sizeof wire));finish_write();
+    save_probe_poll(true);finish_write();
     assert(!autosave_suspended);
     active_city=0;studio[DUCK_DEPTH]=1;clear_live_steps();
     save_probe_boot();
@@ -44,6 +65,12 @@ int main(void)
     assert(project_load(wire,sizeof wire,true) && !studio[PHRASE_MODE] && !studio[PLUCK_REPLY]);
     assert(project_load(extended,sizeof extended,true) && studio[PHRASE_MODE]==1 && studio[PLUCK_REPLY]==87);
     assert(project_load(wire,sizeof wire,true) && project_encode(again) && !memcmp(again,wire,sizeof wire));
+    page=PAGE_LAB;lab_tab=LAB_STUDIO;studio_page=PHRASE_MODE/4;
+    enc[ENC_KNOB1]=5;panel_scan_knobs();
+    assert(studio[PHRASE_MODE]==5 && autosave_suspended==AUTO_NEW_PROJECT);
+    assert(project_encode(extended) && project_load(extended,sizeof extended,true));
+    assert(studio[PHRASE_MODE]==5 && extra_steps()==48);
+    assert(project_load(wire,sizeof wire,true) && !studio[PHRASE_MODE]);
     ++city_ghost_time_q12[7];
     assert(fingerprint==autosave_fingerprint(again));
     groove_edits[7].bpm=92;
@@ -114,9 +141,100 @@ int main(void)
     ++fm1_ms;groove_autosave();assert(mdma_store_pending(&groove_store));
     finish_write();save_probe_boot();
     assert(erases==before+1 && groove_edits[0].bpm==132 && city_count==FACTORY_COUNT);
-    page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
+    page=PAGE_LAB;lab_tab=LAB_STUDIO;studio_page=PHRASE_MODE/4;
+    enc[ENC_KNOB1]=4;panel_scan_knobs();
     panel_factory_reset();fm1_ms+=60000;groove_autosave();
     assert(autosave_suspended==AUTO_NEW_PROJECT && !mdma_store_pending(&groove_store));
+    /* Activating a City cycle in an existing MGR7 set needs a full
+     * project save. Saving just a city cannot waive that requirement. */
+    save_current_city=false;
+    save_probe_poll(true);finish_write();
+    assert(!autosave_suspended && project_mode);
+    page=PAGE_LAB;lab_tab=LAB_STUDIO;studio_page=BASS_CYCLE/4;
+    enc[ENC_KNOB1]=4;panel_scan_knobs();
+    assert(studio[BASS_CYCLE]>=4 && autosave_suspended==AUTO_NEW_PROJECT);
+    save_current_city=true;
+    save_probe_poll(true);finish_write();
+    assert(!strcmp(panel_notice,"CITY SAVED"));
+    unsigned saved_city_erases=erases;
+    panel_factory_reset();fm1_ms+=60000;groove_autosave();
+    assert(autosave_suspended==AUTO_NEW_PROJECT && !mdma_store_pending(&groove_store));
+    assert(erases==saved_city_erases && !save_current_city);
+    save_probe_poll(true);finish_write();
+    assert(!autosave_suspended && erases==saved_city_erases+1);
+    save_probe_boot();assert(project_mode && studio[BASS_CYCLE]>=4);
+
+    /* A write staged while idle can finish after a format change.
+     * Its older snapshot cannot authorize the newly selected format. */
+    assert(project_load(legacy,sizeof legacy,true));
+    groove_autosave_boot();
+    groove_edits[0].bpm=151;
+    fm1_ms+=AUTOSAVE_SILENCE_MS;
+    groove_autosave();
+    assert(background_save && mdma_store_pending(&groove_store));
+    save_probe_poll(false);
+    assert(groove_store.phase==S_PROGRAM);
+    page=PAGE_SAVE;save_confirm=true;
+    assert(!panel_buttons(1u<<BTN_OCT_UP,0) && !save_confirm);
+    assert(!strcmp(panel_notice,"AUTOSAVE BUSY. STOP PLAYBACK"));
+    page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
+    assert(autosave_suspended==AUTO_NEW_PROJECT);
+    finish_write();
+    assert(autosave_suspended==AUTO_NEW_PROJECT);
+    unsigned written=erases;
+    fm1_ms+=60000;groove_autosave();
+    assert(!mdma_store_pending(&groove_store) && erases==written);
+    assert(mdma_store_load(&groove_store,0,wire,sizeof wire,0) && get32(wire)!=PROJECT_MAGIC);
+
+    /* A failed post-commit read must lock only the affected slot.
+     * A later idle timeout must never erase its other copy. */
+    for(unsigned k=0;k<=2;k+=2){
+        save_kind=k;save_action=0;save_current_city=false;
+        save_probe_poll(true);
+        for(unsigned n=0;n<30 && groove_store.phase!=S_COMMIT;++n)save_probe_poll(false);
+        assert(groove_store.phase==S_COMMIT);
+        groove_store.flash.read=fail_read;
+        save_probe_poll(false);
+        groove_store.flash.read=groove_read;
+        assert(!strcmp(panel_notice,"SAVE VERIFY FAIL"));
+        assert(!groove_save_ready && (k?!point_available[2]:point_available[2]));
+        assert(autosave_suspended==AUTO_NEW_PROJECT);
+        written=erases;
+        save_probe_poll(true);finish_write();
+        assert(!strcmp(panel_notice,"SAVE BLOCKED") && erases==written);
+    }
+    save_probe_boot();
+    assert(groove_save_ready && project_mode && point_available[2] && point_present[2]);
+    save_kind=0;
+
+    /* Boot and restore must choose the same valid backup in either order.
+     * Simulate a committed, CRC-correct but semantically invalid city. */
+    for(unsigned reverse=0;reverse<2;++reverse){
+        memset(flash,255,sizeof flash);
+        assert(project_load(legacy,sizeof legacy,true));
+        save_probe_boot();
+        assert(request_city_write(2,legacy,GROOVE_RECORD));finish_write();
+        uint8_t *good=flash+2*8192;
+        uint8_t *bad=good+4096;
+        memcpy(bad,good,4096);
+        put32(bad+8,2);
+        bad[MDMA_STORE_HEADER+4]=CITY_COUNT;
+        put32(bad+16,mdma_crc32(bad+MDMA_STORE_HEADER,GROOVE_RECORD));
+        if(reverse){
+            for(unsigned i=0;i<4096;++i){
+                uint8_t swap=good[i];good[i]=bad[i];bad[i]=swap;
+            }
+        }
+        save_probe_boot();
+        const unsigned prior=erases;
+        assert(!point_available[2] && point_present[2]);
+        groove_edits[7].bpm=91;
+        assert(point_restore(2) && groove_edits[7].bpm==legacy[8+7*GROOVE_CITY_BYTES]);
+        assert(erases==prior && !mdma_store_pending(&groove_store));
+        flash_ok=false;save_probe_boot();
+        assert(!groove_save_ready && !point_available[2] && !point_present[2] && !point_restore(2));
+        flash_ok=true;
+    }
     puts("Reset resumes city autosave after silence without migrating a pending project");
     puts("MGR7 migration, eight cities, 64 edits, POINT, boot, partial save, invalid records and downgrade passed");
     return 0;

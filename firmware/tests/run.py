@@ -18,7 +18,7 @@ FW = TESTS.parent
 ROOT = FW.parent
 BUILD = ROOT / "build"
 QUICK = ("storage", "project", "studio", "panel", "lab", "performance", "cities", "export")
-MODES = ("studio", "stress", "lab", "eq", "dry", "roll")
+MODES = ("studio", "city", "stress", "lab", "eq", "dry", "roll", "live")
 
 
 def generate(work):
@@ -60,7 +60,11 @@ def emu_jobs(dist, image, work):
     jobs = {"lcd": [["node", TESTS / "test-lcd.mjs", dist, image]]}
     for mode in MODES:
         for clock in ("60", "100"):
-            jobs[f"{clock}-{mode}"] = [["node", TESTS / "audio-budget.mjs", dist, image, clock, mode]]
+            if mode == "live":
+                jobs[f"{clock}-live"] = [["node", TESTS / "compare-audio.mjs", dist, image,
+                                          image, work / f"live-{clock}", "live", clock]]
+            else:
+                jobs[f"{clock}-{mode}"] = [["node", TESTS / "audio-budget.mjs", dist, image, clock, mode]]
     for clock in ("60", "100"):
         jobs[f"{clock}-profile"] = [["node", TESTS / "playback-profile.mjs", dist, image, clock]]
     jobs["compare"] = [["node", TESTS / "compare-audio.mjs", dist, old, image]]

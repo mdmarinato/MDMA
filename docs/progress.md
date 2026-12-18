@@ -1,85 +1,10 @@
-# MDMA development log
-
-[Roadmap](roadmap.md) · [Build](build.md) · [Published 0.8.2](../downloads/v0.8.2/README.md)
-
-The work started at `8d36e8e`. The internal 0.9.0 release candidates below led to the numbered 0.8.2 release.
+# Project status
 
 ## Resume
 
-[PR #26](https://github.com/mdmarinato/MDMA/pull/26) · 0.8.2 · [software report](qualification.md) · [device checklist](hardware.md)
-Next · run the physical checklist on an FM-1. Record save and recovery behavior, USB, MIDI and long-session audio margins. Retain an external MGR6 backup.
-Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks.
-Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
+MDMA 0.8.5 uses one firmware for Prisma and Classic. See [controls](controls.md), [software checks](qualification.md) and [build instructions](build.md).
+Next, repeat the [device checklist](hardware.md) on the final package before making further changes.
 
-## 1. Flash integrity and regression tests
+## History
 
-Commit `eba49ee` aborts before erase on a failed read of either copy. The ownership check also requires the target sequence to match. The boot path no longer scans all ten slots twice to derive a global sequence. CRC32 uses a 64-byte nibble table. The host and firmware builds reject implicit function declarations.
-
-The new [storage suite](../firmware/tests/test-storage.c) and the existing integration suite passed with ASan and UBSan. Five save kinds × three generation layouts covered 455 injected read failures, 15 interrupted erases, 285 save boundaries and 1,020 failed or partial page and commit writes. A synthetic 0.6.2 orphan record allowed export of the older set with writes blocked. An original affected device image remains unavailable. These are simulated faults.
-
-## 2. Timing units and panel structure
-
-Split MAP, SEQ, city management and pattern editing into screen-specific modules. Named DAC and mixer rates keep the 27 Hz DC corner and twelve-second tail timer explicit. The first guard trial built with JieLi and measured zero late blocks in stress and Lab at 60 MHz and EQ at 100 MHz. Minimum margins of 3.42%, 3.99% and 31.66% respectively still require work at 60 MHz.
-
-## 3. Arrangement and performance controls
-
-New cities choose deterministic per-layer variations. Existing sets keep their stored choices. Added Euclidean drum drafts, six undo levels with redo, scene energy, strip morphs, per-lane swing, independent sample and hold, adjustable ducking and five XY paths. Studio and Live are accessible from Tools. The first Lab and panel sanitizer runs passed after updating the guard threshold test. Sound banks and project persistence are still in development.
-
-## 4. Save format and load guard
-
-A guard trial gave 12.39% stress and 11.76% Lab margin at 60 MHz and at least 38.47% EQ margin at 100 MHz. The guard lengthens the mixer control interval under load and fades the room out in 64 mixer ticks. Run the complete matrix again on the final binary.
-
-The opt-in MGR7 record keeps the 4,072-byte sector payload. SYSTEM K2 clockwise arms project mode and pauses autosave until an explicit full save. Legacy K1 behavior stays available. Eight-city migration, 64 edits, boot, POINT, partial save, downgrade and malformed data passed the host project suite. Project settings belong to SAVE ALL. Keep an external MGR6 backup. Compression can refuse a dense set before writing. Never downgrade firmware with MGR7 on flash.
-
-## 5. Audio experiments and offline renderer
-
-The Studio sanitizer test passed with Euclidean previews, history rollover, independent S&H, the 88-frame limiter impulse, all five paths and extreme settings. Added opt-in strip colors, master conditioning, TPT and ladder bass alternatives, four-line feedback delay network, linked lookahead and dither. A separate freestanding build of the same C sources now renders at a fixed drum rate and collects note events without a device. The JavaScript and C project codecs agreed on all 64 records across eight cities, invalid settings and the sector size limit. Full emulator qualification is running.
-
-## 6. City Designer and clean build checks
-
-Integrated the compressed renderer into the standalone HTML. A fresh module runs all generators for every stem, preserving timing and deterministic note events. Chromium and Firefox produced all six one-bar stems and MIDI in headless tests. The Node harness verified the WAV headers, independent macro changes, shared events and 1/2/4/8/16-bar lengths. The first clean build exposed outdated symbol names in the memory report. UBSan then found a signed multiply overflow in the 128-frame mixer ramp. The equivalent 3525/16384 ratio fits in 32 bits. The firmware, renderer and timing matrix were rebuilt for this fix. Verify the final results before installing.
-
-## 7. Extended loads and recovery
-
-A twelfth workload enabled all Studio banks. The initial 60 MHz run missed 174 deadlines. The guard now keeps the requested output delay with fixed attenuation and bypasses smoothing and dither. The emergency tier retains trim and suspends Amb widening and master tone controls. The repeat measured zero late blocks with 13.02% margin at 60 MHz and 45.58% at 100 MHz. The guard is disabled for offline renders. The USB simulation exported and restored a full eight-city MGR7 project across reboot with all 64 records, active selection and untouched POINT sectors. Filter sweeps and 19 impulse tests passed. Both browsers fit a 375-pixel viewport.
-
-## 8. Candidate qualification and handoff
-
-Commit `9091e13` built the verified 0.9.0-rc1 firmware. The [RC1 qualification report](https://github.com/mdmarinato/MDMA/blob/5c3179c/docs/qualification.md) lists the 49,636 measured blocks, 12 workloads, host checks, Firefox throughput and offline measurements. Minimum margins were 11.20% at 60 MHz and 37.73% at 100 MHz with no late blocks. The full test guide includes [Studio and Live](production.md#studio-and-live) on both skins. The scheduled stable download check now compares the released editor with its own tag.
-
-## 9. Optional city phrasing
-
-The RC2 build adds Studio bank 13. Each of the 19 origins has a distinct rhythm and a six-note motif. One, two or four bars drive the Lead. Pluck can answer a gap. Explicit step edits take precedence. Zeroing all four controls omits the optional eight-byte PHR1 extension, preserving the previous MGR7 wire layout. Use RC2 to read projects with PHR1. Keep a separate MGR6 backup.
-
-The Studio and project sanitizer suites passed along with the C and City Designer round trips, including malformed extensions. The new renderer records Lead gate ends for MIDI. Full timing measurements and the editor handoff follow in the next checkpoint.
-
-## 10. Editor, backup validation and MIDI
-
-The RC2 editor compares four-bar loops without replacing the set. Both headless browsers passed lead and pluck visualization, the playhead switch, six stems, MIDI and mobile layout. The MIDI tests cover exact bar boundaries and Lead releases. The C and browser decoders reject 17 additional invalid city fields and truncated extensions. The sector tests check an exact fit and a one-byte overflow.
-
-The four-bar test rendered 16 recipes × four scenes twice. Lead onset sequences rose from 1 to 58. Bass stayed unchanged. With all phrase controls at zero, RC1 and RC2 produced identical JSON, PCM and note events on 19 one-bar MGR6 mixes and the RC1 eight-bar MGR7 demo.
-
-## 11. RC2 verification
-
-Commits `01cf846` and `5fa3129` contain the firmware and editor updates. The [RC2 report](https://github.com/mdmarinato/MDMA/blob/38cd2e9/docs/qualification.md) covers all 49,638 timed blocks across twelve workloads. Minimum headroom was 11.88% at 60 MHz and 37.93% at 100 MHz. No blocks missed their deadlines. The standalone editor passed both browsers. Firefox emulation was slower than real time in the headless test. The clean JieLi build matched the candidate checksum.
-
-## 12. Bass and synth controls
-
-RC3 adds a four-control Studio bank. The 19 Bass motifs can follow one, two or four bars. Key changes with no intervening rest can glide. A separate fundamental blend and triangle control change Bass and Lead timbre. The editor can compare either bank in isolation. Both the browser and the firmware use the PHR2 trailer only for nonzero bank 14 settings. Clearing that bank restores the prior wire format.
-
-The sanitizer tests checked distinct rhythms, ties, glide, exact sector capacity and one-byte overflow. The C and browser codecs agreed. JSON, PCM and event comparisons against RC2 matched on 19 one-bar MGR6 mixes and the eight-bar RC2 MGR7 demo with bank 14 disabled. The first 60 MHz Studio trial fell below the 10% target. The revised triangle and control smoothing recovered headroom. Verify the actual knob positions and repeat the timing matrix before handoff.
-
-## 13. RC3 verification and shorter test runs
-
-The old Studio workload moved to the next bank before every encoder step had arrived. The test now checks the actual 56 values before timing starts. The LCD tour also checks banks 13 and 14 on both skins. The [RC3 report](qualification.md) replaces the previous timing table. City Designer reports compressed capacity before export, compares banks or scenes and follows each player's score. The [short edit cycle](build.md#short-edit-cycle) separates fast checks from full verification.
-
-
-## 14. RC4 device candidate
-
-Commit `2f8361a` updates drum scenes, ARP, MAP, kit mute and the two SAVE rows. The [test package](https://github.com/mdmarinato/MDMA/blob/51d475d/downloads/v0.9.0-rc4/mdma-0.9.0-rc4.fwsc) matches the pinned SHA-256. The offline editor includes the rebuilt renderer. The Lab benchmark now verifies 24 routes before playback. All 18 emulator jobs passed with zero late blocks across 49,637 timed blocks. See [measurements and browser limits](https://github.com/mdmarinato/MDMA/blob/51d475d/docs/qualification.md) and [controls](production.md#performance-controls). Physical device testing is pending.
-
-## 15. MDMA 0.8.2
-
-The numbered build at `2056d00` uses the stable USB identity and includes the previous candidate features. Both skins show NEXT across screens. The review closes when a queued city arrives. GLOBAL scrolls through eleven settings, with six rows above a dedicated footer. The help panels spell out the controls and the drum sequencer lists the current knob assignments.
-
-The [release](../downloads/v0.8.2/README.md) includes the firmware, checksum and offline City Designer. The public download list retains 0.5.7 for comparison and migration. [Measurements](qualification.md) cover software tests. Hardware validation remains open.
+[Release history](../CHANGELOG.md) · [Earlier development log](https://github.com/mdmarinato/MDMA/blob/8922268593edfdded14e53a158e05bd47721f09b/docs/progress.md)

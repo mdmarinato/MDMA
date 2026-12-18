@@ -2,6 +2,12 @@
 
 [Controls](controls.md) · [Skins](skins.md) · [City Designer](backup.md)
 
+## Play a transition
+
+1. Start PLAY. Count four beats. Hold EDIT and turn knob 1 to the left to soften the mix.
+2. Turn knob 2 up on the last beat. Release EDIT on beat one. The mix comes back and the echo decays. Try knob 3 for space or knob 4 for drive. The four knobs affect all sounding layers. [Both skins](screens.md#playing-live)
+3. In SEQ hold SEQ and tap OCT−. Choose a new variation. Hold SEQ and tap OCT+ to paste. Try REC to undo, then SEL to redo. [What gets copied](production.md#move-a-pattern)
+
 ## Choose any combination of drums
 
 Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with knob 4. Count the black keys from the left.
@@ -37,26 +43,27 @@ Step memory holds **16 shared records** in MGR6 or **64** in [MGR7](production.m
 ## ARP and performance controls
 
 1. Tap **ARP**. It opens enabled. Choose a layer with **OCTAVE −/+**. PRESETS changes the city. READY means the arpeggiator is enabled. MIDI WAIT means the external clock is stopped.
-2. Hold a chord on the white keys. While PLAYING, colored bars mark held keys and a white bar marks the sounding step. Release the keys to stop. With an external clock, start the MIDI transport on the source.
+2. Hold a chord on the white keys, even with all six layers off. While PLAYING, colored bars mark held keys and a white bar marks the sounding step. Release the keys to stop. With an external clock, start the MIDI transport on the source.
 3. Turn knob 1 for note order, knob 2 for speed, knob 3 for octaves and knob 4 for note length. Percussive sounds still decay naturally.
 4. Tap the last black key for DIRECT play. Tap it again to resume arpeggiation. Press **ARP** to exit.
 
-Hold **EDIT** for the [current controls](screens.md#arpeggiator). The full shortcut list follows. Black keys count from the left.
+Hold **GLO** for the [current controls](screens.md#arpeggiator). The full shortcut list follows. Black keys count from the left.
 
 | Gesture on the ARP page | Action |
 | --- | --- |
-| Black keys 1–4 | Append INTRO, GROOVE, TENSION or PEAK to a stopped chain. Up to eight bars fit. |
-| Black keys 9 and 10 | Clear or run the chain. Each entry lasts one bar. Select a scene outside ARP to stop chaining. |
-| Black keys 5 and 6 | Store the current mixer in A or B. |
-| Black keys 7 and 8 | Recall A or B, including layers, drum mutes, mix, FX and EQ. |
+| Black keys 1–4 | Choose Intro, Groove, Tension or Peak by hand. The last choice plays from the next bar. |
+| Black keys 5–10 | Toggle individual layers without moving the keyboard to another instrument. |
+| Last black key or SEL | Switch between ARP and Direct. |
+| SELECT or OCT−/+ | Choose the instrument. |
 | ALGORITHM and REC | Set a fill length of 1–16 steps and queue or cancel a fill. Enable DRUMS first. |
-| SELECT and SEL | Choose a MIDI target and arm learning. Move one controller. Press ENV to clear the selected assignment. |
 
-The lower readout shows the last snapshot action, chain, fill or MIDI assignment. Press LFO to undo the last chain edit.
+**DRUM FILL 2 STEPS** means a short drum variation on steps 15 and 16 of the next bar. Set the length with ALGORITHM. The fill waits for REC before it is queued.
 
-ARP settings, the chain, fill length, learned CCs and A/B snapshots last for the session. Recalling a snapshot changes actual mixer values, which can be saved. Use CITY BACKUP for a separate copy of one city.
+**Mix A/B.** Press REC in MIXER. Turn SELECT to choose Store or Recall for A or B and confirm with SEL. A snapshot includes layers, drum mutes, mix, FX and EQ. Recalling changes the actual mixer values, which you can save. Snapshots, ARP settings, fill length and MIDI assignments last for the session.
 
 ## MIDI
+
+**Learn a controller.** Open GLO → MIDI LEARN with SEL. Turn SELECT to a target, press SEL and move one controller. SEL cancels learning. ENV clears the selected mapping. FREE means there is no assignment. Leaving this page disarms learning.
 
 MIDI Continue preserves the position and starts a new tempo measurement so the pause does not affect BPM. Start resets the position.
 

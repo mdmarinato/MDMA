@@ -2,7 +2,9 @@
 
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 
-**Save formats.** MGR6 preserves 16 shared step records. Its extra 48 slots are temporary. [MGR7 project mode](production.md#step-memory-and-migration) stores up to 64 records and the Studio and performance tool settings. Keep a separate MGR6 copy for older firmware.
+**0.8.5.** City cycles use PHR3. Keep your original JSON and follow [the downgrade procedure](production.md#city-cycles) before reinstalling 0.8.2. An older readable city backup remains available when the newer copy has invalid city data. Writes to that pair remain blocked. A committed deletion still takes precedence.
+
+**Save formats.** 0.8.5 starts new sets in MGR7. Older files keep their format in the editor. On the FM-1, opening an MGR6 save pauses autosave until you confirm MAIN SAVE → ALL CITIES. MGR6 preserves 16 shared step records. Its extra 48 slots are temporary. [MGR7 project mode](production.md#step-memory-and-migration) stores up to 64 records and the Studio and performance tool settings. Keep a separate MGR6 copy for older firmware.
 
 City Designer is a single HTML file. It runs locally and has no dependencies. Keep a copy of your original JSON before changing any city, installing a new version or returning to an earlier release.
 
@@ -14,16 +16,20 @@ Since 0.7.7, MDMA clears the removed cities’ step records and validates new sa
 
 ## Edit without a device
 
-1. Download [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.2/MDMA-City-Designer-0.8.2.html). Open the saved HTML in a browser.
+1. Download [City Designer 0.8.5](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) and open the saved HTML in a browser.
 2. Start from the factory set or choose **Open JSON**. A set holds Búzios, Rio, Ibiza and up to five additional cities. Choose an unused recipe and click **Add city** to create one.
 3. Select a city. Set BPM, root, scale, swing and scene. Choose a layer. **Sound from** borrows a source from another city. Edits stay with the active city.
 4. **Drums** has six rows of 16 hits per scene and variation. **Bass, Pluck, Lead and Sparks** have 16 note selectors per variation. Auto follows the built-in phrase. Choose a pitch, Rest or Tie to override a step across scenes. Tie skips the attack. **Amb** is a continuous drone.
 5. Use Sound for the four tone controls and their modes. Values range from −20 to +20 encoder steps. Mix and Effects use 0–127. EQ uses −9 to +6 dB. See [the knob map](controls.md#mix-fx-and-eq).
 6. Export JSON to save the whole set including the active city. Closing the tab discards unexported changes.
 
+### Hear a pattern before pasting
+
+Choose **Copy pattern**, move to a destination and review the proposed changes. **Listen A/B** renders one bar of the current mix and one with the temporary paste. Click **Paste pattern** to keep the change. The arrows shift a pattern by one step. Undo and redo work locally. A paste that would exceed the record or byte budget is refused.
+
 ### Give each city a different phrase
 
-New cities start on variation 1. In Hold mode the default bass cycles through the same four scale degrees every 32 steps per degree. Try **Vary all melodies** to switch Bass, Pluck, Lead and Sparks together. This changes the active variations using the city recipe and current settings. It leaves the original notes, drums and Amb intact. You can also change a single layer’s variation. The editor shows the overrides, not a transcription of a generated performance.
+New cities choose variations from the recipe. In Hold mode the default bass cycles through the same four scale degrees every 32 steps per degree. Try **Vary all melodies** to switch Bass, Pluck, Lead and Sparks together. This changes the active variations using the city recipe and current settings. It leaves the original notes, drums and Amb intact. You can also change a single layer’s variation. The editor shows the overrides, not a transcription of a generated performance.
 
 ![Melodic steps and sound controls](screens/designer.png)
 
@@ -33,7 +39,8 @@ The summary counts shared edit records across the whole set. Shapes, rules, para
 
 Connect the FM-1. Use a browser with Web MIDI support, click **Connect MIDI**, grant SysEx access and choose the FM-1 for input and output.
 
-- **Download cities as JSON** reads the device, including unsaved edits. Use **Open JSON** to edit that file.
+- **Download current setup** reads the live set, including unsaved edits. During conversion this is the in-memory project.
+- **Back up last save** requires a readable 4,072-byte main save and silence. It reads the saved bytes without incorporating live changes. Use this before **Save All** to keep a legacy MGR6 file. If unavailable it reports an error. Use **Open JSON** to verify your file. A legacy file retains MGR6 until you explicitly upgrade the tab.
 - **Restore this set to FM-1** sends the set currently shown. Stop playback, confirm the list of cities and wait for completion. A restore replaces the main save and removes any cities absent from the set. The separate CITY BACKUP is kept.
 - If the cable disconnects or verification fails, keep your backup. Check the device state before retrying. The firmware acknowledges success after reading the committed data back from flash.
 

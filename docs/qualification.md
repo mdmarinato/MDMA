@@ -1,93 +1,32 @@
-# 0.8.2 software qualification
+# Software checks · MDMA 0.8.5
 
-[Studio and project guide](production.md) · [Build instructions](build.md) · [Roadmap](roadmap.md) · [Device checks](hardware.md)
+[Download](../downloads/v0.8.5/README.md) · [Reproduce the checks](build.md) · [Physical FM-1 checklist](hardware.md)
 
-The 0.8.2 package contains 612,218 bytes and identifies as `FM-1_63770001`. Its [SHA-256](../firmware/release.sha256) is `30f0c85850e09ba723bad96080dc68e1860c5cc17366dffd40b8494b3db2d656`.
+## Coverage
 
-## Storage and host coverage
+- All eight quick checks and the full host suite passed.
+- The LCD suite exercised both skins, manual scenes, help, bank switching, recording, drum auditions and city changes.
+- The offline renderer matched all 19 reference MGR6 mixes and event streams. Chromium and Firefox passed the editor suite with simulated SysEx, MIDI, six stems and mobile layout.
+- Migration checks covered old saves, interrupted conversion, CRC recovery and restart after saving a project.
+- Against RC4, playback and the six-layer recording matched sample for sample at 60 MHz. At 100 MHz the RMS differences were 0.0166 dB and 0.0553 dB respectively. Neither capture clipped.
 
-- The [fault tests](../firmware/tests/test-storage.c) cover five save kinds and three generation layouts. Simulated failed reads leave the erase count and both sectors unchanged. CRC, partial writes, interrupted erases and commit boundaries are exercised across A/B slots. The 0.6.2 orphaned-step test uses a synthetic image.
-- The [USB simulation](../firmware/tests/test-integration.c) restored eight cities, phrase controls, the active city and all 64 edits across reboot without modifying POINT sectors. Tests include old versions, partial save isolation, downgrade, overflow, invalid settings and duplicate step keys. The [browser codec test](../firmware/tests/city-data.mjs) requires byte-for-byte C round trips.
-- The test suite includes 608 reference pattern cases, 19 banks × four scenes under both normal and guarded playback, both display skins, timing, MIDI, filter sweeps, Studio controls and the embedded renderer. Clean JieLi builds reject implicit function declarations. Static use is 345,644 of 581,564 application bytes, 58,592 of 98,304 data/BSS bytes and 157,664 of 344,064 pool bytes. Runtime stack peaks remain unmeasured.
+The measurements below describe FM-1 Emu. The final package still needs a hardware pass.
 
-## Display checks
+## Audio timing
 
-The [LCD tour](../firmware/tests/test-lcd.mjs) ran on both skins. It checked the NEXT banner during navigation, cancellation and the bar transition, the stationary title in safe mode, and the separation between the list and the footer on all eleven GLOBAL settings. The [panel tests](../firmware/tests/test-panel.c) check that a queued change closes old save and reset prompts without writing flash. The [visual guide](screens.md) uses captures from the packaged firmware.
-
-## FM-1 Emu timing
-
-[Audio budget](../firmware/tests/audio-budget.mjs) with JIT and timed LCD. A block of 256 stereo frames has 5,802.67 µs. There were **zero late blocks** across 49,638 measured blocks. All editing intervals also reported zero. Each row shows the highest block time and lowest margin for that workload.
+`mdma-0.8.5.fwsc` · SHA-256 `76cb48dddc4296ff47cb4bd5b001597fc3b3448a227853388fcec49a32d1cda1`
 
 | Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dry | 3,923.38 µs | 32.39% | 6,207 | 3,641.21 µs | 37.25% | 6,208 |
-| Eq | 4,135.88 µs | 28.72% | 6,207 | 3,569.62 µs | 38.48% | 6,207 |
-| Roll | 4,453.50 µs | 23.25% | 1,379 | 3,468.12 µs | 40.23% | 1,378 |
-| Stress | 5,188.88 µs | 10.58% | 6,891 | 3,942.62 µs | 32.05% | 6,891 |
-| Lab | 5,183.17 µs | 10.68% | 2,068 | 3,325.67 µs | 42.69% | 2,067 |
-| Studio | 5,214.92 µs | 10.13% | 2,067 | 3,699.08 µs | 36.25% | 2,068 |
+| Dry | 4,095.21 µs | 29.43% | 6,207 | 3,584.83 µs | 38.22% | 6,207 |
+| EQ | 3,792.46 µs | 34.64% | 6,205 | 3,557.88 µs | 38.69% | 6,207 |
+| Roll | 4,118.67 µs | 29.02% | 1,379 | 2,949.21 µs | 49.17% | 1,378 |
+| Stress | 4,661.38 µs | 19.67% | 6,891 | 3,790.67 µs | 34.67% | 6,891 |
+| Lab | 4,477.58 µs | 22.84% | 2,068 | 3,079.17 µs | 46.94% | 2,067 |
+| Studio | 4,607.79 µs | 20.59% | 2,067 | 3,512.08 µs | 39.47% | 2,068 |
+| City 16 | 4,618.96 µs | 20.40% | 5,512 | 3,313.67 µs | 42.89% | 5,513 |
+| Live | 4,076.58 µs | 29.75% | 1,380 | 3,519.62 µs | 39.34% | 1,380 |
 
-**Studio at 60 MHz is close to the limit.** The observed peak was 5,214.917 µs against a 5,222.4 µs ceiling for 10% headroom. The Lab workload verifies all 24 modulation routes in memory. Studio waits for queued encoder turns and checks all 56 Studio settings before measuring. The previous driver could spill turns into the next bank. Its Studio timings are not directly comparable.
-
-The 0.8.1 minimum was 3.65% at 60 MHz and 18.98% at 100 MHz. The release meets the 10% and 20% targets for the measured sequences. These timings include adaptive quality reductions. Studio exercises all fourteen banks and ends on Live. An earlier development build missed 174 deadlines at 60 MHz before the guard changes. Under load the release keeps the requested delay with fixed attenuation. See the [guard tradeoffs](production.md#studio-and-live).
-
-## Browser investigation
-
-[Browser harness](../firmware/tests/browser-audio.py) on Linux x86-64, 100 MHz emulation, 44.1 kHz producer, 128-frame requests and 1,024-frame ahead setting. Each run covers eight simulated seconds of six-layer playback. Chromium compiled 1,110 JIT regions and Firefox compiled 1,110. Both reported zero compile errors.
-
-| Engine | Audio seconds per wall second | Blocks | Short buffers | Starved | Late |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Chromium 156.0.8078.79 | 1.75× | 1,378 | 0 | 0 | 0 |
-| Firefox 153.0 | 0.15× | 1,378 | 0 | 0 | 0 |
-
-Firefox 153 fell below real time on this host. The [RC3 run](https://github.com/mdmarinato/MDMA/blob/1116b6d/docs/qualification.md) used Firefox 162. Firmware, browser and host load differ between runs. This measures headless throughput without an audio device or AudioWorklet scheduling. The original playback report still needs a test on the affected setup.
-
-## Sound and arrangements
-
-On the emulator the 0.8.2 six-layer capture measured −22.16 dBFS RMS and −8.63 dBFS peak with phrasing off. The two-layer Play case measured −23.75 dBFS RMS. Neither clipped. The table uses the existing offline measurements from the unchanged RC4 renderer. They use separate one-bar offline prints before the FM-1 volume control, except for the four-bar Phrase and Bass / Synth comparisons. FFmpeg measured integrated loudness and true peak. Welch spectra and left/right correlation use the unnormalized WAV files.
-
-| Print | LUFS | dBTP | L/R correlation | Power above 5.5 kHz |
-| --- | ---: | ---: | ---: | ---: |
-| Mix | -13.53 | -0.24 | 0.966 | 0.2881% |
-| Drums | -14.92 | -0.19 | 0.990 | 0.3802% |
-| Drums-stride-2 | -14.91 | -0.22 | 0.990 | 0.1315% |
-| Drums-stride-4 | -14.89 | -0.27 | 0.990 | 0.0057% |
-| Bass | -19.51 | -10.83 | 0.955 | 0.0008% |
-| Pluck | -29.51 | -15.07 | 0.936 | 0.0015% |
-| Lead | -24.80 | -13.85 | 0.937 | 0.0608% |
-| Amb | -22.93 | -8.89 | 0.844 | 0.0130% |
-| Sparks | -24.31 | -8.75 | 0.895 | 0.0008% |
-| Duck | -13.60 | -0.23 | 0.966 | 0.2912% |
-| Energy | -14.23 | -0.89 | 0.812 | 0.3808% |
-| Map | -14.48 | -0.43 | 0.924 | 0.2643% |
-| Phrase | -12.18 | -0.25 | 0.915 | 0.2122% |
-| Phrase + Bass / Synth | -12.34 | -0.23 | 0.913 | 0.2161% |
-| Bass line | -22.83 | -10.52 | 0.946 | 0.0006% |
-| Bass with body | -22.68 | -10.96 | 0.946 | 0.0004% |
-| Lead line | -29.77 | -17.07 | 0.933 | 0.0511% |
-| Lead with triangle | -30.38 | -22.13 | 0.944 | 0.0088% |
-
-- All six stems shared the event timeline. WAV lengths matched 1, 2, 4, 8 and 16 bars. Bass and Lead MIDI follow the recorded gate ends. The SMF tests cover rests, ties, duplicate hits, retriggers, note-off ordering and exact bar length. Other gates are approximate. Independent ducking, energy and MAP renders changed the samples.
-- The [editor test](../firmware/tests/browser-editor.py) loaded the standalone HTML from memory with no network access. Chromium and Firefox switched between the two loops, checked score changes, combined RMS matching and a separate Groove/Tension comparison, preserved the source project, produced six stems and byte-identical MIDI, and fit a 375-pixel viewport.
-- The RC3 development comparison used the RC2 renderer at commit `38cd2e9`. With bank 14 disabled, the serialized JSON, PCM samples and note events matched for one bar in each of 19 MGR6 cities and an eight-bar MGR7 demo. The test covers these inputs only.
-
-### Four-bar timing and accents
-
-The [recipe test](../firmware/tests/offline-export.mjs) rendered each of 16 recipes in all four scenes, once with both banks off and once with four-bar Lead and Bass cycles, automatic density, accent 86, reply 85, glide 72, body 82 and triangle 88. Both takes share the same variations, 132 BPM, tonic A and zero swing. All 128 renders passed the sample clipping and MIDI checks. The table counts distinct sequences across 64 cases per setting. Onsets use sixteenth-note positions. Intervals use successive pitch differences. Combined counts include velocity.
-
-| Layer | Onsets off → on | Intervals off → on | Accents off → on | Combined off → on |
-| --- | ---: | ---: | ---: | ---: |
-| Bass | 2 → 62 | 8 → 62 | 2 → 61 | 8 → 62 |
-| Pluck | 21 → 23 | 57 → 61 | 19 → 32 | 57 → 61 |
-| Lead | 1 → 58 | 5 → 58 | 2 → 57 | 5 → 58 |
-
-All 16 recipes had different Bass and Lead onset sequences in Groove. Babilônia and São Paulo have identical Bass onsets for Groove and Tension within each city. Babilônia also repeats its Lead rhythm in that pair. Use **Compare scenes** to hear the remaining differences. The analysis report lists these groups under `sharedOnsets` by bank and zero-based scene index. The counts describe the measured inputs and do not rate musical quality.
-
-### Filter and processing experiments
-
-- The [filter harness](../firmware/tests/test-response.c) swept low and high pass at three rates and checked the 110 Hz Acid high pass and 2.2 kHz delay low pass. After a 16,000 impulse at 60 BPM, late peaks across 19 banks ranged from 118 to 565 after three seconds and 0 to 1 in the last second. The timer stays at twelve seconds. The DC blocker runs at 11.025 kHz with a corner near 27 Hz.
-- In the [offline experiment](../firmware/tests/measure-audio.py), a 4 kHz tone through linear reconstruction lost 3.70 dB with a −9.29 dBc image. Two 31-tap half-band stages lost 0.04 dB with a −48.23 dBc image and would add 45 frames of causal delay. A saturated 2.4 kHz sine had −13.31 dBc nonharmonic content at 11.025 kHz and −24.00 dBc at 22.05 kHz. These are signal experiments. The realtime mixer keeps its existing rate and interpolation. Changing bass, delay and room processing rates independently still needs target CPU measurements.
-
-## Remaining evidence
-
-The original affected 0.6.2 snapshot, actual Firefox output device, hardware MIDI and audio capture, recovery, long sessions and a physical power cycle are outstanding. Further work includes a review of the remaining shared rhythms, hardware evaluation of higher-rate processing and a listening comparison of the optional effects. Keep the published firmware available until the device checks pass.
+22 emulator jobs passed with zero late blocks in 63,420 timed blocks.
+Minimum margin at 60 MHz was 19.67%.
+Minimum margin at 100 MHz was 34.67%.
