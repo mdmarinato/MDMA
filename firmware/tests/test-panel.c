@@ -159,7 +159,7 @@ int main(void){
     memset(layer_variation[0],0,sizeof layer_variation[0]);
     assert(groove_decode(saved,sizeof saved,true));
     panel_key(3);assert(layer_variation[0][1]==3 && layer_variation[0][3]==2);
-    page=PAGE_HOME;press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_EDIT && edit_row==0);
+    page=PAGE_HOME;press(BTN_EDIT);press(BTN_FX);release(BTN_FX);release(BTN_EDIT);assert(page==PAGE_EDIT && edit_row==0);
     panel_select_layer(3);
     enc[ENC_SELECT]=3;panel_scan_knobs();assert(edit_row==3);
     const uint32_t lead_edit_before=city_lead_home[0];
@@ -181,7 +181,7 @@ int main(void){
     for(unsigned layer=1;layer<=3;layer+=2){
         selected_layer=layer;
         for(unsigned gap=120;gap<=2000;gap+=1880){
-            press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_EDIT);
+            press(BTN_EDIT);press(BTN_FX);release(BTN_FX);release(BTN_EDIT);assert(page==PAGE_EDIT);
             fm1_ms+=gap;
             press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_HOME);
         }

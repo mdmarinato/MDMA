@@ -37,7 +37,7 @@ static void panel_seq(void)
     const unsigned origin = layer_origin[active_city][seq_layer];
     const uint16_t colour = layer_ink[seq_layer];
     panel_header("SEQ",colour);
-    panel_context(scene_names[edit->scene],scene_ink[edit->scene]);
+    panel_context(scene_names[edit->scene],layer_ink[0]);
     panel_variation_pixels(8, 56, variation, colour);
     char context[18] = "> V1";
     context[3] = (char)('1' + variation);
@@ -72,7 +72,9 @@ static void panel_seq(void)
         return;
     }
 
-    panel_fill_banner(232, 60, ALIGN_RIGHT);
+    if(preview_kit())panel_text(232,60,1,C_WHITE,ALIGN_RIGHT,
+        draft.bars==PREVIEW_WAIT?"NEXT BAR":draft.bars==2?"PREVIEW 1/2":"PREVIEW 2/2");
+    else panel_fill_banner(232, 60, ALIGN_RIGHT);
     const unsigned slot = edit->scene + 4u * variation;
     DrumMarks marks;
     drum_marks(&marks,active_city,slot);
@@ -143,7 +145,7 @@ static void panel_seq(void)
                 panel_text(x+27,223,1,pending && (i==1 || i==2)?C_WHITE:colour,ALIGN_CENTER,actions[i]);
             }
             panel_text(120,236,1,pending?colour:PANEL_OFF,ALIGN_CENTER,pending?
-                (draft.preview?"LISTENING   TURN LEFT TO CANCEL":"NEW RHYTHM   TURN LEFT TO CANCEL"):
+                (draft.preview?"LISTENING   K2/K3 LEFT CANCEL":"NEW RHYTHM   K2/K3 LEFT CANCEL"):
                 (drum_mutes==63?"ALL DRUMS MUTED":"HOLD STEP TO EDIT"));
         }
         else if(draft_matches(active_city,slot)){

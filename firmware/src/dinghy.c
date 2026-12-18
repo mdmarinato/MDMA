@@ -43,7 +43,7 @@ static void app_audio(int32_t *out, uint32_t n)
 #ifdef MDMA_PANEL_LCD
     /* The platform already zeroed this buffer. Never skip a note release,
      * transport event, load recovery or a delay/reverb tail. */
-    if (!voice.gate && !groove_enabled && !groove_sounding && !key_pending &&
+    if (!voice.gate && !groove_enabled && !preview_kit() && !groove_sounding && !key_pending &&
         !qa_source && !tail_frames && !audio_lite && !groove_remaining){
         if(scope_active)scope_capture(out,n);
         if(mod_mask)mod_advance(0,n);
@@ -369,6 +369,9 @@ static void app_main(void)
             /* The knob scan precedes the button edges. Treat EDIT and a
              * detent sampled together as a gesture from the first click. */
             if(mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
+            static bool fx_down;
+            if(!fx_down && (fm1_in.buttons&(1u<<BTN_FX)))panel_begin_fx();
+            fx_down=!!(fm1_in.buttons&(1u<<BTN_FX));
             panel_scan_knobs();
         }
 #else
@@ -395,6 +398,7 @@ static void app_main(void)
                     direct_keys&=~(1u<<step);
                 }
             }
+            if ((down >> k & 1u) && (glo_held || fx_picker))continue;
             if ((down >> k & 1u) && !qa_save_pending && page != PAGE_SAVE && panel_key(k)) continue;
             if ((down >> k & 1u) && !qa_save_pending && !black(KEY0 + k) &&
                 (page == PAGE_SCL || (page==PAGE_PERF && arp_on) || (page == PAGE_SEQ && seq_layer != 4))) {
@@ -522,13 +526,13 @@ static void app_main(void)
         fm1_led_key(BTN_HOME, page == PAGE_HOME || page == PAGE_STAGE);
         fm1_led_key(BTN_FX, mix_page() && knob_bank!=BANK_MIX);
         fm1_led_key(BTN_SEQ, page == PAGE_SEQ || fill_active || fill_queued);
-        fm1_led_key(BTN_EDIT, page == PAGE_EDIT || sound_bank() || gesture_active);
+        fm1_led_key(BTN_EDIT, page == PAGE_EDIT || sound_bank() || gesture_active || live_ready);
         fm1_led_key(BTN_REC,take_active);
-        fm1_led_key(BTN_LFO,page==PAGE_LAB && lab_tab==LAB_MATRIX);
-        fm1_led_key(BTN_ENV,page==PAGE_LAB && lab_tab==LAB_ENV);
+        fm1_led_key(BTN_LFO,(page==PAGE_LAB && lab_tab==LAB_MATRIX) || (mix_page() && knob_bank==BANK_LFO));
+        fm1_led_key(BTN_ENV,(page==PAGE_LAB && lab_tab==LAB_ENV) || (mix_page() && knob_bank==BANK_ENV));
         fm1_led_key(BTN_ARP,page==PAGE_PERF);
         fm1_led_key(BTN_SEL, page==PAGE_SCL || (page==PAGE_STAGE && map_static) || (page==PAGE_MIDI && learn_armed));
-        fm1_led_key(BTN_GLO, page == PAGE_GLO);
+        fm1_led_key(BTN_GLO, page == PAGE_GLO || help_visible);
         fm1_led_key(BTN_SAVE, page == PAGE_SAVE);
         static const uint8_t scene_keys[] = {1,3,5,8};
         static const uint8_t layer_keys[] = {10,13,15,17,20,22};

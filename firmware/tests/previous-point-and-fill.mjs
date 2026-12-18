@@ -97,7 +97,7 @@ function confirmAction() {
   tap(1); tap(1); level(2);
   assert.equal(x.fm1_flash_busy(), 0);
 }
-bytes = readFileSync(new URL('../../downloads/v0.8.2/mdma-0.8.2.fwsc', import.meta.url));
+bytes = readFileSync(new URL('./fixtures/mdma-0.8.2.fwsc', import.meta.url));
 boot(); level(2); tap(11);
 const factory = grid();
 tap(14);
@@ -161,9 +161,9 @@ console.log('0.8.2 migration, Save All, MGR7 restart, MGR6 city restore and resu
 
 // RC2 can create both formats. RC3 starts a blank project in MGR7.
 // Check the previous firmware can reopen the changes without writing.
-for (const [version, format] of [['rc2','MGR6'], ['rc2','MGR7'], ['rc3','MGR7']]) {
+for (const [version, format] of [['rc2','MGR6'], ['rc2','MGR7'], ['rc3','MGR7'], ['rc4','MGR7']]) {
   const name = '0.8.5-' + version;
-  const previous = readFileSync(new URL('../../downloads/v' + name + '/mdma-' + name + '.fwsc', import.meta.url));
+  const previous = readFileSync(new URL('./fixtures/mdma-' + name + '.fwsc', import.meta.url));
   bytes = previous;
   boot(); level(2);
   if (version === 'rc2' && format === 'MGR7') {

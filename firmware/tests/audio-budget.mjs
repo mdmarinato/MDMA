@@ -55,7 +55,7 @@ while((idx=mem.indexOf(marker,idx+1))>=0)if(mem.readUInt32LE(idx+12)>0)found=idx
 if(found<0)throw Error('no live timer');
 if(mode==='studio' || mode==='city'){
   for(const lane of [24,27,29,31,34,36])tap(lane);
-  tap(6);tap(13);
+  x.fm1_key(6,1);render(.05);tap(5);x.fm1_key(6,0);render(.12);
   for(let i=0;i<5;i++)tap(13);
   const turn=(encoder,by)=>{x.fm1_enc(encoder,by);render(.13)};
   const banks=[[75,15,38,85],[0,0,80,75],[45,64,88,105],[22,30,5,1],
@@ -79,7 +79,7 @@ if(mode==='studio' || mode==='city'){
 }else if(mode==='lab'){
   // Enable six layers, then set all 24 slots on the panel. Keep Scope active.
   for(const lane of [24,27,29,31,34,36])tap(lane);
-  tap(6);tap(13);
+  x.fm1_key(6,1);render(.05);tap(5);x.fm1_key(6,0);render(.12);
   const turn=(encoder,by)=>{x.fm1_enc(encoder,by);render(.13)};
   for(let layer=0;layer<6;layer++){
     for(let slot=0;slot<4;slot++){

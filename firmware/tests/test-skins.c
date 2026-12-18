@@ -104,7 +104,7 @@ int main(int argc,char **argv)
         panel_scan_knobs();
         snapshot(PAGE_HOME);
     }
-    tap(BTN_EDIT);snapshot(PAGE_EDIT);
+    press(BTN_EDIT);tap(BTN_FX);release(BTN_EDIT);snapshot(PAGE_EDIT);
     tap(BTN_HOME);
     tap(BTN_SEQ);
     panel_key(10);assert(drum_mutes==1);

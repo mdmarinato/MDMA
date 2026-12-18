@@ -19,7 +19,11 @@ static void clear_live_steps(void)
     memset(step_shapes+SHAPE_CAP,0,(LIVE_CAP-SHAPE_CAP)*sizeof(StepShape));
 }
 static uint32_t edit_generation;
-static struct {bool ready,preview;unsigned city,slot;uint16_t mask[6];} draft;
+/* A stopped kit can borrow two bars without editing the player's layer
+ * switches. The audio clock counts full bars, independent of LCD speed. */
+enum { PREVIEW_WAIT=3 };
+static struct {volatile bool ready,preview;volatile uint8_t bars;unsigned city,slot;uint16_t mask[6];} draft;
+static bool preview_kit(void){return draft.preview && draft.ready && draft.bars;}
 static unsigned step_key(unsigned city,unsigned slot,unsigned lane,unsigned step)
 {
     return 1+(((city*32+slot)*6+lane)*16+step);

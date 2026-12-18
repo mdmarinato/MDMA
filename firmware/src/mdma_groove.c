@@ -246,8 +246,18 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
 
     if (queued_city == CITY_COUNT) playing_city = active_city;
     voice_edits(playing_city);
-    const unsigned enabled = groove_enabled;
-    const bool stage=stage_enabled, breaking=mix_break;
+    unsigned enabled=groove_enabled;
+#ifdef MDMA_PANEL_LCD
+    bool audition=preview_kit();
+    if(audition && (qa_source && !qa_running)){
+        draft.preview=false;audition=false;
+    }
+    if(audition && draft.bars<PREVIEW_WAIT)enabled|=GROOVE_DRUMS;
+    const bool breaking=mix_break && !audition;
+#else
+    const bool breaking=mix_break;
+#endif
+    const bool stage=stage_enabled;
     const unsigned external = qa_source, running = qa_running;
     const unsigned bpm = external ? qa_external_bpm : cfg & 255u;
     const unsigned step_frames = 661500u / (bpm ? bpm : 132u);
@@ -328,6 +338,17 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         frame=block_start+i;
 #endif
         const bool step_due = external ? (running && !i && tick_goal != consumed_ticks) : !groove_remaining;
+#ifdef MDMA_PANEL_LCD
+        /* Join other instruments at the downbeat. With no backing track
+         * the normal idle reset above makes the first step due immediately. */
+        if(step_due && !groove_step && audition){
+            if(--draft.bars)enabled|=GROOVE_DRUMS;
+            else{
+                draft.preview=audition=false;
+                enabled=groove_enabled;
+            }
+        }
+#endif
         if (step_due && (enabled || manual_bass_inc || external)) {
             elapsed=0;
             if (external) ++consumed_ticks;
@@ -346,7 +367,11 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 pattern_city = playing_city;
                 if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
                 const unsigned group=scene_mutes[current_scene];
-                if(group&64u){
+                if((group&64u)
+#ifdef MDMA_PANEL_LCD
+                   && !(audition && !groove_enabled)
+#endif
+                ){
                     drum_mutes=group&63u;
                     drum_mute_tails();
                     for(unsigned lane=0;lane<6;++lane)if(drum_muted(lane)){
@@ -716,7 +741,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
 #endif
     if(emitted)++audio_activity_serial;
     city_ghost_time_q12[audio_lead_city] = (uint32_t)(ghost_time_q24 >> 12);
-    groove_sounding = groove_enabled || acid.gain || key_pending || manual_bass_inc || drum_live || melody_sounding() ||
+    groove_sounding = enabled || acid.gain || key_pending || manual_bass_inc || drum_live || melody_sounding() ||
                       lead_ghost.gain || lead_hand.gain;
 }
 

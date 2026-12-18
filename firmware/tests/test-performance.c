@@ -131,8 +131,11 @@ static void drums(void)
 static void display_gestures(void)
 {
     page=PAGE_HOME;
-    press(BTN_EDIT);fm1_ms+=499;panel_render();assert(!help_visible);
+    press(BTN_GLO);fm1_ms+=499;panel_render();assert(!help_visible);
     ++fm1_ms;panel_render();assert(help_visible);
+    release(BTN_GLO);panel_render();assert(!help_visible && page==PAGE_HOME);
+    press(BTN_EDIT);fm1_ms+=500;panel_buttons(0,0);panel_render();
+    assert(live_ready && !help_visible);
     unsigned original=layer_origin[active_city][selected_layer];
     enc[ENC_PRESETS]=1;panel_scan_knobs();panel_render();
     assert(!help_visible && layer_origin[active_city][selected_layer]!=original);
@@ -140,14 +143,14 @@ static void display_gestures(void)
     press(BTN_EDIT);fm1_ms+=500;release(BTN_EDIT);
     assert(page==PAGE_HOME); /* A delayed frame cannot turn a hold into a tap. */
 
-    press(BTN_EDIT);release(BTN_EDIT);assert(page==PAGE_EDIT);
+    press(BTN_EDIT);press(BTN_FX);release(BTN_FX);release(BTN_EDIT);assert(page==PAGE_EDIT);
     unsigned layer=selected_layer;
     press(BTN_EDIT);enc[ENC_SELECT]=1;panel_scan_knobs();
     fm1_ms+=510;panel_render();release(BTN_EDIT);
     assert(page==PAGE_EDIT && selected_layer!=layer && !help_visible);
 
-    press(BTN_GLO);global_row=GLO_RESET;global_confirmation=GLO_RESET+1;
-    press(BTN_EDIT);fm1_ms+=510;panel_render();release(BTN_EDIT);
+    press(BTN_GLO);release(BTN_GLO);global_row=GLO_RESET;global_confirmation=GLO_RESET+1;
+    press(BTN_GLO);fm1_ms+=510;panel_render();release(BTN_GLO);
     assert(!help_visible && page==PAGE_GLO && global_confirmation==GLO_RESET+1);
     press(BTN_OCT_DOWN);assert(!global_confirmation);
     press(BTN_ARP);panel_key(1);assert(panel_scene()==0);
@@ -210,7 +213,7 @@ static void navigation(void)
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(perf_focus==PERF_FILL);
     fm1_ms+=2700;panel_render();assert(perf_focus==PERF_PLAY);
     press(BTN_SEL);assert(!arp_on && !learn_armed);
-    press(BTN_GLO);global_row=GLO_MIDI;press(BTN_SEL);assert(page==PAGE_MIDI);
+    press(BTN_GLO);release(BTN_GLO);global_row=GLO_MIDI;press(BTN_SEL);assert(page==PAGE_MIDI);
     press(BTN_SEL);fm1_ms+=4000;panel_render();assert(learn_armed);
     learned_cc[learn_target]=12;press(BTN_ENV);assert(!learn_armed && !learned_cc[learn_target]);
     press(BTN_HOME);arp_poll();panel_key(25);
@@ -264,7 +267,7 @@ static void live_mix(void)
         page=views[view];knob_bank=view;
         assert(project_encode(before));
         press(BTN_EDIT);
-        fm1_ms+=500;panel_render();assert(help_visible);
+        fm1_ms+=500;panel_buttons(0,0);panel_render();assert(live_ready && !help_visible);
         for(unsigned k=0;k<4;k++)enc[ENC_KNOB1+k]=5*(int)(k+1);
         panel_scan_knobs();panel_render();
         assert(gesture_active && !help_visible && edit_used);
@@ -385,10 +388,10 @@ static void recording_and_shortcuts(void)
     /* Opening the envelope is passive. Linking needs a free route. */
     page=PAGE_HOME;selected_layer=1;
     for(unsigned i=0;i<4;i++)routes[1][i]=(ModRoute){MOD_ENV,MIX_FLT,0,10};
-    ModRoute original[4];memcpy(original,routes[1],sizeof original);
-    press(BTN_ENV);release(BTN_ENV);
+    ModRoute original[4];memcpy(original,(const void *)routes[1],sizeof original);
+    press(BTN_EDIT);press(BTN_ENV);release(BTN_ENV);release(BTN_EDIT);
     assert(page==PAGE_LAB && lab_tab==LAB_ENV && listen_mask==63);
-    press(BTN_SEL);assert(!memcmp(original,routes[1],sizeof original));
+    press(BTN_SEL);assert(!memcmp(original,(const void *)routes[1],sizeof original));
     routes[1][2].source=MOD_OFF;press(BTN_SEL);
     assert(envelope_slot(1)==2 && routes[1][2].target==MIX_FLT);
     press(BTN_SEL);assert(lab_tab==LAB_MATRIX && lab_slot==2);
@@ -420,9 +423,9 @@ int main(void)
         display_gestures();
         for(page=PAGE_HOME;page<=PAGE_MIDI;page++){
             fm1_ms+=50;panel_dirty=true;panel_render();assert(!panel_dirty);
-            press(BTN_EDIT);fm1_ms+=500;panel_render();assert(help_visible);
+            press(BTN_GLO);fm1_ms+=500;panel_render();assert(help_visible);
             unsigned before=page;
-            release(BTN_EDIT);panel_render();assert(!help_visible && page==before);
+            release(BTN_GLO);panel_render();assert(!help_visible && page==before);
         }
     }
     puts("Linked stereo knee and all pages on both skins passed");

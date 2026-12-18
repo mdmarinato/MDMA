@@ -24,7 +24,7 @@ static void confirm_save_action(unsigned row)
 
 static void confirm_reset(bool all)
 {
-    press(BTN_GLO);
+    press(BTN_GLO);release(BTN_GLO);
     enc[ENC_SELECT]=GLO_RESET-(int)global_row;panel_scan_knobs();
     if(reset_all_cities!=all){enc[ENC_ALGORITHM]=1;panel_scan_knobs();}
     press(BTN_OCT_UP);assert(global_confirmation==GLO_RESET+1);
@@ -38,12 +38,12 @@ int main(void)
     page=PAGE_HOME;
     for(unsigned i=0;i<3;++i){
         unsigned view=page;
-        press(BTN_FX);assert(page==view && knob_bank==BANK_FX);
+        press(BTN_FX);release(BTN_FX);assert(page==view && knob_bank==BANK_FX);
         enc[ENC_KNOB1]=1;panel_scan_knobs();
-        press(BTN_FX);assert(page==view && knob_bank==BANK_EQ);
+        press(BTN_FX);release(BTN_FX);assert(page==view && knob_bank==BANK_EQ);
         enc[ENC_KNOB2]=1;panel_scan_knobs();
         press(BTN_HOME);assert(page!=view && knob_bank==BANK_EQ);
-        press(BTN_FX);assert(knob_bank==BANK_MIX);
+        press(BTN_FX);release(BTN_FX);assert(knob_bank==BANK_MIX);
     }
     const unsigned views[]={PAGE_HOME,PAGE_STAGE,PAGE_MIX};
     for(unsigned i=0;i<3;++i){

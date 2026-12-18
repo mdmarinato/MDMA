@@ -16,7 +16,7 @@ help:
 
 check:
 	@python3 .github/check-references.py
-	@sha256sum -c downloads/v*/SHA256SUMS
+	@sha256sum -c downloads/v*/SHA256SUMS firmware/tests/fixtures/SHA256SUMS
 
 resume:
 	@git log -1 --format='%h %s' 2>/dev/null || true

@@ -189,11 +189,20 @@ static void panel_draft(unsigned knob,int direction)
             if(off>=0){draft.mask[l]^=1u<<off;if(on>=0)draft.mask[l]^=1u<<on;}
         }
         draft.ready=true;
-    }else if(draft_matches(active_city,slot)){
+    }else if(!draft_matches(active_city,slot)){
+        panel_feedback("TURN K1 TO GENERATE FIRST");
+    }else{
         if(direction<0){
             draft.ready=draft.preview=false;
             panel_feedback("ORIGINAL RHYTHM");
-        }else if(knob==1)draft.preview=true;
+        }else if(knob==1){
+            if(qa_source && !qa_running){panel_feedback("START MIDI CLOCK");return;}
+            if(!panel_mix[active_city][0][MIX_VOL]){panel_feedback("RAISE DRUM VOLUME");return;}
+            if(drum_mutes==63){panel_feedback("ALL DRUMS MUTED");return;}
+            draft.preview=false;
+            draft.bars=(groove_enabled&GROOVE_DRUMS)?0:PREVIEW_WAIT;
+            draft.preview=true;
+        }
         else if(knob==2){
             PatternClip next;
             read_pattern(&next,0,true);

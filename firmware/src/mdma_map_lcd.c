@@ -73,8 +73,7 @@ static void panel_stage(void)
     PanelRect boxes[8] = {{9,57,55,14},{175,190,56,14}};
     unsigned boxes_used = 2;
     panel_header("MAP",display_palette->accent);
-    const unsigned path=studio[XY_PATH];
-    panel_play_context(map_static?"STATIC":path==4?"RANDOM":path_names[path]);
+    panel_play_context(map_static?"STATIC VIEW":"LIVE VIEW");
     cv_rect(5, 55, 230, 151, PANEL_ROW);
     cv_line(6, 130, 233, 130, PANEL_DIM);
     cv_line(120, 56, 120, 204, PANEL_DIM);

@@ -119,6 +119,26 @@ static const char *quality_status(void)
     return audio_lite?"REVERB OFF":"FULL QUALITY";
 }
 
+/* The compact banks and detailed editor write the same route and contour. */
+static void edit_modulation(unsigned tab,unsigned k,int motion)
+{
+    const unsigned l=selected_layer;
+    volatile ModContour *c=contours+l;
+    if(tab==LAB_MATRIX){
+        volatile ModRoute *r=&routes[l][lab_slot];
+        if(k==0)r->source=panel_cycle(r->source,motion,MOD_SOURCES);
+        if(k==1)r->target=panel_cycle(r->target,motion,MOD_TARGETS);
+        if(k==2)r->depth=(int)groove_adjust(r->depth+127,motion,0,254)-127;
+        if(k==3)r->rate=groove_adjust(r->rate,motion,1,120);
+        unsigned active=0;
+        for(unsigned i=0;i<4;i++)if(routes[l][i].source && routes[l][i].depth)active=1;
+        mod_mask=(mod_mask&~(1u<<l))|(active<<l);
+    }else if(tab==LAB_ENV){
+        volatile uint8_t *v=k==0?&c->a:k==1?&c->d:k==2?&c->s:&c->r;
+        *v=groove_adjust(*v,motion,0,127);
+    }
+}
+
 static void lab_knobs(int sel)
 {
     int bank=fm1_enc_take(ENC_PRESETS),opt=fm1_enc_take(ENC_ALGORITHM);
@@ -131,30 +151,27 @@ static void lab_knobs(int sel)
         c->amount=groove_adjust(c->amount,opt,0,127);
     }
     if(lab_tab==LAB_TUNE)lab_pitch=panel_cycle(lab_pitch,sel,12);
-    if(lab_tab==LAB_GROUPS)lab_scene=panel_cycle(lab_scene,sel,4);
+    if(lab_tab==LAB_GROUPS && sel){panel_event=0;lab_scene=panel_cycle(lab_scene,sel,4);}
     if(lab_tab==LAB_STUDIO)studio_page=panel_cycle(studio_page,sel,STUDIO_COUNT/4);
     if(lab_tab==LAB_SYSTEM && sel)system_details=panel_cycle(system_details,sel,2);
     if(sel || opt || bank)panel_show();
     for(unsigned k=0;k<4;k++){
         int motion=fm1_enc_take(ENC_KNOB1+k);
         if(!motion)continue;
-        if(lab_tab==LAB_MATRIX){
-            volatile ModRoute *r=&routes[l][lab_slot];
-            if(k==0)r->source=panel_cycle(r->source,motion,MOD_SOURCES);
-            if(k==1)r->target=panel_cycle(r->target,motion,MOD_TARGETS);
-            if(k==2)r->depth=(int)groove_adjust(r->depth+127,motion,0,254)-127;
-            if(k==3)r->rate=groove_adjust(r->rate,motion,1,120);
-            unsigned active=0;
-            for(unsigned i=0;i<4;i++)if(routes[l][i].source && routes[l][i].depth)active=1;
-            mod_mask=(mod_mask&~(1u<<l))|(active<<l);
-        }else if(lab_tab==LAB_ENV){
-            volatile uint8_t *v=k==0?&c->a:k==1?&c->d:k==2?&c->s:&c->r;
-            *v=groove_adjust(*v,motion,0,127);
+        if(lab_tab==LAB_MATRIX || lab_tab==LAB_ENV){
+            edit_modulation(lab_tab,k,motion);
         }else if(lab_tab==LAB_TUNE && !k){
             cents[lab_pitch]=(int)groove_adjust(cents[lab_pitch]+50,motion,0,100)-50;
         }else if(lab_tab==LAB_GROUPS){
-            if(k==0)scene_mutes[lab_scene]=motion>0?(64u|drum_mutes):0;
-            if(k==1 && (scene_mutes[lab_scene]&64u))drum_mutes=scene_mutes[lab_scene]&63u;
+            if(k==0){
+                scene_mutes[lab_scene]=motion>0?(64u|drum_mutes):0;
+                panel_feedback(motion>0?"MUTES STORED":"MUTE GROUP CLEARED");
+            }else if(k==1){
+                if(scene_mutes[lab_scene]&64u){
+                    drum_mutes=scene_mutes[lab_scene]&63u;
+                    panel_feedback("MUTES RECALLED");
+                }else panel_feedback("EMPTY GROUP   K1 RIGHT TO STORE");
+            }
         }else if(lab_tab==LAB_STUDIO){
             unsigned param=studio_page*4+k;
             unsigned value=groove_adjust(studio[param],motion,0,studio_limit[param]);
