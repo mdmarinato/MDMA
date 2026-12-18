@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { flashPair, latestSave } from './emulator-flash.mjs';
 
 const [webDir, firmware, currentFirmware] = process.argv.slice(2);
 assert(webDir && firmware && currentFirmware, 'Usage: node previous-point-and-fill.mjs WEB_DIR PREVIOUS.fwsc CURRENT.fwsc');
@@ -63,13 +64,8 @@ function turn(encoder, delta, seconds = 0.4) {
 const box = (top, height) => area(8, top, 224, height);
 level(2);tap(9);turn(0,1);tap(1);tap(1);level(2);
 const address=0xf6000, ss=4096;
-const records=Buffer.alloc(2*(ss+4));
-for(let i=0;i<2;i++){
-  const off=i*(ss+4);
-  records.writeUInt32LE(address+i*ss,off);
-  records.set(new Uint8Array(x.memory.buffer,x.fm1_flash()+address+i*ss,ss),off+4);
-}
-assert(records.includes(Buffer.from('MGR6')),'old POINT 2 missing');
+const records=flashPair(x,2);
+latestSave(records,'MGR6',2);
 bytes=readFileSync(currentFirmware);boot();
 assert.equal(x.fm1_flash_restore(copy(records),records.length),0);
 level(2);tap(9);turn(0,1);turn(1,1);tap(1);tap(1);
@@ -85,3 +81,122 @@ for(let view=0;view<3;view++){
   level(5);tap(8);
 }
 console.log('Migration POINT 2, single-point delete and held SEQ on LIST/MAP/MIXER passed.');
+
+// Produce a real main save and a separate city backup with the public
+// firmware. Read the sequencer cells to distinguish restored edits from
+// factory defaults, even when both would produce a valid record.
+const grid = () => area(48, 78, 182, 136);
+function restart(main, backup) {
+  const saved = Buffer.concat([main, backup]);
+  boot();
+  assert.equal(x.fm1_flash_restore(copy(saved), saved.length), 0);
+  level(2);
+  tap(11);
+}
+function confirmAction() {
+  tap(1); tap(1); level(2);
+  assert.equal(x.fm1_flash_busy(), 0);
+}
+bytes = readFileSync(new URL('../../downloads/v0.8.2/mdma-0.8.2.fwsc', import.meta.url));
+boot(); level(2); tap(11);
+const factory = grid();
+tap(14);
+const original = grid();
+assert.notDeepEqual(original, factory);
+tap(9); confirmAction();
+turn(0, 1); confirmAction();
+const main = flashPair(x), backup = flashPair(x, 2);
+const legacy = latestSave(main, 'MGR6');
+latestSave(backup, 'MGR6', 2);
+
+bytes = readFileSync(currentFirmware);
+restart(main, backup);
+assert.deepEqual(grid(), original, 'The 0.8.2 kick edit was lost during upgrade');
+const before = x.fm1_flash_revision();
+tap(16);
+const edited = grid();
+assert.notDeepEqual(edited, original);
+level(36); // Cross the 33-second silence threshold with unsaved edits.
+tap(9); tap(1); tap(0);
+assert.equal(x.fm1_flash_revision(), before, 'Migration wrote before Save All');
+assert.deepEqual(flashPair(x), main);
+assert.deepEqual(flashPair(x, 2), backup);
+confirmAction();
+const migrated = flashPair(x);
+const project = latestSave(migrated, 'MGR7');
+assert.equal(project.sequence, legacy.sequence + 1);
+assert.deepEqual(migrated.subarray(legacy.offset, legacy.offset + ss), legacy.slot,
+  'The first conversion erased the original slot');
+assert.deepEqual(flashPair(x, 2), backup);
+
+// Replay two damaged snapshots, never altering the real package or the
+// successful conversion. Both must fall back to MGR6 and block writes.
+for (const failure of ['lost commit', 'corrupt payload']) {
+  const damaged = Buffer.from(migrated);
+  if (failure === 'lost commit') damaged.writeUInt32LE(0xffffffff, project.offset + ss - 4);
+  else damaged[project.offset + 24] ^= 1;
+  restart(damaged, backup);
+  assert.deepEqual(grid(), original, failure + ' did not recover the previous slot');
+  tap(16); tap(9); confirmAction();
+  assert.deepEqual(flashPair(x), damaged, failure + ' allowed a write');
+  assert.deepEqual(flashPair(x, 2), backup);
+}
+console.log('Interrupted conversion and CRC corruption both recovered the protected 0.8.2 set.');
+
+restart(migrated, backup);
+assert.deepEqual(grid(), edited, 'Restart did not load the upgraded project');
+
+// The old city backup must remain readable. Loading it changes RAM only.
+tap(9); turn(0, 1); turn(1, 1); confirmAction(); tap(11);
+assert.deepEqual(grid(), original, 'Legacy city backup did not restore the kick');
+assert.deepEqual(flashPair(x), migrated, 'Backup load wrote to the main save');
+level(36);
+const automatic = flashPair(x);
+assert.equal(latestSave(automatic, 'MGR7').sequence, project.sequence + 1,
+  'Autosave did not resume after Save All');
+assert.deepEqual(flashPair(x, 2), backup);
+restart(automatic, backup);
+assert.deepEqual(grid(), original, 'The autosaved city did not survive restart');
+console.log('0.8.2 migration, Save All, MGR7 restart, MGR6 city restore and resumed autosave passed.');
+
+// Cross the immediate predecessor in both of its supported modes. Reopen
+// the converted project in RC2 as well, without touching either sector.
+const rc2 = readFileSync(new URL('../../downloads/v0.8.5-rc2/mdma-0.8.5-rc2.fwsc', import.meta.url));
+for (const format of ['MGR6', 'MGR7']) {
+  bytes = rc2;
+  boot(); level(2);
+  if (format === 'MGR7') {
+    tap(7); turn(0, 7); tap(1); turn(3, 1); tap(8);
+  }
+  tap(11);
+  const initial = grid();
+  tap(14);
+  const kick = grid();
+  assert.notDeepEqual(kick, initial);
+  tap(9); confirmAction();
+  turn(0, 1); confirmAction();
+  const prior = flashPair(x), point = flashPair(x, 2);
+  const saved = latestSave(prior, format);
+  latestSave(point, format, 2);
+
+  bytes = readFileSync(currentFirmware);
+  restart(prior, point);
+  assert.deepEqual(grid(), kick, format + ' RC2 kick lost');
+  tap(16);
+  const change = grid();
+  assert.notDeepEqual(change, kick);
+  tap(9); tap(1); tap(0);
+  assert.deepEqual(flashPair(x), prior, 'Canceled save wrote to RC2 sectors');
+  confirmAction();
+  const next = flashPair(x);
+  assert.equal(latestSave(next, 'MGR7').sequence, saved.sequence + 1);
+  assert.deepEqual(next.subarray(saved.offset, saved.offset + ss), saved.slot);
+  assert.deepEqual(flashPair(x, 2), point);
+
+  bytes = rc2;
+  restart(next, point);
+  assert.deepEqual(grid(), change, 'RC2 could not reopen the edited project');
+  assert.deepEqual(flashPair(x), next);
+  assert.deepEqual(flashPair(x, 2), point);
+  console.log('RC2 ' + format + ' → development → RC2 preserved edits and the city backup.');
+}

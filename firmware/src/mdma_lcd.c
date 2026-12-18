@@ -220,39 +220,77 @@ static void panel_footer(int y, bool right)
     }
 }
 
-static unsigned card_updates;
 static void panel_card(unsigned i,int x,int y)
 {
+    static const char *const gestures[]={"TONE","ECHO","SPACE","DRIVE"};
+    static const char *const bands[]={"LOW","LOW MID","HIGH MID","HIGH"};
     const bool fx=knob_bank==BANK_FX;
-    const uint8_t *values = fx ? panel_fx[active_city][selected_layer] : panel_mix[active_city][selected_layer];
-    const char *const *names = fx ? fx_label : mix_label;
-    const uint16_t colour = layer_ink[selected_layer];
     const bool eq=knob_bank==BANK_EQ;
-    const bool off=!eq && (fx || i==MIX_VOL) && !values[i];
+    const bool pan=knob_bank==BANK_MIX && i==MIX_PAN;
+    const uint8_t *values = fx ? panel_fx[active_city][selected_layer] : panel_mix[active_city][selected_layer];
+    const char *const *names = gesture_active?gestures:eq?bands:fx?fx_label:mix_label;
+    const uint16_t colour = gesture_active?display_palette->accent:layer_ink[selected_layer];
+    const bool off=!gesture_active && !eq && (fx || i==MIX_VOL) && !values[i];
     if(prisma)soft_rect(x,y,55,26,PANEL_ROW);
     else{
         cv_rect(x,y+1,55,24,PANEL_ROW);
         panel_box(x,y+1,55,24,off?PANEL_DIM:colour);
     }
-    static const char *const bands[]={"LOW","LOW MID","HIGH MID","HIGH"};
-    panel_text(x+27,y+10,1,off?PANEL_OFF:colour,ALIGN_CENTER,eq?bands[i]:names[i]);
+    panel_text(x+27,y+10,1,off?PANEL_OFF:colour,ALIGN_CENTER,names[i]);
     char value[9],*digits=value;
-    const int db=(int)panel_eq[active_city][selected_layer][i]-EQ_FLAT;
-    if(eq && db)*digits++=db<0?'-':'+';
-    panel_uint(digits,eq?(unsigned)(db<0?-db:db):values[i]);
+    const int amount=gesture_active?live_gesture[i]:eq?(int)panel_eq[active_city][selected_layer][i]-EQ_FLAT:
+        pan?values[i]-64:values[i];
+    if(gesture_active || eq){
+        if(amount)*digits++=amount<0?'-':'+';
+    }else if(pan && amount)*digits++=amount<0?'L':'R';
+    if(!gesture_active && pan && !amount)memcpy(value,"C",2);
+    else panel_uint(digits,(unsigned)(amount<0?-amount:amount));
     panel_text(x+51,y+21,1,C_WHITE,ALIGN_RIGHT,off?"OFF":value);
-    const int start=eq || (!fx && i!=MIX_VOL)?12:0;
-    const int end=eq?12+db*12/9:(24*values[i]+63)/127;
-    cv_rect(x+4,y+17,24,3,PANEL_DIM);
+    /* Leave a gap before the sign of a full-scale live gesture (+100). */
+    const int width=gesture_active?20:24;
+    const int start=gesture_active?10:eq || (!fx && i!=MIX_VOL)?12:0;
+    const int end=gesture_active?10+amount/10:eq?12+amount*12/9:(24*values[i]+63)/127;
+    cv_rect(x+4,y+17,width,3,PANEL_DIM);
     if(off)return;
     cv_rect(x+4+(start<end?start:end),y+17,start<end?end-start:start-end,3,colour);
     if(start)cv_rect(x+4+start,y+16,1,5,PANEL_OFF);
-    cv_rect(x+4+(end==24?23:end),y+16,1,5,colour);
+    cv_rect(x+4+(end==width?width-1:end),y+16,1,5,colour);
 }
+
+/* Four quarter notes in the strip above the cards. A beat only needs a
+ * 38 x 7 update, even when the map itself is frozen. */
+static unsigned visible_beat;
+static unsigned panel_beat(void)
+{
+    const unsigned position=panel_drum_position;
+    return groove_enabled && position!=~0u?(position>>2)&3u:4u;
+}
+
+static void panel_pulse(int x,int y,unsigned beat)
+{
+    for(unsigned i=0;i<4;i++){
+        const bool current=i==beat;
+        cv_rect(x+10*i,y+(current?0:2),8,current?7:3,current?display_palette->accent:PANEL_DIM);
+    }
+}
+
+static int panel_cards_baseline(void)
+{
+    return page==PAGE_HOME || page==PAGE_FX?204:51;
+}
+
 static void panel_cards(void)
 {
     static const char *const bank[]={"MIX","EFFECTS","EQUALIZER"};
-    panel_text(232,page==PAGE_HOME||page==PAGE_FX?204:51,1,layer_ink[selected_layer],ALIGN_RIGHT,bank[knob_bank]);
+    const int y=panel_cards_baseline();
+    if(gesture_active){
+        panel_text(8,y,1,C_WHITE,ALIGN_LEFT,"RELEASE EDIT TO END");
+        panel_text(232,y,1,display_palette->accent,ALIGN_RIGHT,"LIVE MIX");
+    }else{
+        panel_footer(y,false);
+        panel_text(232,y,1,layer_ink[selected_layer],ALIGN_RIGHT,bank[knob_bank]);
+    }
+    panel_pulse(134,y-6,visible_beat);
     for(unsigned i=0;i<4;i++)panel_card(i,8+56*i,210);
 }
 
@@ -263,14 +301,19 @@ static void panel_fill_banner(int x, int y, unsigned align)
 }
 
 /* Momentary solo (LFO) or mute (ENV) of the selected layer while the button is held. */
-static void panel_listen_note(int y, unsigned align, int x)
+static void panel_play_context(const char *idle)
 {
+    if(queued_city<CITY_COUNT)return;
     const unsigned all=63u, mask=listen_mask&all;
-    if(mask==all)return;
+    if(mask==all){
+        if(fill_active || fill_queued)panel_fill_banner(95,34,ALIGN_CENTER);
+        else panel_context(gesture_active?"ALL LAYERS":idle,PANEL_OFF);
+        return;
+    }
     const bool solo=(mask&(mask-1u))==0u;
     static const char *const solos[]={"DRUMS SOLO","BASS SOLO","PLUCK SOLO","LEAD SOLO","AMB SOLO","SPARKS SOLO"};
     static const char *const mutes[]={"DRUMS MUTE","BASS MUTE","PLUCK MUTE","LEAD MUTE","AMB MUTE","SPARKS MUTE"};
-    panel_text(x,y,1,layer_ink[selected_layer],align,solo?solos[selected_layer]:mutes[selected_layer]);
+    panel_context(solo?solos[selected_layer]:mutes[selected_layer],layer_ink[selected_layer]);
 }
 
 /* Match 0.5.7 on manual taps. Only a running chain follows the playhead. */
@@ -285,11 +328,7 @@ static void panel_home(void)
     const unsigned next=chain_run && chain_length?scene_chain[chain_cursor]:scene;
 
     panel_header(scene_names[scene],display_palette->accent);
-    if(queued_city>=CITY_COUNT){
-        if(listen_mask!=63u)panel_listen_note(34,ALIGN_CENTER,95);
-        else if(fill_active || fill_queued)panel_fill_banner(95,34,ALIGN_CENTER);
-        else panel_context("DRUM SCENE",PANEL_OFF);
-    }
+    panel_play_context(chain_run?"DRUM CHAIN":"DRUM SCENE");
     for(unsigned i=0;i<4;i++){
         const int x=8+56*i;
         const bool active=scene==i,queued=next==i && !active;
@@ -297,8 +336,9 @@ static void panel_home(void)
         if(prisma)soft_rect(x,40,54,17,active?accent:PANEL_ROW);
         else cv_rect(x,40,54,17,active?accent:PANEL_ROW);
         if(queued)panel_box(x,40,54,17,accent);
-        if(queued)panel_text(x+3,52,1,accent,ALIGN_LEFT,">");
-        panel_text(x+27+3*queued,52,1,active?C_BLACK:queued?accent:PANEL_OFF,ALIGN_CENTER,scene_names[i]);
+        const char key[]={(char)('1'+i),0};
+        panel_text(x+3,52,1,active?C_BLACK:queued?accent:scene_ink[i],ALIGN_LEFT,queued?">":key);
+        panel_text(x+31,52,1,active?C_BLACK:queued?accent:PANEL_OFF,ALIGN_CENTER,scene_names[i]);
     }
     for (unsigned i = 0; i < LAYER_COUNT; ++i) {
         const unsigned layer = layer_order[i];
@@ -310,20 +350,21 @@ static void panel_home(void)
         if(prisma){
             const uint16_t tint=(accent>>2)&RGB(56,60,56);
             soft_rect(6,y,228,20,on && !muted?tint:PANEL_ROW);
-            if(selected)soft_rect(6,y,66,20,accent);
-            prisma_word(13,y+5,layer_label[layer],1,selected?C_BLACK:ink);
-            prisma_word(80,y+5,v,1,on?accent:PANEL_OFF);
+            if(selected)soft_rect(6,y,79,20,accent);
+            prisma_word(32,y+5,layer_label[layer],1,selected?C_BLACK:ink);
+            prisma_word(93,y+5,v,1,on?accent:PANEL_OFF);
         }else{
             panel_row(y,20,selected,accent);
-            panel_text(14,y+13,1,selected?accent:ink,ALIGN_LEFT,layer_label[layer]);
-            panel_text(80,y+13,1,ink,ALIGN_LEFT,v);
+            panel_text(32,y+13,1,selected?accent:ink,ALIGN_LEFT,layer_label[layer]);
+            panel_text(93,y+13,1,ink,ALIGN_LEFT,v);
         }
-        panel_text(112,y+13,1,muted?ALERT:ink,ALIGN_LEFT,muted?"MUTE":on?"ON":"OFF");
+        char key[3];
+        panel_uint(key,i+5u);
+        panel_text(20,y+13,1,prisma && selected?C_BLACK:accent,ALIGN_CENTER,key);
+        panel_text(128,y+13,1,muted?ALERT:ink,ALIGN_LEFT,muted?"MUTE":on?"ON":"OFF");
         cv_rect(171,y+7,55,6,PANEL_DIM);
         cv_rect(171,y+7,visible_levels[layer],6,prisma || selected?accent:C_WHITE);
     }
-    panel_footer(204,false);
-    if(chain_run)panel_text(171,204,1,scene_ink[scene],ALIGN_RIGHT,"CHAIN");
     panel_cards();
 }
 
@@ -516,6 +557,7 @@ static void panel_save(void)
         const char *effect=save_kind?(save_action==1?"REPLACE UNSAVED CITY EDITS":"MAIN SAVE UNCHANGED"):
             save_current_city?(autosave_suspended==AUTO_NEW_PROJECT?
                 "CITY ONLY. PROJECT CHANGES UNSAVED":"OTHER EDITS UNSAVED / AUTOSAVE OFF"):
+            legacy_main?"CONVERT TO MGR7 AND AUTOSAVE":
             autosave_suspended==AUTO_NEW_PROJECT?"SAVE PROJECT AND ENABLE AUTOSAVE":
             autosave_suspended?"RESUME AUTOSAVE":"KEEP AUTOSAVE ON";
         panel_row(67,132,true,accent);
@@ -541,6 +583,7 @@ static void panel_save(void)
         if(i?present:save_current_city)panel_text(222,y+37,1,C_WHITE,ALIGN_RIGHT,i?backup:city);
     }
     const char *mode=!groove_save_ready?"MAIN SAVE PROTECTED":
+        legacy_main?"AUTOSAVE OFF. SAVE ALL FOR MGR7":
         autosave_suspended==AUTO_NEW_PROJECT?"SAVE ALL TO KEEP PROJECT CHANGES":
         autosave_suspended?"SAVE ALL TO RESUME AUTOSAVE":"AUTOSAVE AFTER 33 SECONDS OF SILENCE";
     panel_text(120,169,1,C_WHITE,ALIGN_CENTER,mode);
@@ -601,12 +644,9 @@ static void meter_column(unsigned layer,int x,int y)
 static void panel_mix_page(void)
 {
     panel_header(mix_calibration?"ENCODERS":"MIXER",display_palette->accent);
-    panel_footer(51,false);
-    if(queued_city>=CITY_COUNT){
-        if(listen_mask==63u)panel_fill_banner(95,34,ALIGN_CENTER);
-        else panel_listen_note(34,ALIGN_CENTER,95);
-    }
+    panel_play_context(mix_calibration?"KNOB TEST":"EDIT+KNOBS");
     if(mix_calibration){
+        panel_footer(51,false);
         panel_text(14,92,1,PANEL_OFF,ALIGN_LEFT,"KNOB");
         panel_text(108,92,1,PANEL_OFF,ALIGN_RIGHT,"CLICKS");
         panel_text(223,92,1,PANEL_OFF,ALIGN_RIGHT,"PEAK/SCAN");
@@ -640,8 +680,12 @@ static void panel_mix_page(void)
             if(l==selected_layer)soft_rect(x+1,59,32,139,PANEL_ROW);
         }else panel_box(x,58,34,141,l==selected_layer?layer_ink[l]:PANEL_DIM);
         panel_text(x+17,72,1,layer_ink[l],ALIGN_CENTER,tags[l]);
-        cv_rect(x+7,76,20,2,qa_ready_mask&(1u<<l)?layer_ink[l]:PANEL_DIM);
+        const bool muted=!(listen_mask&(1u<<l));
+        cv_rect(x+7,76,20,2,muted?ALERT:qa_ready_mask&(1u<<l)?layer_ink[l]:PANEL_DIM);
         meter_column(l,x+7,83);
+        char key[3];
+        panel_uint(key,strip+5u);
+        panel_text(x+17,207,1,muted?ALERT:PANEL_OFF,ALIGN_CENTER,muted?"MUTE":key);
     }
     panel_cards();
 }
@@ -666,6 +710,15 @@ static void panel_arp_keys(int x,int y)
 
 static void panel_live(void)
 {
+    if(page==PAGE_HOME || page==PAGE_FX || (page==PAGE_STAGE && !motion_menu) || (page==PAGE_MIX && !mix_calibration)){
+        const unsigned beat=panel_beat();
+        if(beat!=visible_beat){
+            visible_beat=beat;
+            cv_begin(38,7,PANEL_BG);
+            panel_pulse(0,0,beat);
+            cv_blit(134,panel_cards_baseline()-6);
+        }
+    }
     if (page == PAGE_HOME || page == PAGE_FX) {
         for (unsigned i = 0; i < LAYER_COUNT; ++i) {
             const unsigned layer = layer_order[i], width = panel_peak_width(layer);
@@ -876,6 +929,7 @@ static void panel_render(void)
         for (unsigned layer = 0; layer < LAYER_COUNT; ++layer)
             visible_levels[layer] = panel_peak_width(layer);
         visible_playhead = panel_seq_playhead();
+        visible_beat=panel_beat();
     }
 
     const unsigned rows = header_only ? 38u : 240u;

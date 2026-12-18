@@ -49,6 +49,8 @@ static void panel_seq(void)
         panel_hint(panel_event?panel_event:"HOLD WHITE KEYS TO PLAY",colour);
         return;
     }
+    const char *transfer=seq_held && !seq_fired && held_seq_step==16?
+        "OCTAVE - COPY     OCTAVE + PASTE":0;
     if(seq_layer){
         for(unsigned i=0;i<16;i++){
             int x=8+56*(i%4), y=69+36*(i/4);
@@ -65,7 +67,7 @@ static void panel_seq(void)
                             note>0?digits:note==STEP_TIE?"TIE":note==STEP_REST?"REST":"AUTO");
             if(visible_playhead==i)cv_rect(x,y+31,53,2,C_WHITE);
         }
-        panel_hint(shape_full?"STEP MEMORY FULL":panel_event?panel_event:
+        panel_hint(transfer?transfer:shape_full?"STEP MEMORY FULL":panel_event?panel_event:
                    "TAP STEP    HOLD TO EDIT NOTE",colour);
         return;
     }
@@ -127,7 +129,7 @@ static void panel_seq(void)
         }
         if(shape_full)panel_text(120,72,1,C_WHITE,ALIGN_CENTER,"STEP MEMORY FULL");
     }else{
-        const char *state=shape_full?"STEP MEMORY FULL":panel_event?panel_event:
+        const char *state=transfer?transfer:shape_full?"STEP MEMORY FULL":panel_event?panel_event:
             draft_matches(active_city,slot)?(draft.preview?"PLAYING DRAFT":"DRAFT READY"):
             drum_solo?"DRUM SOLO":drum_mutes==63?"ALL DRUMS MUTED":
             0;

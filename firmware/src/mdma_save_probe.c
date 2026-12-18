@@ -371,8 +371,28 @@ static unsigned backup_identity(const uint8_t *data,unsigned length)
     return recipe && recipe<=RECIPE_COUNT?FACTORY_COUNT+recipe-1:UNKNOWN_BANK;
 }
 
+/* The codec must still round-trip a legacy image unchanged. Only opening
+ * the main set (boot or verified USB restore) stages an upgrade in RAM. */
+static enum { AUTO_ON, AUTO_CITY_ONLY, AUTO_NEW_PROJECT } autosave_suspended;
+static bool legacy_main;
+static bool open_main_set(const uint8_t *wire,unsigned n)
+{
+    if(!project_load(wire,n,true))return false;
+    /* In recovery, export the last readable set in its original format.
+     * A damaged sibling sector must never force a conversion. */
+    if(!groove_save_ready)return true;
+    legacy_main=!project_mode;
+    autosave_suspended=legacy_main?AUTO_NEW_PROJECT:AUTO_ON;
+    project_mode=live_expand=true;
+    save_current_city=false;
+    return true;
+}
+
 static void save_probe_boot(void)
 {
+    legacy_main=false;
+    autosave_suspended=AUTO_ON;
+    save_current_city=false;
     groove_save_ready=false;
     backup_bank=UNKNOWN_BANK;
     if(safe_boot || !flash_ok){
@@ -402,9 +422,16 @@ static void save_probe_boot(void)
     if(sa && groove_slot(0,a,&sa,&na)!=FLASH_OWNED)groove_save_ready=false;
     if(sb && groove_slot(1,b,&sb,&nb)!=FLASH_OWNED)groove_save_ready=false;
     if(sa||sb) {
-        project_load(sa>=sb?a:b,sa>=sb?na:nb,true);
+        if(!open_main_set(sa>=sb?a:b,sa>=sb?na:nb)){
+            groove_save_ready=false;
+            groove_show("SAVE PROTECTED");
+            return;
+        }
         groove_show_settings();
-    } else groove_show(groove_save_ready?"NO GROOVE SAVE":"SAVE AREA USED");
+    } else {
+        if(groove_save_ready)project_mode=live_expand=true;
+        groove_show(groove_save_ready?"NO GROOVE SAVE":"SAVE AREA USED");
+    }
 }
 static void city_select(unsigned city, bool preserve_performance)
 {
@@ -550,8 +577,6 @@ static uint32_t saved_fingerprint(uint8_t *work)
     return mdma_crc32(work,size);
 }
 #endif
-/* A partial save must never promote unrelated edits on the next idle timeout. */
-static enum { AUTO_ON, AUTO_CITY_ONLY, AUTO_NEW_PROJECT } autosave_suspended;
 static bool pending_single, restore_pending, restore_failed;
 /* Check the same invariants as boot before staging any flash operation.
  * Only a restore point can be deleted with a one-byte tombstone. */
@@ -587,6 +612,7 @@ static void save_probe_poll(bool pressed)
         uint8_t p[GROOVE_RECORD];
         groove_edits[active_city].lead=(uint8_t)lead_cutoff_position;
         if(!save_kind && save_current_city){
+            if(legacy_main){groove_show("SAVE ALL CITIES FIRST");return;}
             if(!save_merge_city(p)){groove_show("SAVE ALL CITIES FIRST");return;}
         }else if(!(save_kind && save_action==2) && !project_encode(p)){
             groove_show("PROJECT TOO LARGE");return;
@@ -604,23 +630,28 @@ static void save_probe_poll(bool pressed)
         uint8_t record[GROOVE_RECORD];
         uint32_t n;
         const unsigned kind=groove_store.kind;
-        bool ok=mdma_store_load(&groove_store,kind,record,sizeof record,&n) && n==groove_store.stage_len && ((kind && n==1 && record[0]==0)||project_load(record,n,false));
+        bool ok=load_record(&groove_store,kind,record,sizeof record,&n,true) &&
+            n==groove_store.stage_len && ((kind && n==1 && record[0]==0)||project_load(record,n,false));
         for(unsigned i=0;ok&&i<n;i++) if(record[i]!=groove_store.stage[i]) ok=false;
-        if(!ok)protect_failed_save(kind);
         if(!kind){
             /* A single city does not include project-wide Studio settings.
              * Keep the format guard until a full main record is verified. */
-            if(ok && !background_save){
-                if(!pending_single)autosave_suspended=AUTO_ON;
+            if(ok && !background_save && !restore_pending){
+                if(!pending_single){
+                    autosave_suspended=AUTO_ON;
+                    legacy_main=false;
+                }
                 else if(autosave_suspended!=AUTO_NEW_PROJECT)autosave_suspended=AUTO_CITY_ONLY;
             }
             pending_single=false;
             if(restore_pending){
                 restore_pending=false;
+                if(ok)ok=open_main_set(record,n);
                 restore_failed=!ok;
-                if(ok){project_load(record,n,true);queued_city=CITY_COUNT;}
+                if(ok)queued_city=CITY_COUNT;
             }
         }
+        if(!ok)protect_failed_save(kind);
         if(ok && kind)point_present[kind]=n>1;
         if(ok && kind==RETURN_POINT_KIND){
             backup_bank=backup_identity(record,n);
@@ -636,6 +667,7 @@ static void save_probe_poll(bool pressed)
             if(ok)return;
         }
         const char *saved=kind?(n==1?"BACKUP DELETED":"BACKUP SAVED"):
+            legacy_main?"SAVE ALL TO CONVERT":
             autosave_suspended?"CITY SAVED":"SAVED AND VERIFIED";
         groove_show(ok?saved:"SAVE VERIFY FAIL");
 #ifdef MDMA_PANEL_LCD
@@ -668,7 +700,7 @@ static uint32_t autosave_fingerprint(uint8_t *work)
 }
 static void groove_autosave_boot(void)
 {
-    autosave_suspended=AUTO_ON;
+    /* Keep the migration hold established by save_probe_boot(). */
     pending_single=restore_pending=restore_failed=false;
     uint8_t work[GROOVE_RECORD];
     autosave_hash=autosave_fingerprint(work);

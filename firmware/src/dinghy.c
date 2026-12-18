@@ -181,7 +181,7 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
             const unsigned layer=st&15u;
             uint8_t *row=control<4?panel_mix[active_city][layer]:panel_fx[active_city][layer];
             row[control%4]=d2;
-            (control<4?mix_controls:fx_controls)[layer]=pack_controls(row);
+            panel_publish_layer(layer);
 #ifdef MDMA_PANEL_LCD
             panel_show();
 #endif
@@ -366,6 +366,9 @@ static void app_main(void)
             panel_city_poll();
             if(splash)for(unsigned i=0;i<FM1_NENC;++i)
                 if(fm1_in.enc_steps[i])splash=false;
+            /* The knob scan precedes the button edges. Treat EDIT and a
+             * detent sampled together as a gesture from the first click. */
+            if(mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
             panel_scan_knobs();
         }
 #else
@@ -516,7 +519,7 @@ static void app_main(void)
         fm1_led_key(BTN_HOME, page == PAGE_HOME || page == PAGE_STAGE);
         fm1_led_key(BTN_FX, mix_page() && knob_bank!=BANK_MIX);
         fm1_led_key(BTN_SEQ, page == PAGE_SEQ || fill_active || fill_queued);
-        fm1_led_key(BTN_EDIT, page == PAGE_EDIT);
+        fm1_led_key(BTN_EDIT, page == PAGE_EDIT || gesture_active);
         fm1_led_key(BTN_ARP,page==PAGE_PERF);
         fm1_led_key(BTN_SEL, page==PAGE_SCL || (page==PAGE_STAGE && map_static) || (page==PAGE_PERF && learn_armed));
         fm1_led_key(BTN_GLO, page == PAGE_GLO);

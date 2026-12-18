@@ -138,18 +138,26 @@ MdmaStoreStep mdma_store_service(MdmaStore *s, bool quiet) {
   return MDMA_STORE_DONE;
 }
 
-bool mdma_store_load(MdmaStore *s, uint8_t kind, void *out, uint32_t cap, uint32_t *len) {
+static bool load_record(MdmaStore *s, uint8_t kind, void *out, uint32_t cap,
+                        uint32_t *len, bool verify_commit) {
   if (kind >= MDMA_STORE_KINDS) return false;
   s->read_failed = false;
   uint32_t la = 0, lb = 0;
   const uint32_t a = check_slot(s, kind, 0, &la), b = check_slot(s, kind, 1, &lb);
   if (s->read_failed || (!a && !b)) return false;
   const uint8_t copy = a > b ? 0 : 1;
+  /* Identical backups may occupy both sectors. A readable older copy
+   * cannot confirm that the last commit word reached the flash. */
+  if (verify_commit && (copy != s->copy || (copy ? b : a) != s->seq)) return false;
   const uint32_t n = copy ? lb : la;
   if (n > cap) return false;
   if (!read_checked(s, slot_addr(s, kind, copy) + MDMA_STORE_HEADER, out, n)) return false;
   if (len) *len = n;
   return true;
+}
+
+bool mdma_store_load(MdmaStore *s, uint8_t kind, void *out, uint32_t cap, uint32_t *len) {
+  return load_record(s, kind, out, cap, len, false);
 }
 
 bool mdma_store_valid(MdmaStore *s, uint8_t kind) {

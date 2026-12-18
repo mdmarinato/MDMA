@@ -81,14 +81,13 @@ static void lab_system(uint16_t ink)
     panel_text(228,158,1,C_WHITE,ALIGN_RIGHT,project_mode?"PROJECT":"CITIES");
     const char *steps=project_mode?"64 EDITS + STUDIO":live_expand?"16 SAVED + 48 TEMPORARY":"16 SAVED EDITS";
     panel_text(12,175,1,PANEL_OFF,ALIGN_LEFT,steps);
-    if(live_expand){
-        char used[16];
-        char *tail=panel_uint(used,extra_steps());
-        memcpy(tail," EXTRA",7);
-        panel_text(228,175,1,C_WHITE,ALIGN_RIGHT,used);
-    }
+    unsigned available=0;
+    for(unsigned i=0;i<edit_capacity();i++)available+=!step_shapes[i].key;
+    char slots[12];
+    memcpy(panel_uint(slots,available)," FREE",6);
+    panel_text(228,175,1,C_WHITE,ALIGN_RIGHT,slots);
     const char *state=safe_boot?"SAFE MODE / WRITES OFF":!groove_save_ready?"SAVE PROTECTED":
-        project_full?"PROJECT TOO LARGE":autosave_suspended==AUTO_NEW_PROJECT?"SAVE ALL TO KEEP PROJECT":
+        project_full?"PROJECT TOO LARGE":autosave_suspended?"AUTOSAVE PAUSED / SAVE ALL":
         project_mode?"STUDIO SETTINGS INCLUDED":"KNOB 1 EXTRA STEPS   KNOB 2 PROJECT";
     panel_text(120,199,1,project_full || !groove_save_ready?ALERT:C_WHITE,ALIGN_CENTER,state);
     panel_hint("SEL RESET METERS   SELECT DETAILS",PANEL_OFF);
@@ -178,10 +177,11 @@ static void live_draw(uint16_t ink)
         lab_value(227,64,audible_bar(groove_bar,position),2,C_WHITE);
     }else panel_text(227,64,1,PANEL_OFF,ALIGN_RIGHT,"STOPPED");
     bool full_scale=false;
-    for(unsigned l=0;l<6;l++){
+    for(unsigned i=0;i<LAYER_COUNT;i++){
+        const unsigned l=layer_order[i];
         unsigned peak=panel_pcm_peaks[l];
         if(peak>=32767)full_scale=true;
-        int y=78+19*l;
+        int y=78+19*i;
         panel_text(12,y+9,1,C_WHITE,ALIGN_LEFT,layer_label[l]);
         cv_rect(73,y,153,9,PANEL_ROW);
         cv_rect(73,y,peak>=32767?153:(int)(peak*153/32768),9,peak>=32767?layer_ink[0]:layer_ink[l]);

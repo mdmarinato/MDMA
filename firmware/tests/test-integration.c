@@ -45,6 +45,69 @@ static void backup_command(unsigned op,unsigned at,const uint8_t *data,unsigned 
 }
 static void boot(void){groove_save_ready=false;active_city=0;lead_cutoff_position=14;save_probe_boot();}
 static void service(void){for(unsigned i=0;i<32;i++)save_probe_poll(false);}
+/* The rollback file must contain the saved bytes, even while an edited
+ * version of that set is in RAM. Never fall back to the live export. */
+static void verify_saved_backup(const uint8_t *expected)
+{
+    backup_command(7,0,0,0);
+    assert(!answer[7] && out_len==18 && answer[10]+128u*answer[11]==GROOVE_RECORD);
+    uint32_t crc=mdma_crc32(expected,GROOVE_RECORD);
+    for(unsigned k=0;k<5;k++)assert(answer[12+k]==((crc>>(7*k))&127));
+    for(unsigned at=0;at<GROOVE_RECORD;at+=64){
+        backup_command(2,at,0,0);
+        unsigned len=GROOVE_RECORD-at;
+        if(len>64)len=64;
+        assert(!answer[7] && out_len==11+2*len);
+        for(unsigned j=0;j<len;j++)assert(expected[at+j]==answer[10+2*j]+128*answer[11+2*j]);
+    }
+}
+
+static void legacy_usb_restore(void)
+{
+    uint8_t legacy[GROOVE_RECORD],crc[5];
+    clear_live_steps();
+    groove_encode(legacy);
+    uint32_t sum=mdma_crc32(legacy,sizeof legacy);
+    for(unsigned k=0;k<5;k++)crc[k]=(sum>>(7*k))&127;
+    for(unsigned pass=0;pass<2;pass++){
+        backup_command(3,0,0,0);assert(!answer[7]);
+        for(unsigned at=0;at<GROOVE_RECORD;at+=64){
+            uint8_t chunk[128];
+            unsigned len=GROOVE_RECORD-at;
+            if(len>64)len=64;
+            for(unsigned j=0;j<len;j++){
+                chunk[2*j]=legacy[at+j]&127;
+                chunk[2*j+1]=legacy[at+j]>>7;
+            }
+            backup_command(4,at,chunk,2*len);assert(!answer[7]);
+        }
+        backup_command(5,0,crc,5);assert(!answer[7]);
+        service();backup_command(6,0,0,0);assert(!answer[7]);
+        qa_save_pending=false;
+        assert(project_mode && live_expand && autosave_suspended==AUTO_NEW_PROJECT);
+        assert(!studio[DUCK_DEPTH] && !extra_steps());
+        unsigned before=erases;
+        city_swing[active_city]^=1;
+        fm1_ms+=60000;groove_autosave();service();
+        assert(before==erases);
+        verify_saved_backup(legacy);
+        fm1_in.notes=1;backup_command(7,0,0,0);assert(answer[7]);
+        fm1_in.notes=0;backup_command(2,0,0,0);assert(answer[7]);
+    }
+    for(unsigned i=0;i<2;i++)assert(!memcmp(flash+i*4096+MDMA_STORE_HEADER,legacy,sizeof legacy));
+    boot();groove_autosave_boot();
+    assert(autosave_suspended==AUTO_NEW_PROJECT);
+    drop_commit=true;
+    save_probe_poll(true);service();
+    drop_commit=false;
+    assert(autosave_suspended && !groove_save_ready);
+    boot();
+    assert(!groove_save_ready && !project_mode);
+    uint8_t recovered[GROOVE_RECORD];
+    assert(project_encode(recovered) && !memcmp(recovered,legacy,sizeof legacy));
+    puts("Saved USB snapshot, two legacy restores and interrupted MGR7 commit recovered MGR6");
+}
+
 /* Start from a silent mixer so an early echo cannot hide in another voice. */
 static void test_returns(void)
 {
@@ -179,6 +242,7 @@ int main(void){
     groove_buttons(1u << BTN_HOME);assert(groove_enabled==GROOVE_ALL);
     groove_buttons(1u << BTN_HOME);assert(!groove_enabled);
     memset(flash,255,sizeof flash);boot();assert(!strcmp(shown,"NO GROOVE SAVE"));
+    backup_command(7,0,0,0);assert(answer[7]);
     groove_edits[0].scene=2;layer_variation[0][0]=4;
     groove_edits[0].bpm=groove_adjust(132,8,60,240);groove_edits[0].bass=43;
     groove_publish();
@@ -288,6 +352,8 @@ int main(void){
         const unsigned c=active_city, o=c?0u:1u;
         uint8_t stored[GROOVE_RECORD];uint32_t n;
         assert(mdma_store_load(&groove_store,0,stored,sizeof stored,&n)&&n==GROOVE_RECORD);
+        assert(project_unpack(project_work,stored));
+        memcpy(stored,project_work,GROOVE_RECORD);
         uint8_t other_row[GROOVE_CITY_BYTES];
         memcpy(other_row,stored+8+o*GROOVE_CITY_BYTES,sizeof other_row);
         const uint8_t old_other=stored[8+o*GROOVE_CITY_BYTES];
@@ -296,6 +362,8 @@ int main(void){
         save_kind=0;save_current_city=true;
         save_probe_poll(true);service();assert(!strcmp(shown,"CITY SAVED"));
         assert(mdma_store_load(&groove_store,0,stored,sizeof stored,&n)&&n==GROOVE_RECORD);
+        assert(project_unpack(project_work,stored));
+        memcpy(stored,project_work,GROOVE_RECORD);
         assert(stored[8+c*GROOVE_CITY_BYTES]==111 && stored[8+o*GROOVE_CITY_BYTES]==old_other);
         assert(!memcmp(other_row,stored+8+o*GROOVE_CITY_BYTES,sizeof other_row));
         unsigned before=erases;
@@ -345,5 +413,17 @@ int main(void){
     assert(project_encode(current) && !memcmp(current,copy,sizeof current));
     assert(!memcmp(original_flash+8192,flash+8192,sizeof flash-8192));
     puts("MGR7 USB round trip preserved all eight cities, active selection, 64 edits and POINT");
+    qa_save_pending=false;
+    verify_saved_backup(current);
+    /* Dropping the commit for an identical payload used to pass readback
+     * by returning the older sector. Keep the good image for the next case. */
+    memcpy(original_flash,flash,sizeof flash);
+    drop_commit=true;
+    assert(request_city_write(0,current,sizeof current));service();
+    assert(!groove_save_ready && !strcmp(shown,"SAVE VERIFY FAIL"));
+    drop_commit=false;
+    memcpy(flash,original_flash,sizeof flash);boot();
+    assert(groove_save_ready);
+    legacy_usb_restore();
     puts("groove: silence gate, per-city live controls, two saves, restart and fallback OK");
 }

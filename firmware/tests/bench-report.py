@@ -39,7 +39,7 @@ def main():
     print(f"`{data['firmware']}` · SHA-256 `{data['sha256']}`\n")
     print("| Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |")
     print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
-    for mode in ("dry", "eq", "roll", "stress", "lab", "studio", "city"):
+    for mode in ("dry", "eq", "roll", "stress", "lab", "studio", "city", "live"):
         name = {"city": "City 16", "eq": "EQ"}.get(mode, mode.title())
         print(f"| {name} | {cell(timing['60-'+mode])} | {cell(timing['100-'+mode])} |")
     total = sum(row["blocks"] for row in timing.values())

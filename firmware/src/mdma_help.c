@@ -7,6 +7,8 @@ static void panel_key_map(uint16_t ink)
     panel_header(arp?"ARP":seq?"SEQ":page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST",ink);
     panel_context(arp?"ARPEGGIATOR":seq?"SEQUENCER":"CONTROLS",ink);
     panel_text(8,54,1,PANEL_OFF,ALIGN_LEFT,"BLACK KEYS");
+    if(!arp && !seq && !safe_boot && !motion_menu)
+        panel_text(232,54,1,display_palette->accent,ALIGN_RIGHT,"EDIT + KNOBS FOR LIVE MIX");
     for(unsigned i=0;i<11;i++){
         const int x=8+i*20;
         const uint16_t colour=i<4?scene_ink[i]:i==10?C_WHITE:layer_ink[layer_order[i-4]];
@@ -65,6 +67,10 @@ static void panel_key_map(uint16_t ink)
     }
     if(drums && !held){keys[3]="OCTAVE +/-";actions[3]="CHOOSE LAYER";}
     if(seq && !drums){keys[1]=held?"SELECT KNOB":"OCTAVE +/-";actions[1]="CHOOSE LAYER";}
+    if(seq && !held && seq_layer!=4){
+        keys[2]="RECORD / SELECT";actions[2]="UNDO / REDO";
+        keys[3]="SEQ + OCT - / +";actions[3]="COPY / PASTE";
+    }
     if(arp && perf_focus==PERF_CHAIN){
         keys[0]="KEYS 9 / 10";actions[0]="CLEAR / PLAY CHAIN";
         keys[1]="LFO";actions[1]="UNDO CHAIN";

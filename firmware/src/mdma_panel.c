@@ -16,6 +16,7 @@ static unsigned knob_bank;
 static bool mix_page(void){return page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX;}
 static const char *const fx_label[] = {"REVERB", "DELAY", "PHASER", "DRIVE"};
 static bool panel_dirty = true, save_confirm,mix_calibration;
+static unsigned card_updates;
 static unsigned audition_buttons;
 static bool map_static;
 static uint32_t knob_previous_ms[4];
@@ -45,6 +46,7 @@ static bool seq_held, seq_fill_gesture, seq_fired;
 static int tempo_direction, tempo_start;
 static uint32_t tempo_at;
 
+static void gesture_end(void);
 static unsigned city_turn(unsigned city, int32_t direction)
 {
     static const unsigned order[] = {0, 2, 1, 3, 4, 5, 6, 7};
@@ -58,6 +60,7 @@ static void panel_city_poll(void)
     if (queued_city >= CITY_COUNT) return;
     if (city_switch_serial != observed_city_switch || (!groove_enabled && !qa_running)) {
         observed_city_switch = city_switch_serial;
+        gesture_end();
         city_select(queued_city,true);
         queued_city=CITY_COUNT;
         /* A review belongs to the city shown when it opened. */
@@ -75,6 +78,7 @@ static void panel_set_layers(unsigned mask)
     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer)
         if (!panel_mix[active_city][layer][MIX_VOL]) mask &= ~(1u << layer);
     qa_ready_mask = mask;
+    if(!mask)gesture_end();
     if (mask) mix_break=all_layers_break=false;
     groove_enabled = !qa_source || qa_running ? mask : 0;
 }
@@ -123,7 +127,7 @@ static void panel_turn_city(int32_t preset)
 {
     const unsigned city=city_turn(queued_city<CITY_COUNT ? queued_city : active_city,preset);
     if(groove_enabled || qa_running)queued_city=city==active_city ? CITY_COUNT : city;
-    else city_select(city,true);
+    else {gesture_end();city_select(city,true);}
     panel_show();
 }
 
@@ -298,6 +302,15 @@ static int32_t panel_knob_motion(unsigned knob,int32_t motion,bool editing)
     return step;
 }
 
+static void panel_begin_edit(void)
+{
+    if(edit_held)return;
+    gesture_cancelled=false;
+    edit_held=true;
+    edit_used=panel_modal();
+    edit_at=fm1_ms;
+}
+
 static void panel_scan_knobs(void)
 {
     const int32_t select=fm1_enc_take(ENC_SELECT);
@@ -364,7 +377,14 @@ static void panel_scan_knobs(void)
     const int32_t variation = fm1_enc_take(ENC_ALGORITHM);
     const int32_t preset = fm1_enc_take(ENC_PRESETS);
     if(page==PAGE_SAVE && variation){
-        if(save_row==SAVE_MAIN)save_current_city^=(unsigned)variation&1u;
+        if(save_row==SAVE_MAIN){
+            if(legacy_main){
+                save_current_city=save_confirm=false;
+                panel_set_notice("SAVE ALL CITIES FIRST");
+                return;
+            }
+            save_current_city^=(unsigned)variation&1u;
+        }
         else if(save_row==SAVE_POINT && point_available[RETURN_POINT_KIND] && point_present[RETURN_POINT_KIND])
             save_action=panel_cycle(save_action,variation,3);
         panel_notice=0;
@@ -434,6 +454,8 @@ static void panel_scan_knobs(void)
             else if(seq_layer==0)panel_draft(knob,motion);
             else continue;
             panel_show();
+        } else if(edit_held && mix_page() && !(page==PAGE_MIX && mix_calibration)){
+            gesture_turn(knob,motion);
         } else if (page == PAGE_HOME || page == PAGE_STAGE || page == PAGE_MIX || page == PAGE_FX) {
             uint8_t *value = knob_bank==BANK_EQ ? panel_eq[active_city][selected_layer] : knob_bank==BANK_FX ? panel_fx[active_city][selected_layer]
                                              : panel_mix[active_city][selected_layer];
@@ -474,6 +496,11 @@ static void panel_scan_knobs(void)
 
 static bool panel_buttons(uint32_t b, uint32_t released)
 {
+    const uint32_t end_gesture=(1u<<BTN_HOME)|(1u<<BTN_GLO)|(1u<<BTN_ARP)|
+        (1u<<BTN_SEQ)|(1u<<BTN_SAVE)|(1u<<BTN_SEL)|(1u<<BTN_PLAY)|(1u<<BTN_REC);
+    if(gesture_active && ((released&(1u<<BTN_EDIT)) || (b&end_gesture)))gesture_end();
+    /* SAVE and ARP can return before the regular EDIT release handler. */
+    if(gesture_cancelled && (released&(1u<<BTN_EDIT)))edit_held=false;
     /* A hold belongs to the page where it started. Other buttons cancel it. */
     const uint32_t rec=1u<<BTN_REC;
     if(rec_gesture && ((b&~rec) || page!=(rec_gesture==REC_SKIN?PAGE_HOME:rec_gesture==REC_MAP?PAGE_STAGE:PAGE_LAB))){
@@ -607,11 +634,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         panel_show();
     }
     if (b & (1u << BTN_FX)) {if(!mix_page()){page=PAGE_HOME;stage_enabled=false;knob_bank=BANK_FX;} else knob_bank=(knob_bank+1)%3; panel_show();}
-    if (b & (1u << BTN_EDIT)) {
-        edit_held = true;
-        edit_used = panel_modal();
-        edit_at = fm1_ms;
-    }
+    if (b & (1u << BTN_EDIT))panel_begin_edit();
     if (released & (1u << BTN_EDIT)) {
         if(help_visible){help_visible=false;edit_used=true;panel_show();}
         if (edit_held && !edit_used && !panel_modal() && fm1_ms-edit_at<500u) {
@@ -626,6 +649,21 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         seq_fill_gesture = mix_page();
         seq_fired = false;
         seq_at = fm1_ms;
+        if(page==PAGE_SEQ)panel_show();
+    }
+    const uint32_t octave=b&((1u<<BTN_OCT_DOWN)|(1u<<BTN_OCT_UP));
+    if(page==PAGE_SEQ && seq_held && !seq_fill_gesture && octave){
+        /* Consume the chord even if the transfer is refused. Releasing
+         * SEQ must not exit the editor or discard a draft. */
+        seq_fired=true;
+        if(released&(1u<<BTN_SEQ))seq_held=false;
+        if(held_seq_step<16)return false;
+        shape_full=false;
+        if(seq_layer==4)panel_feedback("DRONE HAS NO PATTERN");
+        else if(octave==(1u<<BTN_OCT_DOWN))seq_copy();
+        else if(octave==(1u<<BTN_OCT_UP))seq_paste();
+        else panel_feedback("USE ONE OCTAVE KEY");
+        return false;
     }
     if (seq_held && seq_fill_gesture && !seq_fired &&
         mix_page() && fm1_ms - seq_at >= 350u) {

@@ -73,12 +73,8 @@ static void panel_stage(void)
     PanelRect boxes[8] = {{9,57,55,14},{175,190,56,14}};
     unsigned boxes_used = 2;
     panel_header("MAP",display_palette->accent);
-    panel_footer(51,false);
-    panel_text(232,51,1,display_palette->accent,ALIGN_RIGHT,map_static?"STATIC":path_names[studio[XY_PATH]]);
-    if(queued_city>=CITY_COUNT){
-        if(listen_mask==63u)panel_fill_banner(95,34,ALIGN_CENTER);
-        else panel_listen_note(34,ALIGN_CENTER,95);
-    }
+    const unsigned path=studio[XY_PATH];
+    panel_play_context(map_static?"STATIC":path==4?"RANDOM":path_names[path]);
     cv_rect(5, 55, 230, 151, PANEL_ROW);
     cv_line(6, 130, 233, 130, PANEL_DIM);
     cv_line(120, 56, 120, 204, PANEL_DIM);
@@ -98,7 +94,7 @@ static void panel_stage(void)
     }
     for (unsigned i = 0; i < LAYER_COUNT; ++i) {
         const unsigned layer = (selected_layer + i + 1) % LAYER_COUNT;
-        const bool selected = layer == selected_layer, on = qa_ready_mask & (1u << layer);
+        const bool selected = layer == selected_layer, on = qa_ready_mask & listen_mask & (1u << layer);
         const int radius = selected ? 7 : 5;
         const int fill = on ? 2 * radius * panel_mix[active_city][layer][MIX_VOL] / 127 : 0;
         panel_circle(x[layer], y[layer], radius, on ? layer_ink[layer] : PANEL_OFF, layer_ink[layer], fill);
@@ -110,16 +106,35 @@ static void panel_stage(void)
         PanelRect best = {0};
         const int width=8+6*panel_text_length(layer_label[layer]);
         int best_score = 100000;
-        for (unsigned candidate = 0; candidate < sizeof offsets / sizeof offsets[0]; ++candidate) {
-            int left = x[layer] + offsets[candidate][0], top = y[layer] + offsets[candidate][1];
-            if(offsets[candidate][0]==-37)left+=26-width;
-            PanelRect r = {left < 11 ? 11 : left > 229-width ? 229-width : left,
-                           top < 56 ? 56 : top > 192 ? 192 : top, width, 13};
+        const unsigned nearby=sizeof offsets / sizeof offsets[0];
+        for (unsigned candidate = 0; candidate < nearby+24; ++candidate) {
+            PanelRect r = {0,0,width,13};
+            if(candidate<nearby){
+                int left = x[layer] + offsets[candidate][0], top = y[layer] + offsets[candidate][1];
+                if(offsets[candidate][0]==-37)left+=26-width;
+                r.x=left < 11 ? 11 : left > 229-width ? 229-width : left;
+                r.y=top < 56 ? 56 : top > 192 ? 192 : top;
+            }else{
+                /* Equal FX values can stack all six dots. Only search this
+                 * grid when every nearby label would hide another. Each of
+                 * the five previous labels can cover at most four slots. */
+                if(candidate==nearby && best.width)break;
+                const unsigned slot=candidate-nearby;
+                r.x=35+56*(slot%4)-width/2;
+                r.y=74+20*(slot/4);
+            }
+            unsigned box=0;
+            while(box<boxes_used && !panel_overlap(r,boxes[box]))++box;
+            if(box<boxes_used)continue;
             int score = 0;
-            for (unsigned j = 0; j < boxes_used; ++j) score += panel_overlap(r, boxes[j]);
             for (unsigned j = 0; j < LAYER_COUNT; ++j)
                 score += panel_overlap(r, (PanelRect){x[j]-6,y[j]-6,13,13});
+            if(candidate>=nearby){
+                const int dx=r.x+width/2-x[layer],dy=r.y+6-y[layer];
+                score=2*score+(dx<0?-dx:dx)+(dy<0?-dy:dy);
+            }
             if (score < best_score) { best_score = score; best = r; }
+            if(!score)break;
         }
         boxes[boxes_used++] = best;
         cv_rect(best.x, best.y, best.width, best.height, PANEL_BG);

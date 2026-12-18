@@ -18,7 +18,8 @@ int main(void)
 {
     memset(flash,255,sizeof flash);
     panel_defaults();
-    save_probe_boot();
+    save_probe_boot();groove_autosave_boot();
+    assert(project_mode && live_expand && !autosave_suspended && !erases);
     for(unsigned i=0;i<CITY_COUNT;i++){
         if(i>=FACTORY_COUNT)city_recipe[i]=i-FACTORY_COUNT+1;
         panel_reset_city(i);
@@ -30,14 +31,28 @@ int main(void)
     groove_encode(legacy);
     assert(request_city_write(0,legacy,sizeof legacy));finish_write();
     assert(request_city_write(2,legacy,sizeof legacy));finish_write();
-    page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
-    assert(autosave_suspended && project_mode && live_expand);
+    unsigned initial=erases;
+    save_probe_boot();groove_autosave_boot();
+    assert(autosave_suspended==AUTO_NEW_PROJECT && project_mode && live_expand);
+    assert(active_city==7 && city_count==8 && !extra_steps());
+    ++groove_edits[0].bpm;
+    fm1_ms+=60000;groove_autosave();
+    assert(!mdma_store_pending(&groove_store) && erases==initial);
+    page=PAGE_SAVE;save_row=SAVE_MAIN;enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(!save_current_city && !save_confirm);
+    save_current_city=true;save_probe_poll(true);
+    assert(!mdma_store_pending(&groove_store) && erases==initial);
+    save_probe_boot();groove_autosave_boot();
+    assert(groove_edits[0].bpm==legacy[8] && autosave_suspended==AUTO_NEW_PROJECT);
+    save_kind=2;save_probe_poll(true);finish_write();
+    assert(autosave_suspended==AUTO_NEW_PROJECT && !memcmp(flash+MDMA_STORE_HEADER,legacy,sizeof legacy));
+    save_kind=0;
     for(unsigned i=16;i<64;i++)assert(shape_set(step_key(i%8,0,i/16,i%16),0,1));
     studio[DUCK_DEPTH]=75;cents[2]=-37;scene_mutes[0]=70;
     routes[1][3]=(ModRoute){MOD_HOLD,MOD_PITCH,-16,2};
     assert(project_encode(wire) && project_load(wire,sizeof wire,false));
     assert(!memcmp(project_work,legacy,sizeof legacy));
-    assert(request_city_write(0,wire,sizeof wire));finish_write();
+    save_probe_poll(true);finish_write();
     assert(!autosave_suspended);
     active_city=0;studio[DUCK_DEPTH]=1;clear_live_steps();
     save_probe_boot();
@@ -50,7 +65,7 @@ int main(void)
     assert(project_load(wire,sizeof wire,true) && !studio[PHRASE_MODE] && !studio[PLUCK_REPLY]);
     assert(project_load(extended,sizeof extended,true) && studio[PHRASE_MODE]==1 && studio[PLUCK_REPLY]==87);
     assert(project_load(wire,sizeof wire,true) && project_encode(again) && !memcmp(again,wire,sizeof wire));
-    lab_tab=LAB_STUDIO;studio_page=PHRASE_MODE/4;
+    page=PAGE_LAB;lab_tab=LAB_STUDIO;studio_page=PHRASE_MODE/4;
     enc[ENC_KNOB1]=5;panel_scan_knobs();
     assert(studio[PHRASE_MODE]==5 && autosave_suspended==AUTO_NEW_PROJECT);
     assert(project_encode(extended) && project_load(extended,sizeof extended,true));
@@ -126,7 +141,8 @@ int main(void)
     ++fm1_ms;groove_autosave();assert(mdma_store_pending(&groove_store));
     finish_write();save_probe_boot();
     assert(erases==before+1 && groove_edits[0].bpm==132 && city_count==FACTORY_COUNT);
-    page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
+    page=PAGE_LAB;lab_tab=LAB_STUDIO;studio_page=PHRASE_MODE/4;
+    enc[ENC_KNOB1]=4;panel_scan_knobs();
     panel_factory_reset();fm1_ms+=60000;groove_autosave();
     assert(autosave_suspended==AUTO_NEW_PROJECT && !mdma_store_pending(&groove_store));
     /* Activating a City cycle in an existing MGR7 set needs a full

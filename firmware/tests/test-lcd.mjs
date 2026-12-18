@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { flashPair, latestSave } from './emulator-flash.mjs';
 
 const [webDir, firmware, captureDir] = process.argv.slice(2);
 assert(webDir && firmware, 'Usage: node test-lcd.mjs WEB_DIR FIRMWARE.fwsc [SCREENSHOTS]');
@@ -81,6 +82,12 @@ function changeSkin() {
   x.fm1_key(13,1);level(.75);x.fm1_key(13,0);level(.22);
 }
 
+function seqTransfer(octave) {
+  x.fm1_key(11, 1); level(.12);
+  tap(octave);
+  x.fm1_key(11, 0); level(.18);
+}
+
 function shortEdit(settle=true) {
   x.fm1_key(6, 1);
   level(0.05);
@@ -119,6 +126,45 @@ assert.notDeepEqual(box(0,238),initialHome,'GLO press was lost');
 tap(7);level(.6);
 assert.deepEqual(box(0,238),initialHome,'Splash returned after GLO');
 console.log('Animated boot, silent exit and early GLO input passed.');
+// Compare all six rows. Scene variations use different base patterns, so
+// copying XOR masks alone would fail to reproduce these cells.
+for (const skin of ['prisma', 'classic']) {
+  if (skin === 'classic') changeSkin();
+  tap(11); tap(14);
+  const grid = () => area(48, 78, 182, 136);
+  const intro = grid();
+  seqTransfer(0);
+  assert.deepEqual(grid(), intro, 'Copy left the sequencer or changed its source');
+  tap(17);
+  const groove = grid();
+  assert.notDeepEqual(groove, intro);
+  seqTransfer(1);
+  assert.deepEqual(grid(), intro, skin + ' paste did not reproduce the drum pattern');
+  capture(skin + '-pasted');
+  tap(13);
+  assert.deepEqual(grid(), groove, 'REC did not undo the entire paste');
+  tap(3);
+  assert.deepEqual(grid(), intro, 'SEL did not redo the paste');
+
+  // One note, a rest and a tie. Auto cells remain inherited in variation 2.
+  turn(5, 1);
+  const notes = () => box(69, 141);
+  const empty = notes();
+  tap(14); tap(16); tap(16); tap(18); tap(18); tap(18);
+  const melody = notes();
+  assert.notDeepEqual(melody, empty);
+  seqTransfer(0);
+  turn(1, 1);
+  assert.deepEqual(notes(), empty, 'Copy changed the destination variation');
+  seqTransfer(1);
+  assert.deepEqual(notes(), melody, 'Paste did not reproduce all melodic overrides');
+  tap(13);
+  assert.deepEqual(notes(), empty, 'REC did not undo the melodic paste');
+  tap(3);
+  assert.deepEqual(notes(), melody, 'SEL did not redo the melodic paste');
+  boot(); level(2);
+}
+console.log('SEQ + OCT drum and melody transfers, undo and redo passed on both skins.');
 const homeRows = sceneRows(), dry = mixer(), city0 = headerCity();
 tap(2);
 assert.deepEqual(sceneRows(), homeRows, 'FX changed the HOME list');
@@ -201,14 +247,8 @@ level(2);
 assert.equal(x.fm1_flash_busy(), 0);
 assert(x.fm1_flash_revision() > revision, 'SAVE did not write to flash');
 assert.deepEqual(box(52,135), save, 'SAVE stayed on the writing screen');
-const sectors = new Uint8Array(x.memory.buffer, x.fm1_flash() + 0xB1000, 8192);
-assert(Buffer.from(sectors).includes(Buffer.from('MGR6')));
-const restore = Buffer.alloc(2 * (4096 + 4));
-for (let i = 0; i < 2; i++) {
-  const index = i * (4096 + 4);
-  restore.writeUInt32LE(0xB1000 + i * 4096, index);
-  restore.set(sectors.subarray(i * 4096, (i + 1) * 4096), index + 4);
-}
+let restore = flashPair(x);
+latestSave(restore, 'MGR7');
 boot();
 assert.equal(x.fm1_flash_restore(copy(restore), restore.length), 0);
 level(2);
@@ -265,9 +305,8 @@ for(let i=0;i<60 && x.fm1_flash_revision()===beforeLeadSave;i++)level(.2);
 assert(x.fm1_flash_revision()>beforeLeadSave,'No write after waiting for silence');
 level(.8);
 capture("save-lead");
-const leadSectors = new Uint8Array(x.memory.buffer, x.fm1_flash() + 0xB1000, 8192).slice();
-for (let i = 0; i < 2; i++)
-  restore.set(leadSectors.subarray(i * 4096, (i + 1) * 4096), i * (4096 + 4) + 4);
+restore = flashPair(x);
+latestSave(restore, 'MGR7');
 boot();
 assert.equal(x.fm1_flash_restore(copy(restore), restore.length), 0);
 level(2);
@@ -304,11 +343,11 @@ tap(9);
 tap(1);
 tap(1);
 level(2);
-const citySectors = new Uint8Array(x.memory.buffer, x.fm1_flash() + 0xB1000, 8192).slice();
-const savedEight = Buffer.from(citySectors).indexOf(Buffer.from([0x4d,0x47,0x52,0x36,7,8]));
-assert(savedEight >= 0, 'Eight-city record was not saved');
-for (let i = 0; i < 2; i++)
-  restore.set(citySectors.subarray(i * 4096, (i + 1) * 4096), i * (4096 + 4) + 4);
+restore = flashPair(x);
+const {payload} = latestSave(restore, 'MGR7');
+// For city 7 of 8, all six leading bytes are nonzero and in the first literal run.
+assert(payload[4] >= 5 && payload[4] < 128);
+assert.deepEqual(payload.subarray(5, 11), Buffer.from('MGR6\x07\x08'), 'Eight-city record was not saved');
 boot();
 assert.equal(x.fm1_flash_restore(copy(restore), restore.length), 0);
 level(2);
@@ -470,6 +509,17 @@ for (const skin of ['prisma', 'classic']) {
   x.fm1_key(13,1);level(.52);turn(2,2);turn(0,2);turn(6,3);
   assert(level(.26)>.001,'MAP hold interrupted playback');
   shot('motion');x.fm1_key(13,0);level(.42);shot('motion-map');
+  // With the X axis on reverb, the dots all start near the left edge.
+  // The selected label has two continuous borders in the bank's ink.
+  // Even the shortest label spans 26 pixels. A dot is at most 23 wide.
+  const labelInk=area(212,45,20,7).find(Boolean);
+  assert(labelInk,'Missing MAP bank label');
+  let run=0,borders=0;
+  for(const colour of box(55,151)){
+    run=colour===labelInk?run+1:0;
+    if(run===24)borders++;
+  }
+  assert.equal(borders,2,skin+' MAP labels obscured the selected layer');
   tap(13);level(.4);shot('motion-scope');
   tap(27);boot();level(1.8);if(skin==='classic')changeSkin();tap(8);
   tap(8);shot('mixer');tap(12);level(.38);shot('levels');tap(12);level(.3);tap(13);turn(2,4);shot('calibration');tap(13);tap(8);
@@ -574,7 +624,8 @@ for(const skin of ['prisma','classic']){
   assert.deepEqual(box(157,18),automatic,'SAVE ALL failed to restore autosave');
 }
 console.log('Quick tool selection and autosave pause status passed.');
-// The details page must never arm conversion while the user checks counters.
+// A fresh device starts in PROJECT. Checking the counters must leave that
+// mode alone, and only a confirmed save may commit the first MGR7 slot.
 for(const skin of ['prisma','classic']){
   boot();level(1.7);
   if(skin==='classic')changeSkin();
@@ -588,11 +639,14 @@ for(const skin of ['prisma','classic']){
   assert.deepEqual(box(46,12),version,'SEL left the system page');
   assert.deepEqual(box(148,32),mode,'A diagnostics knob changed the save mode');
   turn(3,1);level(.55);
-  assert.notDeepEqual(box(148,32),mode,'Project mode did not appear');
+  assert.deepEqual(box(148,32),mode,'Knob 2 changed the default project mode');
   tap(9);tap(1);tap(0);level(.4);
   assert.equal(x.fm1_flash_revision(),writes,'Review or cancellation wrote to flash');
+  tap(1);tap(1);level(2);
+  assert.equal(x.fm1_flash_busy(),0);
+  assert.equal(latestSave(flashPair(x),'MGR7').sequence,1,'Expected the first project save');
 }
-console.log('System meters, read-only diagnostics and canceled project saves passed.');
+console.log('System meters, read-only diagnostics, cancellation and first MGR7 save passed.');
 
 // Matrix, envelope, tuning, groups, scope and diagnostics on the real panel.
 boot();level(1.5);tap(12);shortEdit();tap(13);
@@ -753,3 +807,39 @@ for(const skin of ['prisma','classic']){
   assert.notDeepEqual(destination(),original,'Queued city failed to play');
 }
 console.log('City queue, cancellation and bar transition passed on both skins.');
+
+// The same four momentary controls replace MIX, EFFECTS and EQUALIZER.
+// Keep the backing track going through help, a full turn and release.
+for(const skin of ['prisma','classic']){
+  boot();level(1.8);if(skin==='classic')changeSkin();
+  tap(12);
+  let liveCards;
+  for(const view of ['list','map','mixer']){
+    if(view!=='list'){tap(8);tap(2);}
+    const baseline=view==='list'?204:51;
+    const pulse=()=>area(134,baseline-6,38,7);
+    const bank=()=>area(176,baseline-6,56,7);
+    const original=mixer(),label=bank(),beat=pulse();
+    level(.5);
+    assert.notDeepEqual(pulse(),beat,view+' beat is frozen');
+    assert.deepEqual(bank(),label,view+' beat overwrote the bank');
+    x.fm1_key(6,1);level(.62);
+    const help=mixer();
+    turn(2,-25,.2);
+    assert.notDeepEqual(mixer(),help,'Turning a knob left EDIT help on screen');
+    assert.notDeepEqual(bank(),label,view+' live mix label missing');
+    for(const [encoder,delta] of [[3,25],[4,12],[5,8]]){
+      const card=()=>area(8+56*(encoder-2),210,55,26),before=card();
+      turn(encoder,delta,.18);
+      assert.notDeepEqual(card(),before,view+' live knob '+(encoder-1)+' did not update');
+    }
+    if(view==='list')liveCards=mixer();
+    else assert.deepEqual(mixer(),liveCards,view+' changed the live controls');
+    capture(skin+'-gesture-'+view);
+    assert(level(.35)>.001,'Live mix interrupted playback');
+    x.fm1_key(6,0);level(.25);
+    assert.deepEqual(bank(),label,view+' lost its bank on release');
+    assert.deepEqual(mixer(),original,view+' kept a temporary edit');
+  }
+}
+console.log('Beat, live controls and bank restore passed on LIST, MAP and MIXER in both skins.');

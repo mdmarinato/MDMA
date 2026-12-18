@@ -55,13 +55,33 @@ static uint32_t pack_controls(const uint8_t *v)
     return v[0] | (uint32_t)v[1]<<8 | (uint32_t)v[2]<<16 | (uint32_t)v[3]<<24;
 }
 
+#ifdef MDMA_PANEL_LCD
+static bool gesture_active;
+static int live_gesture[4];
+#endif
+static void panel_publish_layer(unsigned layer)
+{
+    uint32_t target[]={pack_controls(panel_mix[active_city][layer]),
+                       pack_controls(panel_fx[active_city][layer])};
+#ifdef MDMA_PANEL_LCD
+    /* Apply the performance offsets only to the mixer's smoothed targets.
+     * The source rows remain available for saves, MIDI edits and A/B recall.
+     * Keep some body in the rhythm section during a bright sweep. */
+    if(gesture_active){
+        const int tone=live_gesture[0];
+        strip_add(target,MIX_FLT,tone/(layer<2 && tone>0?4:2));
+        strip_add(target,4+FX_DLY,live_gesture[1]/(layer<2?3:2));
+        strip_add(target,4+FX_REV,live_gesture[2]/(layer<2?3:2));
+        strip_add(target,4+FX_SAT,live_gesture[3]/2);
+    }
+#endif
+    mix_controls[layer]=target[0];
+    eq_controls[layer]=pack_controls(panel_eq[active_city][layer]);
+    fx_controls[layer]=target[1];
+}
 static void panel_publish(void)
 {
-    for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
-        mix_controls[layer] = pack_controls(panel_mix[active_city][layer]);
-        eq_controls[layer] = pack_controls(panel_eq[active_city][layer]);
-        fx_controls[layer] = pack_controls(panel_fx[active_city][layer]);
-    }
+    for(unsigned layer=0;layer<LAYER_COUNT;layer++)panel_publish_layer(layer);
 }
 static void panel_defaults(void)
 {

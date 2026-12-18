@@ -1,5 +1,105 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 static unsigned seq_current_slot(void){return groove_edits[active_city].scene+4u*layer_variation[active_city][0];}
+
+/* Hold actual drum hits, not XOR edits tied to the source bank. Auto notes
+ * remain relative to the destination. Nothing points into a live city. */
+static struct {
+    enum { CLIP_EMPTY, CLIP_DRUMS, CLIP_NOTES } kind;
+    uint16_t hits[6];
+    int8_t notes[16];
+} pattern_clip;
+
+static void seq_copy(void)
+{
+    const unsigned city=active_city, variation=layer_variation[city][seq_layer];
+    if(seq_layer){
+        for(unsigned i=0;i<16;i++)
+            pattern_clip.notes[i]=melody_value(city,seq_layer,variation,i);
+        pattern_clip.kind=CLIP_NOTES;
+        panel_feedback("NOTES COPIED");
+    }else{
+        const unsigned slot=seq_current_slot();
+        const GroovePattern *p=&groove_patterns[city_pattern_bank(layer_origin[city][0])][slot&3][variation];
+        const bool preview=draft_matches(city,slot);
+        for(unsigned l=0;l<6;l++)
+            pattern_clip.hits[l]=p->hit[l]^(preview?draft.mask[l]:drum_edit_mask(city,l,slot));
+        pattern_clip.kind=CLIP_DRUMS;
+        panel_feedback(preview?"DRAFT HITS COPIED":"DRUM HITS COPIED");
+    }
+}
+
+/* Free all four destination groups before allocating any. A full pool can
+ * still move the last edited group to the start of the variation. */
+static bool seq_stage_notes(StepShape *next,unsigned city,unsigned variation)
+{
+    const unsigned base=melody_key(city,seq_layer,variation,0);
+    const unsigned capacity=edit_capacity();
+    memcpy(next,step_shapes,sizeof step_shapes);
+    for(unsigned i=0;i<capacity;i++)
+        if(next[i].key-base<4u)next[i]=(StepShape){0};
+    unsigned at=0;
+    for(unsigned group=0;group<4;group++){
+        const int8_t *notes=pattern_clip.notes+group*4;
+        if(!(notes[0]||notes[1]||notes[2]||notes[3]))continue;
+        while(at<capacity && next[at].key)++at;
+        if(at==capacity)return false;
+        next[at].key=(uint16_t)(base+group);
+        memcpy(next[at++].value,notes,4);
+    }
+    return true;
+}
+
+static void seq_paste(void)
+{
+    if(!pattern_clip.kind){panel_feedback("COPY A PATTERN FIRST");return;}
+    if((pattern_clip.kind==CLIP_DRUMS)!=(seq_layer==0)){
+        panel_feedback(seq_layer?"SELECT DRUMS":"SELECT A MELODIC LAYER");return;
+    }
+    if(draft.ready){panel_feedback("APPLY OR CANCEL DRAFT FIRST");return;}
+    const unsigned city=active_city, slot=seq_current_slot(), variation=layer_variation[city][seq_layer];
+    StepShape next[LIVE_CAP];
+    uint16_t masks[6];
+    bool changed=false;
+    if(seq_layer){
+        for(unsigned i=0;i<16;i++)
+            if(pattern_clip.notes[i]!=melody_value(city,seq_layer,variation,i))changed=true;
+        if(!seq_stage_notes(next,city,variation)){
+            panel_feedback("FULL / CLEAR STEP EDITS FIRST");return;
+        }
+    }else{
+        const GroovePattern *p=&groove_patterns[city_pattern_bank(layer_origin[city][0])][slot&3][variation];
+        for(unsigned l=0;l<6;l++){
+            masks[l]=pattern_clip.hits[l]^p->hit[l];
+            if(masks[l]!=drum_edit_mask(city,l,slot))changed=true;
+        }
+    }
+    if(!changed){panel_feedback("PATTERN ALREADY MATCHES");return;}
+    if(project_mode){
+        /* Both scratch buffers belong to the foreground service. Check
+         * compressed size before changing live playback or undo history. */
+        capture_project(project_work);
+        if(seq_layer)memcpy(project_work+SHAPE_START,next,sizeof next);
+        else{
+            uint8_t *row=project_work+8+city*GROOVE_CITY_BYTES;
+            for(unsigned l=0;l<6;l++){
+                unsigned offset=(l?115+64*(l-1):35)+2*slot;
+                row[offset]=(uint8_t)masks[l];
+                row[offset+1]=(uint8_t)(masks[l]>>8);
+            }
+        }
+        if(!project_pack(stored_rows,project_work)){
+            panel_feedback("PROJECT FULL / SIMPLIFY EDITS");return;
+        }
+    }
+    remember(UNDO_STEP,seq_layer,slot);
+    if(seq_layer)memcpy(step_shapes,next,sizeof next);
+    else{
+        panel_kick[city][slot]=masks[0];
+        for(unsigned l=1;l<6;l++)panel_drum[city][l-1][slot]=masks[l];
+    }
+    panel_feedback("PASTED / RECORD TO UNDO");
+}
+
 static void panel_draft(unsigned knob,int direction)
 {
     const unsigned slot=seq_current_slot();

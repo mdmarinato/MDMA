@@ -16,6 +16,34 @@ static unsigned arp_keys,arp_step,arp_note,arp_channel;
 static uint32_t arp_due,arp_off;
 enum { ARP_KEY_ID=1024 };
 
+/* A quarter-turn should already be audible. Each gesture starts at zero,
+ * independent of the active bank or the last encoder acceleration. */
+static bool gesture_cancelled,gesture_running;
+static void gesture_turn(unsigned knob,int32_t motion)
+{
+    edit_used=true;
+    if(gesture_cancelled || safe_boot || qa_save_pending)return;
+    if(motion>50)motion=50;
+    if(motion< -50)motion=-50;
+    int next=live_gesture[knob]+motion*4;
+    live_gesture[knob]=next>100?100:next< -100?-100:next;
+    if(gesture_active)card_updates|=1u<<knob;
+    else panel_show();
+    gesture_running=qa_running;
+    gesture_active=true;
+    panel_publish();
+}
+
+static void gesture_end(void)
+{
+    if(!gesture_active)return;
+    gesture_active=false;
+    gesture_cancelled=true;
+    memset(live_gesture,0,sizeof live_gesture);
+    panel_publish();
+    panel_show();
+}
+
 static void performance_key(unsigned i)
 {
     panel_event=0;learn_armed=false;
@@ -80,6 +108,16 @@ static bool arp_waiting(void)
 
 static void arp_poll(void)
 {
+    /* USB restore can take over while EDIT is held. Release edges are
+     * deliberately ignored during flash writes, so disarm the hold here. */
+    if(qa_save_pending){
+        gesture_end();
+        edit_held=false;
+    }
+    if(gesture_active && qa_source){
+        if(gesture_running && !qa_running)gesture_end();
+        gesture_running=qa_running;
+    }
     if(page!=PAGE_PERF){arp_on=false;direct_keys=0;}
     if(!arp_on || qa_save_pending)arp_keys=0;
     /* Keep physically held keys while waiting for external transport.
