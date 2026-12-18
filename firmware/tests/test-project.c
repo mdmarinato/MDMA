@@ -123,6 +123,25 @@ int main(void)
     page=PAGE_LAB;lab_tab=LAB_SYSTEM;enc[ENC_KNOB2]=1;panel_scan_knobs();
     panel_factory_reset();fm1_ms+=60000;groove_autosave();
     assert(autosave_suspended==AUTO_NEW_PROJECT && !mdma_store_pending(&groove_store));
+    /* Activating a City cycle in an existing MGR7 set needs a full
+     * project save. Saving just a city cannot waive that requirement. */
+    save_current_city=false;
+    save_probe_poll(true);finish_write();
+    assert(!autosave_suspended && project_mode);
+    page=PAGE_LAB;lab_tab=LAB_STUDIO;studio_page=BASS_CYCLE/4;
+    enc[ENC_KNOB1]=4;panel_scan_knobs();
+    assert(studio[BASS_CYCLE]>=4 && autosave_suspended==AUTO_NEW_PROJECT);
+    save_current_city=true;
+    save_probe_poll(true);finish_write();
+    assert(!strcmp(panel_notice,"CITY SAVED"));
+    unsigned saved_city_erases=erases;
+    panel_factory_reset();fm1_ms+=60000;groove_autosave();
+    assert(autosave_suspended==AUTO_NEW_PROJECT && !mdma_store_pending(&groove_store));
+    assert(erases==saved_city_erases && !save_current_city);
+    save_probe_poll(true);finish_write();
+    assert(!autosave_suspended && erases==saved_city_erases+1);
+    save_probe_boot();assert(project_mode && studio[BASS_CYCLE]>=4);
+
     /* Boot and restore must choose the same valid backup in either order.
      * Simulate a committed, CRC-correct but semantically invalid city. */
     for(unsigned reverse=0;reverse<2;++reverse){

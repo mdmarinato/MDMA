@@ -47,7 +47,7 @@ fieldset,section,.bank label,.bank>div,.row label{min-width:0;max-width:100%}#tr
 #phraseInfo,#bassHelp{font-size:.93rem}#compare,#compareBass{color:#56f1c7}
 #roll em{font-style:normal;font-weight:bold;color:#a5adff}
 </style>
-<header><small>M-VAVE FM-1 &nbsp; / &nbsp; 0.9.1-rc1 · MGR6 + MGR7</small><h1><span>MDMA</span> City Designer</h1></header>
+<header><small>M-VAVE FM-1 &nbsp; / &nbsp; 0.8.5-rc1 · MGR6 + MGR7</small><h1><span>MDMA</span> City Designer</h1></header>
 <main>
 <fieldset id="work">
 <div class="row">
@@ -103,7 +103,7 @@ fieldset,section,.bank label,.bank>div,.row label{min-width:0;max-width:100%}#tr
 <button id="upgrade">Enable MGR7 for this set</button>
 <div id="project" hidden>
 <p id="capacity" role="status"></p>
-<p>City cycles require the 0.9.1 test firmware. Keep a separate backup for 0.8.2. Choose MAIN SAVE → ALL CITIES to keep your project settings.</p>
+<p>City cycles require the 0.8.5 test firmware. Keep a separate backup for 0.8.2. Choose MAIN SAVE → ALL CITIES to keep your project settings.</p>
 <div class="row"><label>Studio bank<select id="bank"></select></label><button id="arrange">Try City 8 bars</button><button id="phrase">Try Lead</button><button id="bass">Try Bass / Synth</button><button id="euclid">Write Euclidean hits</button></div>
 <div id="phraseHelp" hidden>
 <p id="phraseInfo">Lead follows the selected sound and scene. Density 0 keeps the original motif. Lower percentages leave more space. Accent softens weaker steps. Pluck can answer on steps 7 and 15. Manual edits take priority.</p>
@@ -449,7 +449,7 @@ function summary(){
     el('capacity').textContent=used+' / 4072 bytes · '+(free>=0?free+' free':
       (-free)+' over capacity. Undo or simplify edits before exporting or restoring.');
   }
-  el('summary').textContent=bytes[5]+' of 8 cities · '+stepCount(bytes)+' of '+(extended(bytes)?64:16)+' shared step records · '+(extended(bytes)?(bytes[phraseAt]>=4||bytes[bassAt]>=4)?'MGR7 · City cycles require 0.9.1':bytes.subarray(bassAt).some(Boolean)?'MGR7 · Bass settings included':bytes.subarray(phraseAt).some(Boolean)?'MGR7 · Phrase settings included':'MGR7 project':'MGR6 compatible');
+  el('summary').textContent=bytes[5]+' of 8 cities · '+stepCount(bytes)+' of '+(extended(bytes)?64:16)+' shared step records · '+(extended(bytes)?(bytes[phraseAt]>=4||bytes[bassAt]>=4)?'MGR7 · City cycles require 0.8.5':bytes.subarray(bassAt).some(Boolean)?'MGR7 · Bass settings included':bytes.subarray(phraseAt).some(Boolean)?'MGR7 · Phrase settings included':'MGR7 project':'MGR6 compatible');
 }
 function drawLayer(){
   const r=row(bytes),l=layer;

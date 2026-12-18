@@ -596,7 +596,10 @@ static void save_probe_poll(bool pressed)
         bool ok=mdma_store_load(&groove_store,kind,record,sizeof record,&n) && n==groove_store.stage_len && ((kind && n==1 && record[0]==0)||project_load(record,n,false));
         for(unsigned i=0;ok&&i<n;i++) if(record[i]!=groove_store.stage[i]) ok=false;
         if(!kind){
-            if(ok)autosave_suspended=pending_single?AUTO_CITY_ONLY:AUTO_ON;
+            /* A single city does not include project-wide Studio settings.
+             * Keep the format guard until a full main record is verified. */
+            if(ok && !pending_single)autosave_suspended=AUTO_ON;
+            else if(ok && autosave_suspended!=AUTO_NEW_PROJECT)autosave_suspended=AUTO_CITY_ONLY;
             pending_single=false;
             if(restore_pending){
                 restore_pending=false;

@@ -128,7 +128,7 @@ static void studio_draw(uint16_t ink)
         else lab_value(221,y+20,studio[p],2,ink);
     }
     if((studio_page==PHRASE_MODE/4 || studio_page==BASS_CYCLE/4) && studio[studio_page*4]>=4)
-        panel_hint(project_mode?"CITY BARS / SAVE ALL NEEDS 0.9.1":"CITY BARS / TEMPORARY IN MGR6",PANEL_OFF);
+        panel_hint(project_mode?"SAVED CITY CYCLES NEED MDMA 0.8.5":"CITY CYCLE RESETS ON POWER OFF",PANEL_OFF);
     else if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK    KNOBS 1 TO 4 ADJUST",PANEL_OFF);
     else{
         panel_text(120,213,1,ink,ALIGN_CENTER,"EXTRA HATS AND PERCUSSION");

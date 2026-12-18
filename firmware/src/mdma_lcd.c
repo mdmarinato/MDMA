@@ -514,7 +514,8 @@ static void panel_save(void)
             save_action==1?"LOAD BACKUP?":present?"REPLACE BACKUP?":"CREATE BACKUP?"):
             save_current_city?"SAVE CURRENT CITY?":"SAVE ALL CITIES?";
         const char *effect=save_kind?(save_action==1?"REPLACE UNSAVED CITY EDITS":"MAIN SAVE UNCHANGED"):
-            save_current_city?"SAVE ONE CITY AND PAUSE AUTOSAVE":
+            save_current_city?(autosave_suspended==AUTO_NEW_PROJECT?
+                "CITY ONLY. PROJECT CHANGES UNSAVED":"SAVE ONE CITY AND PAUSE AUTOSAVE"):
             autosave_suspended==AUTO_NEW_PROJECT?"SAVE PROJECT AND ENABLE AUTOSAVE":
             autosave_suspended?"RESUME AUTOSAVE":"KEEP AUTOSAVE ON";
         panel_row(67,132,true,accent);
@@ -540,7 +541,7 @@ static void panel_save(void)
         if(i?present:save_current_city)panel_text(222,y+37,1,C_WHITE,ALIGN_RIGHT,i?backup:city);
     }
     const char *mode=!groove_save_ready?"MAIN SAVE PROTECTED":
-        autosave_suspended==AUTO_NEW_PROJECT?"SAVE ALL TO ENABLE PROJECT SAVES":
+        autosave_suspended==AUTO_NEW_PROJECT?"SAVE ALL TO KEEP PROJECT CHANGES":
         autosave_suspended?"AUTOSAVE OFF. SAVE ALL TO RESUME":"AUTOSAVE AFTER 33 SECONDS OF SILENCE";
     panel_text(120,169,1,C_WHITE,ALIGN_CENTER,mode);
     const char *detail=save_kind?(save_action==2?"DELETE ONLY THE BACKUP":save_action==1?
