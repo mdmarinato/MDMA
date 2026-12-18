@@ -1,5 +1,7 @@
 # FM-1 controls · MDMA 0.8.2
 
+**0.8.5-rc3 development controls.** Hold EDIT and turn knobs 1–4 for Tone, Echo, Space and Drive. Release to return. In SEQ, hold SEQ and tap OCT− to copy or OCT+ to paste. REC undoes and SEL redoes the paste. [Playing and migration guide](production.md)
+
 [Testing 0.8.5-rc2? See SYSTEM, MAP and Levels](../downloads/v0.8.5-rc2/README.md#audio-test)
 
 [Studio, project mode and export](production.md) · [Software report](qualification.md)

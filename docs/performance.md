@@ -2,6 +2,12 @@
 
 [Controls](controls.md) · [Skins](skins.md) · [City Designer](backup.md)
 
+## Play a transition · 0.8.5-rc3
+
+1. Start PLAY. Count four beats. Hold EDIT and turn knob 1 to the left to soften the mix.
+2. Turn knob 2 up on the last beat. Release EDIT on beat one. The mix comes back and the echo decays. Try knob 3 for space or knob 4 for drive. The four knobs affect all sounding layers. [Both skins](screens.md#development-controls--085-rc3)
+3. In SEQ hold SEQ and tap OCT−. Choose a new variation. Hold SEQ and tap OCT+ to paste. Try REC to undo, then SEL to redo. [What gets copied](production.md#move-a-pattern)
+
 ## Choose any combination of drums
 
 Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with knob 4. Count the black keys from the left.

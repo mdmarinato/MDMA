@@ -6,6 +6,20 @@
 
 ## Current test branch
 
+**0.8.5-rc3 is in development.** Try the [four live controls and pattern transfers](production.md), check the remaining edit slots in SYSTEM and compare the saved and live backups. Blank flash starts in MGR7. Existing MGR6 sets require a confirmed full save to convert. Keep 0.8.2 as the public version until [device tests](hardware.md) are complete.
+
+- Make playing and switching patterns easy without leaving the instrument. Keep technical meters in SYSTEM.
+- Keep upgrades reversible. Check a saved snapshot and a live export side by side before conversion.
+- Measure real-time audio after changes to controls or the display. Preserve the 10% margin at 60 MHz and 20% at 100 MHz.
+
+### Ideas for the next session
+
+1. **Audition on the FM-1.** Hold a copied pattern over the current bar. Release to return to the original, or confirm to keep it as one undoable action.
+2. **Project comparison.** Compare a saved JSON with the live export offline. List changed cities, patterns and Studio banks before restoring.
+3. **Performance takes.** Record a short sequence of scene switches and gestures in RAM. Replay it at the next bar and export the take from City Designer. Measure RAM and timing before choosing a persistent format.
+
+### Previous checkpoint
+
 [0.8.5-rc2](../downloads/v0.8.5-rc2/README.md) combines playback, City cycles, sound controls, MAP motion and save protection. The [work log](progress.md) records checkpoints 16–26. RC2 adds on-device timing measurements and storage fault tests. The public firmware stays at 0.8.2. Next, test the original set in MGR6, compare the new cycles and check the processor guard on the physical FM-1. Keep a separate backup. The original Firefox audio device and the original affected 0.6.2 save remain outstanding.
 
 ## Release plan
@@ -15,7 +29,7 @@ The first row is shipped. Later milestones describe follow-up work. The [changel
 | Version | Focus | Expected outcome |
 | --- | --- | --- |
 | 0.8.2 | Save safety and controls | Protected saves, a shared display layout, Studio and project support. |
-| 0.8.5 | Device candidate | Test playback, City arrangements, MAP motion, Levels and guarded saves together. |
+| 0.8.5 | In development | Check gesture controls, pattern transfers, City arrangements, mixer timing and project migration together. |
 | Follow-up | Live performance | Simplify stage controls and make temporary edits visible. |
 | 0.10.0 | Persistent projects | Validate MGR7 migration and rollback on physical units. |
 | 0.11.0 | Production tools | Extend scene comparisons and stem export to complete arrangements. |
@@ -51,7 +65,7 @@ A host simulation of 0.8.1 reproduced a data-loss risk. With one valid copy and 
 
 ### Playback reliability · 0.8.5
 
-6. **Increase timing margin.** Repeat all fourteen [emulator workloads](qualification.md#fm-1-emu-timing) before and after each change. Target at least 10% worst-case headroom at 60 MHz and 20% at 100 MHz, with zero late blocks during playback and edits. Record peak time, changes in load protection and level-matched audio. Use 100 MHz for interactive evaluation.
+6. **Increase timing margin.** Repeat all sixteen [emulator workloads](qualification.md#development-timing-and-memory) before and after each change. Target at least 10% worst-case headroom at 60 MHz and 20% at 100 MHz, with zero late blocks during playback and edits. Record peak time, changes in load protection and level-matched audio. Use 100 MHz for interactive evaluation.
 7. **Investigate Firefox playback.** Reproduce the report on the original setup. Record host OS, browser version, emulator clock, audio device, sample rate and buffer settings. Compare browser starvation and short buffers with firmware late blocks using the same performance in a second browser.
 
 The 0.8.1 emulator baseline met all 45,497 measured deadlines. The smallest margins were 3.65% at 60 MHz and 18.98% at 100 MHz. Reducing mix level alone cannot recover CPU time.
@@ -69,7 +83,7 @@ The 0.8.1 emulator baseline met all 45,497 measured deadlines. The smallest marg
 
 ## Feature scope
 
-The following sections include proposed experiments. See the [candidate changelog](../CHANGELOG.md#unreleased--085-rc2) for what is available in this build.
+The following sections include proposed experiments. See the [candidate changelog](../CHANGELOG.md#in-development--085-rc3) for what is available in this build.
 
 ### City arrangements · 0.8.5
 

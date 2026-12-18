@@ -1,5 +1,41 @@
 # MDMA software qualification
 
+## 0.8.5-rc3 in development
+
+[Test firmware and setup](../downloads/v0.8.5-rc3/README.md) · Built on [PR #27 at 4f705ef](https://github.com/mdmarinato/MDMA/commit/4f705ef). The [development checksum](../downloads/v0.8.5-rc3/SHA256SUMS) is `bba2937ba9ca839b769b8163656953f1da959b5815336a6f674cb278212acbdf`. The [physical trial](hardware.md#085-rc3-trial) is pending.
+
+### Development timing and memory
+
+| Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dry | 3,701.54 µs | 36.21% | 6,207 | 3,575.46 µs | 38.38% | 6,208 |
+| EQ | 3,769.46 µs | 35.04% | 6,205 | 3,536.75 µs | 39.05% | 6,207 |
+| Roll | 4,088.46 µs | 29.54% | 1,379 | 2,936.62 µs | 49.39% | 1,378 |
+| Stress | 4,634.46 µs | 20.13% | 6,891 | 3,745.42 µs | 35.45% | 6,891 |
+| Lab | 4,383.62 µs | 24.45% | 2,068 | 2,979.29 µs | 48.66% | 2,067 |
+| Studio | 4,594.92 µs | 20.81% | 2,067 | 3,363.88 µs | 42.03% | 2,068 |
+| City 16 | 4,608.29 µs | 20.58% | 5,513 | 3,329.04 µs | 42.63% | 5,513 |
+| Live | 4,058.04 µs | 30.07% | 1,380 | 3,079.04 µs | 46.94% | 1,380 |
+
+22 emulator jobs passed with zero late blocks in 63,422 timed blocks.
+Minimum margin at 60 MHz was 20.13%.
+Minimum margin at 100 MHz was 35.45%.
+
+The same stress scene remains the limiting case. Compared with RC2, minimum headroom fell by 0.40 percentage points at 60 MHz and rose by 0.25 at 100 MHz. Both exceed the 10% and 20% targets. Live measures a six-layer pass with four EDIT gestures and release. No samples clipped and the flash revision stayed fixed.
+
+Two clean builds yielded the same 612,218-byte package. The application uses 359,764 of 581,564 bytes, RAM code 2,924 of 24,576, data and BSS 58,752 of 98,304 and the pool 157,664 of 344,064. This adds 3,856 application bytes and 64 data bytes over RC2. Runtime stack peaks remain unmeasured.
+
+### Compatibility with PR #27
+
+- Both RC2 modes produced saves on the emulator. RC3 loaded each edited pattern, left both sectors unchanged on cancellation and kept the previous slot and CITY BACKUP intact after Save All. RC2 reopened the resulting MGR7 edits in both cases. The 0.8.2 trial also recovered from a missing commit word and a corrupt payload. USB restore and the saved-state snapshot were tested in software.
+- All eight quick suites and the host suite passed. The fixed-load tour of 19 banks × four scenes matched the same normal and guarded PCM fingerprints as RC2. The new [controls and MAP labels](screens.md#development-controls--085-rc3) were tested on both skins.
+- The [baseline comparison](build.md#run-the-tests) captured 352,768 stereo frames per take with adaptive processing. PLAY at 60 MHz and six layers at 100 MHz matched RC2 sample for sample. The other two captures differed. The RMS change was +0.0214 dB for PLAY at 100 MHz and +0.0064 dB for six layers at 60 MHz. No capture clipped. These level measurements alone cannot establish audible equivalence.
+- The embedded renderer matched the rebuilt WebAssembly module. The MGR6 regression test matched PCM and note events in all 19 banks against the public 0.8.2 engine. All 28 WAV and six MIDI files matched the RC2 exports byte for byte. Chromium 156 and Firefox 153 passed offline editing, mock SysEx, pattern audition, export and the narrow layout.
+
+### Browser playback in the cloud
+
+In the separate headless emulator test at 100 MHz, each run delivered 1,378 blocks with zero firmware overruns, short buffers or internal starvation. Browser throughput varied. Chromium 156 ran at 2.32× real time with zero estimated queue gaps. Firefox 153 ran at 0.21× with 2,053 estimated gaps and 0.21× with 2,133 estimated gaps when requesting the optimizing compiler. The queue simulation excludes the audio device. Use Chromium for real-time emulator playback on this host. Retest on the original Firefox configuration and the FM-1.
+
 ## 0.8.5-rc2 device candidate
 
 [Package and first listening test](../downloads/v0.8.5-rc2/README.md) · [Development log](progress.md)

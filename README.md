@@ -12,15 +12,17 @@ Play six layers, switch between four scenes and edit patterns while the sequence
 
 During playback, **NEXT > city** shows which city will start at the next bar. Turn SELECT in GLOBAL to scroll through settings. Hold EDIT to see the controls on the current page. Both skins use the same layout.
 
-**Back up your cities before updating.** The default save format stays MGR6. [Project mode](docs/production.md#step-memory-and-migration) saves more steps and sound settings. Older releases cannot read MGR7.
+**Back up your cities before updating.** The published 0.8.2 defaults to MGR6. Keep the original JSON and any separate city backup.
 
-## Device test branch
+## In development · 0.8.5-rc3
 
-**[Test 0.8.5-rc2](downloads/v0.8.5-rc2/README.md)** · [Firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/6f924e315a16a6f9243b2e3ace0884624400a69c/downloads/v0.8.5-rc2/mdma-0.8.5-rc2.fwsc) · [Checksum](downloads/v0.8.5-rc2/SHA256SUMS) · [Device checklist](docs/hardware.md#085-rc2-trial)
+**[Download test firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/9f73799a4dc35c316c46c6a74f46f07ca197e2e2/downloads/v0.8.5-rc3/mdma-0.8.5-rc3.fwsc)** · [SHA-256](https://raw.githubusercontent.com/mdmarinato/MDMA/9f73799a4dc35c316c46c6a74f46f07ca197e2e2/downloads/v0.8.5-rc3/SHA256SUMS) · [City Designer HTML](https://raw.githubusercontent.com/mdmarinato/MDMA/9f73799a4dc35c316c46c6a74f46f07ca197e2e2/docs/backup.html) · [Install and test](downloads/v0.8.5-rc3/README.md)
 
-Open **GLO → SYSTEM → OCT+** to see the new [audio test and save modes](downloads/v0.8.5-rc2/README.md#audio-test). RC2 reduces peak processing time on dense six-layer mixes and protects project changes during an autosave. Both skins use the same controls.
+Hold **EDIT** and turn the four knobs to play with Tone, Echo, Space and Drive. Release EDIT to return to your mix. In SEQ, hold **SEQ** and press **OCT−** to copy or **OCT+** to paste. REC undoes the paste. SEL brings it back. [Playing guide](docs/production.md) · [Both skins](docs/screens.md#development-controls--085-rc3) · [Build and test](docs/build.md)
 
-**0.8.2 remains the public release.** Back up your set and start in MGR6. Read [compatibility and rollback](docs/production.md#city-cycles) before saving a project.
+New projects use MGR7. When opening an older MGR6 set, automatic writes pause until you confirm **MAIN SAVE → ALL CITIES**. Keep the original JSON and read [migration and rollback](docs/production.md#step-memory-and-migration) first. [Software checks](docs/qualification.md) and [hardware trial](docs/hardware.md#085-rc3-trial) are separate.
+
+**0.8.2 remains the public release.** The [previous RC2 trial](downloads/v0.8.5-rc2/README.md) starts in MGR6. [All packages](downloads/README.md)
 
 ## First groove
 

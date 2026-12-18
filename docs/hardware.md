@@ -4,6 +4,15 @@
 
 Startup was previously confirmed on a physical FM-1 with 0.8.1. Physical installation of 0.8.2 and the checks below are still pending.
 
+## 0.8.5-rc3 trial
+
+Use a spare unit or a disposable copy. Keep the original firmware and a verified JSON offline. Download the [RC3 test build](../downloads/v0.8.5-rc3/README.md) and check the [development digest](../downloads/v0.8.5-rc3/SHA256SUMS) before installing. Repeat the following in Prisma and Classic.
+
+1. On blank storage, confirm PROJECT and the free record count. With a known MGR6 set, confirm paused autosave. Stop, release all keys and compare **Back up last save** with the original. Edit one note and check that only **Download current setup** includes it. Reboot after all writes are idle and verify the original loads.
+2. On a copy, confirm **MAIN SAVE → ALL CITIES**, wait for verification and reboot. Verify the project, remaining slots, City cycles and a separate CITY BACKUP. Check the [rollback procedure](production.md#city-cycles) separately.
+3. Play all six layers for 30 minutes. Reset the SYSTEM audio test with SEL. Record clock, maximum block time, late blocks and guard level before and after the trial. Hold EDIT, sweep each knob, release on a downbeat and check the mix returns. Try STOP during the gesture.
+4. Transfer a drum variation, then a melody with rests and ties. Check REC and SEL for undo and redo. Fill the remaining capacity, try an oversized paste and verify the old pattern still plays unchanged. Check the first key, MAP labels and Levels after changing city.
+
 ## 0.8.5-rc2 trial
 
 Use the [candidate package and checksum](../downloads/v0.8.5-rc2/README.md). Keep the original JSON offline. On MGR6, play all six layers for 30 minutes. Try CITY 8 on Lead and CITY 16 on Bass, then change tempo, scenes, room type and cities. Record the clock, peak block time, late counter before and after playback, guard level, and any unexpected sound. Check both skins and the first key after boot. Allow at least eight seconds of low processing load before checking recovery.

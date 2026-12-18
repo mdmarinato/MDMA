@@ -4,22 +4,37 @@
 
 **Back up your cities before installing.** Keep the original JSON and previous firmware. The main set and the separate CITY BACKUP use different flash slots. A JSON export covers the main set.
 
+## Playing 0.8.5-rc3
+
+This development build keeps the City cycles, studio controls and playback protection of the earlier test branch. New sets use MGR7. Read the [migration steps](#step-memory-and-migration) before saving.
+
+### Shape a phrase while it plays
+
+Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Space or 4 for Drive. Try adding echo on the last two beats, then release EDIT on the downbeat. The four controls act together across the mix. Release EDIT or stop to return smoothly to your current settings. The gesture is temporary and leaves saved controls alone. The same gesture works on MAP and MIX in either skin.
+
+### Move a pattern
+
+1. Enter SEQ. Hold SEQ and press OCT− to copy. Release SEQ to stay on the page. A short press of SEQ alone still exits.
+2. Choose the destination. Drums copy all six visible rows for the current scene and variation, including a visible draft. The destination keeps its timing, dynamics, probability rules and effect locks. Apply or cancel any pending draft before pasting.
+3. Bass, Pluck, Lead and Sparks exchange manual notes, rests, ties and Auto across layers and variations. Auto follows the destination generator. Melodic overrides apply across scenes. Amb has no step pattern.
+4. Hold SEQ and press OCT+ to paste. REC undoes the change and SEL redoes it. If the shared records or compressed bytes run out, the original pattern stays intact. Clear unused overrides or simplify the set before retrying.
+
 ## City cycles
 
-[0.8.5-rc2 test package](../downloads/v0.8.5-rc2/README.md) · [Test checksum](../firmware/candidate.sha256)
+[0.8.5-rc3 test package](../downloads/v0.8.5-rc3/README.md) · [Test checksum](../downloads/v0.8.5-rc3/SHA256SUMS)
 
 | Skin | Lead · City 8 | Bass · City 16 |
 | --- | --- | --- |
 | Prisma | ![Prisma Lead](screens/prisma-city-lead.png) | ![Prisma Bass](screens/prisma-city-bass.png) |
 | Classic | ![Classic Lead](screens/classic-city-lead.png) | ![Classic Bass](screens/classic-city-bass.png) |
 
-1. Start with **MGR6** to test without storing the new cycles. Use EDIT, hold REC and turn SELECT to Studio. Release REC. Select bank 13 for Lead or 14 for Bass. Turn knob 1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
+1. Start with a disposable copy of your project. Use EDIT, hold REC and turn SELECT to Studio. Release REC. Select bank 13 for Lead or 14 for Bass. Turn knob 1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
 2. Try Lead with density 0, accent 86 and Pluck reply 85. Add Bass with glide 72, body 82 and Lead triangle 88. Manual steps and Alien voices retain priority. The Bass cycle accents existing percussion. The Lead cycle adjusts the generated ambience and Sparks.
 3. In Babilônia and São Paulo compare Groove with Tension. Listen for the second-bar answer and the final pickup. Intro leaves space, Groove settles, Tension anticipates the beat and Peak doubles the pickup. Chains keep moving through the phrase. A queued city starts its own call at the bar line.
 4. In the offline editor, enable MGR7 on a copy and click **Try City 8 bars**. Compare scenes over four bars or export the full eight bars. Try the colour controls one at a time. Compare the two Bass filters with the same notes. Listen for changes in the attack of Pluck and Sparks. The Smooth setting adds one output frame.
 5. In MGR7, entering a City cycle pauses autosave. **Save All** persists the project using PHR3. The 0.8.2 firmware and editor cannot open PHR3. Avoid writing CITY BACKUP in this format if you plan to downgrade.
 
-**Returning to 0.8.2.** If you have saved PHR3, export the new project separately. While running this candidate, restore the original compatible backup and save all cities again to rotate both main sectors. Reboot and verify the recovered set before installing 0.8.2. A main restore does not replace a separate CITY BACKUP. The physical downgrade remains unverified.
+**Returning to 0.8.2.** Export your new project separately. To roll back a conversion or a PHR3 save, keep the original 0.8.2-compatible JSON ready. While running this candidate, restore the original compatible JSON twice over USB, waiting for successful verification each time. This rotates both main sectors. With MGR6, do not press Save All on 0.8.5, as that would convert the set again. Reboot and verify the recovered set before installing 0.8.2. A main restore does not replace a separate CITY BACKUP. The physical downgrade remains unverified.
 
 ## Performance controls
 
@@ -41,7 +56,7 @@ These controls are shared by [0.8.2](../downloads/v0.8.2/README.md) and [0.8.5-r
 
 ## Try the editor first
 
-Open the standalone [City Designer](backup.html) in a modern browser. Save the raw HTML locally to work offline. Start with a factory set or open a copy of a backup. The project controls appear after **Enable MGR7 for this set**. This affects only the open tab until export or device transfer.
+Open the standalone [City Designer](backup.html) in a modern browser. Save the raw HTML locally to work offline. Start with a factory set or open a copy of a backup. New sets already show project controls. For imported MGR6 backups, choose **Enable MGR7 for this set** to convert a local copy. This affects only the open tab until export or device transfer.
 
 1. Add a city. Newly created cities pick deterministic variations for each layer. Loading an existing set preserves its variation choices.
 2. Choose a layer. **Next variation** cycles through its eight banks. Use **Copy pattern** and **Paste pattern** to copy drum hits or manual melodic overrides. Auto notes use the destination city's generator.
@@ -55,7 +70,7 @@ Open the standalone [City Designer](backup.html) in a modern browser. Save the r
 | --- | --- |
 | ![Prisma Phrase](screens/prisma-phrase.png) | ![Classic Phrase](screens/classic-phrase.png) |
 
-**On the FM-1** open **EDIT → REC**, cycle REC to **Studio**, then turn SELECT to **13 · PHRASE**. Try it in default MGR6 first. Enable the Lead and Pluck layers and select Groove. Start with knob 1 on **4 BAR**, knob 2 on **AUTO**, knob 3 at **86** and knob 4 at **85**. The settings are temporary in MGR6.
+**On the FM-1** open **EDIT → REC**, cycle REC to **Studio**, then turn SELECT to **13 · PHRASE**. Start with an unused variation. Enable the Lead and Pluck layers and select Groove. Start with knob 1 on **4 BAR**, knob 2 on **AUTO**, knob 3 at **86** and knob 4 at **85**. The settings are temporary in MGR6.
 
 **In City Designer** enable MGR7 in a local copy. Select **Try Lead**, then **Compare off / on**. This renders two mixes without touching the device. Play either loop. Starting the other player moves its playhead to the current position. The score follows the active loop, with Bass in blue, Lead in mint and Pluck in amber. Bass and Lead bars show gate duration and Pluck marks show attacks. New edits take effect on the next render. **Reset phrasing** clears all four settings. Undo restores them.
 
@@ -98,17 +113,15 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 
 ## Step memory and migration
 
-| Mode | Selection in SYSTEM | What survives a full save and restart |
-| --- | --- | --- |
-| MGR6 | Default | 16 shared edit records across all cities |
-| MGR6 with RAM+ | Turn knob 1 clockwise | The first 16. The 48 extra records last until restart or replacement of the set. |
-| MGR7 | Turn knob 2 clockwise, then SAVE ALL | Up to 64 shared records, 24 routes, six envelopes, twelve tuning offsets, four drum mute groups and 56 Studio values |
+**0.8.5-rc3.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
 
-Knob 1 changes edit capacity. A melodic record holds up to four consecutive steps. A drum shape, rule or lock uses one record. Ordinary drum hit toggles use city masks. Clear any overflow before turning off RAM+. The sequencer still has 16 steps.
+**0.8.2.** The public version starts in MGR6 with 16 records. SYSTEM knob 1 enables 48 additional temporary records. Knob 2 arms MGR7 and pauses autosave until a full save.
 
-**RC2 labels.** CITIES means MGR6. PROJECT means MGR7. Turn SELECT for the format identifier. Adjust knobs 1 and 2 on the main SYSTEM page. The details page is read-only.
+**RC2 labels.** CITIES means MGR6. PROJECT means MGR7. Turn SELECT for the format identifier. On RC2, knob 2 arms project mode and pauses autosave until you save all cities. RC3 opens in project mode automatically on writable flash.
 
-Knob 2 arms project mode and pauses autosave. Explicitly save **all cities** to persist the conversion and resume autosave. A single-city save preserves unrelated saved rows and project controls, then pauses autosave. CITY BACKUP restores one city and its edits. A main-set USB restore preserves the backup. Undo history, drafts, playback phase and current meter readings are temporary.
+A melodic record holds four adjacent steps. A drum shape, rule or lock uses one record. Toggling drum hits only changes masks. MGR7 includes 24 routes, six envelopes, twelve tuning offsets, four mute groups and 56 Studio values. SYSTEM shows free records in 0.8.5. The sequencer has 16 steps.
+
+Once converted, saving a single city preserves other rows and project controls, then pauses autosave. Save all cities to resume. CITY BACKUP restores one city and its edits. A main USB restore preserves that separate backup. Undo history, the clipboard, drafts and playback phase are temporary.
 
 If an autosave is already writing, stop playback and let it finish before trying the manual save again. An older write cannot approve a newer project conversion. If SAVE VERIFY FAIL appears, the affected pair stays write-protected until the next boot scan. Keep power connected and export readable edits first.
 

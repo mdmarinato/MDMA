@@ -4,8 +4,13 @@ Each row pairs the same 240 × 240 emulator screen in Prisma and Classic. **Hold
 
 [Startup](#startup) · [Playing live](#playing-live) · [Arpeggiator](#arpeggiator) · [Sequencer](#sequencer) · [Tone and scale](#tone-and-scale) · [Performance tools](#performance-tools) · [Cities and storage](#cities-and-storage) · [Safe boot](#safe-boot) · [Menu help](#menu-help) · [City Designer](#city-designer)
 
+## Development controls · 0.8.5-rc3
 
-For the test build, see [audio meters, save modes, MAP and Levels in both skins](../downloads/v0.8.5-rc2/README.md#audio-test).
+![LIST, MAP and MIXER with temporary controls, then MAP with overlapping layer positions. Prisma above Classic.](screens/rc3-live-controls.png)
+
+The first three columns show EDIT held while turning the knobs. Release EDIT to recover the previous bank. In the last column the layers share the same reverb value. Each name stays visible. [Try a live phrase](production.md#shape-a-phrase-while-it-plays)
+
+For RC2, see [audio meters, save modes, MAP and Levels in both skins](../downloads/v0.8.5-rc2/README.md#audio-test).
 
 ## Startup
 

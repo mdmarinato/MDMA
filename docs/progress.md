@@ -7,7 +7,8 @@ The work started at `8d36e8e`. The internal 0.9.0 release candidates below led t
 ## Resume
 
 [PR #26](https://github.com/mdmarinato/MDMA/pull/26) · 0.8.2 · [software report](qualification.md) · [device checklist](hardware.md)
-[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) · 0.8.5-rc2 · Next, test both skins, saves and sustained playback on the FM-1. Keep MGR6 as the default and 0.8.2 as the official release.
+[Draft PR #27](https://github.com/mdmarinato/MDMA/pull/27) · 0.8.5-rc2 at 4f705ef · MGR6 by default.
+[0.8.5-rc3 in development](../downloads/v0.8.5-rc3/README.md) · New projects use MGR7. Test both skins, conversion, rollback and sustained playback on the FM-1. The official release remains 0.8.2.
 Run make quick for edits, make verify for host and build, make emulator with EMU_DIR for full checks and make report for the timing table.
 Read docs/production.md for controls and rollback, docs/qualification.md for results and docs/roadmap.md for priorities.
 
@@ -138,3 +139,7 @@ Hold Record on MAP for 350 milliseconds to adjust motion without stopping playba
 - A host regression reproduced an older autosave approving a newer conversion. A verified background write now leaves the current permission unchanged. A failed verification protects the affected pair.
 - A dedicated mixer path for the last protection tier, cached shelf gains, silent voice checks and grouped roll timing reduced the 60 MHz stress peak from 5,217.88 to 4,611.58 µs. The 100 MHz stress peak rose from 3,420.21 to 3,760.25 µs. No deadline or test workload was relaxed.
 - See the [measurements](qualification.md#candidate-timing-and-memory) and [device checklist](hardware.md#085-rc2-trial). Physical playback, flash recovery, USB restore and rollback still need a device trial before approval.
+
+## 27. Play controls and protected migration
+
+Integrated the current PR #27 mixer, audio meters and write protection with four temporary gestures, pattern transfers and a saved-state USB snapshot. The development build has a separate checksum. The RC2 editor and firmware stay pinned together. See the [software report](qualification.md) and [open hardware trial](hardware.md#085-rc3-trial).

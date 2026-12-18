@@ -2,6 +2,13 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
+## In development · 0.8.5-rc3
+
+- Hold EDIT and turn the four knobs to shape Tone, Echo, Space and Drive. Release EDIT to return to your mix. Both skins show the current gesture.
+- Hold SEQ and tap OCT− or OCT+ to copy or paste a drum or melodic pattern. Undo and redo a paste as one action. If the pattern exceeds the record or byte limit, the destination stays intact.
+- Start new sets in MGR7. Older MGR6 saves open in RAM with autosave paused until you confirm a full save. SYSTEM shows remaining step records.
+- In City Designer, compare a temporary paste with the current bar, rotate patterns and undo changes. Back up the last verified save over USB independently of unsaved edits.
+
 ## Unreleased · 0.8.5-rc2
 
 ### RC2

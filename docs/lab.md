@@ -44,21 +44,22 @@ In TUNING, SELECT chooses one of twelve pitch classes and knob 1 adjusts it by u
 
 - **Mute groups.** Set lane mutes on drum SEQ. In MUTES, SELECT chooses a scene. Turn knob 1 clockwise to capture its six mute bits, counterclockwise to forget the group, or turn knob 2 to recall immediately. Stored groups apply at the start of a bar, including chained scenes. EMPTY leaves the current mutes in place. Drum Mutes follow the four scene names across cities during the session.
 - **Undo.** On SEQ with no step held, press REC to undo the last step edit, applied draft, variation change or chain edit for the current city. On ARP, LFO undoes the last chain edit and stops the chain. Held-step REC keeps its original clear action. One gesture is retained. A load or reset invalidates undo.
-- **Step memory.** MGR6 still reserves 16 persistent records across all cities. In SYSTEM turn knob 1 clockwise to enable 48 additional records in RAM. The first 16 slots remain persistent. RAM+ appears in SEQ. The number on SYSTEM counts overflow records. Clear those records before disabling expansion. Edits that toggle drum hits can still change the persistent pattern mask.
+- **Step memory in RC3.** PROJECT offers 64 shared records. The count marked FREE shows remaining records. An older MGR6 save opens with automatic writes paused. [Back up the original before converting](production.md#step-memory-and-migration).
+- **Step memory through RC2.** MGR6 still reserves 16 persistent records across all cities. In SYSTEM turn knob 1 clockwise to enable 48 additional records in RAM. The first 16 slots remain persistent. RAM+ appears in SEQ. The number on SYSTEM counts overflow records. Clear those records before disabling expansion. Edits that toggle drum hits can still change the persistent pattern mask.
 - **Session limits.** MGR6 excludes the 48 extra records from saves and backups. MGR7 can store all 64 records. Undo history and uncommitted drafts are always temporary.
 
 ## Scope and diagnostics
 
 SCOPE takes a 512-frame mono average before the device master control. The audio service publishes a complete snapshot, then stops writing until the panel consumes it. The panel draws 216 samples from a rising zero crossing when available. Twelve triangular-window Goertzel measurements cover selected frequencies from 86 Hz to 11.6 kHz. L and R show the individual channel peaks. These are relative digital indicators. Opposite-polarity channels can cancel in the trace.
 
-Open **GLO → SYSTEM → OCT+**. Press GLO to return. In RC2, press **SEL** to start a new audio measurement. The timer continues on other pages. Opening encoder calibration in MIXER also restarts the measurement.
+Open **GLO → SYSTEM → OCT+**. Press GLO to return. From RC2 onward, press **SEL** to start a new audio measurement. The timer continues on other pages. Opening encoder calibration in MIXER also restarts the measurement.
 
 | Readout | What to check |
 | --- | --- |
 | AUDIO HEADROOM | Time left in the slowest 256-frame block since the reset, rounded down to a whole percent. Higher is better. The block budget is about 5.803 ms. |
 | LATE BLOCKS | Blocks that exceeded the budget since the last meter reset. Aim for zero. This counts firmware deadlines. It cannot detect all USB or browser glitches. |
 | AUDIO | The current processing mode. FULL QUALITY means the full signal path is available. A reduction can stay active after the peak has passed. |
-| SAVE MODE | CITIES is the default. PROJECT includes Studio and other project settings. Only the first page accepts storage adjustments. |
+| SAVE MODE | CITIES is the RC2 default. RC3 starts new projects in PROJECT, which includes Studio and other project settings. Only the first page accepts storage adjustments. |
 
 Turn **SELECT** for the peak block time, late blocks since boot, memory use, display time, MIDI statistics and save format. Resetting the audio meters leaves the lifetime count intact. MIDI Start resets the MIDI timing history. Continue excludes the paused interval. Rapid tempo changes can count as long intervals.
 
