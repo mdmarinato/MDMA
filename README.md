@@ -2,27 +2,19 @@
 
 Play six layers, switch between four scenes and edit patterns while the sequencer runs. Each city stores its own sounds, mix and patterns.
 
-**[Play 0.8.2 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F2056d00e98a7f5485ba7462d2ac7e9d34f92df13%2Fdownloads%2Fv0.8.2%2Fmdma-0.8.2.fwsc&name=MDMA%200.8.2&mhz=100)** · **[Download 0.8.2](https://github.com/mdmarinato/MDMA/releases/download/v0.8.2/mdma-0.8.2.fwsc)** · [Verify the download](docs/install.md#verify-the-download) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.2)
+## In development · 0.8.5-rc4
 
-| Layer list | Stage map | Mixer |
-| --- | --- | --- |
-| ![List with Bass selected](docs/screens/prisma-home.png) | ![MAP showing pan and filter positions for six layers](docs/screens/prisma-map.png) | ![Mixer with six level meters](docs/screens/prisma-levels.png) |
+**[Download the FM-1 firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/ecc134736c9ea4f50bdc65795b9457ad63b715bd/downloads/v0.8.5-rc4/mdma-0.8.5-rc4.fwsc)** · [SHA-256](https://raw.githubusercontent.com/mdmarinato/MDMA/ecc134736c9ea4f50bdc65795b9457ad63b715bd/downloads/v0.8.5-rc4/SHA256SUMS) · [Install and roll back](downloads/v0.8.5-rc4/README.md) · [City Designer HTML](https://raw.githubusercontent.com/mdmarinato/MDMA/ecc134736c9ea4f50bdc65795b9457ad63b715bd/docs/backup.html)
 
-**New in 0.8.2** · [Performance controls](docs/production.md#performance-controls) · [Studio and projects](docs/production.md) · [Software checks](docs/qualification.md)
+One firmware file includes the instruments, sequencer, mixer, Prisma and Classic. [Back up your cities](docs/backup.md) before installing. Older MGR6 sets open with automatic writes paused. **MAIN SAVE → ALL CITIES** converts them to MGR7. Keep your original JSON.
 
-During playback, **NEXT > city** shows which city will start at the next bar. Turn SELECT in GLOBAL to scroll through settings. Hold EDIT to see the controls on the current page. Both skins use the same layout.
+![LIST, live tone controls in MIXER, ARP and drum SEQ in Prisma and Classic](docs/screens/rc4-live.png)
 
-**Back up your cities before updating.** The published 0.8.2 defaults to MGR6. Keep the original JSON and any separate city backup.
+- **Play.** Choose a scene by hand with the first four black keys. It stays selected, including in ARP.
+- **Shape the sound.** In MIXER tap EDIT for the selected instrument. Tap again to mix. Hold EDIT and turn the knobs for temporary Tone, Echo, Space and Drive.
+- **Record.** Tap REC in LIST while playing. Add notes or drums. SEL keeps the take and REC cancels it.
 
-## In development · 0.8.5-rc3
-
-**[Download test firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/9f73799a4dc35c316c46c6a74f46f07ca197e2e2/downloads/v0.8.5-rc3/mdma-0.8.5-rc3.fwsc)** · [SHA-256](https://raw.githubusercontent.com/mdmarinato/MDMA/9f73799a4dc35c316c46c6a74f46f07ca197e2e2/downloads/v0.8.5-rc3/SHA256SUMS) · [City Designer HTML](https://raw.githubusercontent.com/mdmarinato/MDMA/9f73799a4dc35c316c46c6a74f46f07ca197e2e2/docs/backup.html) · [Install and test](downloads/v0.8.5-rc3/README.md)
-
-Hold **EDIT** and turn the four knobs to play with Tone, Echo, Space and Drive. Release EDIT to return to your mix. In SEQ, hold **SEQ** and press **OCT−** to copy or **OCT+** to paste. REC undoes the paste. SEL brings it back. [Playing guide](docs/production.md) · [Both skins](docs/screens.md#development-controls--085-rc3) · [Build and test](docs/build.md)
-
-New projects use MGR7. When opening an older MGR6 set, automatic writes pause until you confirm **MAIN SAVE → ALL CITIES**. Keep the original JSON and read [migration and rollback](docs/production.md#step-memory-and-migration) first. [Software checks](docs/qualification.md) and [hardware trial](docs/hardware.md#085-rc3-trial) are separate.
-
-**0.8.2 remains the public release.** The [previous RC2 trial](downloads/v0.8.5-rc2/README.md) starts in MGR6. [All packages](downloads/README.md)
+**[Controls and shortcuts](docs/controls.md)** · [Software checks](docs/qualification.md) · [FM-1 test checklist](docs/hardware.md#085-rc4-trial)
 
 ## First groove
 
@@ -30,6 +22,12 @@ New projects use MGR7. When opening an older MGR6 set, automatic writes pause un
 2. With all layers off, press **PLAY/STOP** to start drums and bass. Black keys **1–4** select Intro, Groove, Tension and Peak.
 3. Press **HOME** for **MAP**. Turn **SELECT** to follow a layer. Press **HOME** again for **MIXER**, then once more to return to **LIST**.
 4. Hold **EDIT** for help. Release it to return to the same screen.
+
+## Published release
+
+**[Play 0.8.2 in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F2056d00e98a7f5485ba7462d2ac7e9d34f92df13%2Fdownloads%2Fv0.8.2%2Fmdma-0.8.2.fwsc&name=MDMA%200.8.2&mhz=100)** · **[Download 0.8.2](https://github.com/mdmarinato/MDMA/releases/download/v0.8.2/mdma-0.8.2.fwsc)** · [Verify the download](docs/install.md#verify-the-download) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.2)
+
+[Previous packages](downloads/README.md) · [Published controls](https://github.com/mdmarinato/MDMA/blob/v0.8.2/docs/controls.md)
 
 ## Development
 
@@ -41,8 +39,8 @@ Run `make resume` for the current checkpoint and `make quick` for offline tests.
 | --- | --- |
 | Update the FM-1 | [Back up cities first](docs/backup.md) · [Install over USB](docs/install.md#install-over-usb) · [Recovery](docs/install.md#recovery) |
 | Find a control | [Screen guide](docs/screens.md) · [Keys and knobs](docs/controls.md) · [Skins](docs/skins.md) |
-| Play live | [Drum mutes](docs/performance.md#choose-any-combination-of-drums) · [ARP](docs/screens.md#arpeggiator) · [MIDI](docs/performance.md#midi) |
-| Design a sound | [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.2/MDMA-City-Designer-0.8.2.html) · [Melodies](docs/performance.md#edit-a-melody) · [Modulation](docs/lab.md#modulation-and-tuning) |
+| Play live | [Drum mutes](docs/performance.md#choose-any-combination-of-drums) · [ARP](docs/performance.md#arp-and-performance-controls) · [MIDI](docs/performance.md#midi) |
+| Design a sound | [City Designer](docs/backup.md) · [Melodies](docs/performance.md#edit-a-melody) · [Modulation](docs/lab.md#modulation-and-tuning) |
 
 [All guides](docs/README.md) · [Releases](downloads/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Build and test](docs/build.md)
 

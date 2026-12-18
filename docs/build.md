@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This checkout builds [MDMA 0.8.5-rc3](qualification.md) from the [candidate manifest](../firmware/candidate.sha256). The release manifest still identifies 0.8.2. Check out the matching tag to reproduce a published package.
+Run commands from the repository root. This checkout builds [MDMA 0.8.5-rc4](qualification.md) from the [candidate manifest](../firmware/candidate.sha256). The release manifest still identifies 0.8.2. Check out the matching tag to reproduce a published package.
 
 ## Short edit cycle
 
@@ -33,7 +33,7 @@ git show v0.8.2:docs/backup.html > build/reference.html
 MDMA_LISTEN=build/listen MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
 python3 firmware/tests/measure-audio.py build/prints > build/audio.json
 python3 firmware/tests/browser-editor.py
-python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.5-rc3.fwsc --diagnose
+python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.5-rc4.fwsc --diagnose
 ```
 
 The optional MDMA_LISTEN folder receives six matched Groove and Tension pairs. Each pair uses the same recipe at 132 beats per minute. Bass, Lead and Both identify which banks are enabled in the full mix.
@@ -65,13 +65,15 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.8.5-rc3.fwsc
+fw=build/mdma-0.8.5-rc4.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
-node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/live-rc3 live 60
-rc2=downloads/v0.8.5-rc2/mdma-0.8.5-rc2.fwsc
-node firmware/tests/compare-audio.mjs "$EMU_DIR" "$rc2" "$fw" build/vs-rc2 baseline 100
-git show 6f924e315a16a6f9243b2e3ace0884624400a69c:docs/backup.html > build/rc2.html
-MDMA_REFERENCE_EDITOR=build/rc2.html node firmware/tests/offline-export.mjs
+node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/live-rc4 live 60
+rc3=downloads/v0.8.5-rc3/mdma-0.8.5-rc3.fwsc
+for clock in 60 100; do
+  node firmware/tests/compare-audio.mjs "$EMU_DIR" "$rc3" "$fw" "build/vs-rc3-$clock" baseline "$clock"
+done
+git show 9f73799a4dc35c316c46c6a74f46f07ca197e2e2:docs/backup.html > build/rc3.html
+MDMA_REFERENCE_EDITOR=build/rc3.html node firmware/tests/offline-export.mjs
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
 ```
 

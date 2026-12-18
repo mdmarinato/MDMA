@@ -2,7 +2,18 @@
 
 [Install or recover](docs/install.md) · [All releases](https://github.com/mdmarinato/MDMA/releases) · [Roadmap](docs/roadmap.md)
 
-## In development · 0.8.5-rc3
+## In development · 0.8.5-rc4
+
+[FM-1 test package](downloads/v0.8.5-rc4/README.md) · [Controls](docs/controls.md)
+
+- Select scenes manually with the four leftmost black keys, including in ARP. Removed Scene Chain and its status indicators.
+- Tap EDIT in MIXER to shape the selected instrument with the meters visible. Tap again to return to the previous mix bank. Hold EDIT for temporary changes across the mix.
+- Capture white-key presses from LIST into a 16-step variation. Keep or discard before changing pages. A kept take uses one undo entry.
+- Try a new drum rhythm in SEQ with a persistent prompt. Preview, apply or cancel without writing step settings into the previous pattern.
+- Tap LFO or ENV for modulation. Find mixer snapshots and diagnostics in MIXER, MIDI Learn in GLO, fine tuning in SCL and mute groups in drum SEQ.
+- Reduced LIST to one scene selector. Prisma uses visual knob bars while Classic also displays numeric values.
+
+## Previous test · 0.8.5-rc3
 
 - Hold EDIT and turn the four knobs to shape Tone, Echo, Space and Drive. Release EDIT to return to your mix. Both skins show the current gesture.
 - Hold SEQ and tap OCT− or OCT+ to copy or paste a drum or melodic pattern. Undo and redo a paste as one action. If the pattern exceeds the record or byte limit, the destination stays intact.

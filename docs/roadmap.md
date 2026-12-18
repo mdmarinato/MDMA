@@ -2,13 +2,9 @@
 
 [Current release](../downloads/v0.8.2/README.md) · [Changelog](../CHANGELOG.md) · [Build and test](build.md) · [FM-1 checklist](hardware.md)
 
-**Current checkpoint.** [0.8.2](production.md) brings together save protection, the performance tools, Studio, optional MGR7 projects, two revised skins and offline export. [Qualification](qualification.md) records the software results. [Device checks](hardware.md) remain open.
-
 ## Current test branch
 
-[Live control decisions and device tests](live-controls.md) cover manual scenes, sound editing in MIXER and the new button layout.
-
-**0.8.5-rc3 is in development.** Try the [four live controls and pattern transfers](production.md), check the remaining edit slots in SYSTEM and compare the saved and live backups. Blank flash starts in MGR7. Existing MGR6 sets require a confirmed full save to convert. Keep 0.8.2 as the public version until [device tests](hardware.md) are complete.
+**0.8.5-rc4 is in development.** Use the [single FM-1 package](../downloads/v0.8.5-rc4/README.md) and [controls](controls.md). The [decisions from hardware feedback](live-controls.md) cover manual scenes, live tone editing, recording and visual differences between skins. The next check is [playing on the FM-1](hardware.md#085-rc4-trial). The public release stays at 0.8.2.
 
 - Make playing and switching patterns easy without leaving the instrument. Keep technical meters in SYSTEM.
 - Keep upgrades reversible. Check a saved snapshot and a live export side by side before conversion.
@@ -18,7 +14,7 @@
 
 1. **Audition on the FM-1.** Hold a copied pattern over the current bar. Release to return to the original, or confirm to keep it as one undoable action.
 2. **Project comparison.** Compare a saved JSON with the live export offline. List changed cities, patterns and Studio banks before restoring.
-3. **Performance takes.** Record a short sequence of scene switches and gestures in RAM. Replay it at the next bar and export the take from City Designer. Measure RAM and timing before choosing a persistent format.
+3. **Audible take review.** Audition an unconfirmed take in time with the pattern. Preserve a single undo entry and manual scene choice.
 
 ### Previous checkpoint
 
@@ -85,7 +81,7 @@ The 0.8.1 emulator baseline met all 45,497 measured deadlines. The smallest marg
 
 ## Feature scope
 
-The following sections include proposed experiments. See the [candidate changelog](../CHANGELOG.md#in-development--085-rc3) for what is available in this build.
+The following sections include proposed experiments. See the [candidate changelog](../CHANGELOG.md#in-development--085-rc4) for what is available in this build.
 
 ### City arrangements · 0.8.5
 

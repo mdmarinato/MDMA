@@ -1,8 +1,10 @@
-# Playing live · 0.8.5-rc4 working plan
+# Playing live · 0.8.5-rc4 design decisions
 
-[Roadmap](roadmap.md) · [RC3 test package](../downloads/v0.8.5-rc3/README.md) · [Controls](controls.md) · [Development log](progress.md)
+[Roadmap](roadmap.md) · [Current test package](../downloads/v0.8.5-rc4/README.md) · [Controls](controls.md) · [Development log](progress.md)
 
 The player tested RC3 on an FM-1 and liked the sound. Keep its voices, mixer, projects, save protection and two skins. The next test focuses on shaping a sound while playing, with both hands on the instrument. This plan supersedes the earlier proposal to move Scene Chain into an arrangement page. Leave automatic scene sequencing out of this version.
+
+The [unified control guide](controls.md) describes the implemented shortcuts. The [device trial](hardware.md#085-rc4-trial) remains open. Note starts and drum hits are captured into a pattern. Holding a key does not create a tie, and moving a knob does not write automation.
 
 ## Four places to play
 

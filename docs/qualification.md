@@ -1,8 +1,41 @@
 # MDMA software qualification
 
-## 0.8.5-rc3 in development
+## 0.8.5-rc4 in development
 
-[Test firmware and setup](../downloads/v0.8.5-rc3/README.md) · Built on [PR #27 at 4f705ef](https://github.com/mdmarinato/MDMA/commit/4f705ef). The [development checksum](../downloads/v0.8.5-rc3/SHA256SUMS) is `bba2937ba9ca839b769b8163656953f1da959b5815336a6f674cb278212acbdf`. The [physical trial](hardware.md#085-rc3-trial) is pending.
+[Test package](../downloads/v0.8.5-rc4/README.md) · [Firmware commit](https://github.com/mdmarinato/MDMA/commit/ecc134736c9ea4f50bdc65795b9457ad63b715bd) · [FM-1 checks still open](hardware.md#085-rc4-trial)
+
+`mdma-0.8.5-rc4.fwsc` · SHA-256 `9478a427a53531656884e16516b4254668036d7a0329bdc2acda4ecb5f867748`
+
+| Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dry | 3,717.58 µs | 35.93% | 6,206 | 3,479.04 µs | 40.04% | 6,207 |
+| EQ | 3,832.04 µs | 33.96% | 6,206 | 3,508.21 µs | 39.54% | 6,207 |
+| Roll | 4,104.75 µs | 29.26% | 1,379 | 2,944.79 µs | 49.25% | 1,378 |
+| Stress | 4,642.96 µs | 19.99% | 6,891 | 3,790.25 µs | 34.68% | 6,891 |
+| Lab | 4,456.33 µs | 23.20% | 2,068 | 3,036.29 µs | 47.67% | 2,067 |
+| Studio | 4,621.50 µs | 20.36% | 2,067 | 3,206.25 µs | 44.75% | 2,068 |
+| City 16 | 4,643.04 µs | 19.98% | 5,512 | 3,574.29 µs | 38.40% | 5,513 |
+| Live | 4,084.21 µs | 29.61% | 1,380 | 2,968.08 µs | 48.85% | 1,380 |
+
+22 emulator jobs passed with zero late blocks in 63,420 timed blocks.
+Minimum margin at 60 MHz was 19.98%.
+Minimum margin at 100 MHz was 34.68%.
+
+### Live controls and regression checks
+
+- The build reproduced the 612,218-byte package. The application uses 365,444 of 581,564 bytes, RAM code 2,924 of 24,576 bytes, data and BSS 58,784 of 98,304 bytes and the pool 157,664 of 344,064 bytes.
+- All eight quick checks and the full host suite passed. Coverage includes recording two hits on one step, bass octave, cancel, undo and redo, full step storage, clipboard isolation, draft safety, envelope linking and full routes. The 19-bank, four-scene PCM tests matched the normal and guarded reference fingerprints.
+- Timed LCD and input checks passed in both skins. The new tests cover a held key in MIXER, bank restoration, manual ARP scenes across bars, persistent rhythm choices, recording and the new tool shortcuts. The migration run recovered interrupted writes and returned both RC2 formats to RC2 with edits and the city backup intact. An additional RC3 → RC4 → RC3 MGR7 round trip also preserved the edited kick, the previous save sector and the city backup.
+- The adaptive [RC3 comparison](build.md#run-the-tests) used 352,768 stereo frames per case. PLAY and six-layer playback matched sample for sample at 60 MHz. At 100 MHz the respective RMS changes were −0.0214 dB and −0.0002 dB. Neither capture clipped. These measurements do not establish a perceptual match on hardware.
+- City Designer matched all 19 RC3 MGR6 mixes and note streams. Offline WAV and MIDI tests, mock SysEx, paste, rotation, score, stems and narrow-screen tests passed in Chromium 156 and Firefox 153.
+
+### Browser audio throughput
+
+At 100 MHz, each headless run produced 1,378 blocks with no firmware overruns, starvation or short buffers. Chromium 156 reached 3.36× real time with zero simulated queue gaps. Firefox 153 reached 0.24× with 1,950 simulated gaps, and 0.25× with 1,947 gaps when requesting optimizing JIT. Prefer Chromium for emulation in this environment. These are producer measurements in the cloud. The physical FM-1 and the user's Firefox audio device require separate checks.
+
+## 0.8.5-rc3 previous test
+
+[Test firmware and setup](../downloads/v0.8.5-rc3/README.md) · Built on [PR #27 at 4f705ef](https://github.com/mdmarinato/MDMA/commit/4f705ef). The [development checksum](../downloads/v0.8.5-rc3/SHA256SUMS) is `bba2937ba9ca839b769b8163656953f1da959b5815336a6f674cb278212acbdf`. The player confirmed playback and sound on the FM-1. [Further checks](hardware.md#085-rc3-trial) remain open.
 
 ### Development timing and memory
 

@@ -2,11 +2,19 @@
 
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 
-Startup was previously confirmed on a physical FM-1 with 0.8.1. Physical installation of 0.8.2 and the checks below are still pending.
+## 0.8.5-rc4 trial
+
+Use the [current test package](../downloads/v0.8.5-rc4/README.md) and verify its digest. Keep an offline backup. Test both skins on a disposable set. Hardware confirmation is pending for this build.
+
+1. [Play and mix](controls.md#play-shape-and-mix) through four bars on Peak. Hold a white key while switching banks. Check that EDIT returns the previous bank and that releasing the key stops the note. Check all four bars at minimum, center and maximum. Compare with Classic.
+2. [Record a pattern](controls.md#record-into-the-pattern). Discard one take, keep another and undo it in SEQ. Try multiple drum lanes and two bass notes on the same step. Compare the heard octave with playback. Check full memory, a queued city and a canceled preview.
+3. Run the save, rollback, 30-minute playback and pattern transfer checks below on this build. Record version, clock, headroom and late blocks before and after playing.
 
 ## 0.8.5-rc3 trial
 
-Use a spare unit or a disposable copy. Keep the original firmware and a verified JSON offline. Download the [RC3 test build](../downloads/v0.8.5-rc3/README.md) and check the [development digest](../downloads/v0.8.5-rc3/SHA256SUMS) before installing. Repeat the following in Prisma and Classic.
+The player reported successful playback and good sound on the FM-1. The remaining checks also apply to the current build.
+
+For the [previous build](../downloads/v0.8.5-rc3/README.md) or the current build, repeat these checks in Prisma and Classic.
 
 1. On blank storage, confirm PROJECT and the free record count. With a known MGR6 set, confirm paused autosave. Stop, release all keys and compare **Back up last save** with the original. Edit one note and check that only **Download current setup** includes it. Reboot after all writes are idle and verify the original loads.
 2. On a copy, confirm **MAIN SAVE → ALL CITIES**, wait for verification and reboot. Verify the project, remaining slots, City cycles and a separate CITY BACKUP. Check the [rollback procedure](production.md#city-cycles) separately.
@@ -35,14 +43,14 @@ Test power cycling, USB restore and the [downgrade path](production.md#city-cycl
 
 ## Try both skins
 
-Start with the master volume low. Use HOME to return to LIST, the six-layer view titled with the scene name. Hold REC in LIST for 600 ms or use GLO → SKIN to switch skins. A quick tap in LIST leaves the skin unchanged. Repeat the same gestures in each skin.
+Start with the master volume low. Use HOME to return to LIST, the six-layer view with the selected scene highlighted. Hold REC in LIST for 600 ms or use GLO → SKIN to switch skins. A quick tap in LIST during playback starts a take. Tap again to cancel. Repeat the same gestures in each skin.
 
 | Check | Expected behavior |
 | --- | --- |
 | Startup | Check the silent 1.2-second animation. Press GLO during startup and confirm that it opens immediately. Hold HOME during a separate boot to enter diagnostics. |
 | LIST, MAP, MIXER | HOME cycles through the three views. PLAY/STOP from silence starts drums and bass. The triangle beside BPM indicates playback. Switching skins keeps the groove and the selected layer. |
 | Pending city | During playback turn PRESETS. Visit MAP and MIXER. NEXT must show the destination until the next bar. Reverse the turn before the bar to cancel. |
-| GLOBAL | Check all eleven settings in both directions. Verify the scroll indicator, legibility and separation between the last row and footer. |
+| GLOBAL | Check all twelve settings in both directions. Verify the scroll indicator, legibility and separation between the last row and footer. |
 | Scene keys | Start playback. Tap black keys 2, 4, 3 and 1 in one bar. The filled label and LED should follow each press immediately. End on a different scene and listen for the switch at the next bar. |
 | EDIT | Tap to edit the sound. Turn each knob and watch the corresponding value and bar. Hold EDIT for half a second on any normal page to see the current controls. Release to return. |
 | REC tools | In EDIT press REC. Pick slot 3 with SELECT. Use OCT−/+ through all six layers in ROUTES, tap REC and repeat in ENVELOPE. Verify the slot on return and check the BPM. Hold REC, turn SELECT to SCOPE and release. Open SYSTEM separately from GLO with OCT+. |
@@ -73,5 +81,5 @@ Record device revision, previous firmware, package digest, host OS and result fo
 | 1 | Backup and recovery | Export cities. On a test unit verify rescue mode and a return to the exact stock revision. |
 | 2 | Installation and upgrades | Test a first installation and upgrades from 0.5.7 and 0.6.2. Confirm USB name, updater ID, cities and CITY BACKUP after power cycling. |
 | 3 | Storage and safe boot | Test HOME startup and write protection on each supported flash revision. Restore JSON, save one city and check the others after 33 seconds of silence and restart. Repeat the generated-city reset on disposable data. |
-| 4 | Live performance | Switch skins, use arbitrary drum subsets, chains, rolls and scene changes. Check legibility, peak audio time, stack use and display transfer time. |
+| 4 | Live performance | Switch skins, use arbitrary drum subsets, takes, rolls and scene changes. Check legibility, peak audio time, stack use and display transfer time. |
 | 5 | MIDI and audio | Check USB and TRS clock, CC learn and timing under load. Compare level-matched analog recordings with 0.5.7 for clicks, lost steps, cymbal brightness, room tails, EQ and phaser changes. |

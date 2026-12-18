@@ -1,6 +1,6 @@
 # Prisma and Classic
 
-Hold **REC in LIST** for 600 ms or use **GLO → SKIN** to switch skins while playing. The FM-1 starts in Prisma. The single firmware image gives both skins the same menus, buttons, knobs, MIDI mapping and sound engine. Only the display changes. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC still opens encoder calibration.
+Hold **REC in LIST** for 600 ms or use **GLO → SKIN** to switch skins while playing. The FM-1 starts in Prisma. The single firmware image gives both skins the same menus, buttons, knobs, MIDI mapping and sound engine. Only the display changes. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC opens mix A/B. Choose Encoder Test from the SEL menu for calibration.
 
 Prisma highlights the selection with a tinted row. Classic uses a border and a solid marker. Both keep the same title size, help controls and footer positions. **NEXT** replaces the current city while a change waits for the next bar. **SAFE**, **LOCK**, **WAIT**, **USB** and **TRS** share the tempo label position. Check SAVE for write protection and autosave details.
 
@@ -42,7 +42,7 @@ Prisma uses a hand-drawn seven-column display alphabet, graphite rows tinted by 
 | --- | --- | --- |
 | ![Mixer strips and active bank](screens/prisma-mixer.png) | ![Four labeled knob rows](screens/prisma-edit.png) | ![Global settings](screens/prisma-global.png) |
 
-LIST highlights the manual selection immediately and shows V1–V8 alongside each layer state. A running chain highlights the playing scene and outlines the next one. The triangle beside BPM marks a running transport. A small arrow shows the next change. MIXER shows VOLUME once in the MIX bank and an exclamation mark when the measured layer reaches full scale. In EDIT, a turn shows the previous and current value on a 0–127 scale. SAVE identifies the scope before confirmation and reports the verification result.
+LIST highlights the selected scene once. Prisma uses dots for variations and bars on the four knob cards. Classic shows V1–V8, key numbers and exact values. The triangle beside BPM marks playback. MIXER shows an exclamation mark when a layer reaches full scale. EDIT retains detailed values. SAVE shows the scope and verification result.
 
 [All screens and shortcuts](screens.md) · [Controls](controls.md) · [Published 0.8.2](../downloads/v0.8.2/README.md) · [Documentation](README.md)
 

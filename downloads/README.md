@@ -4,12 +4,13 @@
 
 ## Device tests
 
-Use a verified backup before trying either build. The first row is the current test. The official release remains 0.8.2.
+**[0.8.5-rc4 · Current FM-1 test](v0.8.5-rc4/README.md)** · [Firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/ecc134736c9ea4f50bdc65795b9457ad63b715bd/downloads/v0.8.5-rc4/mdma-0.8.5-rc4.fwsc) · [SHA-256](https://raw.githubusercontent.com/mdmarinato/MDMA/ecc134736c9ea4f50bdc65795b9457ad63b715bd/downloads/v0.8.5-rc4/SHA256SUMS) · [City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/ecc134736c9ea4f50bdc65795b9457ad63b715bd/docs/backup.html)
 
-| Test guide | Firmware | SHA-256 | City Designer |
-| --- | --- | --- | --- |
-| [0.8.5-rc3 · New projects in MGR7](v0.8.5-rc3/README.md) | [mdma-0.8.5-rc3.fwsc](https://raw.githubusercontent.com/mdmarinato/MDMA/9f73799a4dc35c316c46c6a74f46f07ca197e2e2/downloads/v0.8.5-rc3/mdma-0.8.5-rc3.fwsc) | [Checksum](https://raw.githubusercontent.com/mdmarinato/MDMA/9f73799a4dc35c316c46c6a74f46f07ca197e2e2/downloads/v0.8.5-rc3/SHA256SUMS) | [HTML](https://raw.githubusercontent.com/mdmarinato/MDMA/9f73799a4dc35c316c46c6a74f46f07ca197e2e2/docs/backup.html) |
-| [0.8.5-rc2 · MGR6 by default](v0.8.5-rc2/README.md) | [mdma-0.8.5-rc2.fwsc](https://raw.githubusercontent.com/mdmarinato/MDMA/6f924e315a16a6f9243b2e3ace0884624400a69c/downloads/v0.8.5-rc2/mdma-0.8.5-rc2.fwsc) | [Checksum](v0.8.5-rc2/SHA256SUMS) | [HTML](https://raw.githubusercontent.com/mdmarinato/MDMA/6f924e315a16a6f9243b2e3ace0884624400a69c/docs/backup.html) |
+Both skins and all six instruments are included. Keep a verified backup before installing. Read the [controls](../docs/controls.md) and [save migration steps](../docs/production.md#step-memory-and-migration).
+
+### Previous test packages
+
+[RC3](v0.8.5-rc3/README.md) · [RC2](v0.8.5-rc2/README.md)
 
 ## Published releases
 

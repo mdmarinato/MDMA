@@ -4,9 +4,9 @@
 
 **Back up your cities before installing.** Keep the original JSON and previous firmware. The main set and the separate CITY BACKUP use different flash slots. A JSON export covers the main set.
 
-## Playing 0.8.5-rc3
+## Playing 0.8.5-rc4
 
-This development build keeps the City cycles, studio controls and playback protection of the earlier test branch. New sets use MGR7. Read the [migration steps](#step-memory-and-migration) before saving.
+Use the [control guide](controls.md) to play, shape the selected instrument, switch mix banks and record into a pattern. New sets use MGR7. Read the [migration steps](#step-memory-and-migration) before saving.
 
 ### Shape a phrase while it plays
 
@@ -21,14 +21,14 @@ Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Sp
 
 ## City cycles
 
-[0.8.5-rc3 test package](../downloads/v0.8.5-rc3/README.md) · [Test checksum](../downloads/v0.8.5-rc3/SHA256SUMS)
+[0.8.5-rc4 test package](../downloads/v0.8.5-rc4/README.md) · [Test checksum](../downloads/v0.8.5-rc4/SHA256SUMS)
 
 | Skin | Lead · City 8 | Bass · City 16 |
 | --- | --- | --- |
 | Prisma | ![Prisma Lead](screens/prisma-city-lead.png) | ![Prisma Bass](screens/prisma-city-bass.png) |
 | Classic | ![Classic Lead](screens/classic-city-lead.png) | ![Classic Bass](screens/classic-city-bass.png) |
 
-1. Start with a disposable copy of your project. Use EDIT, hold REC and turn SELECT to Studio. Release REC. Select bank 13 for Lead or 14 for Bass. Turn knob 1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
+1. Start with a disposable copy of your project. Open EDIT and press SEL for Studio. Select bank 13 for Lead or 14 for Bass. Turn knob 1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
 2. Try Lead with density 0, accent 86 and Pluck reply 85. Add Bass with glide 72, body 82 and Lead triangle 88. Manual steps and Alien voices retain priority. The Bass cycle accents existing percussion. The Lead cycle adjusts the generated ambience and Sparks.
 3. In Babilônia and São Paulo compare Groove with Tension. Listen for the second-bar answer and the final pickup. Intro leaves space, Groove settles, Tension anticipates the beat and Peak doubles the pickup. Chains keep moving through the phrase. A queued city starts its own call at the bar line.
 4. In the offline editor, enable MGR7 on a copy and click **Try City 8 bars**. Compare scenes over four bars or export the full eight bars. Try the colour controls one at a time. Compare the two Bass filters with the same notes. Listen for changes in the attack of Pluck and Sparks. The Smooth setting adds one output frame.
@@ -38,18 +38,18 @@ Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Sp
 
 ## Performance controls
 
-These controls are shared by [0.8.2](../downloads/v0.8.2/README.md) and [0.8.5-rc2](../downloads/v0.8.5-rc2/README.md). The new MAP shortcut is marked separately.
+The table follows the current test package. For an older installation, use its [matching guide](../downloads/README.md).
 
 | Page | Try this | Expected result |
 | --- | --- | --- |
 | LIST, MAP or MIXER | Press black keys 1–4. | Choose the Intro, Groove, Tension or Peak drum scene directly. |
 | ARP | Hold white keys. Use OCT− / OCT+ for layers and PRESETS for cities. | Play even if every layer was off. A city change during playback waits for the bar. |
-| ARP · Chain | With the chain stopped, press black keys 1–4 to add drum scenes. | Each entry lasts one bar. Key 10 starts or stops the chain. Key 9 clears it. |
-| ARP · MIDI | Turn SELECT to a target, press SEL and move a MIDI controller. | SEL cancels learning. ENV clears the selected assignment. |
+| ARP · Scenes | Select Peak on the fourth black key and hold a chord for several bars. | Peak stays selected. Keys 5–10 toggle layers. SEL switches to Direct. |
+| GLO → MIDI LEARN | Open with SEL. Turn SELECT to a target, press SEL and move a MIDI controller. | SEL cancels learning. ENV clears the selected assignment. |
 | ARP · Fill | Start drums, turn ALGORITHM and tap REC. | A two-step fill plays on the last two steps of the next bar. Tap REC again before the bar to cancel. |
 | SEQ · Drums | Press ALL with no lanes muted, then press it again. | All lanes mute together. If any are muted, ALL clears the mutes. |
 | MAP | Press SEL to show manual positions. Tap REC to open Scope. | STATIC hides movement while the audio keeps moving. Press SEL again for live positions. |
-| MAP · 0.8.5-rc2 | [Hold REC](../downloads/v0.8.5-rc2/README.md#map-and-levels) to adjust motion. | Turn SELECT and ALGORITHM to assign X and Y. Release REC to return. |
+| MAP · Motion | Hold REC to adjust motion. | Turn SELECT and ALGORITHM to assign X and Y. Release REC to return. |
 | SAVE | Use SELECT for MAIN SAVE or CITY BACKUP. Turn ALGORITHM to change scope or action. | OCT+ opens the review. Check the city and action, then confirm with OCT+ or cancel with OCT−. |
 
 **MAIN SAVE** defaults to all cities. Autosave normally waits for 33 seconds of silence. CURRENT CITY leaves other edits in memory and pauses autosave. Use ALL CITIES to keep the whole set and resume autosave. Resetting all cities clears a city-only pause. A pending change to the project format still needs an explicit ALL CITIES save. **CITY BACKUP** uses the former POINT 2 slot. Check the displayed name before replacing, loading or deleting the copy. A USB backup of the main set excludes that copy.
@@ -70,7 +70,7 @@ Open the standalone [City Designer](backup.html) in a modern browser. Save the r
 | --- | --- |
 | ![Prisma Phrase](screens/prisma-phrase.png) | ![Classic Phrase](screens/classic-phrase.png) |
 
-**On the FM-1** open **EDIT → REC**, cycle REC to **Studio**, then turn SELECT to **13 · PHRASE**. Start with an unused variation. Enable the Lead and Pluck layers and select Groove. Start with knob 1 on **4 BAR**, knob 2 on **AUTO**, knob 3 at **86** and knob 4 at **85**. The settings are temporary in MGR6.
+**On the FM-1** open **EDIT → SEL** for Studio, then turn SELECT to **13 · PHRASE**. Start with an unused variation. Enable the Lead and Pluck layers and select Groove. Start with knob 1 on **4 BAR**, knob 2 on **AUTO**, knob 3 at **86** and knob 4 at **85**. The settings are temporary in MGR6.
 
 **In City Designer** enable MGR7 in a local copy. Select **Try Lead**, then **Compare off / on**. This renders two mixes without touching the device. Play either loop. Starting the other player moves its playhead to the current position. The score follows the active loop, with Bass in blue, Lead in mint and Pluck in amber. Bass and Lead bars show gate duration and Pluck marks show attacks. New edits take effect on the next render. **Reset phrasing** clears all four settings. Undo restores them.
 
@@ -89,7 +89,7 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 | --- | --- |
 | ![Prisma Bass and Synth](screens/prisma-synth.png) | ![Classic Bass and Synth](screens/classic-synth.png) |
 
-**On the FM-1** start on Búzios with Bass and Lead enabled. Open EDIT, press REC, then hold REC and turn SELECT to Studio. Release REC. Turn SELECT to bank 14. Set the controls below, play Groove and switch scenes. Try four bars before shortening the cycle. Use HOLD mode for Bass. ALIEN keeps its own note generator.
+**On the FM-1** start on Búzios with Bass and Lead enabled. Open EDIT and press SEL for Studio. Turn SELECT to bank 14. Set the controls below, play Groove and switch scenes. Try four bars before shortening the cycle. Use HOLD mode for Bass. ALIEN keeps its own note generator.
 
 | Control | Starting value | Listen for |
 | --- | ---: | --- |
@@ -113,7 +113,7 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 
 ## Step memory and migration
 
-**0.8.5-rc3.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
+**0.8.5-rc4.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
 
 **0.8.2.** The public version starts in MGR6 with 16 records. SYSTEM knob 1 enables 48 additional temporary records. Knob 2 arms MGR7 and pauses autosave until a full save.
 
@@ -143,7 +143,7 @@ If an autosave is already writing, stop playback and let it finish before trying
 | Prisma | ![Prisma Studio](screens/prisma-studio.png) | ![Prisma Live](screens/prisma-live.png) |
 | Classic | ![Classic Studio](screens/classic-studio.png) | ![Classic Live](screens/classic-live.png) |
 
-Open **EDIT → REC**. Tap REC to cycle tools or hold it and turn SELECT. STUDIO and LEVELS follow SCOPE. In Studio, SELECT changes bank and knobs 1 through 4 edit the row values. Studio settings apply across the set. In MGR6 these are session controls.
+Open **EDIT → SEL** for Color or choose **MIXER → SEL → SPACE / FX** for Space. In Studio, SELECT changes bank and knobs 1 through 4 edit the row values. Studio settings apply across the set. In MGR6 these are session controls.
 
 | Bank | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
