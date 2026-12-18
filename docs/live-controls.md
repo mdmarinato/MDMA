@@ -36,3 +36,17 @@ The player tested RC3 on an FM-1 and liked the sound. Keep its voices, mixer, pr
 4. Record, discard, record again, keep and undo. Test a full project and a change of city. No partial writes and no changes to other layers.
 5. Try routes, envelope, tuning, mute groups, MIDI learning and mixer snapshots without stopping playback. Check both a blank and an occupied modulation matrix.
 6. Compare the RC3 reference audio, verify saves in the emulator and repeat the 60 and 100 MHz tests. Keep the published release at 0.8.2. A new physical test is needed before release.
+
+## Visual direction from the FM-1 screenshots
+
+The feedback on the LIST header and knob cards applies to the playing views in this test. Both skins keep identical gestures and audible changes.
+
+| Area | Prisma | Classic |
+| --- | --- | --- |
+| LIST header | Identify the page as LIST. Keep the city, key, master level, transport and tempo. Use the middle space only for transient status. | Same information and priority. |
+| Scenes | Highlight the active name once. Remove the repeated DRUM SCENE caption, repeated title and black-key numbers. | Highlight the active name once. Keep the black-key numbers. |
+| Layer list and mixer | Keep instrument names and use visual markers for variation and activity. Hide the black-key shortcuts. | Keep the key numbers and variation values. |
+| Four knob cards in LIST, MAP and MIXER | Show a label and a wide bar. Use a center mark for pan, EQ, sound changes and temporary offsets. No numeric readout on the card. | Keep the bar and precise readout, including pan direction and signed offsets. |
+| Detailed editing | Keep meaningful quantities such as tempo, pitch, step position, storage and diagnostics. Show physical button names in instructions when needed. | Keep the same technical data. |
+
+Test low, center and high positions for each knob, including pan center and the neutral position of a sound. Verify that a queued city wins the context area, a temporary gesture restores the previous bank, and a scene change leaves only one highlighted scene. Check actual 240 × 240 captures in both skins.
