@@ -1,5 +1,7 @@
 # MDMA guides
 
+[Home](../README.md) · [Downloads](../downloads/README.md) · [Security and privacy](../.github/SECURITY.md)
+
 | Goal | Guide |
 | --- | --- |
 | Update the FM-1 | [Download](../downloads/README.md) · [Backup and USB](backup.md) · [Install and recover](install.md) |

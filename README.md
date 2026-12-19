@@ -1,12 +1,14 @@
 # MDMA for M-VAVE FM-1
 
-Build a groove with six layers. Play the keys, shape a sound, mix the band and switch scenes by hand while the pattern runs.
+Play six layers, switch drum scenes and shape sounds while the sequencer runs. Prisma and Classic share the same controls, audio engine and save format.
 
 **[Download MDMA 0.8.5](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · **[Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F247981dcddcd6500cc3b448b61ee31ad5dfc1d7b%2Fdownloads%2Fv0.8.5%2Fmdma-0.8.5.fwsc&name=MDMA%200.8.5&mhz=100)** · [Installation and recovery](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS)
 
-[![Prisma LIST](docs/screens/prisma-home.png)](docs/controls.md) [![Live map](docs/screens/prisma-map.png)](docs/screens.md) [![Mix](docs/screens/prisma-mixer.png)](docs/performance.md)
+| Layer list | Stage map | Mixer |
+| --- | --- | --- |
+| [![Prisma layer list](docs/screens/prisma-home.png)](docs/controls.md) | [![Map with layer positions](docs/screens/prisma-map.png)](docs/screens.md) | [![Six mixer channels](docs/screens/prisma-mixer.png)](docs/performance.md) |
 
-**Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities can convert older projects. [Download City Designer for offline use](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html).
+**Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities on 0.8.5 can convert an older set to MGR7. Read the [rollback steps](docs/production.md#city-cycles) if you plan to return to 0.8.2.
 
 ## First groove
 
@@ -15,9 +17,25 @@ Build a groove with six layers. Play the keys, shape a sound, mix the band and s
 3. Tap **EDIT** to shape the sound. Tap **FX** for effects or EQ. Hold **EDIT** and move the knobs for a temporary transition. Release to bring the mix back.
 4. Press **HOME** for MAP and again for MIXER. **Hold GLO** for help on any page.
 
-[Controls](docs/controls.md) · [Screens](docs/screens.md) · [Studio and projects](docs/production.md) · [All guides](docs/README.md)
+## Guides
 
-[What's new](CHANGELOG.md) · [Downloads](downloads/README.md) · [Tests](docs/qualification.md) · [Build](docs/build.md) · [Roadmap](docs/roadmap.md)
+| Task | Guide |
+| --- | --- |
+| Update the FM-1 | [Install and recover](docs/install.md) · [Downloads](downloads/README.md) · [Release notes](downloads/v0.8.5/README.md) |
+| Find a control | [Keys and knobs](docs/controls.md) · [Screens](docs/screens.md) · [Prisma and Classic](docs/skins.md) |
+| Play live | [Performance and MIDI](docs/performance.md) · [Modulation](docs/lab.md) |
+| Edit and restore cities | [City Designer 0.8.5](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [Backup and restore](docs/backup.md) · [Studio and projects](docs/production.md) |
+| Check compatibility | [Software results](docs/qualification.md) · [Physical FM-1 checklist](docs/hardware.md) |
+
+## Development
+
+Run `make resume` for the current status, `make check` to verify downloads and guides, and `make quick` for offline tests.
+
+[Build and test](docs/build.md) · [All guides](docs/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
+
+## Support and security
+
+[Ask a question](https://github.com/mdmarinato/MDMA/discussions) · [Report a bug](https://github.com/mdmarinato/MDMA/issues/new?template=bug_report.md) · [Contribute](.github/CONTRIBUTING.md) · [Security and privacy](.github/SECURITY.md)
 
 ## Attribution and use
 

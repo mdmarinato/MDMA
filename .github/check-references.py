@@ -89,6 +89,19 @@ if not pin or query.get("mhz") != ["100"]:
 else:
     check_pin(pin[1], image)
 
+# The editor is a separate release asset. A newer development copy may
+# have diverged, so compare with the release tag whenever it is available.
+install = (root / "docs/install.md").read_text()
+editor_name = f"MDMA-City-Designer-{version}.html"
+editor_digest = re.search(r"^([a-f0-9]{64})  " + re.escape(editor_name) + r"$", install, re.M)
+editor_url = f"https://github.com/mdmarinato/MDMA/releases/download/v{version}/{editor_name}"
+if f"({editor_url})" not in readme or f"({editor_url})" not in install or not editor_digest:
+    errors.append("docs/install.md: missing editor link or SHA-256 in the release guides")
+elif checkout:
+    editor = subprocess.run(["git", "show", f"refs/tags/v{version}:docs/backup.html"], cwd=root, capture_output=True)
+    if editor.returncode == 0 and hashlib.sha256(editor.stdout).hexdigest() != editor_digest[1]:
+        errors.append("docs/install.md: City Designer digest differs from the tagged editor")
+
 candidate = root / "firmware/candidate.sha256"
 if candidate.exists():
     match = re.fullmatch(r"([a-f0-9]{64})  mdma-(\d+\.\d+\.\d+-rc\d+)\.fwsc",
