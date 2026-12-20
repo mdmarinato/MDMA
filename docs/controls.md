@@ -8,7 +8,7 @@ Use the controls for the installed version. [0.8.5](https://github.com/mdmarinat
 
 Start in LIST with the layers off. Press PLAY/STOP for drums and bass. Turn SELECT to choose a layer and play the white keys. Use MASTER for overall volume.
 
-**Hold GLO for half a second** to see the controls for the current page. Release to return. A short press opens or closes Global. Finish any confirmation first. Turn the **SELECT** encoder. Press the separate **SEL** button. The four knobs are **KNOB1** through **KNOB4**.
+**Hold GLO for half a second** to see the controls for the current page. Release to return. A short press opens or closes Global. To go straight to Advanced from the instrument, tap **GLO** twice quickly. Start the second tap within 330 ms of releasing the first. Turning SELECT between taps cancels the shortcut. Finish any confirmation first. Turn the **SELECT** encoder. Press the separate **SEL** button. The four knobs are **KNOB1** through **KNOB4**.
 
 | In LIST, MAP or MIXER | What you hear or see |
 | --- | --- |
@@ -108,6 +108,8 @@ Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previ
 From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose the root note. The first 12 white keys also select the 12 roots, starting at A. ALGORITHM or knob 2 switches between major and minor. Press SEL again to return to LIST.
 
 ## GLO · tempo, modes and cities
+
+The 14 panel buttons have a faint backlight. GLO brightens in Global, Advanced, MIDI Learn, System and Help. FX lights in Advanced FX and EQ. PLAY follows playback even when Drums and Bass are silent. The OCT lights follow the buttons while pressed. The raised keys keep separate scene and layer indicators.
 
 Press GLO to open or close the page. Turn SELECT to scroll through fourteen settings. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
 

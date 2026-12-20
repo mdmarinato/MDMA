@@ -1,17 +1,19 @@
 # FM-1 device checklist
 
-Test [0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) with this checklist. For the 0.8.6-rc1 download, use the [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md). The steps here cover the unified development build.
+Test [0.8.6-rc8](../downloads/v0.8.6-rc8/README.md) with this checklist. For the 0.8.6-rc1 download, use the [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md). The steps here cover the unified development build.
 
 Start with the [candidate review](release-review.md). Also repeat the instrument checks below. Record device ID, firmware digest and any failure, with personal data removed.
 
 The final firmware still needs a physical pass. [RC1 software results](qualification.md) cover only that earlier package. Keep a [backup](backup.md) and test with a copy of a set.
 
-- [ ] Start with a spare project, MASTER low and no USB accessories. Join a private Wi-Fi network and open **WEB LOGIN**. Verify the pop-up shows a browser URL and a six-digit code. OCT- should leave it running. Open it again and press ENV to stop. Confirm the UDP audio option is separate.
-- [ ] Recheck the RC5 crash first. Play a local file for two minutes. Repeat with Nightride or FIP, then with a groove and changes of city. If the FM-1 restarts, record the last action, time to failure and all lines on the red screen. Hide codes and network details. Stop the test after a crash.
+- [ ] Start with a spare project, MASTER low and no USB accessories. Join a private Wi-Fi network and open **OPEN RADIO LOGIN**. Verify the pop-up shows a browser URL and a six-digit code. OCT- should leave it running. Open it again and press ENV to stop. Confirm the UDP audio option is separate.
+- [ ] Recheck the crashes reported on RC5 and RC7. Play a local WAV for two minutes. Repeat with FIP, Nightride and FIP Electro one at a time, then with a groove and changes of city. If RADIO POWER CHECK FAILED appears, stop and record which service was starting. If the FM-1 restarts, record the last action, time to failure and all lines on the red screen. Hide codes and network details. Stop the test after a crash.
 - [ ] Test [Reader and Big Screen](accessibility.md) separately before trying them with MIDI and recording. Verify protected pages, speech focus, zoom, cable removal and playback continuity.
 - [ ] Check the display after cold boot on both early and newer FM-1 units. Verify red, green, blue, brightness and readability on both skins.
 - [ ] Recheck the two resets reported with RC2. Join Wi-Fi, start a groove, rotate through the network name keyboard without saving, cancel, visit MIDI Learn and the other sections. Repeat with Radio active. If a red screen appears, record the page, action, firmware version and fault coordinates. Hide network names and codes.
-- [ ] Try [Radio](advanced.md#radio) with a WAV file, Nightride and FIP. Switch on the device, vary the master level and try USB capture. Check ENV shutdown, wrong code rejection, reconnection, silence after stopping, and recovery from a dropped connection.
+- [ ] Open [Radio](advanced.md#radio) while the login is active. Verify it shows the same session. Test the help buttons, station changes from the FM-1 and USB capture. Check ENV shutdown, wrong code rejection, reconnection, silence after stopping, and recovery from a dropped connection.
+- [ ] Tap GLO once for Global, twice quickly for Advanced and hold for Help. Check dim button lighting in a dark room, brighter active controls, OCT presses, FX and EQ, PLAY with only one melodic layer, scene and layer keys in both skins.
+- [ ] Select Bass in Mixer and open FX and EQ. Check LAYER BASS in the list and BASS + MIX for Meters. Change the layer in Meters, return to Mixer and check the new selection.
 - [ ] Check ALGORITHM on the Advanced list, in every section, in MIDI Learn and on the two corresponding GLO rows, including cancellation of a queued change. Verify SELECT still changes layers where applicable.
 - [ ] Check the session Bluetooth list and 60-second timeout. Confirm that an active connection ends pairing and a power cycle clears the list.
 - [ ] Confirm the [package checksum and device ID](install.md). Boot normally. Check both skins by holding REC in LIST.

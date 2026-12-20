@@ -2,8 +2,8 @@
 
 ## Resume
 
-- [MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) combines the [Reader and Big Screen work](accessibility.md) with [Radio and city navigation changes](advanced.md). RC6 remained internal. Stable stays at 0.8.5.
-- The RC5 Radio playback crash is a release blocker. The CPU report is in [software checks](qualification.md). Test the same path on RC7, review the separate RC2 reset reports and obtain owner approval before release.
+- [MDMA 0.8.6-rc8](../downloads/v0.8.6-rc8/README.md) checks the wireless power settings, reduces idle redraws, clarifies [Radio and UDP](advanced.md), adds a GLO shortcut and updates panel lighting. [Reader and Big Screen](accessibility.md) remain available. Stable stays at 0.8.5.
+- The RC5 and RC7 Radio crashes block release. The CPU report is in [software checks](qualification.md). Test the same path on RC8, review the separate RC2 reset reports and obtain owner approval before release.
 - Current source work keeps the instrument running in [Advanced](advanced.md). Run the [unified checks](release-review.md) against a fresh build. Identify the firmware by its own digest.
 
 ## RC1 evidence

@@ -1,6 +1,14 @@
 # Release history
 
-## 0.8.6-rc7 · hardware testing
+## 0.8.6-rc8 · hardware testing
+
+- Check the stock FM-1 supply settings before starting Wi-Fi or Bluetooth. Skip periodic redraws of unchanged Wi-Fi and Radio pages. The RC5 and RC7 playback crashes still need a device retest.
+- Double-tap GLO to open Advanced. Keep single tap for Global and hold for Help. Light the printed buttons and show playback with any layer active.
+- Identify the shared Mixer, FX and EQ layer and show the layer plus mix in Meters.
+- Label the shared browser login and the separate UDP input. Add contextual help and a GitHub link to the player. Use FIP Electro as the third preset while Full Radio returns a web page.
+- [Download RC8 and follow the test plan](downloads/v0.8.6-rc8/README.md). Stable 0.8.5 and the project format stay unchanged.
+
+## 0.8.6-rc7 · archived
 
 - Open a local browser login from Wi-Fi or Radio. Show one address and code. Keep direct UDP audio in a separate row. The local page uses the boot artwork, active skin and city accent.
 - Limit pending TCP input to a station batch and process it after the Wi-Fi receive callbacks return. Bound browser audio buffering. Defer automatic saves while receiving network audio. Expand the red screen with exception registers and execution traces. The RC5 crash needs a physical retest.

@@ -4,6 +4,11 @@
 
 This review screened 217 public repositories under charlesvestal, including forks, by name, description, topics and available README text. The table covers 21 matches. Source review focused on the runtime, radio, screen reader, RAM tools, dock and sampler paths relevant to MDMA. The resource index was screened as a catalog. These are engineering choices for MDMA, without physical validation of other projects.
 
+## Wireless startup and Dinghy review for RC8
+
+- [FM1 Radio](https://github.com/charlesvestal/fm1-radio) reports unreliable memory reads under Wi-Fi load on some units. The [pinned FM-1 board support code](https://github.com/maxravedj/fm1-audio-router/blob/db71f370aa3b327e298b818855ba952dd3b9948f/src/bsp/chip/fm1_sys.h) documents the stock V15 supply settings. [MDMA](../firmware/src/mdma_radio_power.h) now requests those settings before wireless startup. See [test evidence and limitations](qualification.md).
+- MDMA keeps the Dinghy 0.6.1 display initialization and existing flash support. The newer [Dinghy VIBE LINK module](https://github.com/zvenson/dinghy/blob/14cda7a85d867d9fce7fdc1359b811866cad360e/firmware/src/kit_link.h) maps FM-1 keys, buttons and encoders to VIBE FM over USB MIDI. ON retains local sound. CONTROL dedicates the panel to the external instrument. RC8 leaves that optional mapping out to preserve the current panel shortcuts.
+
 ## Radio and upstream review for RC5
 
 - [Dinghy 0.6.1](https://github.com/zvenson/dinghy/commit/db6625d25f5f94ae244c4f013251126c68649007) supplies the newer display sequence. The existing clock, USB capture, MIDI and save paths remain in place. The [V14 clarification](https://github.com/m-vave/fm1_open/commit/6f3cc6cc) describes callback context and buffer lifetime. MDMA processes MIDI in the foreground and stages backup data before releasing the transport buffer.

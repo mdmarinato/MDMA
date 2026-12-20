@@ -40,9 +40,9 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 ## Development
 
-**[Test MDMA 0.8.6-rc7](https://raw.githubusercontent.com/mdmarinato/MDMA/e36d8458db913be0c8a47d522f8800ce36c33a21/downloads/v0.8.6-rc7/mdma-0.8.6-rc7.fwsc)** · [Matching editor and test plan](downloads/v0.8.6-rc7/README.md) · [SHA-256](downloads/v0.8.6-rc7/SHA256SUMS)
+**[Test MDMA 0.8.6-rc8](https://raw.githubusercontent.com/mdmarinato/MDMA/8e1481d019e5a0ccd7f447e8e5cdcbf22d94ee64/downloads/v0.8.6-rc8/mdma-0.8.6-rc8.fwsc)** · [Matching editor and test plan](downloads/v0.8.6-rc8/README.md) · [SHA-256](downloads/v0.8.6-rc8/SHA256SUMS)
 
-RC7 adds [USB accessibility](docs/accessibility.md), a Wi-Fi browser login and consistent city controls throughout Advanced. An FM-1 running RC5 crashed during Radio playback. The changes in RC7 need a hardware retest. Back up your project and keep 0.8.5 for live sets.
+Double-tap **GLO** to open Advanced. RC8 checks the power settings before Wi-Fi or Bluetooth starts, updates panel lighting and adds help to the local Radio player. [USB accessibility](docs/accessibility.md) remains available. Radio playback crashed on RC5 and RC7. Back up your project before testing and keep 0.8.5 for live sets.
 
 [Archived MDMA 0.8.6-rc1](https://raw.githubusercontent.com/mdmarinato/MDMA/da372f4451f1e553d934e78250d12660f542e406/downloads/v0.8.6-rc1/mdma-0.8.6-rc1.fwsc) · [Before installing](downloads/v0.8.6-rc1/README.md) · [Verification and open checks](docs/release-review.md) · [Advanced mode notices](firmware/notices/README.md)
 
@@ -50,7 +50,7 @@ The RC1 download above restarts into Audio Router or Wi-Fi. Follow the [RC1 cont
 
 [Hardware checklist](docs/hardware.md)
 
-For [Radio](docs/advanced.md#radio), use GLO → Advanced → Wi-Fi → Open Web Login. Enter the displayed address and code on a phone or computer. Keep the browser open while playing a station or local file. The FM-1 mixes the audio with the synth. Use SELECT to highlight a section, OCT+ to open it and OCT- to return. See [available features](docs/advanced.md#sections).
+For [Radio](docs/advanced.md#radio), use GLO → Advanced → Wi-Fi → Open Radio Login. Enter the displayed address and code on a phone or computer. Keep the browser open while playing a station or local file. The FM-1 mixes the audio with the synth. Use SELECT to highlight a section, OCT+ to open it and OCT- to return. See [available features](docs/advanced.md#sections).
 
 Run `make resume` for the current status, `make check` to verify downloads and guides, and `make quick` for offline tests.
 

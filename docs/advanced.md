@@ -1,8 +1,8 @@
 # Advanced inside the instrument
 
-**[MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
+**[MDMA 0.8.6-rc8](../downloads/v0.8.6-rc8/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
 
-1. Tap **GLO**, turn **SELECT** to **ADVANCED** and press **OCT+**.
+1. Double-tap **GLO** to open Advanced. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**.
 2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. Pressing the encoder button **SEL** has no navigation action.
 3. Use **OCT-** to cancel an action or return one level. The list keeps the previous row. **HOME** returns to LIST.
 
@@ -10,7 +10,7 @@ Advanced uses the current Prisma or Classic skin. The synth keeps running when y
 
 ## Sections
 
-Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn SELECT to pick a layer. Turn ALGORITHM or PRESETS to change city in the Advanced list, each section and MIDI Learn. ALGORITHM also changes city on the MIDI LEARN and ADVANCED rows in Global. It still edits values on adjustable Global rows. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global.
+Start with MASTER low and host monitoring off. Mixer, FX, EQ and Meters share one layer selection. Turn SELECT in any of them to change it. For example, LAYER BASS means the controls edit Bass. BASS + MIX means Meters shows the Bass peak alongside the stereo mix and limiting indicator. Turn ALGORITHM or PRESETS to change city in the Advanced list, each section and MIDI Learn. ALGORITHM also changes city on the MIDI LEARN and ADVANCED rows in Global. It still edits values on adjustable Global rows. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global.
 
 | Section | Controls and scope |
 | --- | --- |
@@ -33,15 +33,16 @@ Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn
 
 **USB Audio.** Set host playback to 16-bit stereo at 44.1 kHz. Raise knob 1 slowly. Recording on the computer uses 16-bit stereo at 44.1 or 48 kHz. The monitor mixes host playback after the recording tap so the host return stays out of its own recording.
 
-**Wi-Fi.** Use a private 2.4 GHz WPA2 test network. Turn SELECT to choose characters, then press OCT+ to enter each one. Choose DELETE to erase or DONE to finish. Select a saved network to join, edit or forget it. Avoid sharing network names, connection details or flash contents. Bluetooth and Wi-Fi share one radio. Use one at a time. Disable Bluetooth before starting Wi-Fi and disconnect Wi-Fi before enabling Bluetooth.
+**Wi-Fi.** Use a private 2.4 GHz WPA2 test network. Turn SELECT to choose characters, then press OCT+ to enter each one. Choose DELETE to erase or DONE to finish. Select a saved network to join, edit or forget it. Avoid sharing network names, connection details or flash contents. Bluetooth and Wi-Fi share one radio. Use one at a time. Disable Bluetooth before starting Wi-Fi and turn Wi-Fi off before enabling Bluetooth. If RADIO POWER CHECK FAILED appears, the firmware could not confirm the regulator settings and kept the radio off. Stop the test and record the build and message.
 
 ## Radio
 
 1. Disable Bluetooth and join a trusted private network in **Advanced → Wi-Fi**. If the UDP receiver is running, select **STOP UDP AUDIO** first.
-2. Highlight **OPEN WEB LOGIN** and press **OCT+**, or start **Advanced → Radio** with **OCT+**. Both show the same temporary address and six digits. Type the full `http://` address in a browser on the same Wi-Fi, without an extra port. Client isolation on a guest network can block this connection. On RC5, use the Radio entry only.
-   - **OCT-** hides the login without stopping playback. **SHOW WEB LOGIN** brings it back. **ENV** closes it and clears the code from either the pop-up or the Radio screen.
+2. Highlight **OPEN RADIO LOGIN** and press **OCT+**, or start **Advanced → Radio** with **OCT+**. Both show the same temporary address and six digits. Type the full `http://` address in a browser on the same Wi-Fi, without an extra port. Client isolation on a guest network can block this connection. The two routes share a browser session. The Radio screen also lets you request stations or stop the audio.
+   - **OCT-** hides the login without stopping playback. **SHOW RADIO LOGIN** brings it back. **ENV** closes it and clears the code from either the pop-up or the Radio screen.
    - The browser reuses the splash artwork. After login it follows the skin and active city color. The browser receives a skin flag and RGB565 accent, without the name of the city or network.
-3. Start with MASTER low. Select **Nightride** or **FIP** and press **Play**. Try a local audio file if the network has no internet. **Find** sends a station name to Radio Browser. Only direct HTTPS streams appear. Some stations restrict regions, block browser audio or change their stream address. The experimental Full Radio address returned a web page during review.
+   - Hover over **?**, focus it with the keyboard or tap it for help. The link to MDMA on GitHub opens the source.
+3. Start with MASTER low. Try a local WAV first, then select **Nightride**, **FIP** or **FIP Electro** and press **Play**. **Find** sends a station name to Radio Browser. Only direct HTTPS streams appear. Some stations restrict regions, block browser audio or change their stream address. Full Radio returned a web page at its published audio address. It remains a browser-only retry option. A failed request leaves the station stopped.
 4. Keep the browser tab in the foreground. The phone or computer decodes the audio and sends 44.1 kHz, 16-bit stereo PCM. The FM-1 plays it with the synth and can send it to USB via MIX or RADIO. No companion install is required. A browser that suspends audio in the background interrupts playback.
 5. On the FM-1, turn SELECT and press OCT+ to request a preset or STOP AUDIO. BROWSER returns source selection to the page. For the first playback, tap Play in your browser. OCT- leaves playback running. **ENV** closes Radio, clears its code and stops the browser stream. Changing network or losing Wi-Fi closes the page.
 
@@ -49,7 +50,7 @@ Network audio pauses the automatic save timer. Stop audio and allow 33 seconds o
 
 ## Direct PCM input
 
-**Local playback.** After joining, close the web session with ENV, then choose RECEIVE UDP AUDIO and press OCT+ to open UDP port 49152. This port is for a PCM sender such as FFmpeg. Web browsers use the login address above. Send 44.1 kHz stereo PCM in packets of up to 512 bytes. On a trusted computer, replace `FM1_IP` with the displayed address and run the following command.
+**Local playback.** After joining, close the web session with ENV, then choose **UDP AUDIO FROM COMPUTER** and press OCT+ to open UDP port 49152. LISTENING means the FM-1 is waiting for raw audio from a program such as FFmpeg on your computer. Web browsers use the login address above. Send 44.1 kHz stereo PCM in packets of up to 512 bytes. On a trusted computer, replace `FM1_IP` with the displayed address and run the following command.
 
 ```sh
 ffmpeg -re -i "song.mp3" -ac 2 -ar 44100 -f s16le "udp://FM1_IP:49152?pkt_size=512"

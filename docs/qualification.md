@@ -1,16 +1,35 @@
-# Software checks · MDMA 0.8.6-rc7
+# Software checks · MDMA 0.8.6-rc8
+
+[Download and test plan](../downloads/v0.8.6-rc8/README.md) · [Memory report](../downloads/v0.8.6-rc8/memory.json) · [Device checklist](hardware.md)
+
+SHA-256 `c351ae6dd8fc06426ebff45712121b21c71c6f388c4d29e9f67b8f17b0419736`. The 612,252-byte package matched a second build and the pinned download. Application 489,792 of 581,564 bytes. Static data 83,360 of 98,304 bytes. The pool has 20,300 bytes left at link time. Audio timing under wireless load still needs a physical measurement.
+
+## RC7 fault and RC8 change
+
+FIP played briefly and Nightride failed near startup on the owner's FM-1. The RC7 photos show vector 1, RETI `00000470`, RETS `020148E8`, DEBUG `00080000`, stack `01C7BFFC` and trace `0000046F 020138A0 02013898 020138A0`. The matching RC7 rebuild places the timer interrupt at `0200046E`. RETI is outside the application. Its low bits match a location in that interrupt. The trace includes rectangle drawing. This is insufficient to identify the cause.
+
+Following the [FM-1 radio reports and board support code](fm1-ecosystem.md), RC8 ramps VDC14 to level 7 and SYSVDD to level 15 in that order when starting Wi-Fi or Bluetooth. These are the documented V15 settings. The firmware checks register readback up to three times and leaves wireless off on failure. This checks configuration only. It cannot measure the actual voltage. RC8 also skips periodic full redraws on unchanged Wi-Fi and Radio pages. Repeat playback on the physical unit before release.
+
+## RC8 checks
+
+- All 16 quick checks and the full host suite passed. The display test checked 3,000 panel and help frames with no text collisions or out-of-bounds runs. Wireless startup tests cover successful and failed readback. The in-memory HTTP test handled 2,048 stereo blocks, queue limits and teardown.
+- FM-1 Emu passed the timed display tests, including LED states, both skins and GLO behavior. All ten Advanced sections opened and returned with the five save pairs unchanged. Physical LED brightness still needs review.
+- The offline Chromium test covered pairing, the source link, eight help topics, keyboard and touch input and unavailable audio. In a separate live check, Chromium delivered 886 audio blocks across a WAV, Nightride, FIP and FIP Electro through the host-built receiver and mixer. Device source changes and stop worked. This test used a simulated network link to the receiver.
+- The published Full Radio stream redirected to HTML. It remains available for manual retry in the browser. Check the provider again before restoring a hardware preset.
+
+## Archived MDMA 0.8.6-rc7
 
 [Hardware test](../downloads/v0.8.6-rc7/README.md) · [Memory report](../downloads/v0.8.6-rc7/memory.json)
 
 SHA-256 `b2ede5980db7d19e04aacbc540e782e74c616d3a9439907ab77ae24fd66673fa`. Application 486,852 of 581,564 bytes. Static data 83,344 of 98,304 bytes. The buffer pool uses 323,764 of 344,064 bytes, leaving 20,300 bytes. This is a linker measurement. It does not establish runtime audio headroom.
 
-## Radio crash report
+### RC5 Radio crash report
 
 The owner opened the page and heard the first seconds of audio on RC5. The device reported vector `00000001`, RETI `00000470` and RETS `02011DD2`. A byte-identical RC5 rebuild shows RETI outside the application and RETS inside a multiword instruction. These values do not identify the failing call. The browser timeout follows a lost device connection. The original cause remains unconfirmed.
 
 RC7 defers TCP processing until the station receive pass returns, bounds the queue to six packets and keeps the transmit staging array off the stack. It validates datagram lengths and defers automatic writes while receiving audio. The crash display now shows the vector, return registers, EMU, DEBUG, stack and four trace words. If a fault recurs, collect the display and exact build hash. No network identifiers or passwords are required.
 
-## Verification
+### RC7 verification
 
 - The host suite exercises browser requests over an in-memory IPv4 link, 2,048 stereo blocks, malformed lengths, queue saturation, expiry and shutdown. A separate mixer test covers overrun, underflow, counter wraparound and repeated restarts.
 - Chromium sent a WAV and live Nightride and FIP audio to a local test receiver. Search, wrong code, stop, theme changes and small viewports were checked. The browser tests and the TCP test use distinct receivers. Neither reproduces the physical RF path.
