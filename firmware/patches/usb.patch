@@ -1,0 +1,184 @@
+diff --git a/firmware/src/platform.c b/firmware/src/platform.c
+index ae321da..0bad526 100644
+--- a/firmware/src/platform.c
++++ b/firmware/src/platform.c
+@@ -362,6 +362,9 @@ extern void isr_timer5(void);
+ static int32_t abuf[2u * HALF_WORDS] __attribute__((aligned(4)));
+ static volatile int32_t master_q12 = 2048;
+ static void app_audio(int32_t *out, uint32_t n);
++#ifdef MDMA_TARGET
++#include "mdma_bluetooth.h"
++#endif
+ static void app_main(void);
+ /* Single writer: the audio ISR publishes the worst half-buffer service time. */
+ static volatile struct {uint32_t id[2],maximum,blocks,overruns;} audio_timing={{0xa91d110b,0xf711a742},0,0,0};
+@@ -381,6 +384,9 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+             o[i] = 0;
+         UAC_ONLY(uac_render_start());
+         app_audio(o, HALF_FRAMES);
++#ifdef MDMA_TARGET
++        mdma_bt_mix(o, HALF_FRAMES);
++#endif
+         const int32_t level = master_q12;
+ #pragma clang loop unroll_count(4)
+         for (i = 0; i < HALF_WORDS; i++) {
+@@ -388,7 +394,10 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+             o[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : v;
+         }
+         for (b = 0; b < HALF_FRAMES; b += 32u)
+-            UAC_ONLY(uac_tap(o + 2u * b, 32u));   /* the computer records what the speaker plays */
++            UAC_ONLY(uac_tap(o + 2u * b, 32u));   /* synth capture before host monitor */
++#if MDMA_PLAYBACK
++        if (mdma_usb_alt) mdma_usb_mix(o, HALF_FRAMES, level);
++#endif
+ #pragma clang loop unroll_count(4)
+         for (i = 0; i < HALF_WORDS; i++)
+             o[i] <<= 7;
+diff --git a/firmware/src/usb.c b/firmware/src/usb.c
+index 471142b..a211235 100644
+--- a/firmware/src/usb.c
++++ b/firmware/src/usb.c
+@@ -174,10 +174,15 @@ static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
+ /* interfaces: 0 audio control, 1 MIDI streaming, 2 audio streaming (FELUCCA_UAC), then CDC's two.
+  * bcdDevice: 3.00 MIDI, +0.01 CDC, +0.10 the audio input, +0.20 more with 48 kHz (2.5) (hosts cache descriptors
+  * per version) */
++#if defined(MDMA_TARGET) && FELUCCA_UAC
++#define MDMA_PLAYBACK 1
++#else
++#define MDMA_PLAYBACK 0
++#endif
+ #define CDC_IF (2 + FELUCCA_UAC)
+ #define UAC_AS_IF 2u
+-#define CFG_LEN (101 + 74 * FELUCCA_CDC + 74 * FELUCCA_UAC + 3 * FELUCCA_UAC_48K)
+-#define USB_NIF (2 + FELUCCA_UAC + 2 * FELUCCA_CDC)
++#define CFG_LEN (101 + 74 * MDMA_PLAYBACK + 74 * FELUCCA_CDC + 74 * FELUCCA_UAC + 3 * FELUCCA_UAC_48K)
++#define USB_NIF (2 + MDMA_PLAYBACK + FELUCCA_UAC + 2 * FELUCCA_CDC)
+ #if FELUCCA_CDC
+ static const uint8_t DEV_DESC[18] = {18, 1, 0x00, 0x02, 0xEF, 0x02, 0x01, 64, 0x09, 0x12, 0x01, 0x00,
+                                      0x01 + 0x10 * (FELUCCA_UAC + FELUCCA_UAC_48K), 0x03, 1, 2, 0, 1};   /* misc/IAD */
+@@ -189,14 +194,20 @@ static const uint8_t CFG_DESC[] = {
+ #define FELUCCA_USB_PID 0x0001   /* the update loader is 0x0002 */
+ #endif
+ static const uint8_t DEV_DESC[18] = {18, 1, 0x10, 0x01, 0, 0, 0, 64, 0x09, 0x12, FELUCCA_USB_PID & 0xFF,
+-                                     FELUCCA_USB_PID >> 8, 0x00 + 0x10 * (FELUCCA_UAC + FELUCCA_UAC_48K), 0x03,
++                                     FELUCCA_USB_PID >> 8, 0x40 * MDMA_PLAYBACK + 0x10 * (FELUCCA_UAC + FELUCCA_UAC_48K), 0x03,
+                                      1, 2, 0, 1};
+ static const uint8_t CFG_DESC[] = {
+     9, 2, CFG_LEN & 0xFF, CFG_LEN >> 8, USB_NIF, 1, 0, 0x80, 50,
+ #endif
+     9, 4, 0, 0, 0, 1, 1, 0, 0,
+ #if FELUCCA_UAC
++#if MDMA_PLAYBACK
++    11, 0x24, 1, 0, 1, 53, 0, 3, 1, UAC_AS_IF, 3,
++    12, 0x24, 2, 3, 1, 1, 0, 2, 3, 0, 0, 0, /* terminal 3: USB streaming */
++    9, 0x24, 3, 4, 1, 3, 0, 3, 0,           /* terminal 4: speaker */
++#else
+     10, 0x24, 1, 0x00, 0x01, 31, 0, 2, 1, UAC_AS_IF,    /* AC header 1.00: MIDI + audio streaming */
++#endif
+     12, 0x24, 2, 1, 0x03, 0x06, 0, 2, 0x03, 0x00, 0, 0, /* input terminal 1: line, 2 ch (L R) */
+     9, 0x24, 3, 2, 0x01, 0x01, 0, 1, 0,                 /* output terminal 2: USB streaming, from 1 */
+ #else
+@@ -224,6 +235,14 @@ static const uint8_t CFG_DESC[] = {
+ #endif
+     9, 5, 0x84, 0x05, UAC_MAXP & 0xFF, UAC_MAXP >> 8, 1, 0, 0,   /* EP4 IN isochronous async, 1 ms */
+     7, 0x25, 1, 0x01, 0, 0, 0,                          /* CS endpoint: sampling frequency control */
++#if MDMA_PLAYBACK
++    9, 4, 3, 0, 0, 1, 2, 0, 0,
++    9, 4, 3, 1, 1, 1, 2, 0, 0,
++    7, 0x24, 1, 3, 1, 1, 0,
++    11, 0x24, 2, 1, 2, 2, 16, 1, 0x44, 0xac, 0,
++    9, 5, 4, 9, 184, 0, 1, 0, 0, /* adaptive isochronous OUT */
++    7, 0x25, 1, 0, 0, 0, 0,
++#endif
+ #endif
+ #if FELUCCA_CDC
+     8, 0x0B, CDC_IF, 2, 2, 2, 1, 0,                     /* IAD: CDC ACM (IF 2-3, 3-4) */
+@@ -355,6 +374,9 @@ static uint32_t sie_rd(uint32_t r)
+ }
+ 
+ #if FELUCCA_UAC
++#if MDMA_PLAYBACK
++#include "mdma_usb.h"
++#endif
+ static void uac_ep4_reset(void)                         /* drop a queued packet; isochronous mode */
+ {
+     sie_wr(S_INDEX, 4);
+@@ -556,6 +578,9 @@ static void ep0_service(void)
+         if (s[2] > 1u)
+             goto stall;
+         usb.config = s[2];
++#if MDMA_PLAYBACK
++        mdma_usb_stream(0);
++#endif
+         if (usb.config == 1u)
+             ep1_config();
+         else
+@@ -576,6 +601,12 @@ static void ep0_service(void)
+         return;
+     case 0x010B:                                        /* SET_INTERFACE: alt 0 (alt 1 for the audio stream) */
+ #if FELUCCA_UAC
++#if MDMA_PLAYBACK
++        if (s[4] == 3 && wvalue <= 1 && usb.config) {
++            mdma_usb_stream(wvalue);
++            goto ack;
++        }
++#endif
+         if (s[4] == UAC_AS_IF && wvalue <= 1u && usb.config) {
+             uac_ep4_reset();
+             uac_stream(wvalue);
+@@ -587,6 +618,14 @@ static void ep0_service(void)
+         goto stall;
+     case 0x810A:
+ #if FELUCCA_UAC
++#if MDMA_PLAYBACK
++        if (s[4] == 3) {
++            static uint8_t playback;
++            playback = mdma_usb_alt;
++            e0_send(&playback, 1, wlength);
++            return;
++        }
++#endif
+         if (s[4] == UAC_AS_IF) {
+             static uint8_t alt;
+             alt = uac.alt;
+@@ -603,7 +642,7 @@ static void ep0_service(void)
+         uint32_t ep = s[4] & 0x0Fu, last = 1u;
+ #endif
+ #if FELUCCA_UAC
+-        if (wvalue == 0 && s[4] == 0x84u)
++        if (wvalue == 0 && (s[4] == 0x84u || (MDMA_PLAYBACK && s[4] == 4)))
+             goto ack;                                   /* isochronous: no halt, no toggle */
+ #endif
+         if (wvalue != 0 || ep > last)
+@@ -1156,6 +1195,9 @@ static uint32_t uac_packet(uint32_t *d)
+ static void uac_service(void)
+ {
+     uint32_t csr, n;
++#if MDMA_PLAYBACK
++    mdma_usb_receive();
++#endif
+     if (!usb.up || !usb.config || !uac.alt)
+         return;
+     sie_wr(S_INDEX, 4);
+@@ -1226,6 +1268,9 @@ static void usb_poll(void)                              /* TIMER5 ISR, 2 kHz */
+         usb.resets++;
+         sie_wr(S_FADDR, 0);
+         usb.config = 0;
++#if MDMA_PLAYBACK
++        mdma_usb_stream(0);
++#endif
+         usb.suspended = 0;
+         mo_r = mo_w;                                    /* nothing stale for the next host */
+         usb.sx_on = 0;
+diff --git a/firmware/hal/fm1_usb.h b/firmware/hal/fm1_usb.h
+index 392c768..1a2b42e 100644
+--- a/firmware/hal/fm1_usb.h
++++ b/firmware/hal/fm1_usb.h
+@@ -30,6 +30,7 @@
+ #define FM1_USB_EP4_CNT (*(volatile uint32_t *)0x11834u)
+ #define FM1_USB_EP4_TADR (*(volatile uint32_t *)0x11838u)
+ #define FM1_USB_EP4_RADR (*(volatile uint32_t *)0x1183Cu)
++static inline void fm1_usb_set_ep4_rx(void *p) { FM1_USB_EP4_RADR = (uint32_t)(uintptr_t)p; }
+ #define FM1_USB_IO_CON0 (*(volatile uint32_t *)0x51000u)
+ #define FM1_CLK_CON1 (*(volatile uint32_t *)0x10010u)
+ 

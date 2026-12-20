@@ -1,6 +1,55 @@
-# Advanced modes · MDMA 0.8.6-rc1
+# Advanced inside the instrument
 
-[Test build](../downloads/v0.8.6-rc1/README.md) · [Instrument controls](controls.md) · [Review before release](release-review.md) · [Source and credits](../firmware/notices/README.md)
+**Development source.** The [0.8.6-rc1 download](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
+
+1. Tap **GLO**, turn **SELECT** to **ADVANCED** and press **OCT+**.
+2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. Pressing the encoder button **SEL** has no navigation action.
+3. Use **OCT-** to cancel an action or return one level. The list keeps the previous row. **HOME** returns to LIST.
+
+Advanced uses the current Prisma or Classic skin. The synth keeps running when you open a section. You can check a setting without saving the project or restarting. Changes to sound controls affect the same instrument you hear on stage. Backing out of a page leaves those edits in place.
+
+## Sections
+
+Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn SELECT to pick a layer. Knobs 1–4 adjust the four rows from top to bottom.
+
+| Section | Controls and scope |
+| --- | --- |
+| Bluetooth | OCT+ enables the receiver. Press OCT+ again to start or stop pairing. ENV disables Bluetooth. |
+| Wi-Fi | Turn SELECT to pick a network or enter a name. OCT+ accepts. OCT- cancels or backs out. |
+| USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. |
+| Mixer | Volume, pan, filter and resonance for the selected layer. Volume zero mutes the layer. Raising volume can start it again. |
+| FX | Reverb, delay, phaser and drive for the selected layer. |
+| EQ | Low, low mid, high mid and high, from −9 to +6 dB. |
+| Dynamics | Studio duck depth, attack, release and curve. These controls apply across the mix. |
+| MIDI | Turn SELECT to choose a target, press OCT+ to arm, then move a MIDI controller. OCT- cancels or goes back. ENV clears the mapping. |
+| Meters | Read the layer peak, left and right master peaks and limiting indicator. The knobs leave the mix unchanged. |
+
+**Scope.** Mixer, FX, EQ, Dynamics and Meters use the instrument's own signal path. The RC1 router's six output routes, separate effects presets and visualizers belong to the archived version. MIDI opens the same learn page as GLO → MIDI LEARN. Verify radio, USB and audio performance on a physical FM-1 using the [device test plan](hardware.md).
+
+## Connecting external audio
+
+**Bluetooth Classic.** Enable pairing and choose **FM1 BT Receiver** on one phone within 60 seconds. The native receiver targets SBC stereo at 44.1 or 48 kHz. It mixes at half level with the instrument. Pairing records last for this session. Pair again after power cycling.
+
+**USB Audio.** Set host playback to 16-bit stereo at 44.1 kHz. Raise knob 1 slowly. Recording on the computer uses 16-bit stereo at 44.1 or 48 kHz. The monitor mixes host playback after the recording tap so the host return stays out of its own recording.
+
+**Wi-Fi.** Use a private 2.4 GHz WPA2 test network. Turn SELECT to choose characters, then press OCT+ to enter each one. Choose DEL to erase or DONE to finish. Select a saved network to join, edit or forget it. Avoid sharing network names, connection details or flash contents. Bluetooth and Wi-Fi share one radio. Use one at a time. Disable Bluetooth before starting Wi-Fi and disconnect Wi-Fi before enabling Bluetooth.
+
+**Local playback.** After joining, select LISTEN and use OCT+ to open UDP port 49152. Send 44.1 kHz stereo PCM in packets of up to 512 bytes. On a trusted computer, replace `FM1_IP` with the displayed address and run the following command.
+
+```sh
+ffmpeg -re -i "song.mp3" -ac 2 -ar 44100 -f s16le "udp://FM1_IP:49152?pkt_size=512"
+```
+
+Select STOP to end listening. This stream has no authentication or encryption. Keep it on a private network. Wait for pending settings writes before powering off.
+
+## RC1 archive
+
+Everything below describes the older **0.8.6-rc1** firmware, including its separate applications, screenshots and return shortcut.
+
+<details>
+<summary>Show RC1 instructions and checks</summary>
+
+[Test build](../downloads/v0.8.6-rc1/README.md) · [Instrument controls](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) · [Review before release](release-review.md#rc1-archive) · [Source and credits](../firmware/notices/README.md)
 
 The official 0.8.5 download does not include this menu. Use a backed-up test project. Turn MASTER down before switching. The instrument, Audio Router and Wi-Fi take turns running on the FM-1. Router FX process incoming audio. They do not sit on the synth's master bus. The Wi-Fi receiver does not feed the router.
 
@@ -76,3 +125,5 @@ USB audio is class compliant, stereo in and out at 16 bits and 44.1 kHz. Test di
 
 - **MIDI controller** opens the MIDI setting. Enable it, SAVE, connect USB and press REC to enter or leave. The keys send notes and the encoders send absolute control changes. OCT- and OCT+ shift up to three octaves. Press both to reset. Leaving stores positions and transposition. MASTER still controls audio. The instrument's GLO → MIDI LEARN assigns incoming controls instead.
 - **Visualizers** opens Home. HOME cycles available meters, waveforms, spectrum and vectorscope. SELECT changes the source. K1 adjusts the waveform window. K1 and K2 set the spectrum range and K3 sets decay. EDIT offers colors and automatic scaling. A mono signal appears vertical in the vectorscope.
+
+</details>

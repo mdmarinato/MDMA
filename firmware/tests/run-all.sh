@@ -20,6 +20,9 @@ run_sanitized lab
 run_sanitized project
 run_sanitized studio
 run_sanitized advanced
+run_sanitized router
+run_sanitized usb-playback
+run_sanitized bluetooth
 run_sanitized wifi
 cc -O2 -std=gnu11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-response.c" -lm -o "$tmp/response"
 "$tmp/response"

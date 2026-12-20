@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#define MDMA_RADIO 1
+#define MDMA_NETWORK 1
+#include "../src/mdma_bluetooth.h"
+#define BTR_RING 8192u
+#define BTR_TARGET 6144u
+#define RING_PUBLISH() ((void)0)
+static int16_t btr_pcm[BTR_RING][2];
+static uint32_t btr_r,btr_w,btr_phase,btr_rate=44100,now;
+static int32_t btr_servo;
+static int btr_primed,own_bta_attached,wifi,pairing,connected,fail;
+static struct {int closing;} brl;
+int mdma_network_active(void){return wifi;}
+static uint32_t plat_ms(void){return now;}
+static void plat_bt_receiver_codecs(unsigned n){assert(n==1);}
+static int plat_bt_receiver_on(int on){
+    own_bta_attached=1;
+    if(!on)pairing=connected=0;
+    return on && fail?-1:0;
+}
+static void plat_bt_receiver_pair(int on){pairing=on;}
+static int plat_bt_receiver_pairing(void){return pairing;}
+static int plat_bt_receiver_connected(void){return connected;}
+static void bti_poll(void){}
+static void own_bta_poll(void){}
+#include "../src/mdma_bluetooth_service.h"
+
+int main(void){
+    int32_t out[512]={0};
+    assert(!strcmp(mdma_bt_status(),"OFF"));
+    wifi=1;
+    assert(mdma_bt_enable(1)<0 && !own_bta_attached);
+    wifi=0;
+    fail=1;
+    assert(mdma_bt_enable(1)<0 && !mdma_bt_enabled());
+    fail=0;
+    assert(mdma_bt_enable(1)==0 && !strcmp(mdma_bt_status(),"READY"));
+    now=UINT32_MAX-100;
+    mdma_bt_pair(1);
+    now+=59999;
+    mdma_bt_poll();
+    assert(mdma_bt_pairing());
+    ++now;
+    mdma_bt_poll();
+    assert(!mdma_bt_pairing());
+    connected=1;
+    mdma_bt_pair(1);
+    assert(!pairing && !strcmp(mdma_bt_status(),"CONNECTED"));
+    btr_r=UINT32_MAX-63;
+    btr_w=btr_r+BTR_TARGET-1;
+    uint32_t start=btr_r;
+    mdma_bt_mix(out,256);
+    assert(!btr_primed && btr_r==start);
+    for(unsigned i=0;i<BTR_RING;i++){
+        btr_pcm[i][0]=-32768;
+        btr_pcm[i][1]=32767;
+    }
+    ++btr_w;
+    mdma_bt_mix(out,256);
+    assert(btr_r==start+256 && out[0]==-16384 && out[511]==16383);
+    btr_rate=48000;
+    start=btr_r;
+    mdma_bt_mix(out,256);
+    assert(btr_r-start==278 && out[0]==-32768 && out[511]==32766);
+    btr_w=btr_r+1;
+    mdma_bt_mix(out,256);
+    assert(!btr_primed && !btr_phase && btr_r==btr_w-1);
+    mdma_bt_enable(0);
+    brl.closing=1;
+    assert(mdma_bt_busy() && mdma_bt_enable(1)<0);
+    brl.closing=0;
+    assert(!mdma_bt_busy());
+    return 0;
+}

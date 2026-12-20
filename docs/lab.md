@@ -11,7 +11,7 @@ Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](
 1. Start playback. Press EDIT + LFO for ROUTES. Use OCT- or OCT+ until BASS appears.
 2. Select slot 1 with SELECT. Set knob 1 to SINE, knob 2 to FLT, knob 3 to +24 and knob 4 to 1.0 Hz. The cutoff moves at 1 Hz. Set knob 3 to zero to hear the base sound again.
 3. Tap REC to cycle through ENVELOPE, TUNING, MUTES, SCOPE, STUDIO, LEVELS and back to ROUTES. HOME exits to LIST. From MAP, REC opens SCOPE directly and leaves the stage modulation page.
-4. To check the overload protection during a set, open MIXER → SEL → ENCODER TEST. Check the late block counter in SYSTEM before and after the set.
+4. To check the overload protection during a set, open MIXER → SEL → ENCODER TEST → OCT+. Check the late block counter in SYSTEM before and after the set.
 
 | Mod Routes | Envelope | Fine Tune |
 | --- | --- | --- |

@@ -46,7 +46,6 @@ static bool quiet(void){return !groove_enabled && !groove_sounding;}
 #define draw_text_box(x,y,w,f,t,c,a) snprintf(shown,sizeof shown,"%s",t)
 #include "mdma_save_probe.c"
 #include "mdma_panel.c"
-volatile ModeRequest mdma_request;
 
 static void press(unsigned button){panel_buttons(1u<<button,0);}
 static void release(unsigned button){panel_buttons(0,1u<<button);}
@@ -293,7 +292,7 @@ int main(void){
 
     /* MIXER calibration displays the audio load and resets the peak on entry. */
     page=PAGE_MIX;mix_calibration=true;mdma_audio_max_ticks=240u*900u;panel_dirty=true;panel_render();
-    press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_SEL);enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_SEL);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
+    press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_SEL);enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
 
     /* 256 stereo frames give 5802.67 us at 544 ticks per frame. */
     int32_t block[512]={0};

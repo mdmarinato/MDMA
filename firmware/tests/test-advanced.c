@@ -7,8 +7,6 @@ static void bounds(int,int,int,int,const char *);
 #include "test-panel.c"
 #undef main
 
-enum { B_HOME, B_GLO };
-#include "../advanced/exit.h"
 
 static unsigned errors, frames, used;
 static int help;
@@ -60,7 +58,7 @@ static void tour(void)
             global_row=0;
         }else if(page==PAGE_ADVANCED){
             for(advanced_row=0;advanced_row<ADV_COUNT;advanced_row++){
-                review();advanced_confirm=true;review();advanced_confirm=false;
+                review();advanced_detail=true;review();advanced_detail=false;
             }
             advanced_row=0;
         }else if(page==PAGE_SEQ){
@@ -90,32 +88,34 @@ static void switching(void)
     groove_enabled=groove_sounding=0;
     project_mode=live_expand=true;
     groove_autosave_boot();
-    press(BTN_SEL);
+    press(BTN_SEL);assert(page==PAGE_GLO);
+    press(BTN_OCT_UP);
     assert(page==PAGE_ADVANCED);
+    groove_enabled=3;
     for(unsigned i=0;i<ADV_COUNT;i++){
         assert(advanced_row==i);
-        press(BTN_OCT_UP);assert(mode_consume()==ADV_COUNT);
-        press(BTN_SEL);assert(advanced_confirm && !advanced_block);
-        press(BTN_OCT_DOWN);assert(!advanced_confirm && page==PAGE_ADVANCED);
-        press(BTN_SEL);
-        qa_running=1;
-        press(BTN_OCT_UP);assert(!advanced_confirm && advanced_block && mode_consume()==ADV_COUNT);
-        qa_running=0;
-        qa_save_pending=true;press(BTN_SEL);assert(advanced_block);qa_save_pending=false;
-        take_active=true;assert(mode_blocked());take_active=false;
-        groove_enabled=3;press(BTN_SEL);assert(advanced_block);groove_enabled=0;
-        press(BTN_SEL);press(BTN_OCT_UP);
-        assert(mode_consume()==i && mode_consume()==ADV_COUNT);
+        press(BTN_SEL);assert(!advanced_detail);
+        press(BTN_OCT_UP);
+        if(i==ADV_WIFI){
+            enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);
+            assert(net.screen==NET_NAME);press(BTN_OCT_UP);assert(net.input[0]=='a');
+            press(BTN_OCT_DOWN);assert(net.screen==NET_LIST && !net.input[0]);
+        }
+        if(i==ADV_MIDI){
+            assert(page==PAGE_MIDI);
+            press(BTN_OCT_UP);assert(learn_armed);
+            press(BTN_OCT_DOWN);assert(!learn_armed && page==PAGE_MIDI);
+        }else assert(advanced_detail);
+        press(BTN_OCT_DOWN);
+        assert(!advanced_detail && page==PAGE_ADVANCED && advanced_row==i);
+        assert(groove_enabled==3);
         enc[ENC_SELECT]=1;panel_scan_knobs();
     }
-    mode_request(ADV_BT);mdma_request.page=ADV_WIFI;assert(mode_consume()==ADV_COUNT);
-    mode_request(ADV_COUNT);assert(mode_consume()==ADV_COUNT);
-    assert(mode_exit(3,100)==EXIT_WAIT && mode_exit(0,300)==EXIT_NONE);
-    assert(mode_exit(3,400)==EXIT_WAIT && mode_exit(3,1400)==EXIT_WAIT);
-    assert(mode_exit(1,1500)==EXIT_WAIT && mode_exit(0,1510)==EXIT_READY);
-    assert(mode_exit(0,1520)==EXIT_NONE);
-    ++groove_edits[0].bpm;
-    press(BTN_SEL);assert(advanced_block && !advanced_confirm);
+    press(BTN_OCT_DOWN);
+    assert(page==PAGE_GLO && global_row==GLO_ADVANCED);
+    press(BTN_OCT_UP);press(BTN_OCT_UP);press(BTN_HOME);
+    assert(page==PAGE_HOME && !advanced_detail);
+    assert(!strcmp(bank_names[BANK_ENV],"ENV"));
 }
 
 int main(void)

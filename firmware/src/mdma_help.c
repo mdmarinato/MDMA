@@ -83,8 +83,8 @@ static void panel_help(void)
             TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
         }else{
             TIP("TAP / HOLD REC","TAKE / SKIN");
-            TIP("SEL",take_active?"KEEP TAKE":"SCALE");
-            footer=take_active?"REC CANCELS THE TAKE":"WHITE KEYS PLAY   SELECT LAYER";
+            if(take_active)TIP("OCT+","KEEP TAKE");else TIP("SEL","SCALE");
+            footer=take_active?"OCT- CANCELS THE TAKE":"WHITE KEYS PLAY   SELECT LAYER";
         }
         break;
     case PAGE_EDIT:
@@ -101,55 +101,37 @@ static void panel_help(void)
     case PAGE_MIDI:
         title="MIDI";
         TIP("SELECT","CHOOSE TARGET");
-        TIP("SEL","LEARN / CANCEL");
+        TIP("OCT+","LEARN");
+        TIP("OCT-","CANCEL OR GO BACK");
         TIP("ENV","CLEAR ASSIGNMENT");
         TIP("GLO","GO BACK");
         break;
     case PAGE_MIX_TOOLS:
         title="MIX MENU";
         TIP("SELECT","CHOOSE TOOL");
-        TIP("SEL","CONFIRM");
-        TIP("OCT- OCT+","TEMPO");
-        TIP("REC","BACK TO MIXER");
+        TIP("OCT+","CONFIRM");
+        TIP("OCT-","BACK TO MIXER");
         break;
     case PAGE_ADVANCED:
         title="ADVANCED";
-        TIP("SELECT KNOB","CHOOSE A MODE");
-        TIP("SEL","REVIEW RESTART");
+        TIP("SELECT KNOB","CHOOSE SECTION");
+        TIP("OCT+","OPEN SECTION");
         TIP("OCT-","CANCEL OR GO BACK");
-        TIP("OCT+","CONFIRM RESTART");
-        TIP("AFTER RESTART",advanced_row==ADV_WIFI?"WI-FI CONTROLS":"AUDIO ROUTER CONTROLS");
         if(advanced_row==ADV_BT){
-            TIP("ALGORITHM","ENABLE BLUETOOTH");
-            TIP("SAVE","APPLY CHANGES");
-            TIP("HOLD OCT+","PAIR PHONE");
+            TIP("OCT+","ENABLE OR PAIR");
+            TIP("ENV","DISABLE BLUETOOTH");
         }else if(advanced_row==ADV_WIFI){
-            TIP("SEL","JOIN WPA2 NETWORK");
-            TIP("PLAY","LISTEN ON LOCAL WI-FI");
-            TIP("SAVE","REVIEW NETWORK REMOVAL");
-        }else if(advanced_row==ADV_MIXER){
-            TIP("KNOBS 1 / 2","USB / BLUETOOTH INPUT");
-            TIP("KNOB 3","USB OUTPUT LEVEL");
-            TIP("PLAY","MUTE MASTER");
+            TIP("SELECT","CHOOSE ITEM");
+            TIP("OCT+","ACCEPT");
         }else if(advanced_row==ADV_USB){
-            TIP("ALGORITHM","CHOOSE USB SOURCE");
-            TIP("SAVE","APPLY ROUTING");
-            TIP("GLO","OPEN ROUTER MIXER");
-        }else if(advanced_row==ADV_EQ || advanced_row==ADV_DYNAMICS){
-            TIP("HOLD FX","TOGGLE WHOLE CHAIN");
-            TIP("SEL","BYPASS THIS EFFECT");
-            if(advanced_row==ADV_EQ)TIP("SELECT","CHOOSE BAND OR GAIN");
-            else TIP("EDIT","CHOOSE DYNAMICS MODE");
+            TIP("KNOB 1","USB PLAYBACK LEVEL");
         }else if(advanced_row==ADV_MIDI){
-            TIP("ALGORITHM","ENABLE MIDI");
-            TIP("SAVE","APPLY SETTINGS");
-            TIP("REC","START WITH USB CONNECTED");
+            TIP("OCT+","LEARN MIDI CONTROL");
         }else{
-            TIP("HOME","NEXT VIEW");
-            TIP("SELECT","CHOOSE SOURCE");
-            TIP("EDIT","SCALE AND COLORS");
+            if(advanced_row!=ADV_DYNAMICS)TIP("SELECT","CHOOSE LAYER");
+            if(advanced_row!=ADV_VISUAL)TIP("KNOBS 1-4","ADJUST TOP TO BOTTOM");
         }
-        TIP("HOME + GLO","HOLD THEN RELEASE TO EXIT");
+        TIP("HOME","RETURN TO INSTRUMENT");
         break;
     case PAGE_GLO:
         title="GLOBAL";
@@ -160,8 +142,8 @@ static void panel_help(void)
             TIP("OFF","RECORD WITHOUT PREVIEW");
             TIP("PLAYBACK","STAYS AUDIBLE");
             TIP("POWER ON","MONITOR ON");
-        }else if(global_row==GLO_ADVANCED)TIP("SEL","AUDIO ROUTER AND WI-FI");
-        else if(global_row==GLO_MIDI)TIP("SEL","LEARN MIDI KNOB");
+        }else if(global_row==GLO_ADVANCED)TIP("OCT+","OPEN ADVANCED");
+        else if(global_row==GLO_MIDI)TIP("OCT+","LEARN MIDI KNOB");
         else if(global_row==GLO_SYSTEM)TIP("OCT+","OPEN SYSTEM");
         else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
             TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");

@@ -1,8 +1,14 @@
 # Roadmap
 
-## 0.8.6-rc1 · before release
+## After testing 0.8.6-rc1
 
-1. [Test the candidate](../downloads/v0.8.6-rc1/README.md) on a backed-up FM-1. Verify isolation, save recovery, navigation, recording, USB, Bluetooth, Wi-Fi and endurance in the [release review](release-review.md).
+1. Keep the synth, session and active skin running while navigating Advanced. Retest ENV and OCT navigation in both skins.
+2. Verify each [native section](advanced.md#sections) on the device. Track missing functions separately from features awaiting physical tests. Recheck memory and audio deadlines under load.
+3. Compare the new build with the RC1 feature list before release. Document any remaining gaps and obtain owner sign-off on the exact package.
+
+## RC1 test plan
+
+1. [Test the candidate](../downloads/v0.8.6-rc1/README.md) on a backed-up FM-1. Verify isolation, save recovery, navigation, recording, USB, Bluetooth, Wi-Fi and endurance in the [RC1 review](release-review.md#rc1-archive).
 2. Resolve any reproducible failures in a separate candidate. Keep the raw link and checksum for each shared build fixed. Record hardware, negotiated codecs, test duration and unsupported cases.
 3. Obtain owner sign-off before preparing an official package. Rebuild, verify and retest the exact release image. Keep 0.8.5 public while testing.
 

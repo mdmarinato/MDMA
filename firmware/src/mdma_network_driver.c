@@ -1,0 +1,95 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Native, foreground-only station. The FM-1 radio startup and calibration
+ * belong to the same Bluetooth driver, even when Bluetooth music is off. */
+#if MDMA_NETWORK
+#include <stdint.h>
+#define FM1B_WIFI 1
+#define FM1B_WIFI_OWN 1
+#define FM1B_BLE 1
+#define FM1B_BLE_OWN 1
+#include "plat.h"
+#include "fm1_time.h"
+#ifdef __PI32V2__
+void *memcpy(void *,const void *,unsigned);
+void *memset(void *,int,unsigned);
+int memcmp(const void *,const void *,unsigned);
+#else
+#include <string.h>
+#endif
+void mdma_radio_random(uint8_t *,uint8_t);
+uint32_t mdma_wifi_iq(const uint8_t *);
+void mdma_wifi_bbp(uint32_t,uint32_t,uint32_t);
+int mdma_radio_read(uint32_t,uint8_t *,uint32_t);
+int mdma_network_erase(uint32_t);
+int mdma_network_program(uint32_t,const void *,uint32_t);
+
+/* Retain the RC1 A/B object number, sectors and header format. Constrain
+ * every erase and program at the flash boundary in mdma_network.h too. */
+enum { OBJ_WIFI=3, OBJ_NOBJ=4 };
+#define APP_STORE_MAP {0,0,0,0xD2000u}
+#define APP_STORE_BOUNCE 1
+#include "../device/storage.c"
+static int st_read(uint32_t at,void *dst,uint32_t n){return mdma_radio_read(at,dst,n);}
+static int st_erase(uint32_t at){return mdma_network_erase(at);}
+static int st_prog(uint32_t at,const void *p,uint32_t n){return mdma_network_program(at,p,n);}
+static uint8_t pending_record[PLAT_WIFI_STORE_SIZE];
+static int save_pending,save_error;
+static int net_load(uint32_t obj,void *dst,uint32_t n)
+{
+    return obj==OBJ_WIFI?st_load(obj,dst,n):-1;
+}
+static int net_stage(uint32_t obj,const void *src,uint32_t n)
+{
+    if(obj!=OBJ_WIFI || n!=sizeof pending_record)return -1;
+    memcpy(pending_record,src,n);
+    save_pending=1;
+    return 0;
+}
+#define plat_store_load net_load
+#define plat_store_save net_stage
+#define ble_hw_rand mdma_radio_random
+#define fm1_rf_cal_wifi_iq mdma_wifi_iq
+#define fm1_bbp_win_wr mdma_wifi_bbp
+#define flash_ok 1
+#include "wifi_own.c"
+#include "mdma_network_listen.h"
+
+int mdma_network_service(int quiet)
+{
+    wifi_poll();
+    if(listening && plat_wifi_state()!=WIFI_CONNECTED)listen_set(0);
+    if(save_pending && quiet && !listening){
+        save_error=st_save(OBJ_WIFI,pending_record,sizeof pending_record)!=0;
+        memset(pending_record,0,sizeof pending_record);
+        save_pending=0;
+    }
+    return save_pending?1:save_error?-1:0;
+}
+void mdma_network_start(void){plat_wifi_mode(WIFI_MODE_MAN);}
+void mdma_network_disconnect(void)
+{
+    listen_set(0);
+    /* Leaving in WIFI_STARTING would skip the shared radio initialization. */
+    if(plat_wifi_state()!=WIFI_STARTING)plat_wifi_leave();
+}
+int mdma_network_audio(void){return listening?(primed?2:1):0;}
+int mdma_network_listen(void)
+{
+    if(listening){listen_set(0);return 0;}
+    if(plat_wifi_state()!=WIFI_CONNECTED)return -1;
+    listen_set(1);
+    return listening?0:-1;
+}
+int mdma_network_found(int i,char *s)
+{
+    struct plat_wifi_ap ap;
+    if(!plat_wifi_found_ap(i,&ap))return -1;
+    if(ap.sec!=PLAT_WIFI_SEC_PSK || !ap.ssid_len || ap.ssid_len>32)return 0;
+    for(unsigned j=0;j<ap.ssid_len;++j){
+        if(!ap.ssid[j])return 0;
+        s[j]=(char)ap.ssid[j];
+    }
+    s[ap.ssid_len]=0;
+    return !plat_wifi_kept(s);
+}
+#endif

@@ -235,6 +235,24 @@ static void audio_budget(uint32_t used,uint32_t n)
     }
 }
 
+#ifdef MDMA_PANEL_LCD
+/* Measure post-delivery peaks only while the stereo meters are visible. */
+static volatile bool router_meter_active;
+static volatile unsigned router_peak[2];
+static void router_measure(const int32_t *pcm,uint32_t frames)
+{
+    unsigned peak[2]={router_peak[0]*15u>>4,router_peak[1]*15u>>4};
+    for(uint32_t i=0;i<frames;++i){
+        for(unsigned c=0;c<2;++c){
+            int32_t sample=*pcm++;
+            unsigned magnitude=sample<0?0u-(unsigned)sample:(unsigned)sample;
+            if(magnitude>peak[c])peak[c]=magnitude;
+        }
+    }
+    for(unsigned c=0;c<2;++c)router_peak[c]=peak[c]>32768u?32768u:peak[c];
+}
+#endif
+
 static void groove_audio(int32_t *out, uint32_t n, bool manual)
 {
 #ifdef MDMA_PANEL_LCD
@@ -730,6 +748,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     }
     delivery(out,n);
 #ifdef MDMA_PANEL_LCD
+    if(router_meter_active)router_measure(out,n);
     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
         const unsigned decay = (panel_pcm_peaks[layer] * 15u) >> 4;
         panel_pcm_peaks[layer] = decay > meter_peaks[layer] ? decay : meter_peaks[layer];

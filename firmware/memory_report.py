@@ -10,9 +10,20 @@ def measure(compiler, build):
     addresses, sizes = {}, {}
     for line in table.splitlines():
         fields = line.split()
-        if len(fields) >= 4 and fields[-3] in (".data", ".bss", ".pool", ".ram_text", "*ABS*"):
+        if len(fields) >= 4 and fields[-3] in (".text", ".data", ".bss", ".pool", ".ram_text", "*ABS*"):
             addresses[fields[-1]] = int(fields[0], 16)
             sizes[fields[-1]] = int(fields[-2], 16)
+
+    # Catch a host-only stub or a discarded radio interrupt handler before
+    # promoting the package. Both mixers must be reachable in this same ELF.
+    required = {"isr_bti_bt", "isr_bti_slot", "mdma_bt_mix", "mdma_network_mix"}
+    if not required.issubset(addresses):
+        raise ValueError(f"Missing native radio symbols: {sorted(required - addresses.keys())}")
+    for name in ("wifi_rxb", "wifi_txb", "mdma_usb_dma"):
+        if not (0x01C08000 <= addresses[name] < addresses[name] + sizes[name] <= 0x01C20000):
+            raise ValueError(f"{name} is outside low SRAM")
+    if {"mdma_request", "router_image", "wifi_image"}.intersection(addresses):
+        raise ValueError("Found a legacy application switch or embedded executable")
 
     def span(end, start):
         return addresses["_" + end] - addresses["_" + start]
@@ -35,7 +46,8 @@ def measure(compiler, build):
     groups = {
         "LCD canvas": ["cv_px"],
         "Delay and room": ["delay_line", "room_lines", "fdn_line", "delivery.ring"],
-        "Audio buffers": ["abuf", "ua_ring"],
+        "Audio buffers": ["abuf", "ua_ring", "mdma_usb_ring", "btr_pcm", "samples"],
+        "DMA": ["mdma_usb_dma", "wifi_rxb", "wifi_txb"],
         "Voice pools": ["drum_pool", "plucks", "sparks_pool"],
         "Storage": ["groove_store", "load_rows.wire", "stored_rows", "project_work",
                     "panel_delete_city.state", "history", "mdma_backup_service.snapshot", "groove_autosave.work"],

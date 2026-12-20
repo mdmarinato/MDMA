@@ -38,6 +38,12 @@ static void lead_cutoff_turn(int32_t detents)
 
 #include "mdma_groove.c"
 
+#if MDMA_NETWORK
+/* Mix at half gain before platform master gain and DAC expansion. The buffer
+ * still contains 16-bit amplitude samples in interleaved 32-bit words. */
+extern void mdma_network_mix(int32_t *lr,uint32_t frames,uint32_t gain_q12);
+#endif
+
 static void app_audio(int32_t *out, uint32_t n)
 {
 #ifdef MDMA_PANEL_LCD
@@ -47,6 +53,13 @@ static void app_audio(int32_t *out, uint32_t n)
         !qa_source && !tail_frames && !audio_lite && !groove_remaining){
         if(scope_active)scope_capture(out,n);
         if(mod_mask)mod_advance(0,n);
+        if(router_meter_active){
+            router_peak[0]=router_peak[1]=peak_hold=0;
+            for(unsigned i=0;i<LAYER_COUNT;i++)panel_pcm_peaks[i]=0;
+        }
+#if MDMA_NETWORK
+        mdma_network_mix(out,n,2048);
+#endif
         return;
     }
 #endif
@@ -55,6 +68,9 @@ static void app_audio(int32_t *out, uint32_t n)
     lead_hand_brightness = (lead_cutoff_position - LEAD_CUTOFF_DEFAULT) * 1024;
 #endif
     groove_audio(out, n, voice.gate);
+#if MDMA_NETWORK
+    mdma_network_mix(out,n,2048);
+#endif
 }
 
 /* ---- notes (main loop) */
@@ -346,6 +362,8 @@ static void app_main(void)
         uint32_t base = (uint32_t)((int32_t)KEY0 + 12 * oct);
         platform_poll();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
+        mdma_bt_poll();
+        network_poll();
         arp_poll();
         static uint32_t seen_event[5];
         static uint8_t sent_note[5],sent_channel[5];
@@ -498,7 +516,8 @@ static void app_main(void)
         if(!viewing)scope.count=0;
         scope_active=viewing;
         if(page!=PAGE_SEQ){draft.ready=draft.preview=false;held_seq_step=16;}
-        panel_meter_active = (page==PAGE_LAB && lab_tab==LAB_LIVE) || page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
+        router_meter_active=page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_VISUAL;
+        panel_meter_active = router_meter_active || (page==PAGE_LAB && lab_tab==LAB_LIVE) || page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
         if (qa_source && qa_running && qa_clock_seen && fm1_ms - qa_last_clock > 500u) {
             qa_running = groove_enabled = 0;
             panel_show();

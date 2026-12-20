@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Test the actual compressed SRAM images through the FM-1 emulator, including
-// both soft resets. This does not simulate an RF peer or a USB audio host.
+// Check the native pages and OCT back stack. This does not simulate an RF peer or a USB audio host.
 import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -13,7 +12,7 @@ assert(dist && path,'Usage: node test-modes.mjs EMULATOR FIRMWARE.fwsc [SCREENSH
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 const binary=readFileSync(path);
 const wasm=await WebAssembly.compile(readFileSync(resolve(dist,'fm1_web.wasm')));
-const pages=['Bluetooth','Wi-Fi','Mixer','USB output','EQ','Dynamics','MIDI','Visualizers'];
+const pages=['Bluetooth','Wi-Fi','USB audio','Mixer','FX','EQ','Dynamics','MIDI','Meters'];
 const screens=new Set();
 
 for (const [row,name] of pages.entries()) {
@@ -52,20 +51,21 @@ for (const [row,name] of pages.entries()) {
   const saves=()=>Array.from({length:5},(_,i)=>flashPair(x,i));
   advance(780);
   const home=screen(), before=saves();
-  tap(7);x.fm1_enc(0,-1);advance(135);tap(3);
+  tap(7);x.fm1_enc(0,-1);advance(135);tap(1);
   x.fm1_enc(0,row);advance(135);
   if(captures){
     x.fm1_key(7,1);advance(240);capture("help");
     x.fm1_key(7,0);advance(45);
   }
-  tap(3);capture("confirm");
+  capture("menu");
   const confirmation=screen();
   tap(1);advance(500);
   const entered=screen();capture("mode");
   assert(entered!==confirmation && entered!==home && !screens.has(entered),name+' did not open');
   screens.add(entered);
-  x.fm1_key(8,1);x.fm1_key(7,1);advance(445);
-  x.fm1_key(7,0);advance(45);x.fm1_key(8,0);advance(950);
+  tap(0);advance(120);
+  assert.equal(screen(),confirmation,name+' lost its row');
+  tap(8);advance(120);
   assert.equal(screen(),home,name+' did not return to the normal instrument');
   assert.deepEqual(saves(),before,name+' changed an instrument save');
   console.log(name+' opened and returned. Five save pairs unchanged.');

@@ -1,8 +1,8 @@
-# FM-1 controls · MDMA 0.8.6-rc1
+# FM-1 controls · development source
 
 [Screens](screens.md) · [Performance and MIDI](performance.md) · [Projects and rollback](production.md)
 
-Record Monitor, Advanced and the new layer shortcuts require the [test firmware](../downloads/v0.8.6-rc1/README.md). For 0.8.5 use the [stable controls](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md).
+Use the controls for the installed version. [0.8.5](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md) has no Advanced menu. [0.8.6-rc1](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) uses a restart prompt. The development source opens sections directly.
 
 ## Play, shape and mix
 
@@ -16,16 +16,16 @@ Start in LIST with the layers off. Press PLAY for drums and bass. Turn SELECT to
 | Hold EDIT and turn knobs 1–4 | Change Tone, Echo, Space and Drive across the mix. Release EDIT to return smoothly. |
 | Tap FX | Cycle MIX, FX and EQ. |
 | Hold FX and turn SELECT | Choose a bank, including SOUND, ENV, LFO, COLOR or STUDIO. Release FX to enter it. |
-| Tap ENV or LFO | Open the compact envelope or modulation controls. Tap again to go back. In LFO, ALGORITHM selects slot A–D. |
+| Tap ENV or LFO | Open the compact envelope or modulation controls. ENV stays labeled ENV even with no route. Opening it leaves the sound unchanged. Tap again to go back. In LFO, ALGORITHM selects slot A–D. |
 | Hold ENV or LFO | Mute or solo the selected layer after 220 ms. Release to restore the mix. |
 | EDIT + FX | Open detailed EDIT. Press SEL there for the layer envelope or REC for the performance tools. Tap EDIT to return to the stage. |
 | EDIT + ENV or EDIT + LFO | Open the full envelope or modulation routes. In ENVELOPE, SEL shows the existing route or links to Filter in a free slot. |
 
 ## Record into the pattern
 
-In LIST, start playback and wait for the current bar. Select a layer and tap REC. Play white keys. **SEL keeps the take. REC cancels it.** Leaving LIST, stopping playback or changing the city, scene, selected layer, source or variation also discards an unconfirmed take. To undo after keeping, open SEQ, release all steps and press REC. SEL redoes it.
+In LIST, start playback and wait for the current bar. Select a layer and tap REC. Play white keys. **OCT+ keeps the take. OCT- or REC cancels it.** Leaving LIST, stopping playback or changing the city, scene, selected layer, source or variation also discards an unconfirmed take. To undo after keeping, open SEQ, release all steps and press REC. SEL redoes it.
 
-**Record without hearing the keys.** Before recording, open GLO, select RECORD MONITOR and turn ALGORITHM to OFF. Return to LIST, start playback and tap REC. The pattern keeps playing while the white keys write steps silently. SEL keeps the take and REC cancels it. Local key sound returns immediately for new presses. MIDI output remains active, so an external instrument may still sound. This session setting returns to ON at power-up.
+**Record without hearing the keys.** Before recording, open GLO, select RECORD MONITOR and turn ALGORITHM to OFF. Return to LIST, start playback and tap REC. The pattern keeps playing while the white keys write steps silently. OCT+ keeps the take. OCT- or REC cancels it. Local key sound returns immediately for new presses. MIDI output remains active, so an external instrument may still sound. This session setting returns to ON at power-up.
 
 The take overlays the current 16 steps. The keys repeat the six drum lanes in order. Multiple drums can land on one step. On Bass, Pluck, Lead and Sparks the last press on a step wins. Existing steps elsewhere stay in place. The keyboard records note starts only. Audio, note lengths, knob movements and the AMB drone stay out of the take. A full pattern store leaves the original intact. Use SAVE for a verified copy on flash.
 
@@ -35,12 +35,12 @@ The take overlays the current 16 steps. The keys repeat the six drum lanes in or
 | --- | --- | --- |
 | LIST | SEL then REC | Open the scale page, then fine tuning. |
 | MAP | SEL | Switch between STATIC VIEW and LIVE VIEW. Audio continues. Tap REC for Scope. |
-| MIXER | SEL | Choose Levels, Scope, Space / FX, mix A/B or Encoder Test. Turn SELECT and confirm with SEL. |
+| MIXER | SEL | Choose Levels, Scope, Space / FX, mix A/B or Encoder Test. Turn SELECT, confirm with OCT+ or return with OCT-. |
 | MIXER | REC | Jump to the A/B entries. REC leaves the mixer menu. |
 | Performance tools | Hold REC and turn SELECT | Release to choose a [tool](lab.md). Tap REC to advance one tool. |
 | SEQ on DRUMS | Hold SEQ and tap SEL | Mute groups. Finish any proposed rhythm first. |
 | SEQ | Hold SEQ and tap OCT- or OCT+ | Copy or paste. With all steps released, REC undoes and SEL redoes. |
-| GLO | Choose MIDI LEARN, press SEL | Turn SELECT to choose a target. Press SEL to arm it. Move one MIDI controller. ENV clears the assignment. |
+| GLO | Choose MIDI LEARN, press OCT+ | Turn SELECT to choose a target. Press OCT+ to arm it. Move one MIDI controller. OCT- cancels or goes back. ENV clears the assignment. |
 
 ## Stage views and keyboard
 
@@ -73,7 +73,7 @@ On stage, press FX to cycle through the three banks in the current view. From SO
 
 In MIX and FX, a slow click moves one unit. Fast turns build up to ten units per click. Reversing direction or changing banks resets acceleration. EQ moves in 1 dB steps from −9 to +6 dB. To check the low end of BASS, hold LFO as you adjust LO, then release to hear it with the drums.
 
-**Check audio load.** Choose MIXER → SEL → ENCODER TEST to reset the peak timer and measure movement. REC returns to the mixer. [Processing under pressure](lab.md#processing-under-pressure)
+**Check audio load.** Choose MIXER → SEL → ENCODER TEST → OCT+ to reset the peak timer and measure movement. REC returns to the mixer. [Processing under pressure](lab.md#processing-under-pressure)
 
 ## EDIT · tone controls
 
@@ -124,8 +124,8 @@ Press GLO to open or close the page. Turn SELECT to scroll through fourteen sett
 | DELETE CITY | Delete the selected generated city. The factory cities Búzios, Rio and Ibiza are protected. |
 | RESET CITIES | Turn ALGORITHM to choose CURRENT CITY or ALL CITIES. CURRENT CITY resets the selected city’s settings and patterns. ALL CITIES restores the three factory cities to their defaults and removes every generated city. |
 | RECORD MONITOR | ON auditions local white keys during a take. OFF records silently. Playback and MIDI continue. |
-| MIDI LEARN | Press SEL to open the [controller assignments](performance.md#midi). GLO returns to settings. |
-| ADVANCED | Press SEL to open [Audio Router and Wi-Fi](advanced.md). SELECT highlights, SEL reviews, OCT- cancels and OCT+ restarts. |
+| MIDI LEARN | Press OCT+ to open the [controller assignments](performance.md#midi). OCT- cancels learning or returns to settings. |
+| ADVANCED | Press OCT+ to open [Advanced](advanced.md). Turn SELECT to highlight a section. OCT+ enters or accepts, OCT- cancels or returns. HOME goes to LIST. |
 
 To generate, delete or reset, press OCT+ to open the confirmation. Press OCT+ again to proceed or OCT- to cancel.
 

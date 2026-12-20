@@ -1,20 +1,26 @@
 # Build and test MDMA
 
-Run commands from the repository root. This branch builds [MDMA 0.8.6-rc1](qualification.md). The [candidate manifest](../firmware/candidate.sha256) identifies the test firmware. The [release manifest](../firmware/release.sha256) still identifies the stable 0.8.5 package.
+Run commands from the repository root. The [candidate manifest](../firmware/candidate.sha256) identifies the archived [MDMA 0.8.6-rc1](qualification.md) test firmware. To reproduce those results, use [the RC1 tree](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/build.md). For the unified source, use the development command below and keep its output separate from the pinned candidate. The [release manifest](../firmware/release.sha256) still identifies the stable 0.8.5 package.
+
+## Unified development build
+
+Run `make quick` for host checks and `python3 firmware/build.py build --candidate 0.8.6-rc2` to stage the single-application image. Record its SHA-256 and memory report. Check [Advanced](advanced.md) in both skins and repeat the [physical tests](hardware.md) on the exact image.
+
+The build fetches [Audio Router db71f37](https://github.com/maxravedj/fm1-audio-router/tree/db71f370aa3b327e298b818855ba952dd3b9948f) to compile radio support into the instrument. It uses the Dinghy toolchain described below. The older router application, its settings and its boot sequence belong to the RC1 build.
 
 ## Short edit cycle
 
-Run `make resume` first. It prints the latest local commit, the release digest and any candidate digest, the open work and the next checks. Use `make quick` after a batch of edits. It generates fresh tables in a temporary directory and runs ten offline smoke tests. It needs Python 3, Node.js 22+ and a C compiler. No GitHub token, SDK or emulator is needed for that step.
+Run `make resume` first. It prints the latest local commit, the release digest and any candidate digest, the open work and the next checks. Use `make quick` after a batch of edits. It generates fresh tables in a temporary directory and runs the offline smoke tests. It needs Python 3, Node.js 22+ and a C compiler. No GitHub token, SDK or emulator is needed for that step.
 
 | Change | Focused command |
 | --- | --- |
 | Patterns, synth or effects | `make quick TESTS="studio performance export"` |
 | Storage or migration | `make quick TESTS="storage project cities"` |
-| Controls or tool navigation | `make quick TESTS="panel lab"` |
+| Controls or tool navigation | `make quick TESTS="panel lab advanced router usb-playback"` |
 | Editor only | `make quick TESTS="cities export"` and the [browser checks](#run-the-tests) |
 | Documentation | `make check` |
 
-The quick suites use unoptimized host builds. Run `make verify` for sanitizer coverage, MIDI, the complete host suite and a reproducible firmware build. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
+The quick suites use unoptimized host builds. Run `make test` for the host suite. The verification and benchmark commands below require source and manifests for the same build. While RC1 is pinned, use its checkout to reproduce those results. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
 
 **Reports.** The terminal shows totals and a short error excerpt. Read the failing job in `build/quick/` or `build/bench/`. Each directory has a `results.json` for its most recent run. A focused run lists just the selected tests. The full host log is `build/host.log`. Use `MDMA_JOBS=1` to run serially on a smaller machine. The default is up to three workers. Timing checks require at least 10% headroom at 60 MHz and 20% at 100 MHz, using unrounded times, plus zero late blocks.
 
@@ -62,7 +68,7 @@ export EMU_DIR=/path/to/emulator/web/dist
 make emulator
 ```
 
-To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
+For the archived RC1 checkout only, run these commands in the same shell to retain level-matched audio and native 240 × 240 screen captures.
 
 ```sh
 fw=build/mdma-0.8.6-rc1.fwsc
@@ -82,13 +88,13 @@ See [emulator results](lab.md#emulator-results) for measured limits. The stack r
 
 ## Stage the next candidate
 
-To try a new version before a manifest exists, run `python3 firmware/build.py build --candidate 0.8.6-rc1` with the intended RC number. Only development builds accept this option. It writes the package, SHA-256 and memory report under `build/`. It does not change a reference hash. Retain earlier packages and checksums separately. Compare independent builds before recording a new candidate, then run `make verify` and `make bench` with the correct emulator directory.
+To try a new version before a manifest exists, run `python3 firmware/build.py build --candidate 0.8.6-rc2` with the intended RC number. Only development builds accept this option. It writes the package, SHA-256 and memory report under `build/`. It does not change a reference hash. Retain earlier packages and checksums separately. Compare independent builds before recording a new candidate, then run `make verify` and `make bench` with the correct emulator directory.
 
 ## Reproduce the build
 
-The [Advanced preparation script](../firmware/advanced/prepare.py) fetches [Audio Router db71f37](https://github.com/maxravedj/fm1-audio-router/tree/db71f370aa3b327e298b818855ba952dd3b9948f) into a temporary checkout, applies the MDMA patch and uses the pinned pi32v2 23.1.5-2 compiler and SDK files under the MDMA cache's `advanced` directory. It exercises both storage writers and packs the runtime code, data and melody tables. Keep [these notices](../firmware/notices/README.md) with test binaries.
+In the archived RC1 build, the [Advanced preparation script](../firmware/advanced/prepare.py) fetches [Audio Router db71f37](https://github.com/maxravedj/fm1-audio-router/tree/db71f370aa3b327e298b818855ba952dd3b9948f) into a temporary checkout, applies the MDMA patch and uses the pinned pi32v2 23.1.5-2 compiler and SDK files under the MDMA cache's `advanced` directory. It exercises both storage writers and packs the runtime code, data and melody tables. Keep [these notices](../firmware/notices/README.md) with test binaries.
 
-Run `make quick TESTS="advanced wifi"` for the interface and simulated network tests. Run `python3 firmware/advanced/prepare.py --check-storage` to fetch the pinned platform and test interrupted writes with a host C compiler. This is also a separate CI check. The full emulator run includes the eight return paths and checks instrument flash. For the additional router regressions, use the pinned checkout with `firmware/patches/advanced.patch` applied and run `python3 src/scripts/build_gateway.py --host` followed by `python3 src/scripts/test_gateway.py` from its root. The [router build guide](https://github.com/maxravedj/fm1-audio-router/blob/db71f370aa3b327e298b818855ba952dd3b9948f/docs/BUILD.md) lists optional prerequisites including FFmpeg.
+Run `make quick TESTS="advanced wifi"` for the interface and simulated network tests. Run `python3 firmware/advanced/prepare.py --check-storage` to fetch the pinned platform and test interrupted writes with a host C compiler. This is also a separate CI check. The archived RC1 emulator run includes the eight return paths and checks instrument flash. For the additional router regressions, use the pinned checkout with `firmware/patches/advanced.patch` applied and run `python3 src/scripts/build_gateway.py --host` followed by `python3 src/scripts/test_gateway.py` from its root. The [router build guide](https://github.com/maxravedj/fm1-audio-router/blob/db71f370aa3b327e298b818855ba952dd3b9948f/docs/BUILD.md) lists optional prerequisites including FFmpeg.
 
 Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d08155602aaa0b505e`, the JieLi Linux 20260730.1 compiler and [AC79NN SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) commit `d179b4484759423312073f5fbb232501aa491047`. The repackaged compiler archive has SHA-256 `d3fc3be92cfc07ccb0ac682b3b2e41e4d14593426067e6c3c6e908db2f90c0e0`. [Compiler mirror](https://github.com/DimmKirr/setup-fm1-toolchain/releases/tag/toolchain-20260730.1)
 

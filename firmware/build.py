@@ -15,11 +15,13 @@ import sys
 import tempfile
 
 from memory_report import measure
-from advanced.prepare import build as build_modes
+
 
 FIRMWARE = Path(__file__).resolve().parent
 OUT = FIRMWARE.parent / "build"
 CACHE = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "mdma"
+ROUTER_URL = "https://github.com/maxravedj/fm1-audio-router.git"
+ROUTER_REV = "db71f370aa3b327e298b818855ba952dd3b9948f"
 TOOLCHAIN = "toolchain-20260730.1"
 ARCHIVE = TOOLCHAIN + ".tar.xz"
 MIRROR = "https://github.com/DimmKirr/setup-fm1-toolchain/releases/download"
@@ -120,6 +122,22 @@ def dependencies(work):
     return compiler, sdk
 
 
+def prepare_radio(source):
+    # Link only the hardware drivers and SBC decoder into the synth. There is
+    # no router application build, boot request or executable payload.
+    root = source / "router"
+    subprocess.run(["git", "init", "--quiet", root], check=True)
+    subprocess.run(["git", "fetch", "--quiet", "--depth=1", "--no-tags",
+                    ROUTER_URL, ROUTER_REV], cwd=root, check=True)
+    subprocess.run(["git", "checkout", "--quiet", "--detach", ROUTER_REV], cwd=root, check=True)
+    # Retain the RC1 record magic, ownership checks and interrupted-write
+    # protection. No app sources, linker scripts or launch code are applied.
+    subprocess.run(["git", "apply", "--include=src/device/storage.c",
+                    FIRMWARE / "patches/advanced.patch"], cwd=root, check=True)
+    shutil.copyfile(root / "src/bsp/chip/ble_rf_tables_v15.h",
+                    source / "firmware/gen/ble_rf_tables.h")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["doctor", "build", "test", "verify", "emulator"])
@@ -154,7 +172,7 @@ def main():
         subprocess.run([FIRMWARE / "prepare-dinghy.sh", source], check=True)
         tests = [FIRMWARE / "tests/run-all.sh"]
         if mode != "test":
-            build_modes(work / "router", source, CACHE / "advanced")
+            prepare_radio(source)
             env = dict(os.environ, JIELI_TOOLCHAIN=str(compiler), AC79_SDK=str(sdk),
                        PYTHON=sys.executable, BOARD="fm1", MODEL="pro",
                        DINGHY_DEFS=os.environ.get("DINGHY_DEFS", "") + " -Werror=implicit-function-declaration")

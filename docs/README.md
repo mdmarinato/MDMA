@@ -8,5 +8,6 @@
 | Play and perform | [Controls](controls.md) · [Screens](screens.md) · [Prisma and Classic](skins.md) · [Performance and MIDI](performance.md) |
 | Build a sound | [Modulation and performance tools](lab.md) · [Studio, projects and export](production.md) |
 | Verify a build | [Build](build.md) · [Software checks](qualification.md) · [FM-1 checklist](hardware.md) |
-| Test 0.8.6-rc1 | [Candidate](../downloads/v0.8.6-rc1/README.md) · [Advanced modes](advanced.md) · [Release review](release-review.md) · [FM-1 research](fm1-ecosystem.md) |
+| Test 0.8.6-rc1 | [Candidate](../downloads/v0.8.6-rc1/README.md) · [Advanced modes](advanced.md#rc1-archive) · [Release review](release-review.md#rc1-archive) · [FM-1 research](fm1-ecosystem.md) |
+| Try the unified interface | [Sections and availability](advanced.md) · [Navigation](controls.md) · [Device tests](hardware.md) |
 | Follow development | [Changes](../CHANGELOG.md) · [Roadmap](roadmap.md) · [Current work](progress.md) |

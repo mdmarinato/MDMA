@@ -1,14 +1,25 @@
-# FM-1 device checklist · 0.8.6-rc1
+# FM-1 device checklist
+
+For the 0.8.6-rc1 download, use the [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md). The steps here cover the unified development build.
 
 Start with the [candidate review](release-review.md). Also repeat the instrument checks below. Record device ID, firmware digest and any failure, with personal data removed.
 
-The final firmware still needs a physical pass. [Software results](qualification.md) cover the emulator and host. Keep a [backup](backup.md) and test with a copy of a set.
+The final firmware still needs a physical pass. [RC1 software results](qualification.md) cover only that earlier package. Keep a [backup](backup.md) and test with a copy of a set.
 
 - [ ] Confirm the [package checksum and device ID](install.md). Boot normally. Check both skins by holding REC in LIST.
+- [ ] In LIST, MAP and MIXER, tap ENV with a free route and again with an active route. Verify the ENV label and unchanged sound. Hold ENV to mute, release and check the previous mix.
+- [ ] Start a groove and make a temporary edit on a spare project. Open GLO, highlight ADVANCED, press SEL once and check that the row stays put. Press OCT+, turn SELECT and press OCT+ again. Check the title, help, color and current skin.
+- [ ] Visit each [section](advanced.md#sections) in both skins. Back out with OCT- to the highlighted row, then OCT- to GLO. Try HOME from inside a section. Check the city, tempo, unsaved edit, clock continuity and USB connection. Record any dropout, restart, prompt or change of skin.
 - [ ] Play all six layers. Switch cities and scenes on the beat. Check ARP and the four manual scene keys.
 - [ ] Hold GLO and release on each page. Tap GLO for settings. Confirm MAP can freeze visually while the sound moves.
 - [ ] In LIST, MAP and MIXER try EDIT, FX, ENV and LFO, then hold EDIT while turning all four controls. Check the return to the previous mix.
 - [ ] With drums off, generate and audition a rhythm in SEQ. Wait two bars, cancel and check silence. Repeat with external MIDI clock and Start.
-- [ ] Record, cancel, keep and undo a take. Check the audio output and late block count during a full set.
+- [ ] Arm MIDI LEARN from GLO and again from Advanced. Cancel with OCT-, then assign a controller, move it and clear it with ENV. Confirm the previous menu on return.
+- [ ] Set the USB monitor to zero and turn off host monitoring. Test 44.1 kHz playback and both capture rates. Check left and right channels, no playback echo in the recording, cable reconnect and continued MIDI clock.
+- [ ] Test Bluetooth enable, pairing, timeout, reconnect, audio at both input rates and disable. Listen to the synth while the source starts and stops. Check the same functions after a cold boot.
+- [ ] Test Wi-Fi separately on a private 2.4 GHz network. Check scanning, manual entry, cancellation, failed credentials, address assignment, reconnect and removal. Check [local playback](advanced.md#connecting-external-audio) with one sender, a two-second pause and another sender. Verify silence on stop. Record no private details.
+- [ ] Adjust Mixer, FX, EQ and Dynamics. Compare the same parameters on stage or in Studio. Verify the layer and master meters while switching layers and after silence.
+- [ ] In MIXER, open the tools menu with SEL. Check OCT- returns and OCT+ selects. Enter SYSTEM from GLO with OCT+ and verify SEL cannot open it.
+- [ ] In LIST, record a take and cancel with OCT-. Repeat with REC. Keep a third take with OCT+, verify playback, then undo. Check the audio output and late block count during a full set.
 - [ ] Test USB backup and restore on a spare project. Save all cities, wait for verification, then restart and compare the set.
 - [ ] Verify safe boot and the [documented recovery paths](install.md#recovery) on a test unit.

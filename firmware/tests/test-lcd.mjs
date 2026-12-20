@@ -392,7 +392,7 @@ console.log('EDIT opens on the selected layer for all six layers.');
 boot();level(2);
 tap(8);tap(8);
 const strips=box(58,143);
-tap(3);turn(0,-1);tap(3);
+tap(3);turn(0,-1);tap(1);
 assert.notDeepEqual(box(58,143),strips,'Mixer menu did not open calibration');
 const zeroCounts=box(102,98);turn(2,4);
 assert.notDeepEqual(box(102,98),zeroCounts,'Calibration did not count detents');
@@ -415,9 +415,9 @@ assert.deepEqual(area(168,2,64,17),arpTempo);
 const emptyFooter=box(204,30);
 turn(1,-2);assert.notDeepEqual(box(204,30),emptyFooter);
 level(2.8);assert.deepEqual(box(204,30),emptyFooter,'Stale drum fill setting');
-tap(7);turn(0,-2);tap(3);
+tap(7);turn(0,-2);tap(1);
 const noLearn=box(43,193);
-tap(3);level(2.8);assert.notDeepEqual(box(43,193),noLearn,'MIDI learning prompt vanished');
+tap(1);level(2.8);assert.notDeepEqual(box(43,193),noLearn,'MIDI learning prompt vanished');
 tap(4);level(2.8);assert.deepEqual(box(43,193),noLearn,'Stale MIDI assignment');
 tap(8);tap(10);
 for(const direct of [false,true]){
@@ -534,7 +534,7 @@ for (const skin of ['prisma', 'classic']) {
   assert.equal(borders,2,skin+' MAP labels obscured the selected layer');
   tap(13);level(.4);shot('motion-scope');
   tap(27);boot();level(1.8);if(skin==='classic')changeSkin();tap(8);
-  tap(8);shot('mixer');tap(12);level(.38);shot('levels');tap(12);level(.3);tap(3);turn(0,-1);tap(3);turn(2,4);shot('calibration');tap(13);tap(8);
+  tap(8);shot('mixer');tap(12);level(.38);shot('levels');tap(12);level(.3);tap(3);turn(0,-1);tap(1);turn(2,4);shot('calibration');tap(13);tap(8);
   detail();shot('edit');
   for(let k=0;k<4;k++)reading('K'+(k+1),188,50+42*k,38,16);
   const before = area(188,50,38,16);
@@ -566,7 +566,7 @@ for (const skin of ['prisma', 'classic']) {
     if(row===5)shot('scroll');
     if(row===13){
       const settings=box(40,168);
-      tap(3);shot('advanced');
+      tap(1);shot('advanced');
       const wireless=box(40,168);assert.notDeepEqual(wireless,settings);
       turn(0,1);shot('advanced-wifi');
       assert.notDeepEqual(box(40,168),wireless);
@@ -779,9 +779,9 @@ if(captureDir)for(const skin of ['prisma','classic']){
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
   // RESET CITIES to MIDI LEARN, skipping RECORD MONITOR.
-  tap(7);turn(0,2);tap(3);tap(3);shot('learn');tap(4);shot('unassigned');tap(8);
+  tap(7);turn(0,2);tap(1);tap(1);shot('learn');tap(4);shot('unassigned');tap(8);
   tap(10);turn(1,-2);shot('fill');tap(10);
-  tap(8);tap(8);tap(13);tap(3);shot('snapshot');tap(8);
+  tap(8);tap(8);tap(13);tap(1);shot('snapshot');tap(8);
   tap(11);turn(5,-2);
   x.fm1_key(14,1);level(.36);turn(2,3);tap(4);turn(2,-35);turn(4,1);tap(4);turn(2,3);
   x.fm1_key(14,0);level(.2);shot('markers');tap(8);
@@ -918,7 +918,7 @@ for(const skin of ['prisma','classic']){
   tap(22);assert.notDeepEqual(title(),listTitle,'Missing scene in LIST title');
   assert.deepEqual(scenes(),intro,'Extra scene selector below title');tap(15);
   tap(12);shot('list');
-  tap(13);tap(18);shot('take');tap(3);
+  tap(13);tap(18);shot('take');tap(1);
   tap(8);tap(8);
   const dry=mixer(),mixTitle=title();
   x.fm1_key(14,1);level(.22);
@@ -932,9 +932,9 @@ for(const skin of ['prisma','classic']){
   shortEdit();assert.deepEqual(mixer(),changed,'Sound bank lost the edit');
   assert(level(.28)>.001,'Sound editing silenced the groove');
   x.fm1_key(14,0);level(.2);shortEdit();
-  tap(3);shot('menu');tap(3);shot('levels');tap(3);
+  tap(3);shot('menu');tap(1);shot('levels');tap(3);
   assert.deepEqual(title(),mixTitle,'SEL did not return to the mixer');
-  tap(13);tap(3);shot('mix-a');tap(13);
+  tap(13);tap(1);shot('mix-a');tap(13);
   tap(8);editWith(5);shot('routes');tap(5);
   assert.deepEqual(title(),listTitle,'LFO did not return to LIST');
   editWith(4);shot('env');tap(3);shot('env-linked');tap(4);
@@ -949,7 +949,7 @@ for(const skin of ['prisma','classic']){
   assert.deepEqual(box(202,35),peak,'ARP still displays scene changes');
   level(8);
   assert.deepEqual(box(202,35),peak,'ARP advanced away from the last manual scene');
-  tap(7);turn(0,-2);tap(3);shot('midi');
+  tap(7);turn(0,-2);tap(1);shot('midi');
   tap(8);tap(3);tap(13);shot('tuning');
 }
 console.log('Both skins passed live mixer, tone recall, manual ARP scene, rhythm and tool shortcuts.');

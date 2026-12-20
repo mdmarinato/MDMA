@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+/* Included after the FM-1 receiver or the host radio fixture. */
+static volatile uint8_t bt_enabled;
+static uint32_t pairing_at;
+int mdma_bt_enable(int on)
+{
+    if(!on){
+        bt_enabled=0;
+        if(own_bta_attached)plat_bt_receiver_on(0);
+        return 0;
+    }
+    if(bt_enabled)return 0;
+    if(brl.closing)return -1;
+#if MDMA_NETWORK
+    extern int mdma_network_active(void);
+    if(mdma_network_active())return -1;
+#endif
+    plat_bt_receiver_codecs(1);
+    if(plat_bt_receiver_on(1)){
+        plat_bt_receiver_on(0);
+        return -1;
+    }
+    bt_enabled=1;
+    return 0;
+}
+void mdma_bt_pair(int on)
+{
+    if(!bt_enabled || (on && mdma_bt_connected()))return;
+    if(on)pairing_at=plat_ms();
+    plat_bt_receiver_pair(on);
+}
+int mdma_bt_connected(void){return plat_bt_receiver_connected();}
+int mdma_bt_pairing(void){return plat_bt_receiver_pairing();}
+int mdma_bt_busy(void){return bt_enabled || brl.closing;}
+int mdma_bt_enabled(void){return bt_enabled;}
+const char *mdma_bt_status(void)
+{
+    if(!bt_enabled)return "OFF";
+    if(plat_bt_receiver_connected())return "CONNECTED";
+    if(mdma_bt_pairing())return "PAIRING";
+    return "READY";
+}
+void mdma_bt_poll(void)
+{
+    if(!own_bta_attached)return;
+    bti_poll();
+    own_bta_poll();
+    if(mdma_bt_pairing() && plat_ms()-pairing_at>=60000u)mdma_bt_pair(0);
+}
+
+/* Single-core IRQ budget: interpolate stereo at the actual input clock,
+ * with the receiver's occupancy servo. Half-scale leaves room for the synth. */
+void mdma_bt_mix(int32_t *out,uint32_t n)
+{
+    if(!bt_enabled)return;
+    uint32_t r=btr_r,w=btr_w;
+    if(!btr_primed){
+        if(w-r<BTR_TARGET)return;
+        btr_primed=1;
+    }
+    int32_t err=((int32_t)(w-r)-(int32_t)BTR_TARGET)/16;
+    if(err>66)err=66;
+    if(err< -66)err=-66;
+    btr_servo+=(err*256-btr_servo)/32;
+    uint32_t step=(btr_rate==48000?71332:65536)+btr_servo/256;
+    while(n--){
+        if(w-r<2){btr_primed=0;btr_phase=0;break;}
+        const int16_t *a=btr_pcm[r&(BTR_RING-1)],*b=btr_pcm[(r+1)&(BTR_RING-1)];
+        int32_t t=btr_phase>>1;
+        for(unsigned ch=0;ch<2;ch++)
+            *out++ += (a[ch]*(32768-t)+b[ch]*t)>>16;
+        btr_phase+=step;
+        r+=btr_phase>>16;
+        btr_phase&=65535;
+    }
+    RING_PUBLISH();
+    btr_r=r;
+}

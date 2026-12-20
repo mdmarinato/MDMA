@@ -40,6 +40,8 @@ Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Sp
 
 ## Performance controls
 
+In the [unified development build](advanced.md), use OCT+ to open and arm MIDI LEARN, choose a MIXER menu item or keep a take in LIST. OCT- cancels or goes back. REC also cancels a take.
+
 The table follows 0.8.5. For an older installation, use its [matching guide](../downloads/README.md).
 
 | Page | Try this | Expected result |
@@ -47,7 +49,7 @@ The table follows 0.8.5. For an older installation, use its [matching guide](../
 | LIST, MAP or MIXER | Press black keys 1–4. | Choose the Intro, Groove, Tension or Peak drum scene directly. |
 | ARP | Hold white keys. Use OCT- / OCT+ for layers and PRESETS for cities. | Play even if every layer was off. A city change during playback waits for the bar. |
 | ARP · Scenes | Select Peak on the fourth black key and hold a chord for several bars. | Peak stays selected. Keys 5–10 toggle layers. SEL switches to Direct. |
-| GLO → MIDI LEARN | Open with SEL. Turn SELECT to a target, press SEL and move a MIDI controller. | SEL cancels learning. ENV clears the selected assignment. |
+| GLO → MIDI LEARN (0.8.5 and RC1) | Open with SEL. Turn SELECT to a target, press SEL and move a MIDI controller. | SEL cancels learning. ENV clears the selected assignment. |
 | ARP · Fill | Start drums, turn ALGORITHM and tap REC. | A two-step fill plays on the last two steps of the next bar. Tap REC again before the bar to cancel. |
 | SEQ · Drums | Press ALL with no lanes muted, then press it again. | All lanes mute together. If any are muted, ALL clears the mutes. |
 | MAP | Press SEL for STATIC VIEW. Tap REC to open Scope. | Audio continues. Press SEL again for LIVE VIEW. |
@@ -142,7 +144,7 @@ If an autosave is already writing, stop playback and let it finish before trying
 | Prisma | ![Prisma Studio](screens/prisma-studio.png) | ![Prisma Live](screens/prisma-live.png) |
 | Classic | ![Classic Studio](screens/classic-studio.png) | ![Classic Live](screens/classic-live.png) |
 
-Hold FX and turn SELECT to COLOR or choose **MIXER → SEL → SPACE / FX** for Space. In Studio, SELECT changes bank and knobs 1 through 4 edit the row values. Studio settings apply across the set. In MGR6 these are session controls.
+Hold FX and turn SELECT to COLOR or choose **MIXER → SEL → SPACE / FX** for Space. Confirm the menu choice with OCT+ on the unified build. In Studio, SELECT changes bank and knobs 1 through 4 edit the row values. Studio settings apply across the set. In MGR6 these are session controls.
 
 | Bank | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |

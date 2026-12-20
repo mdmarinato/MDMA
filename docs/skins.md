@@ -1,6 +1,6 @@
 # Prisma and Classic
 
-Hold **REC in LIST** for 600 ms or use **GLO → SKIN** to switch skins while playing. The FM-1 starts in Prisma. The single firmware image gives both skins the same menus, buttons, knobs, MIDI mapping and sound engine. Only the display changes. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC opens mix A/B. Choose Encoder Test from the SEL menu for calibration.
+Hold **REC in LIST** for 600 ms or use **GLO → SKIN** to switch skins while playing. The FM-1 starts in Prisma. The single firmware image gives both skins the same menus, buttons, knobs, MIDI mapping and sound engine. Only the display changes. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC opens mix A/B. In the development build, press SEL in MIXER to open the menu. Turn SELECT to Encoder Test and press OCT+ to start calibration. OCT- backs out of the menu.
 
 Prisma highlights the selection with a tinted row. Classic uses a border and a solid marker. Both keep the same title size, help controls and footer positions. **NEXT** replaces the current city while a change waits for the next bar. **SAFE**, **LOCK**, **WAIT**, **USB** and **TRS** share the tempo label position. Check SAVE for write protection and autosave details.
 

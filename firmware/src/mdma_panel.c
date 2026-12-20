@@ -14,7 +14,7 @@ static const char *const layer_label[6]={"DRUMS","BASS","PLUCK","LEAD","AMB","SP
 static const char *const mix_label[] = {"VOLUME", "PAN", "FILTER", "RESONANCE"};
 enum { BANK_MIX, BANK_FX, BANK_EQ, BANK_SOUND, BANK_ENV, BANK_LFO, BANK_COLOR, BANK_COUNT };
 static const char *const bank_names[BANK_COUNT+1]={
-    "MIX","FX","EQ","SOUND","ENVELOPE","LFO","COLOR","STUDIO"};
+    "MIX","FX","EQ","SOUND","ENV","LFO","COLOR","STUDIO"};
 static unsigned knob_bank,bank_return[BANK_COUNT],detail_return;
 static unsigned fx_choice;
 static bool fx_held,fx_picker,glo_held,live_ready;
@@ -56,8 +56,7 @@ static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
 static unsigned advanced_row;
-static bool advanced_confirm;
-static const char *advanced_block;
+static bool advanced_detail;
 static unsigned global_row, seq_layer, drum_lane, edit_row;
 static bool edit_held, edit_used, help_visible;
 static uint32_t edit_at, seq_at, observed_city_switch;
@@ -185,6 +184,10 @@ static void panel_feedback(const char *message)
 
 #include "mdma_lab.c"
 #include "mdma_performance.c"
+#include "mdma_router.h"
+#include "mdma_usb.h"
+#include "mdma_bluetooth.h"
+#include "mdma_network.h"
 #include "mdma_lcd.c"
 
 static unsigned panel_cycle(unsigned current, int32_t turn, unsigned count)
@@ -283,8 +286,7 @@ static void panel_global_press(int32_t direction)
 {
     if(global_row==GLO_ADVANCED){
         if(direction>0){
-            advanced_confirm=false;
-            advanced_block=0;
+            advanced_detail=false;
             page=PAGE_ADVANCED;
             panel_show();
         }
@@ -385,13 +387,29 @@ static void panel_scan_knobs(void)
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
         return;
     }
+    if(page==PAGE_ADVANCED && advanced_detail){
+        if(select){
+            if(advanced_row==ADV_WIFI)network_turn(select);
+            else if(advanced_row!=ADV_BT && advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS)
+                panel_select_layer(panel_layer_turn(selected_layer,select));
+            panel_show();
+        }
+        fm1_enc_take(ENC_ALGORITHM);
+        fm1_enc_take(ENC_PRESETS);
+        for(unsigned k=0;k<4;k++){
+            int delta=fm1_enc_take(ENC_KNOB1+k);
+            if(!delta)continue;
+            if(advanced_row==ADV_USB && !k)
+                mdma_usb_level=groove_adjust(mdma_usb_level,delta,0,100);
+            else if(advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
+                router_turn(advanced_row,k,delta);
+            panel_show();
+        }
+        return;
+    }
     if(page==PAGE_MIX_TOOLS || page==PAGE_MIDI || page==PAGE_ADVANCED){
         if(select){
-            if(page==PAGE_ADVANCED){
-                advanced_row=panel_cycle(advanced_row,select,ADV_COUNT);
-                advanced_confirm=false;
-                advanced_block=0;
-            }
+            if(page==PAGE_ADVANCED)advanced_row=panel_cycle(advanced_row,select,ADV_COUNT);
             else if(page==PAGE_MIDI){learn_armed=false;learn_target=panel_cycle(learn_target,select,8);}
             else mix_tool=panel_cycle(mix_tool,select,MIX_TOOL_COUNT);
             panel_event=0;panel_show();
@@ -655,40 +673,37 @@ static bool audition_input(uint32_t b,uint32_t released)
     return false;
 }
 
-/* Read the project only when explicitly asked to leave. Check again at
- * confirmation because transport and USB restores can change underneath. */
-static const char *mode_blocked(void)
-{
-    if(!quiet() || take_active || qa_running || fm1_in.notes || queued_city<CITY_COUNT)
-        return "STOP PLAYBACK AND RELEASE ALL KEYS";
-    if(qa_save_pending || mdma_store_pending(&groove_store) || restore_pending)
-        return "WAIT FOR SAVE OR RESTORE";
-    if(safe_boot || !flash_ok)return "RESTART IN NORMAL MODE";
-    uint8_t work[GROOVE_RECORD];
-    if(!project_encode(work) || saved_fingerprint(work)!=autosave_hash)
-        return "SAVE THE MAIN PROJECT FIRST";
-    return 0;
-}
-
 static void panel_advanced_buttons(uint32_t b)
 {
     if(!b)return;
-    if(b & (1u<<BTN_HOME))page=PAGE_HOME;
-    else if(b & (1u<<BTN_GLO))page=PAGE_GLO;
-    else if(b & (1u<<BTN_OCT_DOWN)){
-        if(!advanced_confirm)page=PAGE_GLO;
-        advanced_confirm=false;
-    }else if(b==(1u<<BTN_SEL) || (advanced_confirm && b==(1u<<BTN_OCT_UP))){
-        advanced_block=mode_blocked();
-        if(advanced_block)advanced_confirm=false;
-        else if(b==(1u<<BTN_SEL))advanced_confirm=true;
-        else{
-#ifdef MDMA_TARGET
-            mdma_launch(advanced_row);
-#else
-            mode_request(advanced_row);
-#endif
+    panel_event=0;
+    const bool wifi=advanced_detail && advanced_row==ADV_WIFI;
+    if(b&((1u<<BTN_HOME)|(1u<<BTN_GLO))){
+        if(wifi)network_close();
+        advanced_detail=false;
+        page=b&(1u<<BTN_HOME)?PAGE_HOME:PAGE_GLO;
+    }else if(wifi){
+        if(!network_buttons(b)){network_close();advanced_detail=false;}
+    }else if(b==(1u<<BTN_OCT_DOWN)){
+        if(!advanced_detail)page=PAGE_GLO;
+        advanced_detail=false;
+    }else if(b==(1u<<BTN_OCT_UP)){
+        if(!advanced_detail){
+            if(advanced_row==ADV_MIDI){
+                learn_armed=false;
+                page=PAGE_MIDI;
+            }else{
+                advanced_detail=true;
+                if(advanced_row==ADV_WIFI)network_enter();
+            }
+        }else if(advanced_row==ADV_BT){
+            if(!mdma_bt_enabled()){
+                if(mdma_bt_enable(1))panel_feedback("CHECK WI-FI OR RADIO BUSY");
+            }
+            else if(!mdma_bt_connected())mdma_bt_pair(!mdma_bt_pairing());
         }
+    }else if(advanced_detail && advanced_row==ADV_BT && b==(1u<<BTN_ENV)){
+        mdma_bt_enable(0);
     }
     panel_show();
 }
@@ -699,7 +714,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         draft.preview=false;
     if(take_active && !take_matches()){
         take_active=false;panel_feedback("TAKE CANCELED");
-        if(page==PAGE_HOME)b&=~((1u<<BTN_SEL)|(1u<<BTN_REC));
+        if(page==PAGE_HOME)b&=~((1u<<BTN_SEL)|(1u<<BTN_REC)|(1u<<BTN_OCT_UP)|(1u<<BTN_OCT_DOWN));
     }
     const uint32_t edit_key=1u<<BTN_EDIT,fx_key=1u<<BTN_FX,glo_key=1u<<BTN_GLO;
     /* GLO is resolved on release. Holding help never enters Global or
@@ -771,13 +786,23 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         panel_show();
     }
     if(audition_input(b,released))return false;
-    if(page==PAGE_HOME && take_active && (b&(1u<<BTN_SEL))){take_finish();return false;}
+    if(page==PAGE_HOME && take_active){
+        if(b==(1u<<BTN_OCT_UP)){take_finish();return false;}
+        if(b==(1u<<BTN_OCT_DOWN)){take_toggle();return false;}
+        if(b&(1u<<BTN_SEL))return false;
+    }
     if(page==PAGE_MIX_TOOLS){
-        if(b&rec){page=PAGE_MIX;panel_show();return false;}
-        if(b&(1u<<BTN_SEL)){select_mix_tool();return false;}
+        if(b&(rec|(1u<<BTN_OCT_DOWN))){page=PAGE_MIX;panel_show();return false;}
+        if(b==(1u<<BTN_OCT_UP)){select_mix_tool();return false;}
+        if(b&(1u<<BTN_SEL))return false;
     }
     if(page==PAGE_MIDI){
-        if(b&(1u<<BTN_SEL)){learn_armed=!learn_armed;panel_event=0;panel_show();return false;}
+        if(b==(1u<<BTN_OCT_DOWN)){
+            if(!learn_armed)page=global_row==GLO_ADVANCED?PAGE_ADVANCED:PAGE_GLO;
+            learn_armed=false;panel_event=0;panel_show();return false;
+        }
+        if(b==(1u<<BTN_OCT_UP)){learn_armed=true;panel_event=0;panel_show();return false;}
+        if(b&(1u<<BTN_SEL))return false;
         if(b&(1u<<BTN_ENV)){
             if(learned_cc[learn_target])panel_feedback("MIDI MAPPING CLEARED");
             learned_cc[learn_target]=0;learn_armed=false;panel_show();return false;
@@ -1009,7 +1034,6 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             return false;
         }
         if(page==PAGE_GLO){
-            if(global_row==GLO_MIDI || global_row==GLO_SYSTEM || global_row==GLO_ADVANCED)panel_global_press(1);
             return false;
         }
         if(page==PAGE_SEQ)return false;

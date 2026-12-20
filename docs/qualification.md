@@ -2,6 +2,8 @@
 
 [Candidate](../downloads/v0.8.6-rc1/README.md) · [Reproduce the checks](build.md) · [Release review](release-review.md) · [0.8.5 results](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/qualification.md)
 
+These results belong to the pinned RC1 binary. Rebuild and rerun the tests for the unified source before making timing, compatibility or reliability claims.
+
 ## Coverage
 
 - Three builds matched the pinned SHA-256, including the independent verification build. All ten quick checks and the full host suite passed. The emulated round trips returned to the instrument from all eight destinations and preserved the five instrument save pairs byte for byte on the test image.

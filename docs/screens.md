@@ -1,6 +1,8 @@
 # FM-1 visual guide · MDMA 0.8.6-rc1
 
-Each row pairs the two skins at the native FM-1 resolution. Hold GLO to see controls and release to return. [Control guide](controls.md) · [Skins](skins.md)
+These captures show RC1. For the development source, see [Advanced](advanced.md) and [ENV](controls.md#play-shape-and-mix).
+
+Each row pairs the two skins at the native FM-1 resolution. Hold GLO to see controls and release to return. [RC1 control guide](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) · [Skins](skins.md)
 
 ## On stage
 
@@ -98,7 +100,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 | ![Prisma Global](screens/prisma-global.png) | ![Classic Global](screens/classic-global.png) | **Global** GLO opens settings. SELECT chooses a row. ALGORITHM changes a value. PRESETS chooses a city. Knobs 1–4 adjust BPM release, swing, Bass and Lead modes. GLO exits. |
 | ![Prisma scroll](screens/prisma-scroll.png) | ![Classic scroll](screens/classic-scroll.png) | **Scroll** Turn the SELECT knob to move through fourteen settings. The track on the right follows the visible rows. |
 | ![Prisma Record Monitor](screens/prisma-record-monitor.png) | ![Classic Record Monitor](screens/classic-record-monitor.png) | **Record Monitor** Turn ALGORITHM to OFF to record the keys silently while the mix plays. |
-| ![Prisma Advanced](screens/prisma-advanced.png) | ![Classic Advanced](screens/classic-advanced.png) | **Advanced** Hold GLO on a destination for help. Press SEL for the [restart prompt](advanced.md). |
+| ![Prisma Advanced](screens/prisma-advanced.png) | ![Classic Advanced](screens/classic-advanced.png) | **Advanced** Hold GLO on a destination for help. Press SEL for the [RC1 restart prompt](advanced.md#rc1-archive). |
 | ![Prisma City palette](screens/prisma-palette.png) | ![Classic City palette](screens/classic-palette.png) | **City palette** DEFAULT follows the city. PRESETS chooses a city. ALGORITHM chooses its color. |
 | ![Prisma Manual color](screens/prisma-custom.png) | ![Classic Manual color](screens/classic-custom.png) | **Manual color** This example gives Búzios the Guava accent until restart. Select DEFAULT to restore Mint. |
 | ![Prisma Factory reset](screens/prisma-reset.png) | ![Classic Factory reset](screens/classic-reset.png) | **Factory reset** Select RESET CITIES. ALGORITHM chooses the current city or all cities. All cities removes generated cities. Back up first. |
