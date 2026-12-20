@@ -1,8 +1,8 @@
 # Roadmap
 
-## Testing 0.8.6-rc3
+## Testing 0.8.6-rc5
 
-1. Keep the synth, session and active skin running while navigating Advanced. Retest ENV and OCT navigation in both skins.
+1. Prioritize the two reported RC2 resets. Test MIDI Learn and the Wi-Fi keyboard while connected and playing a groove. Check both skins and note any red screen or audio gap. Repeat with Radio closed and streaming.
 2. Verify each [native section](advanced.md#sections) on the device. Track missing functions separately from features awaiting physical tests. Recheck memory and audio deadlines under load.
 3. Compare the new build with the RC1 feature list before release. Document any remaining gaps and obtain owner sign-off on the exact package.
 

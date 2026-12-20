@@ -1,8 +1,13 @@
-# Software checks · MDMA 0.8.6-rc3
+# Software checks · MDMA 0.8.6-rc5
 
-[Native build](../downloads/v0.8.6-rc3/README.md) · [Memory report](../downloads/v0.8.6-rc3/memory.json)
+[Native build](../downloads/v0.8.6-rc5/README.md) · [Memory report](../downloads/v0.8.6-rc5/memory.json)
 
-SHA-256 `d6a9982ac0545cb079f1808778327e7899c1325f325e657787a59f1222ddaca2`. The application uses 450,788 of 581,564 bytes. The host display tour covered 2,556 states with no text collisions. Physical radio, USB, recovery and real-time performance checks remain open.
+SHA-256 `4950277ca6a6d22661f06ea7eee06902158e9ff9d816993ce754bdb4299f1ea9`. The application uses 479,164 of 581,564 bytes. Static data uses 80,816 of 98,304 bytes and the pool uses 298,648 of 344,064 bytes.
+
+- Two independent builds produced the same SHA-256. The complete host suite and all 15 offline checks passed. The display tour covered 2,926 panel and help frames with no text collisions. FM-1 Emu opened and closed all ten sections with all five save pairs unchanged.
+- The TCP test serves the actual page over an in-memory IPv4 link. It checks the code, partial requests, station selection, 20 stereo blocks, oversized input rejection, timeout and teardown.
+- A Chromium test with a local HTTP test receiver sent a WAV, Nightride and FIP and responded to a stop command. The directory returned results. The Full Radio stream redirected to a web page. Availability can change.
+- On RC2 the owner reported restarts on MIDI Learn and during Wi-Fi keyboard entry. The cause remains unconfirmed. Host checks do not emulate RF traffic, screen electronics, USB host behavior or audio deadlines on the physical unit. Follow the [device checklist](hardware.md).
 
 ## Archived MDMA 0.8.6-rc1
 

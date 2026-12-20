@@ -1,11 +1,16 @@
 # FM-1 device checklist
 
-Test [0.8.6-rc3](../downloads/v0.8.6-rc3/README.md) with this checklist. For the 0.8.6-rc1 download, use the [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md). The steps here cover the unified development build.
+Test [0.8.6-rc5](../downloads/v0.8.6-rc5/README.md) with this checklist. For the 0.8.6-rc1 download, use the [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md). The steps here cover the unified development build.
 
 Start with the [candidate review](release-review.md). Also repeat the instrument checks below. Record device ID, firmware digest and any failure, with personal data removed.
 
 The final firmware still needs a physical pass. [RC1 software results](qualification.md) cover only that earlier package. Keep a [backup](backup.md) and test with a copy of a set.
 
+- [ ] Check the display after cold boot on both early and newer FM-1 units. Verify red, green, blue, brightness and readability on both skins.
+- [ ] Recheck the two resets reported with RC2. Join Wi-Fi, start a groove, rotate through the network name keyboard without saving, cancel, visit MIDI Learn and the other sections. Repeat with Radio active. If a red screen appears, record the page, action, firmware version and fault coordinates. Hide network names and codes.
+- [ ] Try [Radio](advanced.md#radio) with a WAV file, Nightride and FIP. Switch on the device, vary the master level and try USB capture. Check ENV shutdown, wrong code rejection, reconnection, silence after stopping, and recovery from a dropped connection.
+- [ ] Check ALGORITHM in Mixer, FX, EQ and Dynamics, including cancellation of a queued change. Verify SELECT still changes layers where applicable.
+- [ ] Check the session Bluetooth list and 60-second timeout. Confirm that an active connection ends pairing and a power cycle clears the list.
 - [ ] Confirm the [package checksum and device ID](install.md). Boot normally. Check both skins by holding REC in LIST.
 - [ ] In LIST, MAP and MIXER, tap ENV with a free route and again with an active route. Verify the ENV label and unchanged sound. Hold ENV to mute, release and check the previous mix.
 - [ ] Start a groove and make a temporary edit on a spare project. Open GLO, highlight ADVANCED, press SEL once and check that the row stays put. Press OCT+, turn SELECT and press OCT+ again. Check the title, help, color and current skin.

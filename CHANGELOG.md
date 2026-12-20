@@ -1,6 +1,14 @@
 # Release history
 
-## 0.8.6-rc3 · hardware testing
+## 0.8.6-rc5 · hardware testing
+
+- Add an optional [Radio page](docs/advanced.md#radio) served on the local network. The browser decodes a station or file. The instrument receives stereo PCM and can request station changes.
+- Share the Global viewport with Advanced, correct OCT+ prompts and give ALGORITHM city control in Mixer, FX, EQ and Dynamics.
+- Show session Bluetooth devices by short address suffix. Distinguish pairing, ready, connected and closing states.
+- Apply the ST7789V startup sequence from Dinghy 0.6.1 and service incoming audio while the LCD transfers strips. The reported RC2 resets still need a physical retest.
+- Keep the 0.8.5 release and project format. RC4 identifies a separate experimental branch. [Download the RC5 test build](downloads/v0.8.6-rc5/README.md).
+
+## 0.8.6-rc3 · archived
 
 USB Audio knob 2 selects MIX, SYNTH, RADIO or SILENT for recording. The host monitor stays out of the recording.
 

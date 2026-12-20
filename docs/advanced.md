@@ -10,13 +10,14 @@ Advanced uses the current Prisma or Classic skin. The synth keeps running when y
 
 ## Sections
 
-Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn SELECT to pick a layer. Knobs 1–4 adjust the four rows from top to bottom.
+Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn SELECT to pick a layer. In Mixer, FX, EQ and Dynamics, turn ALGORITHM to change city. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global.
 
 | Section | Controls and scope |
 | --- | --- |
 | Bluetooth | OCT+ enables the receiver. Press OCT+ again to start or stop pairing. ENV disables Bluetooth. |
 | Wi-Fi | Turn SELECT to pick a network or enter a name. OCT+ accepts. OCT- cancels or backs out. |
-| USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. In RC3 knob 2 selects the recording source. |
+| Radio | OCT+ opens Wi-Fi settings when offline or starts the local page when connected. SELECT chooses a station. OCT+ requests it. ENV closes Radio. |
+| USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. Knob 2 selects the recording source. |
 | Mixer | Volume, pan, filter and resonance for the selected layer. Volume zero mutes the layer. Raising volume can start it again. |
 | FX | Reverb, delay, phaser and drive for the selected layer. |
 | EQ | Low, low mid, high mid and high, from −9 to +6 dB. |
@@ -28,19 +29,31 @@ Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn
 
 ## Connecting external audio
 
-**Bluetooth Classic.** Enable pairing and choose **FM1 BT Receiver** on one phone within 60 seconds. The native receiver targets SBC stereo at 44.1 or 48 kHz. It mixes at half level with the instrument. Pairing records last for this session. Pair again after power cycling.
+**Bluetooth Classic.** Enable pairing and choose **FM1 BT Receiver** on one phone within 60 seconds. The native receiver targets SBC stereo at 44.1 or 48 kHz. It mixes at half level with the instrument. READY means enabled with pairing closed. PAIRING opens discovery for up to 60 seconds. CONNECTED requires a secure audio link. CLOSING means the radio is still shutting down. Up to four paired audio sources appear with the last four hexadecimal digits of their Bluetooth address. They are held in RAM. Pair again after power cycling.
 
 **USB Audio.** Set host playback to 16-bit stereo at 44.1 kHz. Raise knob 1 slowly. Recording on the computer uses 16-bit stereo at 44.1 or 48 kHz. The monitor mixes host playback after the recording tap so the host return stays out of its own recording.
 
-**Wi-Fi.** Use a private 2.4 GHz WPA2 test network. Turn SELECT to choose characters, then press OCT+ to enter each one. Choose DEL to erase or DONE to finish. Select a saved network to join, edit or forget it. Avoid sharing network names, connection details or flash contents. Bluetooth and Wi-Fi share one radio. Use one at a time. Disable Bluetooth before starting Wi-Fi and disconnect Wi-Fi before enabling Bluetooth.
+**Wi-Fi.** Use a private 2.4 GHz WPA2 test network. Turn SELECT to choose characters, then press OCT+ to enter each one. Choose DELETE to erase or DONE to finish. Select a saved network to join, edit or forget it. Avoid sharing network names, connection details or flash contents. Bluetooth and Wi-Fi share one radio. Use one at a time. Disable Bluetooth before starting Wi-Fi and disconnect Wi-Fi before enabling Bluetooth.
 
-**Local playback.** After joining, select LISTEN and use OCT+ to open UDP port 49152. Send 44.1 kHz stereo PCM in packets of up to 512 bytes. On a trusted computer, replace `FM1_IP` with the displayed address and run the following command.
+## Radio
+
+1. Disable Bluetooth and join a trusted private network in **Advanced → Wi-Fi**. Return with OCT-. If the UDP receiver is running, select **STOP LOCAL AUDIO** first.
+2. Open **Advanced → Radio** and press **OCT+** to start the page. Type the displayed `http://` address into a browser on the same network. Use the six-digit code shown on the FM-1. Client isolation on a guest network can block this connection.
+3. Start with MASTER low. Select **Nightride** or **FIP** and press **Play**. Try a local audio file if the network has no internet. **Find** sends a station name to Radio Browser. Only direct HTTPS streams appear. Some stations restrict regions, block browser audio or change their stream address. The experimental Full Radio address returned a web page during review.
+4. Keep the browser tab in the foreground. The phone or computer decodes the audio and sends 44.1 kHz, 16-bit stereo PCM. The FM-1 plays it with the synth and can send it to USB via MIX or RADIO. No companion install is required. A browser that suspends audio in the background interrupts playback.
+5. On the FM-1, turn SELECT and press OCT+ to request a preset or STOP AUDIO. BROWSER returns source selection to the page. For the first playback, tap Play in your browser. OCT- leaves playback running. **ENV** closes Radio, clears its code and stops the browser stream. Changing network or losing Wi-Fi closes the page.
+
+The local HTTP service starts only on request. One browser address at a time can send audio. After six seconds without valid requests it releases the address. After two minutes without valid requests it closes. The page polls while connected. HTTP is unencrypted. Keep the code private, never expose port 80 to the internet and use ENV when finished. This page has no firmware update, project write or Wi-Fi credential endpoint. Station names and file labels are temporary. Bluetooth, UDP audio and browser audio cannot play together.
+
+## Direct PCM input
+
+**Local playback.** After joining, select RECEIVE PCM FROM COMPUTER and use OCT+ to open UDP port 49152. Send 44.1 kHz stereo PCM in packets of up to 512 bytes. On a trusted computer, replace `FM1_IP` with the displayed address and run the following command.
 
 ```sh
 ffmpeg -re -i "song.mp3" -ac 2 -ar 44100 -f s16le "udp://FM1_IP:49152?pkt_size=512"
 ```
 
-Select STOP to end listening. This stream has no authentication or encryption. Keep it on a private network. Wait for pending settings writes before powering off.
+Select STOP LOCAL AUDIO to end listening. This stream has no authentication or encryption. Keep it on a private network. Wait for pending settings writes before powering off.
 
 ## RC1 archive
 

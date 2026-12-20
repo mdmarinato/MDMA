@@ -971,9 +971,15 @@ for(const skin of ['prisma','classic']){
   assert.notDeepEqual(sound,mix);assert.deepEqual(title(),list);shot('sound');
   tap(8);assert.deepEqual(mixer(),sound);shot('map-sound');
   tap(8);assert.deepEqual(mixer(),sound);shortEdit();assert.deepEqual(mixer(),mix);
-  tap(3);const bpm=tempo();tap(1);
-  assert.notDeepEqual(tempo(),bpm,'OCT+ failed in MIX MENU');
-  tap(0);assert.deepEqual(tempo(),bpm);shot('tempo');tap(13);tap(8);
+  const bpm=tempo(),mixerTitle=title();
+  tap(1);assert.notDeepEqual(tempo(),bpm,'OCT+ failed in MIXER');
+  tap(0);assert.deepEqual(tempo(),bpm);shot('tempo');
+  tap(3);const menuTitle=title();tap(1);
+  assert.notDeepEqual(title(),menuTitle,'OCT+ did not open Levels');
+  assert.deepEqual(tempo(),bpm,'OCT+ changed tempo in MIX MENU');
+  tap(3);assert.deepEqual(title(),mixerTitle);
+  tap(3);tap(0);assert.deepEqual(title(),mixerTitle,'OCT- did not leave MIX MENU');
+  assert.deepEqual(tempo(),bpm,'OCT- changed tempo in MIX MENU');tap(8);
   tap(5);shot('lfo');turn(2,1);turn(3,2);turn(4,14);shot('mod');
   tap(5);assert.deepEqual(mixer(),mix);
   tap(4);shot('adsr');turn(3,10);tap(4);assert.deepEqual(mixer(),mix);

@@ -2,7 +2,7 @@
 
 ## Resume
 
-- The FM-1 trial exposed a confusing ENVELOPE OFF label, conflicting SEL and OCT+ instructions, and a break in the visual style after launching a second application.
+- [Test build 0.8.6-rc5](../downloads/v0.8.6-rc5/README.md) includes the unified menus, Radio page and newer display initialization. Stable remains 0.8.5. Test the RC2 restart reports first on a backed-up unit.
 - Current source work keeps the instrument running in [Advanced](advanced.md). Run the [unified checks](release-review.md) against a fresh build. Identify the firmware by its own digest.
 
 ## RC1 evidence

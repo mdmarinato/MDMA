@@ -4,6 +4,12 @@
 
 This review screened 217 public repositories under charlesvestal, including forks, by name, description, topics and available README text. The table covers 21 matches. Source review focused on the runtime, radio, screen reader, RAM tools, dock and sampler paths relevant to MDMA. The resource index was screened as a catalog. These are engineering choices for MDMA, without physical validation of other projects.
 
+## Radio and upstream review for RC5
+
+- [Dinghy 0.6.1](https://github.com/zvenson/dinghy/commit/db6625d25f5f94ae244c4f013251126c68649007) supplies the newer display sequence. The existing clock, USB capture, MIDI and save paths remain in place. The [V14 clarification](https://github.com/m-vave/fm1_open/commit/6f3cc6cc) describes callback context and buffer lifetime. MDMA processes MIDI in the foreground and stages backup data before releasing the transport buffer.
+- [Launcher](https://github.com/bmorcelli/Launcher/tree/main/webUi) informed the embedded page approach. The FM-1 serves one self-contained document on demand, with no file manager, OTA route or background discovery.
+- [OpenRadio](https://github.com/raj-khan/openradio) informed station search through Radio Browser. [Open Radio for ESP32](https://github.com/fiedoruk/esp32ai-me-open-radio) informed device-side selection. The [Full Radio player](https://github.com/fullmultimidia-creator/full-radio-player) documents a stream address. The browser uses that address directly, without embedding the player or its tracking calls. OpenBTS addresses cellular infrastructure and is outside this playback path.
+
 ## Reuse now
 
 | Reference | Decision |

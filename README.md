@@ -40,7 +40,7 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 ## Development
 
-**[Test MDMA 0.8.6-rc3](https://raw.githubusercontent.com/mdmarinato/MDMA/8219d47938ac10c6b50eaf34f79abc84c64b77ee/downloads/v0.8.6-rc3/mdma-0.8.6-rc3.fwsc)** · [Matching editor and instructions](downloads/v0.8.6-rc3/README.md) · [SHA-256](downloads/v0.8.6-rc3/SHA256SUMS)
+**[Test MDMA 0.8.6-rc5](https://raw.githubusercontent.com/mdmarinato/MDMA/d69a5ae7c834de15493546f5c0829b089a82b631/downloads/v0.8.6-rc5/mdma-0.8.6-rc5.fwsc)** · [Matching editor and instructions](downloads/v0.8.6-rc5/README.md) · [SHA-256](downloads/v0.8.6-rc5/SHA256SUMS)
 
 [Archived MDMA 0.8.6-rc1](https://raw.githubusercontent.com/mdmarinato/MDMA/da372f4451f1e553d934e78250d12660f542e406/downloads/v0.8.6-rc1/mdma-0.8.6-rc1.fwsc) · [Before installing](downloads/v0.8.6-rc1/README.md) · [Verification and open checks](docs/release-review.md) · [Advanced mode notices](firmware/notices/README.md)
 
@@ -48,7 +48,7 @@ The RC1 download above restarts into Audio Router or Wi-Fi. Follow the [RC1 cont
 
 [Hardware checklist](docs/hardware.md)
 
-RC3 brings [Advanced](docs/advanced.md) into the instrument. Turn SELECT to highlight a section, press OCT+ to open and OCT- to return. Prisma and Classic follow your current selection. Check [feature availability](docs/advanced.md#sections) before testing. The RC1 measurements apply only to the older binary.
+RC5 adds [Radio](docs/advanced.md#radio) to [Advanced](docs/advanced.md). Open the local page from your phone or computer to send a station or audio file to the FM-1. Keep the browser open. The FM-1 hosts the page and mixes the incoming audio with the synth. Turn SELECT to highlight a section, press OCT+ to open and OCT- to return. Prisma and Classic follow your current selection. Check [feature availability](docs/advanced.md#sections) before testing. The RC1 measurements apply only to the older binary.
 
 Run `make resume` for the current status, `make check` to verify downloads and guides, and `make quick` for offline tests.
 
