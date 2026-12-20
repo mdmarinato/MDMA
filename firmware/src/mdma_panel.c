@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI };
+#include "mdma_modes.h"
+enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI, PAGE_ADVANCED };
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
 enum { REC_IDLE, REC_SKIN, REC_TOOL, REC_MAP };
@@ -43,7 +44,7 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_MONITOR, GLO_MIDI, GLO_COUNT };
+enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
@@ -54,6 +55,9 @@ static bool prisma=true;
 static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
+static unsigned advanced_row;
+static bool advanced_confirm;
+static const char *advanced_block;
 static unsigned global_row, seq_layer, drum_lane, edit_row;
 static bool edit_held, edit_used, help_visible;
 static uint32_t edit_at, seq_at, observed_city_switch;
@@ -205,6 +209,7 @@ static void panel_select_layer(unsigned layer)
  * scenes, six layers and ALL LAYERS. Internal layer indices follow MIDI. */
 static int panel_key(unsigned key)
 {
+    if(page==PAGE_ADVANCED)return 1;
     static const uint8_t raised[] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
     for (unsigned i = 0; i < sizeof raised; ++i) {
         if (raised[i] != key) continue;
@@ -276,6 +281,15 @@ static void panel_adjust_global(int32_t direction)
 
 static void panel_global_press(int32_t direction)
 {
+    if(global_row==GLO_ADVANCED){
+        if(direction>0){
+            advanced_confirm=false;
+            advanced_block=0;
+            page=PAGE_ADVANCED;
+            panel_show();
+        }
+        return;
+    }
     if(global_row==GLO_MIDI){
         if(direction>0){page=PAGE_MIDI;learn_armed=false;panel_show();}
         return;
@@ -371,9 +385,14 @@ static void panel_scan_knobs(void)
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
         return;
     }
-    if(page==PAGE_MIX_TOOLS || page==PAGE_MIDI){
+    if(page==PAGE_MIX_TOOLS || page==PAGE_MIDI || page==PAGE_ADVANCED){
         if(select){
-            if(page==PAGE_MIDI){learn_armed=false;learn_target=panel_cycle(learn_target,select,8);}
+            if(page==PAGE_ADVANCED){
+                advanced_row=panel_cycle(advanced_row,select,ADV_COUNT);
+                advanced_confirm=false;
+                advanced_block=0;
+            }
+            else if(page==PAGE_MIDI){learn_armed=false;learn_target=panel_cycle(learn_target,select,8);}
             else mix_tool=panel_cycle(mix_tool,select,MIX_TOOL_COUNT);
             panel_event=0;panel_show();
         }
@@ -636,6 +655,44 @@ static bool audition_input(uint32_t b,uint32_t released)
     return false;
 }
 
+/* Read the project only when explicitly asked to leave. Check again at
+ * confirmation because transport and USB restores can change underneath. */
+static const char *mode_blocked(void)
+{
+    if(!quiet() || take_active || qa_running || fm1_in.notes || queued_city<CITY_COUNT)
+        return "STOP PLAYBACK AND RELEASE ALL KEYS";
+    if(qa_save_pending || mdma_store_pending(&groove_store) || restore_pending)
+        return "WAIT FOR SAVE OR RESTORE";
+    if(safe_boot || !flash_ok)return "RESTART IN NORMAL MODE";
+    uint8_t work[GROOVE_RECORD];
+    if(!project_encode(work) || saved_fingerprint(work)!=autosave_hash)
+        return "SAVE THE MAIN PROJECT FIRST";
+    return 0;
+}
+
+static void panel_advanced_buttons(uint32_t b)
+{
+    if(!b)return;
+    if(b & (1u<<BTN_HOME))page=PAGE_HOME;
+    else if(b & (1u<<BTN_GLO))page=PAGE_GLO;
+    else if(b & (1u<<BTN_OCT_DOWN)){
+        if(!advanced_confirm)page=PAGE_GLO;
+        advanced_confirm=false;
+    }else if(b==(1u<<BTN_SEL) || (advanced_confirm && b==(1u<<BTN_OCT_UP))){
+        advanced_block=mode_blocked();
+        if(advanced_block)advanced_confirm=false;
+        else if(b==(1u<<BTN_SEL))advanced_confirm=true;
+        else{
+#ifdef MDMA_TARGET
+            mdma_launch(advanced_row);
+#else
+            mode_request(advanced_row);
+#endif
+        }
+    }
+    panel_show();
+}
+
 static bool panel_buttons(uint32_t b, uint32_t released)
 {
     if(preview_kit() && (qa_save_pending || queued_city<CITY_COUNT || page!=PAGE_SEQ))
@@ -664,6 +721,10 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         glo_held=false;panel_show();
         if(fm1_ms-glo_at>=HELP_HOLD_MS)return false;
         b=glo_key;
+    }
+    if(page==PAGE_ADVANCED){
+        panel_advanced_buttons(b);
+        return false;
     }
     if(b&edit_key)panel_begin_edit();
     if(fx_held && (b&~fx_key)){fx_held=fx_picker=false;panel_show();}
@@ -948,7 +1009,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             return false;
         }
         if(page==PAGE_GLO){
-            if(global_row==GLO_MIDI || global_row==GLO_SYSTEM)panel_global_press(1);
+            if(global_row==GLO_MIDI || global_row==GLO_SYSTEM || global_row==GLO_ADVANCED)panel_global_press(1);
             return false;
         }
         if(page==PAGE_SEQ)return false;

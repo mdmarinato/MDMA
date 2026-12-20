@@ -17,7 +17,7 @@ TESTS = Path(__file__).resolve().parent
 FW = TESTS.parent
 ROOT = FW.parent
 BUILD = ROOT / "build"
-QUICK = ("storage", "project", "studio", "panel", "lab", "performance", "cities", "export")
+QUICK = ("storage", "project", "studio", "panel", "lab", "performance", "advanced", "wifi", "cities", "export")
 MODES = ("studio", "city", "stress", "lab", "eq", "dry", "roll", "live")
 
 

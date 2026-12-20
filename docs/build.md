@@ -4,7 +4,7 @@ Run commands from the repository root. This checkout builds [MDMA 0.8.5](qualifi
 
 ## Short edit cycle
 
-Run `make resume` first. It prints the latest local commit, the release digest and any candidate digest, the open work and the next checks. Use `make quick` after a batch of edits. It generates fresh tables in a temporary directory and runs eight offline smoke tests. It needs Python 3, Node.js 22+ and a C compiler. No GitHub token, SDK or emulator is needed for that step.
+Run `make resume` first. It prints the latest local commit, the release digest and any candidate digest, the open work and the next checks. Use `make quick` after a batch of edits. It generates fresh tables in a temporary directory and runs ten offline smoke tests. It needs Python 3, Node.js 22+ and a C compiler. No GitHub token, SDK or emulator is needed for that step.
 
 | Change | Focused command |
 | --- | --- |

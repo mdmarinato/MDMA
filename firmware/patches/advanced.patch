@@ -1,0 +1,274 @@
+diff --git a/src/apps/fm1-audio-gateway/app.c b/src/apps/fm1-audio-gateway/app.c
+index fac3656..2f27321 100644
+--- a/src/apps/fm1-audio-gateway/app.c
++++ b/src/apps/fm1-audio-gateway/app.c
+@@ -408,9 +408,45 @@ void app_splash(void)
+     lcd_fill(0, 0, 240, 240, C_BLACK);
+     draw_text_box(0, 75, 240, &FONT_L, "AUDIO", RGB(45, 130, 255), 1);
+     draw_text_box(0, 111, 240, &FONT_L, "ROUTER", RGB(45, 130, 255), 1);
+-    draw_text_box(0, 153, 240, &FONT_XS, APP_VERSION, C_WHITE, 1);
++    draw_text_box(0, 153, 240, &FONT_XS, "HOME + GLO: MDMA", C_WHITE, 1);
+ }
+ 
++static void gateway_open_settings(unsigned row)
++{
++    gateway_settings_row = row;
++    if (row < gateway_settings_first) gateway_settings_first = row;
++    else if (row >= gateway_settings_first + 6u) gateway_settings_first = row - 5u;
++    gateway_screen = GATEWAY_SETTINGS;
++    gateway_bt_draft = gateway_bt_mode;
++    gateway_codec_draft = gateway_codec_preference;
++    gateway_auto_scale_draft = gateway_wave_auto_scale;
++    gateway_color_draft = gateway_wave_color;
++    gateway_fade_draft=gateway_fade_time;
++    gateway_dynamics_draft=gateway_dynamics_mode;
++    gateway_midi_draft=gateway_midi_mode;gateway_midi_c_draft=gateway_midi_c;gateway_midi_channel_draft=gateway_midi_channel;
++    gateway_spectrum_color_draft=gateway_spectrum_color;gateway_vectorscope_color_draft=gateway_vectorscope_color;gateway_vector_gain_draft=gateway_vectorscope_auto_gain;gateway_battery_draft=gateway_battery_mode;gateway_cpu_draft=gateway_cpu_mode;gateway_usb_out_draft=gateway_usb_out_mode;
++    gateway_save_notice = 0;
++}
++
++#ifndef PLAT_HOST
++#include "mdma_modes.h"
++#include "mdma_exit.h"
++static void mdma_open_page(unsigned page)
++{
++    switch (page) {
++    case ADV_USB: gateway_open_settings(GATEWAY_SET_USB_OUT); break;
++    case ADV_BT: gateway_open_settings(GATEWAY_SET_BT); break;
++    case ADV_MIDI: gateway_open_settings(GATEWAY_SET_MIDI); break;
++    case ADV_EQ: case ADV_DYNAMICS:
++        gateway_screen = GATEWAY_FX;
++        gateway_fx_limiter = page == ADV_DYNAMICS;
++        break;
++    case ADV_MIXER: gateway_screen = GATEWAY_MIXER; break;
++    default: gateway_screen = GATEWAY_MAIN; break;
++    }
++}
++#endif
++
+ void app_init(void)
+ {
+     gateway_settings_t s = {0};
+@@ -503,6 +539,10 @@ void app_init(void)
+     if(gateway_usb_out_mode && !record){plat_log("USB OUT: no workspace");gateway_usb_out_mode=gateway_usb_out_draft=0;}
+     gateway_usb_out_apply(record,gateway_usb_out_mode);
+     plat_master_mute_init(gateway_mixer_cut(3));
++#ifndef PLAT_HOST
++    mdma_open_page(mdma_request.page);
++    gateway_buttons = plat_buttons();
++#endif
+     gateway_view_changed();
+ }
+ 
+@@ -563,6 +603,20 @@ void app_input_only(void)
+     uint32_t pkt, i;
+     int port;
+     uint32_t buttons = plat_buttons();
++#ifndef PLAT_HOST
++    /* Hold HOME + GLO for one second to return to the instrument. */
++    int exit_state = mode_exit(buttons, plat_ms());
++    if (exit_state != EXIT_NONE) {
++        if (exit_state == EXIT_READY) {
++            if (gateway_midi_active) gateway_midi_exit();
++            app_update_begin();
++            gateway_save_settings(plat_ms() + 5000u);
++            plat_restart();
++        }
++        gateway_buttons = buttons;
++        return;
++    }
++#endif
+     uint32_t keys=plat_keys(),old_keys=gateway_keys,key_pressed=gateway_ui_ready?keys&~gateway_keys:0;gateway_keys=keys;
+     uint32_t pressed = gateway_ui_ready ? buttons & ~gateway_buttons : 0;
+     if(gateway_midi_mode && (pressed&(1u<<B_REC))){
+@@ -641,16 +695,7 @@ void app_input_only(void)
+     }
+     if (pressed & (1u << B_EDIT)) {
+         if (gateway_screen != GATEWAY_SETTINGS) {
+-            gateway_screen = GATEWAY_SETTINGS;
+-            gateway_bt_draft = gateway_bt_mode;
+-            gateway_codec_draft = gateway_codec_preference;
+-            gateway_auto_scale_draft = gateway_wave_auto_scale;
+-            gateway_color_draft = gateway_wave_color;
+-            gateway_fade_draft=gateway_fade_time;
+-            gateway_dynamics_draft=gateway_dynamics_mode;
+-            gateway_midi_draft=gateway_midi_mode;gateway_midi_c_draft=gateway_midi_c;gateway_midi_channel_draft=gateway_midi_channel;
+-    gateway_spectrum_color_draft=gateway_spectrum_color;gateway_vectorscope_color_draft=gateway_vectorscope_color;gateway_vector_gain_draft=gateway_vectorscope_auto_gain;gateway_battery_draft=gateway_battery_mode;gateway_cpu_draft=gateway_cpu_mode;gateway_usb_out_draft=gateway_usb_out_mode;
+-            gateway_save_notice = 0;
++            gateway_open_settings(gateway_settings_row);
+             gateway_view_changed();
+         }
+     } else if(pressed & (1u<<B_GLO)){
+diff --git a/src/apps/fm1-audio-gateway/app.h b/src/apps/fm1-audio-gateway/app.h
+index 24008df..5c59035 100644
+--- a/src/apps/fm1-audio-gateway/app.h
++++ b/src/apps/fm1-audio-gateway/app.h
+@@ -5,7 +5,8 @@
+ #include <stdint.h>
+ #include "plat.h"
+ 
+-#define APP_NAME "FM1AUDIO"
++#define APP_NAME "MDMA ROUTER"
++#define APP_RESTART
+ #ifndef APP_VERSION
+ #define APP_VERSION "DEV"
+ #endif
+@@ -39,7 +40,7 @@ int app_sysex(const uint8_t *p,uint32_t n);
+ 
+ /* Reuse the reserved settings pair; preserve panel object ID and calibration. */
+ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_FX, OBJ_NOBJ };
+-#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDA000u, 0xD8000u}
++#define APP_STORE_MAP {0xD4000u, 0xDC000u, 0xDA000u, 0xD8000u}
+ #define APP_STORE_BOUNCE 1 /* Same A/B format, page buffer instead of 3840 B. */
+ #define APP_MASTER_FX
+ /* Float Q12 units retain quiet amplitudes down to silence. Other apps keep
+diff --git a/src/apps/fm1-audio-gateway/fx/gui.h b/src/apps/fm1-audio-gateway/fx/gui.h
+index 137da06..284f46f 100644
+--- a/src/apps/fm1-audio-gateway/fx/gui.h
++++ b/src/apps/fm1-audio-gateway/fx/gui.h
+@@ -129,12 +129,12 @@ static void gateway_fx_cards(void)
+ static void gateway_fx_eq_draw(void)
+ {
+     const fx_params_t *p=&gateway_fx_params;char text[40];
+-    cv_begin(240,16,C_BLACK);cv_text(5,1,&FONT_T,"FX: EQUALIZER",p->eq?C_WHITE:C_GRAY);
++    cv_begin(240,16,C_BLACK);cv_text(5,1,&FONT_T,"FX / EQ",p->eq?C_WHITE:C_GRAY);
+     gateway_fx_format(text,"Preset ",gateway_fx_selected[0]+1,0,"");
+     cv_text(235-text_w(&FONT_T,text),1,&FONT_T,text,gateway_fx_preset_dirty(0)?RGB(255,212,40):C_WHITE);
+     cv_blit(0,18);gateway_fx_graph();
+     cv_begin(240,15,C_BLACK);
+-    const char *hint=gateway_fx_row==1?"K1 POST":gateway_fx_types[p->band[gateway_fx_row-2].type];
++    const char *hint=gateway_fx_row==1?"KNOB 1 POST":gateway_fx_types[p->band[gateway_fx_row-2].type];
+     cv_text(3,1,&FONT_T,hint,C_GRAY);
+     gateway_fx_format(text,"post EQ gain: ",p->post,1," dB");
+     int x=237-text_w(&FONT_T,text);
+@@ -188,15 +188,15 @@ static void gateway_fx_limiter_region(unsigned left,unsigned top,unsigned width,
+         cv_text(158-(int)left+(58-text_w(&FONT_XS,text))/2,35,&FONT_XS,text,active?C_WHITE:C_GRAY);}
+         if(full){
+         unsigned lm=gateway_dynamics_mode==FX_DYNAMICS_LM;
+-        gateway_fx_limiter_value(48,lm?"K1 THRESHOLD":"K1 INPUT",
++        gateway_fx_limiter_value(48,lm?"KNOB 1 THRESHOLD":"KNOB 1 INPUT",
+             lm?gateway_fx_params.ceiling-gateway_fx_params.input:gateway_fx_params.input,1,"dB");
+         if(lm){
+             int space=FX_LIMITER_SCALE_RIGHT-text_w(&FONT_T,"-60");
+             gateway_fx_center(0,99,space,"RELEASE",C_GRAY);
+             cv_text((space-text_w(&FONT_L,"AUTO"))/2,115,&FONT_L,"AUTO",C_WHITE);
+         }else{
+-            gateway_fx_limiter_value(99,"K2 RELEASE",gateway_fx_params.release,0,"ms");}
+-        gateway_fx_limiter_value(150,"K3 CEILING",gateway_fx_params.ceiling,1,"dB");}
++            gateway_fx_limiter_value(99,"KNOB 2 RELEASE",gateway_fx_params.release,0,"ms");}
++        gateway_fx_limiter_value(150,"KNOB 3 CEILING",gateway_fx_params.ceiling,1,"dB");}
+         cv_oy=0;cv_blit(left,band);
+     }
+ }
+diff --git a/src/apps/fm1-audio-gateway/tests/dynamics_mode_test.c b/src/apps/fm1-audio-gateway/tests/dynamics_mode_test.c
+index 6b226b9..ad0ea4f 100644
+--- a/src/apps/fm1-audio-gateway/tests/dynamics_mode_test.c
++++ b/src/apps/fm1-audio-gateway/tests/dynamics_mode_test.c
+@@ -48,7 +48,7 @@ static void controls_and_presets(void)
+     cv_begin(240,16,C_BLACK);cv_text(5,1,&FONT_T,"FX: DYNAMICS: LM-Maximizer",C_WHITE);
+     cv_text(235-text_w(&FONT_T,"Preset 1"),1,&FONT_T,"Preset 1",C_WHITE);cv_blit(0,18);
+     assert(!memcmp(actual,fb+18*240,sizeof actual));
+-    label_at(48,"K1 THRESHOLD");label_at(99,"RELEASE");label_at(150,"K3 CEILING");
++    label_at(48,"KNOB 1 THRESHOLD");label_at(99,"RELEASE");label_at(150,"KNOB 3 CEILING");
+     png_write("build/lm-threshold-screen.png");
+     unsigned release=gateway_fx_params.release,generation=gateway_fx.generation;
+     fx_params_t unchanged=gateway_fx_params;
+diff --git a/src/apps/fm1-audio-gateway/tests/fx_presets_test.c b/src/apps/fm1-audio-gateway/tests/fx_presets_test.c
+index 844c9dd..538a55f 100644
+--- a/src/apps/fm1-audio-gateway/tests/fx_presets_test.c
++++ b/src/apps/fm1-audio-gateway/tests/fx_presets_test.c
+@@ -12,7 +12,7 @@ static void reboot(void){held_btn=0;app_init();app_ui_init();tap(B_FX);assert(ga
+ static void title(void){
+  assert(!!(lights_b&(1u<<B_SAVE))==gateway_fx_preset_dirty(gateway_fx_limiter));
+  assert(!(dim_btn&(1u<<B_SAVE)));
+- app_loop();const char *t=gateway_fx_limiter?"FX: DYNAMICS: Peak Limiter":"FX: EQUALIZER";char label[40];
++ app_loop();const char *t=gateway_fx_limiter?"FX: DYNAMICS: Peak Limiter":"FX / EQ";char label[40];
+  gateway_fx_format(label,"Preset ",gateway_fx_selected[gateway_fx_limiter]+1,0,"");
+  static uint16_t actual[240*16];memcpy(actual,fb+18*240,sizeof actual);
+  cv_begin(240,16,C_BLACK);cv_text(5,1,&FONT_T,t,(gateway_fx_limiter?gateway_fx_params.lim:gateway_fx_params.eq)?C_WHITE:C_GRAY);
+diff --git a/src/apps/fm1-audio-gateway/tests/settings_scroll_test.c b/src/apps/fm1-audio-gateway/tests/settings_scroll_test.c
+index 64805d8..968439b 100644
+--- a/src/apps/fm1-audio-gateway/tests/settings_scroll_test.c
++++ b/src/apps/fm1-audio-gateway/tests/settings_scroll_test.c
+@@ -16,6 +16,9 @@ int main(void){
+  turn(-1);assert(gateway_settings_row==last-1 && gateway_settings_first==first);
+  tap(B_HOME);tap(B_EDIT);assert(gateway_settings_row==last-1 && gateway_settings_first==first);
+  turn(INT_MIN);assert(!gateway_settings_row && !gateway_settings_first);
++ gateway_open_settings(GATEWAY_SET_BT);assert(gateway_settings_first==0);
++ gateway_open_settings(GATEWAY_SET_USB_OUT);assert(gateway_settings_first+5==GATEWAY_SET_USB_OUT);
++ gateway_open_settings(GATEWAY_SET_MIDI);assert(gateway_settings_first+5==GATEWAY_SET_MIDI);
+  assert(!cv_cuts && !cpu_work_depth);
+  puts("PASS: stable six-row Settings viewport within both edges, multi-detent/extreme clamps, scroll/re-entry and right scrollbar bounds");
+ }
+diff --git a/src/device/app_ram.ld b/src/device/app_ram.ld
+index ce1c69e..957c49e 100644
+--- a/src/device/app_ram.ld
++++ b/src/device/app_ram.ld
+@@ -25,7 +25,7 @@ MEMORY
+     XIP    (rx)  : ORIGIN = 0x02000120, LENGTH = 0x9DFBC   /* the app slot (0x8DFBC) and 64 KB: the image before
+                                                        * boot_pack packs it; build.py checks the slot */
+     SRAM   (rwx) : ORIGIN = 0x01C00000, LENGTH = 0x74000    /* up to the stacks' first guard band (_guard0) */
+-    NOINIT (rw)  : ORIGIN = 0x01C7C000, LENGTH = 0x3D50
++    NOINIT (rw)  : ORIGIN = 0x01C7D000, LENGTH = 0x2000
+     CACHE  (rw)  : ORIGIN = 0x01F28000, LENGTH = 0x7000     /* data-cache ways 0..6 as RAM: only with fm1.toml cache_ram_ways
+                                                            * and its test passed (plat_cache_ram); the cache's otherwise */
+ }
+@@ -46,6 +46,7 @@ SECTIONS
+     _data_load = LOADADDR(.data);
+     .bss (NOLOAD) : { _bss_start = .; *(.bss*) *(.sbss*) *(COMMON) *(.*_bss) *(.bd_base) . = ALIGN(4); _bss_end = .; } > SRAM
+     .pool (NOLOAD) : { . = ALIGN(4); _pool_start = .; *(.pool*) . = ALIGN(4); _pool_end = .; } > SRAM
++    mdma_request = 0x01C7F000;
+     .noinit (NOLOAD) : { *(.noinit*) } > NOINIT
+     /* the cache RAM's objects (plat.h plat_cache_ram): zeroed by its test at the start, not by the boot; for an
+      * object whose every user checks plat_cache_ram() first (without the test passed it is not RAM). Empty in
+diff --git a/src/device/storage.c b/src/device/storage.c
+index 6e1ed89..c4552c9 100644
+--- a/src/device/storage.c
++++ b/src/device/storage.c
+@@ -26,7 +26,7 @@
+  * object whose current copy the app calls empty (APP_STORE_POOL_EMPTY(obj, payload, len), its option: a placeholder
+  * the layout before needed and the pool does not) is dropped first instead, wherever its copies are.
+  */
+-#define ST_MAGIC 0x30583058u                   /* "X0X0": never mistaken for a Felucca object */
++#define ST_MAGIC 0x3141444Du                   /* MDA1: private Advanced records */
+ #define ST_SECTOR 4096u
+ #define ST_PAYLOAD_OFF 256u
+ #define ST_PAYLOAD_MAX (ST_SECTOR - ST_PAYLOAD_OFF)
+@@ -376,7 +376,7 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
+     uint32_t seq, base, off;
+     int cur, rc;
+     st_hdr_t h;
+-    if (len > ST_PAYLOAD_MAX)
++    if (obj >= OBJ_NOBJ || len > ST_PAYLOAD_MAX)
+         return -1;
+ #ifdef APP_STORE_POOL
+     if (st_pooled(obj)) {
+@@ -394,6 +394,15 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
+         seq = cur < 0 ? 0u : h.seq;
+     }
+     base = st_sector(obj, cur <= -2 ? (uint32_t)(-cur - 2) : cur == 0 ? 1u : 0u);   /* write the other copy */
++    /* The MDMA pair map is independent of other firmware. Fail closed
++     * before erasing an unfamiliar sector, including a nonempty tail. */
++    if (st_head(obj, cur == 0 ? 1u : 0u, &h)) {
++        for (off = 0; off < ST_SECTOR; off += 256u) {
++            if (st_read(base + off, st_buf, 256u)) return -1;
++            for (uint32_t j = 0; j < 256u; ++j)
++                if (st_buf[j] != 0xffu) return -1;
++        }
++    }
+ #if ST_BOUNCED
+     uint32_t crc = 0xFFFFFFFFu;
+     if ((rc = st_erase(base)) != 0)
+diff --git a/src/device/unity.c b/src/device/unity.c
+index 2bad0e7..485b661 100644
+--- a/src/device/unity.c
++++ b/src/device/unity.c
+@@ -316,7 +316,7 @@ static void ota_commit(const uint8_t *parm)
+ 
+ #define ANN_NAME APP_NAME " " APP_VERSION
+ #define ANN_DATA PLAT_POOL
+-#include "ann_words.h"            /* the link to the app's words file (tools/gen_words.py, from the app's words.tsv) */
++#define ANN_WORDS_URL ""         /* Protocol v1 allows plain speech with no remote dictionary. */
+ #include "announce.c"             /* the screen as text for a screen reader (fm1-reader) */
+ #if FM1B_BACKUP
+ static uint8_t backup_streaming(void);

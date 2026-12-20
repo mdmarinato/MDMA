@@ -46,6 +46,7 @@ static bool quiet(void){return !groove_enabled && !groove_sounding;}
 #define draw_text_box(x,y,w,f,t,c,a) snprintf(shown,sizeof shown,"%s",t)
 #include "mdma_save_probe.c"
 #include "mdma_panel.c"
+volatile ModeRequest mdma_request;
 
 static void press(unsigned button){panel_buttons(1u<<button,0);}
 static void release(unsigned button){panel_buttons(0,1u<<button);}

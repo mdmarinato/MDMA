@@ -156,7 +156,7 @@ static void studio_draw(uint16_t ink)
     }
     if((studio_page==PHRASE_MODE/4 || studio_page==BASS_CYCLE/4) && studio[studio_page*4]>=4)
         panel_hint(project_mode?"SAVED CITY CYCLES NEED MDMA 0.8.5":"CITY CYCLE RESETS ON POWER OFF",PANEL_OFF);
-    else if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK   K1-4 ADJUST   SEL BACK",PANEL_OFF);
+    else if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK  KNOBS 1-4 EDIT  SEL BACK",PANEL_OFF);
     else{
         panel_text(120,213,1,ink,ALIGN_CENTER,"EXTRA HATS AND PERCUSSION");
         panel_text(120,229,1,PANEL_OFF,ALIGN_CENTER,"ALL LAYERS  FILTER / REVERB / DRIVE");

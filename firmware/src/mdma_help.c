@@ -112,6 +112,15 @@ static void panel_help(void)
         TIP("OCT- OCT+","TEMPO");
         TIP("REC","BACK TO MIXER");
         break;
+    case PAGE_ADVANCED:
+        title="ADVANCED";
+        TIP("SELECT KNOB","CHOOSE A MODE");
+        TIP("SEL","REVIEW RESTART");
+        TIP("OCT-","CANCEL OR GO BACK");
+        TIP("OCT+","CONFIRM RESTART");
+        TIP("SAVE FIRST","KEEP PROJECT EDITS");
+        TIP("HOME + GLO","HOLD TO RETURN TO MDMA");
+        break;
     case PAGE_GLO:
         title="GLOBAL";
         TIP("SELECT KNOB","SCROLL THROUGH ROWS");
@@ -121,7 +130,8 @@ static void panel_help(void)
             TIP("OFF","RECORD WITHOUT PREVIEW");
             TIP("PLAYBACK","STAYS AUDIBLE");
             TIP("POWER ON","MONITOR ON");
-        }else if(global_row==GLO_MIDI)TIP("SEL","LEARN MIDI KNOB");
+        }else if(global_row==GLO_ADVANCED)TIP("SEL","AUDIO ROUTER AND WI-FI");
+        else if(global_row==GLO_MIDI)TIP("SEL","LEARN MIDI KNOB");
         else if(global_row==GLO_SYSTEM)TIP("OCT+","OPEN SYSTEM");
         else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
             TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");

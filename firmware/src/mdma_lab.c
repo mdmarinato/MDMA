@@ -115,7 +115,7 @@ static unsigned audio_headroom(unsigned ticks)
 static const char *quality_status(void)
 {
     if(phase_relief==8)return "REDUCED EQ / PHASER OFF";
-    if(compact_fx)return "REDUCED EFFECTS";
+    if(compact_fx)return "REDUCED FX";
     if(drum_stride==4)return "DRUMS AT 11 KHZ";
     if(drum_stride==2)return "DRUMS AT 22 KHZ";
     return audio_lite?"REVERB OFF":"FULL QUALITY";

@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* Local PCM receiver. The foreground owns write_at and the audio interrupt
+ * owns read_at. No allocation, networking or waiting in the render. */
+#pragma once
+#include <stdint.h>
+
+enum { AUDIO_PORT=49152, FRAMES=8192, START_FRAMES=2048 };
+typedef struct { int16_t l, r; } Frame;
+static Frame samples[FRAMES] __attribute__((section(".pool")));
+static volatile uint32_t write_at, read_at;
+static volatile unsigned primed;
+static uint32_t phase, source_ip, last_packet;
+static unsigned listening;
+
+static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *p,
+                          uint32_t n, int64_t stamp)
+{
+    (void)ctx; (void)port; (void)stamp;
+    if (!listening || !n || n>512 || (n&3u)) return;
+    uint32_t now=plat_ms();
+    if (source_ip && source_ip!=ip && now-last_packet<2000) return;
+    uint32_t w=write_at;
+    if (w-read_at>FRAMES-n/4u) return;
+    source_ip=ip;
+    last_packet=now;
+    for (uint32_t i=0; i<n; i+=4) {
+        samples[w++ & (FRAMES-1)] = (Frame){
+            (int16_t)(p[i] | p[i+1]<<8), (int16_t)(p[i+2] | p[i+3]<<8)};
+    }
+    /* Publish only complete frames. Both contexts run on the same CPU. */
+    uint32_t mask=plat_lock();
+    write_at=w;
+    plat_unlock(mask);
+}
+
+static void listen_set(int enabled)
+{
+    if (listening) plat_net_udp_close(AUDIO_PORT);
+    uint32_t mask=plat_lock();
+    read_at=write_at;
+    phase=primed=source_ip=listening=0;
+    plat_unlock(mask);
+    if (enabled) listening=plat_net_udp_open(AUDIO_PORT,receive_audio,0)==0;
+}
+
+static void listen_render(int32_t *lr, uint32_t n, uint32_t gain)
+{
+    uint32_t r=read_at, fill=write_at-r;
+    if (!primed && fill>=START_FRAMES) primed=1;
+    /* The DAC clock and sender drift independently. Slowly steer the read
+     * rate around 44.1 kHz, without duplicating or skipping whole packets. */
+    int correction=((int)fill-START_FRAMES)/4;
+    if (correction>256) correction=256;
+    if (correction< -256) correction= -256;
+    uint32_t step=65510+correction;
+    for (uint32_t i=0; i<n; ++i) {
+        if (!primed || fill<2) {
+            phase=primed=0;
+            lr[2*i]=lr[2*i+1]=0;
+            continue;
+        }
+        Frame a=samples[r & (FRAMES-1)], b=samples[(r+1) & (FRAMES-1)];
+        int f=(int)(phase>>2);
+        int l=a.l+((b.l-a.l)*f>>14), right=a.r+((b.r-a.r)*f>>14);
+        lr[2*i]=(l*(int)gain)>>4;
+        lr[2*i+1]=(right*(int)gain)>>4;
+        phase+=step;
+        r+=phase>>16;
+        fill-=phase>>16;
+        phase&=65535;
+    }
+    read_at=r;
+}

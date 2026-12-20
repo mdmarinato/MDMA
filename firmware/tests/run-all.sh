@@ -19,6 +19,8 @@ run_sanitized storage
 run_sanitized lab
 run_sanitized project
 run_sanitized studio
+run_sanitized advanced
+run_sanitized wifi
 cc -O2 -std=gnu11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-response.c" -lm -o "$tmp/response"
 "$tmp/response"
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/controls"

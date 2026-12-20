@@ -10,7 +10,19 @@ typedef struct {
     uint8_t lead_timbre[16], lead_phrase[16], amb_mode[16], amb_bright[16],
             amb_density[16], amb_reverb[16], sparks_pitch[16], sparks_density[16], sparks_pan[16];
 } MelodyPattern;
+#ifdef MDMA_TARGET
+static MelodyPattern melody_patterns[19][4][8] __attribute__((section(".pool")));
+static int mdma_unpack_melody(void)
+{
+    /* The LCD canvas is not in use yet. Its first render clears it. */
+    _Static_assert(sizeof melody_patterns == melody_image_SIZE, "melody layout changed");
+    _Static_assert(sizeof cv_px >= 2u * BOOT_LZMA_PROBS, "decoder workspace");
+    return mdma_expand((uint8_t *)melody_patterns, sizeof melody_patterns,
+                       melody_image, sizeof melody_image, melody_image_CRC, cv_px);
+}
+#else
 #include "mdma_melody_patterns.h"
+#endif
 
 /* Walk the selected stable phrase forward and back. GRID samples the phrase on
  * beats; STABLE can follow every step. A high accent resolves after two steps. */

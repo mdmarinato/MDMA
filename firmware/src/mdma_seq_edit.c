@@ -200,7 +200,7 @@ static void panel_draft(unsigned knob,int direction)
         }
         draft.ready=true;
     }else if(!draft_matches(active_city,slot)){
-        panel_feedback("TURN K1 TO GENERATE FIRST");
+        panel_feedback("TURN KNOB 1 TO GENERATE FIRST");
     }else{
         if(direction<0){
             draft.ready=draft.preview=false;

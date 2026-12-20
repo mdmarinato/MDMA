@@ -55,6 +55,9 @@ static int panel_text(int x, int baseline, unsigned scale, uint16_t colour, unsi
     if (align == ALIGN_RIGHT) x -= width;
     if (align == ALIGN_CENTER) x -= width / 2;
     const int y = baseline - 7 * (int)scale + 1;
+#ifdef MDMA_TEXT_BOUNDS
+    MDMA_TEXT_BOUNDS(x,y,width,7*(int)scale,text);
+#endif
     for (; *text; ++text, x += 6 * (int)scale) {
         const unsigned letter = (uint8_t)*text;
         const unsigned base = letter == '~' || letter == '`' ? 'A' : letter == '^' ? 'O' : letter;
@@ -378,7 +381,7 @@ static void panel_home(void)
     const unsigned scene=panel_scene();
     panel_header(scene_names[scene],layer_ink[0]);
     panel_play_context(take_active?(take_steps?"RECORDING":"PLAY KEYS"):
-        sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGO SLOT":knob_bank==BANK_MIX?"HOLD GLO":"");
+        sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":knob_bank==BANK_MIX?"HOLD GLO":"");
     for (unsigned i = 0; i < LAYER_COUNT; ++i) {
         const unsigned layer = layer_order[i];
         const int y = 42 + 25 * (int)i;
@@ -423,7 +426,7 @@ static void panel_scl(void)
     const unsigned root = city_tonic[active_city], major = city_major[active_city];
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("SCALE", colour);
-    panel_hint("K1 ROOT    K2 MODE    REC FINE TUNE",PANEL_OFF);
+    panel_hint("KNOB 1 ROOT  KNOB 2 MODE  REC TUNING",PANEL_OFF);
     char heading[20];
     const unsigned prefix = panel_text_length(note_names[root]);
     memcpy(heading, note_names[root], prefix);
@@ -489,11 +492,44 @@ static void panel_edit(void)
     else if(!edit_until && !fill_active && !fill_queued)panel_hint("FX MIXER   SEL ENV   REC TOOLS",PANEL_OFF);
 }
 
+static void panel_advanced(void)
+{
+    static const char *const names[ADV_COUNT]={
+        "MIXER","USB OUTPUT","BLUETOOTH","FX CHAIN / EQ",
+        "DYNAMICS","MIDI CONTROLLER","VISUALIZERS","WI-FI"};
+    static const char *const detail[ADV_COUNT]={
+        "USB AND BLUETOOTH INPUTS","RAW OR AFTER FX","PAIR DEVICES AND CHOOSE CODECS",
+        "FIVE BANDS AND OUTPUT GAIN","PEAK LIMITER OR LM-MAXIMIZER",
+        "KNOBS AND KEYS OVER USB","METERS AND STEREO GRAPHS","JOIN A 2.4 GHZ NETWORK"};
+    const uint16_t ink=panel_city_colour(active_city);
+    panel_header("ADVANCED",ink);
+    if(advanced_confirm){
+        panel_row(53,149,true,ink);
+        panel_text(120,74,1,ink,ALIGN_CENTER,names[advanced_row]);
+        panel_text(120,91,1,C_WHITE,ALIGN_CENTER,detail[advanced_row]);
+        panel_text(120,113,1,C_WHITE,ALIGN_CENTER,"RESTART IN THIS MODE?");
+        panel_text(120,130,1,PANEL_OFF,ALIGN_CENTER,"SESSION SETTINGS WILL RESET");
+        panel_text(120,148,1,PANEL_OFF,ALIGN_CENTER,"HOLD HOME + GLO TO RETURN");
+        panel_confirm(false,ink);
+        panel_hint("RELEASE BOTH KEYS TO RETURN",PANEL_OFF);
+        return;
+    }
+    for(unsigned i=0;i<ADV_COUNT;i++){
+        int y=42+21*i;
+        bool selected=advanced_row==i;
+        panel_row(y,19,selected,ink);
+        panel_text(15,y+12,1,selected?ink:C_WHITE,ALIGN_LEFT,names[i]);
+        panel_text(222,y+12,1,PANEL_OFF,ALIGN_RIGHT,i==ADV_WIFI?"NETWORK":"ROUTER");
+    }
+    panel_hint(advanced_block?advanced_block:"SELECT ROW   SEL REVIEW   OCT- BACK",
+               advanced_block?ALERT:PANEL_OFF);
+}
+
 static void panel_global(void)
 {
     static const char *const names[GLO_COUNT]={
         "BPM RELEASE","CLOCK","SWING","BASS MODE","LEAD MODE","SKIN","CITY COLOR",
-        "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","RECORD MONITOR","MIDI LEARN"};
+        "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","RECORD MONITOR","MIDI LEARN","ADVANCED"};
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("GLOBAL", colour);
@@ -538,7 +574,7 @@ static void panel_global(void)
         tempo_manual[active_city]?"MANUAL":"AUTO",sources[qa_source],swing,
         city_bass_alien[active_city]?"ALIEN":"HOLD",city_lead_alien[active_city]?"ALIEN":"HOLD",
         prisma?"PRISMA":"CLASSIC",palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
-        reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF","SEL"};
+        reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF","SEL","SEL"};
     /* Titles belong to the visible rows and never take a SELECT detent.
      * Six settings span at most three groups, including a clipped first group. */
     static const char *const titles[GLO_COUNT]={
@@ -570,7 +606,7 @@ static void panel_global(void)
         panel_row(y,HEIGHT,selected,accent);
         panel_text(15,y+12,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
         panel_text(214,y+12,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
-        if(selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_SYSTEM && i!=GLO_MIDI){
+        if(selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_SYSTEM && i!=GLO_MIDI && i!=GLO_ADVANCED){
             panel_text(204-6*panel_text_length(values[i]),y+12,1,accent,ALIGN_LEFT,"<");
             panel_text(225,y+12,1,accent,ALIGN_RIGHT,">");
         }
@@ -578,6 +614,7 @@ static void panel_global(void)
     }
     const char *hint="SELECT ROW    ALGORITHM VALUE";
     if(global_row==GLO_MONITOR)hint=record_monitor?"ALGORITHM   HEAR KEYS ON RECORD":"ALGORITHM   RECORD KEYS SILENTLY";
+    if(global_row==GLO_ADVANCED)hint="SEL AUDIO ROUTER AND WI-FI";
     if(global_row==GLO_MIDI)hint="SEL ASSIGN A MIDI KNOB";
     if(global_row==GLO_SYSTEM)hint="SEL OR OCT+ OPEN SYSTEM";
     if(global_row==GLO_CREATE)hint="OCT+ REVIEW NEW CITY";
@@ -1024,6 +1061,7 @@ static void panel_render(void)
     case PAGE_EDIT: panel_edit(); break;
     case PAGE_PERF: panel_performance(header_only); break;
     case PAGE_GLO: panel_global(); break;
+    case PAGE_ADVANCED: panel_advanced(); break;
     case PAGE_SAVE: panel_save(); break;
     case PAGE_SCL: panel_scl(); break;
     case PAGE_LAB: panel_lab(); break;

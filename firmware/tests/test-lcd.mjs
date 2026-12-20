@@ -415,7 +415,7 @@ assert.deepEqual(area(168,2,64,17),arpTempo);
 const emptyFooter=box(204,30);
 turn(1,-2);assert.notDeepEqual(box(204,30),emptyFooter);
 level(2.8);assert.deepEqual(box(204,30),emptyFooter,'Stale drum fill setting');
-tap(7);turn(0,-1);tap(3);
+tap(7);turn(0,-2);tap(3);
 const noLearn=box(43,193);
 tap(3);level(2.8);assert.notDeepEqual(box(43,193),noLearn,'MIDI learning prompt vanished');
 tap(4);level(2.8);assert.deepEqual(box(43,193),noLearn,'Stale MIDI assignment');
@@ -546,13 +546,13 @@ for (const skin of ['prisma', 'classic']) {
   const top=box(40,168);
   const rail=()=>area(235,40,3,168);
   const start=rail();
-  for(let row=0;row<13;row++){
+  for(let row=0;row<14;row++){
     if(row)turn(0,1,.18);
     assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
     assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
     // The first title always belongs to the visible group. The others
     // precede group boundaries, never a separate selectable row.
-    const first=Math.min(7,Math.max(0,row-2));
+    const first=Math.min(8,Math.max(0,row-2));
     let y=40;
     for(let i=first;i<first+6;i++){
       if(i===first || [3,5,8,11].includes(i)){
@@ -564,6 +564,14 @@ for (const skin of ['prisma', 'classic']) {
     }
     assert(y<=208 && !box(y,215-y).some(Boolean),skin+' settings extend past viewport');
     if(row===5)shot('scroll');
+    if(row===13){
+      const settings=box(40,168);
+      tap(3);shot('advanced');
+      const mixer=box(40,168);assert.notDeepEqual(mixer,settings);
+      turn(0,-1);shot('advanced-wifi');
+      assert.notDeepEqual(box(40,168),mixer);
+      tap(0);assert.deepEqual(box(40,168),settings);
+    }
     if(row===11){
       const on=box(40,168);turn(1,1);shot('record-monitor');
       assert.notDeepEqual(box(40,168),on,'Record monitor did not change');
@@ -935,7 +943,7 @@ for(const skin of ['prisma','classic']){
   assert.deepEqual(box(202,35),peak,'ARP still displays scene changes');
   level(8);
   assert.deepEqual(box(202,35),peak,'ARP advanced away from the last manual scene');
-  tap(7);turn(0,-1);tap(3);shot('midi');
+  tap(7);turn(0,-2);tap(3);shot('midi');
   tap(8);tap(3);tap(13);shot('tuning');
 }
 console.log('Both skins passed live mixer, tone recall, manual ARP scene, rhythm and tool shortcuts.');
