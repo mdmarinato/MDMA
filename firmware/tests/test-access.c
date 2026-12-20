@@ -87,8 +87,21 @@ int main(void)
     unsigned said=speech;
     draw();assert(speech==said);
     access_request(where,sizeof where);draw();assert(speech>said);
-    page=PAGE_GLO;global_row=GLO_ADVANCED;draw();
-    assert(strstr(spoken,"ADVANCED") && !strstr(spoken,"DELETE CITY"));
+    page=PAGE_GLO;
+    for(unsigned skin=0;skin<2;skin++){
+        prisma=skin;
+        global_row=GLO_SWING;draw();
+        assert(strstr(spoken,"SWING") && !strstr(spoken,"SOUND"));
+        global_row=GLO_SYSTEM;draw();
+        assert(strstr(spoken,"Octave plus OPEN SYSTEM") && !strstr(spoken,"CITIES"));
+        global_row=GLO_MIDI;draw();
+        assert(!strstr(spoken,"Octave plus Octave plus"));
+        global_row=GLO_ADVANCED;draw();
+        assert(!strcmp(spoken,"GLOBAL ADVANCED Octave plus OPEN ADVANCED"));
+        global_confirmation=GLO_RESET+1;draw();
+        assert(strstr(spoken,"RESET") && strstr(spoken,"Octave plus CONFIRM"));
+        global_confirmation=0;
+    }
     page=PAGE_ADVANCED;advanced_row=ADV_MIXER;advanced_detail=true;draw();
     assert(strstr(spoken,"MIXER") && strstr(spoken,"FILTER"));
     enc[ENC_KNOB1]=-10;panel_scan_knobs();said=speech;

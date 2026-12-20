@@ -560,7 +560,14 @@ static void panel_settings(const char *const *names,const char *const *values,
         const uint16_t accent=global && (i==GLO_DELETE || i==GLO_RESET)?ALERT:colour;
         panel_row(y,HEIGHT,selected,accent);
         panel_text(15,y+12,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
+#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
+        /* The footer names both the key and its action on these rows. */
+        if(global && (i==GLO_SYSTEM || i==GLO_MIDI || i==GLO_ADVANCED))reader.selected=false;
+#endif
         panel_text(214,y+12,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
+#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
+        reader.selected=false; /* The next heading belongs to another group. */
+#endif
         if(global && selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_SYSTEM && i!=GLO_MIDI && i!=GLO_ADVANCED){
             panel_text(204-6*panel_text_length(values[i]),y+12,1,accent,ALIGN_LEFT,"<");
             panel_text(225,y+12,1,accent,ALIGN_RIGHT,">");

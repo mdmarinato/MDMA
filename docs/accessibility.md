@@ -28,4 +28,6 @@ Use a spare project for the first hardware pass. Check focus order and speech wi
 
 Run `make quick`, `make check` and `make verify`. The [internal preview digest](../firmware/preview.sha256) takes precedence for builds and emulator runs on this branch. The [candidate digest](../firmware/candidate.sha256) still points to the public RC5 test. Remove the preview manifest when promoting an approved candidate.
 
+A local check passed the firmware test messages through the [Reader port parser](https://github.com/charlesvestal/fm1-reader/blob/82740319ad4b0e48856e15b5f5ef65d0d555834d/web/fm1ports.js). Both skins have regression tests for focus across section headings, repeated key names and reset confirmations.
+
 The host harness decodes the display messages independently and compares all 57,600 pixels. It also checks changed tiles, a stalled USB queue, recovery from a full queue, speech focus, help, timeouts and private pages. The preview reserves 24 KiB in the existing pool for encoded updates. It uses no second full framebuffer.
