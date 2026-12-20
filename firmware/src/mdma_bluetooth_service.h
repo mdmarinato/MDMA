@@ -55,7 +55,7 @@ const char *mdma_bt_status(void)
     if(!bt_enabled)return "OFF";
     if(plat_bt_receiver_connected())return "CONNECTED";
     if(mdma_bt_pairing())return "PAIRING";
-    return "READY";
+    return "ON - IDLE";
 }
 void mdma_bt_poll(void)
 {

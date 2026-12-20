@@ -49,6 +49,9 @@ static const uint8_t prisma_face[][9]={
 };
 static void prisma_word(int x,int y,const char *text,int scale,uint16_t ink)
 {
+#ifdef MDMA_TEXT_BOUNDS
+    if(*text)MDMA_TEXT_BOUNDS(x,y,(8*(int)panel_text_length(text)-1)*scale,9*scale,text);
+#endif
     for(;*text;text++,x+=8*scale){
         int index=*text>='A' && *text<='Z'?*text-'A':
                   *text>='0' && *text<='9'?26+*text-'0':-1;

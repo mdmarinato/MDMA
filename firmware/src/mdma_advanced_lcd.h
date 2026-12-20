@@ -82,16 +82,17 @@ static void panel_advanced(void)
     }
     if(advanced_row==ADV_WIFI){network_draw();return;}
     if(advanced_row==ADV_RADIO){panel_radio(ink);return;}
-    panel_header(advanced_row==ADV_BT?"BT AUDIO":names[advanced_row],ink);
+    /* Keep full labels in the list and card, clear of the transport icon. */
+    panel_header(advanced_row==ADV_BT?"BT":advanced_row==ADV_USB?"USB":names[advanced_row],ink);
     if(advanced_row==ADV_BT || advanced_row==ADV_USB){
         bool bt=advanced_row==ADV_BT;
         panel_row(53,56,true,ink);
-        panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,bt?"BLUETOOTH AUDIO":"USB AUDIO");
+        panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,bt?(mdma_bt_pairing()?"FM1 BT RECEIVER":"BLUETOOTH AUDIO"):"USB AUDIO");
         panel_text(120,94,1,C_WHITE,ALIGN_CENTER,bt?mdma_bt_status():mdma_usb_status());
         if(bt){
             panel_text(120,123,1,ink,ALIGN_CENTER,!mdma_bt_enabled()?"OCT+ ENABLE":
                 mdma_bt_connected()?"AUDIO LINK ACTIVE":mdma_bt_pairing()?"OCT+ STOP PAIRING":"OCT+ PAIR FOR 60 SECONDS");
-            panel_text(120,143,1,PANEL_OFF,ALIGN_CENTER,"PAIRED THIS SESSION");
+            panel_text(120,143,1,PANEL_OFF,ALIGN_CENTER,"KNOWN DEVICES THIS SESSION");
             unsigned found=0;
             for(unsigned i=0;i<4;i++){
                 char id[5];
