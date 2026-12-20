@@ -114,62 +114,28 @@ static void panel_help(void)
         break;
     case PAGE_ADVANCED:
         title="ADVANCED";
-        if(native_tab){
-            if(!native_view){
-                TIP("SELECT","CHOOSE TOOL");
-                TIP("OCT+","OPEN");
-                TIP("OCT-","BACK TO GLO");
-                TIP("RC1 MODES","RESTART REQUIRED");
-            }else if(native_row==NATIVE_USB){
-                TIP("SELECT","CHOOSE USB ROUTE");
-                TIP("OCT+","APPLY");
-                TIP("OCT-","CANCEL OR BACK");
-                TIP("MASTER","SETS USB LEVEL");
-                TIP("MUTE USB","SPEAKERS STAY ON");
-            }else{
-                if(native_row<NATIVE_MIX)TIP("SELECT","CHANGE VIEW");
-                else if(native_row<NATIVE_MIDI)TIP("SELECT","CHOOSE LAYER");
-                if(native_row>=NATIVE_MIX)TIP("KNOB1-KNOB4",native_row==NATIVE_MIDI?"SEND CC 16 TO 19":"EDIT VALUES");
-                if(native_row==NATIVE_PHASE)TIP("MONO","VERTICAL");
-                TIP("OCT-","BACK TO ADVANCED");
-            }
-            break;
-        }
-        TIP("SELECT","CHOOSE MODE");
-        TIP("OCT-","CANCEL OR BACK");
-        TIP("OCT+",advanced_confirm?"CONFIRM RESTART":"REVIEW RESTART");
-        TIP("AFTER RESTART",advanced_row==ADV_WIFI?"WI-FI CONTROLS":"AUDIO ROUTER CONTROLS");
-        if(advanced_row==ADV_BT){
-            TIP("ALGORITHM","ENABLE BLUETOOTH");
-            TIP("SAVE","APPLY CHANGES");
-            TIP("HOLD OCT+","PAIR PHONE");
-        }else if(advanced_row==ADV_WIFI){
-            TIP("OCT+","JOIN WPA2 NETWORK");
-            TIP("PLAY/STOP","LISTEN ON LOCAL WI-FI");
-            TIP("SAVE","REVIEW NETWORK REMOVAL");
-        }else if(advanced_row==ADV_MIXER){
-            TIP("KNOB1 / KNOB2","USB / BLUETOOTH INPUT");
-            TIP("KNOB3","USB OUTPUT LEVEL");
-            TIP("PLAY/STOP","MUTE MASTER");
-        }else if(advanced_row==ADV_USB){
-            TIP("ALGORITHM","CHOOSE USB SOURCE");
-            TIP("SAVE","APPLY ROUTING");
-            TIP("GLO","OPEN ROUTER MIXER");
-        }else if(advanced_row==ADV_EQ || advanced_row==ADV_DYNAMICS){
-            TIP("HOLD FX","TOGGLE WHOLE CHAIN");
-            TIP("SEL","BYPASS THIS EFFECT");
-            if(advanced_row==ADV_EQ)TIP("SELECT","CHOOSE BAND OR GAIN");
-            else TIP("EDIT","CHOOSE DYNAMICS MODE");
-        }else if(advanced_row==ADV_MIDI){
-            TIP("ALGORITHM","ENABLE MIDI");
-            TIP("SAVE","APPLY SETTINGS");
-            TIP("REC","START WITH USB CONNECTED");
+        if(!native_view){
+            TIP("SELECT","CHOOSE TOOL");
+            TIP("OCT+","OPEN");
+            TIP("OCT-","BACK TO GLO");
+            TIP("FILES","CITY DESIGNER VIA USB");
+        }else if(native_row==NATIVE_FILES){
+            TIP("USB MIDI","OPEN CITY DESIGNER");
+            TIP("OCT+","STOP FOR RESTORE");
+            TIP("OCT-","BACK TO ADVANCED");
+        }else if(native_row==NATIVE_USB){
+            TIP("SELECT","CHOOSE USB ROUTE");
+            TIP("OCT+","APPLY");
+            TIP("OCT-","CANCEL OR BACK");
+            TIP("MASTER","SETS USB LEVEL");
+            TIP("MUTE USB","SPEAKERS STAY ON");
         }else{
-            TIP("HOME","NEXT VIEW");
-            TIP("SELECT","CHOOSE SOURCE");
-            TIP("EDIT","SCALE AND COLORS");
+            if(native_row<NATIVE_MIX)TIP("SELECT","CHANGE VIEW");
+            else if(native_row<NATIVE_MIDI)TIP("SELECT","CHOOSE LAYER");
+            if(native_row>=NATIVE_MIX)TIP("KNOB1-KNOB4",native_row==NATIVE_MIDI?"SEND CC 16 TO 19":"EDIT VALUES");
+            if(native_row==NATIVE_PHASE)TIP("MONO","VERTICAL");
+            TIP("OCT-","BACK TO ADVANCED");
         }
-        TIP("HOME + GLO","HOLD THEN RELEASE TO EXIT");
         break;
     case PAGE_GLO:
         title="GLOBAL";

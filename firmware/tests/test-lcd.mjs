@@ -566,14 +566,10 @@ for (const skin of ['prisma', 'classic']) {
     if(row===13){
       const settings=box(40,168);
       tap(1);shot('advanced');
-      for (const view of ['scope','phase','levels','mix','fx','eq','cc','dynamics','usb']){
+      for (const view of ['scope','phase','levels','mix','fx','eq','cc','dynamics','usb','files']){
         tap(1);shot('live-'+view);tap(0);turn(0,1);
       }
-      tap(1);
-      const wireless=box(40,168);assert.notDeepEqual(wireless,settings);
-      turn(0,1);shot('advanced-wifi');
-      assert.notDeepEqual(box(40,168),wireless);
-      tap(0);tap(0);assert.deepEqual(box(40,168),settings);
+      tap(0);assert.deepEqual(box(40,168),settings);
     }
     if(row===11){
       const on=box(40,168);turn(1,1);shot('record-monitor');

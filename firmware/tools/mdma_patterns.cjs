@@ -72,6 +72,25 @@ const melody = table('melody_patterns', 'MelodyPattern', get => {
 fs.writeFileSync('firmware/src/mdma_groove_patterns.h', header + drums);
 fs.writeFileSync('firmware/src/mdma_melody_patterns.h', header + melody);
 
+// Only these seven lanes are read by the instrument. Store each distinct
+// row once. Reusing the same table traversal preserves city and scene order.
+const lanes = new Map();
+const compact = table('melody_patterns', 'MelodyPattern', get => {
+  const p=get(2), l=get(3), s=get(5);
+  return literal([p.pluck_notes, p.pluck_density, p.pluck_spacing, l.lead_notes,
+    s.spk_pitch, s.spk_density, s.spk_pan].map((row, i) => {
+    const type = i === 0 || i === 3 ? 'int8_t' : 'uint8_t';
+    const key = type + ':' + literal(row);
+    if (!lanes.has(key)) {
+      const name = 'melody_row_' + lanes.size;
+      lanes.set(key, {name, code: 'static const ' + type + ' ' + name + '[16]=' + literal(row) + ';'});
+    }
+    return lanes.get(key).name;
+  }));
+});
+fs.writeFileSync('firmware/src/mdma_melody_rows.h',
+  header + [...lanes.values()].map(r => r.code).join('\n') + '\n' + compact);
+
 const colours = ['BBE46E','38BFFF','EAC568','FF704F','A69CFF','74D192','E8DF9F','FF80A7',
   'E986EA','DEA368','FFB35C','DBF54B','80A4E7','4ADDCC','CBA3DB','B6CCD9'];
 const transliterate = name => name === 'ЧОРНОБИЛЬ' ? 'CHORNOBIL'

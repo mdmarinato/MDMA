@@ -61,11 +61,10 @@ static void tour(void)
             }
             global_row=0;
         }else if(page==PAGE_ADVANCED){
-            native_tab=false;
-            for(advanced_row=0;advanced_row<ADV_COUNT;advanced_row++){
-                review();advanced_confirm=true;review();advanced_confirm=false;
+            for(native_row=0;native_row<NATIVE_COUNT;native_row++){
+                native_view=false;review();native_view=true;review();
             }
-            advanced_row=0;
+            native_view=false;native_row=0;
         }else if(page==PAGE_SEQ){
             for(seq_layer=0;seq_layer<LAYER_COUNT;seq_layer++){
                 review();
@@ -95,41 +94,14 @@ static void switching(void)
     groove_autosave_boot();
     press(BTN_SEL);assert(page==PAGE_GLO);
     press(BTN_OCT_UP);
-    assert(page==PAGE_ADVANCED && native_tab);
-    enc[ENC_SELECT]=-1;panel_scan_knobs();
-    press(BTN_OCT_UP);assert(!native_tab);
-    for(unsigned i=0;i<ADV_COUNT;i++){
-        assert(advanced_row==i);
-        press(BTN_SEL);assert(!advanced_confirm && mode_consume()==ADV_COUNT);
-        press(BTN_OCT_UP);assert(advanced_confirm && !advanced_block);
-        press(BTN_OCT_DOWN);assert(!advanced_confirm && page==PAGE_ADVANCED);
-        press(BTN_OCT_UP);
-        qa_running=1;
-        press(BTN_OCT_UP);assert(!advanced_confirm && advanced_block && mode_consume()==ADV_COUNT);
-        qa_running=0;
-        qa_save_pending=true;press(BTN_OCT_UP);assert(advanced_block);qa_save_pending=false;
-        take_active=true;assert(mode_blocked());take_active=false;
-        groove_enabled=3;press(BTN_OCT_UP);assert(advanced_block);groove_enabled=0;
-        press(BTN_OCT_UP);press(BTN_OCT_UP);
-        assert(mode_consume()==i && mode_consume()==ADV_COUNT);
-        enc[ENC_SELECT]=1;panel_scan_knobs();
-    }
-    mode_request(ADV_BT);mdma_request.page=ADV_WIFI;assert(mode_consume()==ADV_COUNT);
-    mode_request(ADV_COUNT);assert(mode_consume()==ADV_COUNT);
-    assert(mode_exit(3,100)==EXIT_WAIT && mode_exit(0,300)==EXIT_NONE);
-    assert(mode_exit(3,400)==EXIT_WAIT && mode_exit(3,1400)==EXIT_WAIT);
-    assert(mode_exit(1,1500)==EXIT_WAIT && mode_exit(0,1510)==EXIT_READY);
-    assert(mode_exit(0,1520)==EXIT_NONE);
+    assert(page==PAGE_ADVANCED);
     ++groove_edits[0].bpm;
-    press(BTN_OCT_UP);assert(advanced_block && !advanced_confirm);
-    press(BTN_OCT_DOWN);press(BTN_OCT_DOWN);
     unsigned bpm=groove_edits[0].bpm;
     qa_running=1;groove_enabled=3;
     for(unsigned skin=0;skin<2;skin++){
         prisma=skin;
-        enc[ENC_SELECT]=1;panel_scan_knobs();
-        assert(native_tab && !advanced_block);
-        for(unsigned i=0;i<NATIVE_LEGACY;i++){
+        native_row=0;
+        for(unsigned i=0;i<NATIVE_FILES;i++){
             assert(native_row==i && !native_view);
             review();
             press(BTN_OCT_UP);
@@ -174,12 +146,19 @@ static void switching(void)
             review();
             if(i==NATIVE_PHASE)assert(!scope.count);
             press(BTN_OCT_DOWN);
-            assert(!native_view && native_tab && page==PAGE_ADVANCED);
-            assert(mode_consume()==ADV_COUNT && qa_running && groove_enabled==3);
+            assert(!native_view &&  page==PAGE_ADVANCED);
+            assert(qa_running && groove_enabled==3);
             assert(groove_edits[0].bpm==bpm);
             enc[ENC_SELECT]=1;panel_scan_knobs();
         }
-        assert(native_row==NATIVE_LEGACY);review();
+        assert(native_row==NATIVE_FILES);review();
+        press(BTN_OCT_UP);assert(native_open() && qa_running && groove_enabled==3);
+        press(BTN_OCT_DOWN);assert(qa_running && groove_enabled==3);
+        qa_ready_mask=3;
+        press(BTN_OCT_UP);press(BTN_OCT_UP);
+        assert(!qa_running && !groove_enabled && native_open() && before_break==3);
+        assert(groove_edits[0].bpm==bpm);
+        press(BTN_OCT_DOWN);panel_all_layers();qa_running=1;groove_enabled=3;
     }
 }
 

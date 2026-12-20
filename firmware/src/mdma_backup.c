@@ -53,7 +53,9 @@ static int mdma_backup_service(void)
         else if(mdma_store_pending(&groove_store))status=2;
         else if(!groove_save_ready || restore_failed)status=1;
     }else status=1;
-    last_ms=fm1_ms;
+    transfer_at=last_ms=fm1_ms;
+    transfer_op=op;transfer_status=status;
+    transfer_bytes=op==2 && !status?at+(size-10)/2:op==4?offset:0;
     ota_frame_done();
     reply[7]=(uint8_t)status;reply[size++]=0xf7;
     ota_wire_send(reply,size);

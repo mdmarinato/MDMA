@@ -20,6 +20,8 @@ _Static_assert(GROOVE_RECORD <= GROOVE_SECTOR - MDMA_STORE_HEADER - 4u, "city re
 _Static_assert(FL_GUARD(GROOVE_BASE, 2u * GROOVE_SECTOR), "groove pair outside app store");
 static MdmaStore groove_store;
 static bool groove_save_ready,background_save,safe_boot;
+static unsigned transfer_op,transfer_bytes,transfer_status;
+static uint32_t transfer_at;
 #define POINT_BASE 0xF4000u
 _Static_assert(FL_GUARD(POINT_BASE,8u*GROOVE_SECTOR),"return points outside store");
 static unsigned save_row,save_action,save_kind;

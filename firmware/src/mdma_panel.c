@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-#include "mdma_modes.h"
 #include "mdma_usb.h"
 enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI, PAGE_ADVANCED };
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
@@ -56,10 +55,10 @@ static bool prisma=true;
 static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
-static unsigned advanced_row;
-enum { NATIVE_SCOPE, NATIVE_PHASE, NATIVE_LEVELS, NATIVE_MIX, NATIVE_FX, NATIVE_EQ, NATIVE_MIDI, NATIVE_DYNAMICS, NATIVE_USB, NATIVE_LEGACY, NATIVE_COUNT };
+enum { NATIVE_SCOPE, NATIVE_PHASE, NATIVE_LEVELS, NATIVE_MIX, NATIVE_FX, NATIVE_EQ, NATIVE_MIDI, NATIVE_DYNAMICS, NATIVE_USB, NATIVE_FILES, NATIVE_COUNT };
 static unsigned native_row;
-static bool native_tab=true, native_view;
+static bool native_view;
+static bool files_playing(void);
 static uint8_t native_cc[4]={64,64,64,64};
 static const unsigned dynamics_params[4]={DUCK_DEPTH,DUCK_ATTACK,DUCK_RELEASE,LIMITER};
 static volatile uint8_t *native_values(void)
@@ -71,10 +70,9 @@ static volatile uint8_t *native_values(void)
 }
 static bool native_open(void)
 {
-    return page==PAGE_ADVANCED && native_tab && native_view;
+    return page==PAGE_ADVANCED && native_view;
 }
-static bool advanced_confirm;
-static const char *advanced_block;
+
 static unsigned global_row, seq_layer, drum_lane, edit_row;
 static bool edit_held, edit_used, help_visible;
 static uint32_t edit_at, seq_at, observed_city_switch;
@@ -300,9 +298,7 @@ static void panel_global_press(int32_t direction)
 {
     if(global_row==GLO_ADVANCED){
         if(direction>0){
-            native_tab=true;native_view=false;
-            advanced_confirm=false;
-            advanced_block=0;
+            native_view=false;
             page=PAGE_ADVANCED;
             panel_show();
         }
@@ -403,8 +399,8 @@ static void panel_scan_knobs(void)
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
         return;
     }
-    if(native_open() && native_row==NATIVE_USB){
-        if(select){usb_choice=panel_cycle(usb_choice,select,USB_ROUTES);panel_show();}
+    if(native_open() && native_row>=NATIVE_USB){
+        if(select && native_row==NATIVE_USB){usb_choice=panel_cycle(usb_choice,select,USB_ROUTES);panel_show();}
         fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
         return;
@@ -448,10 +444,7 @@ static void panel_scan_knobs(void)
     if(page==PAGE_MIX_TOOLS || page==PAGE_MIDI || page==PAGE_ADVANCED){
         if(select){
             if(page==PAGE_ADVANCED){
-                if(native_tab)native_row=panel_cycle(native_row,select,native_view?NATIVE_MIX:NATIVE_COUNT);
-                else advanced_row=panel_cycle(advanced_row,select,ADV_COUNT);
-                advanced_confirm=false;
-                advanced_block=0;
+                native_row=panel_cycle(native_row,select,native_view?NATIVE_MIX:NATIVE_COUNT);
             }
             else if(page==PAGE_MIDI){learn_armed=false;learn_target=panel_cycle(learn_target,select,8);}
             else mix_tool=panel_cycle(mix_tool,select,MIX_TOOL_COUNT);
@@ -719,19 +712,11 @@ static bool audition_input(uint32_t b,uint32_t released)
     return false;
 }
 
-/* Read the project only when explicitly asked to leave. Check again at
- * confirmation because transport and USB restores can change underneath. */
-static const char *mode_blocked(void)
+/* Navigation never launches another runtime. Transfer remains read-only
+ * until the existing City Designer protocol receives a valid write. */
+static bool files_playing(void)
 {
-    if(!quiet() || take_active || qa_running || fm1_in.notes || queued_city<CITY_COUNT)
-        return "STOP PLAYBACK AND RELEASE ALL KEYS";
-    if(qa_save_pending || mdma_store_pending(&groove_store) || restore_pending)
-        return "WAIT FOR SAVE OR RESTORE";
-    if(safe_boot || !flash_ok)return "RESTART IN NORMAL MODE";
-    uint8_t work[GROOVE_RECORD];
-    if(!project_encode(work) || saved_fingerprint(work)!=autosave_hash)
-        return "SAVE THE MAIN PROJECT FIRST";
-    return 0;
+    return groove_enabled || qa_running || groove_sounding;
 }
 
 static void panel_advanced_buttons(uint32_t b)
@@ -740,30 +725,19 @@ static void panel_advanced_buttons(uint32_t b)
     if(b & (1u<<BTN_HOME))page=PAGE_HOME;
     else if(b & (1u<<BTN_GLO))page=PAGE_GLO;
     else if(b==(1u<<BTN_OCT_DOWN)){
-        if(advanced_confirm || advanced_block){advanced_confirm=false;advanced_block=0;}
-        else if(!native_tab)native_tab=true;
-        else if(native_view)native_view=false;
+        if(native_view)native_view=false;
         else page=PAGE_GLO;
-    }else if(b==(1u<<BTN_OCT_UP) && native_tab){
-        if(native_row==NATIVE_LEGACY)native_tab=false;
-        else{
-            if(native_row==NATIVE_USB){
-                if(native_view)usb_route=usb_choice;
-                else usb_choice=usb_route;
-            }
-            native_view=true;
-        }
     }else if(b==(1u<<BTN_OCT_UP)){
-        advanced_block=mode_blocked();
-        if(advanced_block)advanced_confirm=false;
-        else if(!advanced_confirm)advanced_confirm=true;
-        else{
-#ifdef MDMA_TARGET
-            mdma_launch(advanced_row);
-#else
-            mode_request(advanced_row);
-#endif
+        if(native_row==NATIVE_USB){
+            if(native_view)usb_route=usb_choice;
+            else usb_choice=usb_route;
+        }else if(native_row==NATIVE_FILES && native_view && files_playing() &&
+                 !take_active && !fm1_in.notes && !restore_pending && !mdma_store_pending(&groove_store)){
+            qa_running=0;
+            if(qa_ready_mask)panel_all_layers();
+            else panel_set_layers(0);
         }
+        native_view=true;
     }
     panel_show();
 }

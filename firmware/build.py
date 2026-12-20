@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 from memory_report import measure
-from advanced.prepare import build as build_modes
+
 
 FIRMWARE = Path(__file__).resolve().parent
 OUT = FIRMWARE.parent / "build"
@@ -154,7 +154,6 @@ def main():
         subprocess.run([FIRMWARE / "prepare-dinghy.sh", source], check=True)
         tests = [FIRMWARE / "tests/run-all.sh"]
         if mode != "test":
-            build_modes(work / "router", source, CACHE / "advanced")
             env = dict(os.environ, JIELI_TOOLCHAIN=str(compiler), AC79_SDK=str(sdk),
                        PYTHON=sys.executable, BOARD="fm1", MODEL="pro",
                        DINGHY_DEFS=os.environ.get("DINGHY_DEFS", "") + " -Werror=implicit-function-declaration")

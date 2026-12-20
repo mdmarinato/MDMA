@@ -559,10 +559,32 @@ static void native_usb(uint16_t ink)
     panel_hint(usb_choice==usb_route?"SELECT ROUTE   OCT- BACK":"OCT+ APPLY   OCT- CANCEL",PANEL_OFF);
 }
 
-static void panel_native(uint16_t ink)
+static void native_files(uint16_t ink)
 {
-    static const char *names[NATIVE_COUNT]={"SCOPE","PHASE","LEVELS","MIXER","FX","EQ","MIDI CC","DYNAMICS","USB OUT","RC1 MODES"};
-    static const char *details[NATIVE_COUNT]={"WAVE + SPECTRUM","VECTORSCOPE","SIX LAYERS","LAYER MIX","LAYER SENDS","FOUR BANDS","KNOB1-KNOB4","DUCK + LIMIT","TO COMPUTER","RESTART"};
+    const bool recent=transfer_op && fm1_ms-transfer_at<30000;
+    const bool busy=restore_pending || mdma_store_pending(&groove_store);
+    const bool playing=files_playing();
+    const char *status=busy?"WRITING":safe_boot?"SAFE BOOT":recent && transfer_status==1?"CHECK TRANSFER":
+        !recent?"READY":transfer_op<=2?"EXPORT":transfer_op<6?"IMPORT":
+        transfer_op==6?"RESTORED":"READ SAVED";
+    panel_text(12,61,1,ink,ALIGN_LEFT,"CITY DESIGNER");
+    panel_text(228,61,1,C_WHITE,ALIGN_RIGHT,"USB MIDI");
+    panel_row(74,62,false,ink);
+    panel_text(120,103,2,C_WHITE,ALIGN_CENTER,status);
+    cv_rect(16,117,208,5,PANEL_DIM);
+    if(recent && transfer_bytes && transfer_bytes<=GROOVE_RECORD)
+        cv_rect(16,117,208*transfer_bytes/GROOVE_RECORD,5,ink);
+    panel_text(120,163,1,C_WHITE,ALIGN_CENTER,playing?"LIVE EXPORT AVAILABLE":"USE CITY DESIGNER OVER USB");
+    panel_text(120,184,1,PANEL_OFF,ALIGN_CENTER,playing?"STOP FOR SAVED DATA OR RESTORE":"BACK UP BEFORE RESTORING");
+    panel_hint(busy?"WAIT FOR WRITE":take_active?"FINISH RECORDING":fm1_in.notes?"RELEASE KEYS":
+               playing?"OCT+ STOP   OCT- BACK":"OCT- BACK",PANEL_OFF);
+}
+
+static void panel_advanced(void)
+{
+    const uint16_t ink=panel_city_colour(active_city);
+    static const char *names[NATIVE_COUNT]={"SCOPE","PHASE","LEVELS","MIXER","FX","EQ","MIDI CC","DYNAMICS","USB OUT","FILES"};
+    static const char *details[NATIVE_COUNT]={"WAVE + SPECTRUM","VECTORSCOPE","SIX LAYERS","LAYER MIX","LAYER SENDS","FOUR BANDS","KNOB1-KNOB4","DUCK + LIMIT","TO COMPUTER","CITY DESIGNER"};
     panel_header(native_view?names[native_row]:"ADVANCED",ink);
     panel_context(native_view && native_row>=NATIVE_MIX && native_row<NATIVE_MIDI?layer_label[selected_layer]:"LIVE",ink);
     if(native_view){
@@ -570,6 +592,7 @@ static void panel_native(uint16_t ink)
         else if(native_row==NATIVE_PHASE)native_phase(ink);
         else if(native_row==NATIVE_LEVELS)live_draw(ink);
         else if(native_row==NATIVE_USB)native_usb(ink);
+        else if(native_row==NATIVE_FILES)native_files(ink);
         else native_controls(ink);
         return;
     }
@@ -580,52 +603,6 @@ static void panel_native(uint16_t ink)
         panel_text(225,y+12,1,i==native_row?C_WHITE:PANEL_OFF,ALIGN_RIGHT,details[i]);
     }
     panel_hint("SELECT VIEW   OCT+ OPEN   OCT- BACK",PANEL_OFF);
-}
-
-static void panel_advanced(void)
-{
-    static const struct {
-        const char *section,*name,*purpose,*action;
-    } modes[ADV_COUNT]={
-        [ADV_BT]       ={"WIRELESS","BLUETOOTH","PHONE AUDIO","HOLD OCT+ TO PAIR WHEN ENABLED"},
-        [ADV_WIFI]     ={0,"WI-FI","LOCAL AUDIO","JOIN WI-FI THEN PRESS PLAY/STOP"},
-        [ADV_MIXER]    ={"AUDIO ROUTER","MIXER","USB AND BLUETOOTH","KNOB1-KNOB3 INPUTS AND SEND"},
-        [ADV_USB]      ={0,"USB OUTPUT","RECORD TO COMPUTER","CHOOSE A SOURCE THEN PRESS SAVE"},
-        [ADV_EQ]       ={0,"FX CHAIN / EQ","FIVE BANDS","HOLD FX FOR CHAIN   SEL TO BYPASS"},
-        [ADV_DYNAMICS] ={0,"DYNAMICS","LIMITER","EDIT CHOOSES LIMITER OR MAXIMIZER"},
-        [ADV_MIDI]     ={"TOOLS","MIDI CONTROLLER","USB NOTES AND KNOBS","ENABLE MIDI THEN SAVE AND PRESS REC"},
-        [ADV_VISUAL]   ={0,"VISUALIZERS","STEREO METERS","HOME CHANGES VIEW   SELECT SOURCE"}
-    };
-    const uint16_t ink=panel_city_colour(active_city);
-    if(native_tab){panel_native(ink);return;}
-    panel_header("ADVANCED",ink);
-    if(advanced_confirm){
-        panel_row(49,154,true,ink);
-        panel_text(120,68,1,ink,ALIGN_CENTER,modes[advanced_row].name);
-        panel_text(120,86,1,C_WHITE,ALIGN_CENTER,modes[advanced_row].action);
-        panel_text(120,110,1,C_WHITE,ALIGN_CENTER,advanced_row==ADV_WIFI?
-                   "RESTART IN WI-FI MODE?":"RESTART IN AUDIO ROUTER?");
-        panel_text(120,128,1,PANEL_OFF,ALIGN_CENTER,"SAVED PROJECTS STAY ON THE FM-1");
-        panel_text(120,145,1,PANEL_OFF,ALIGN_CENTER,"SESSION SETTINGS WILL RESET");
-        panel_confirm(false,ink);
-        panel_hint("HOLD HOME + GLO AND RELEASE TO EXIT",PANEL_OFF);
-        return;
-    }
-    /* Keep every destination visible, with no cursor stops on headings. */
-    int y=39;
-    for(unsigned i=0;i<ADV_COUNT;i++){
-        if(modes[i].section){
-            panel_text(11,y+10,1,ink,ALIGN_LEFT,modes[i].section);
-            y+=14;
-        }
-        bool selected=advanced_row==i;
-        panel_row(y,15,selected,ink);
-        panel_text(14,y+10,1,selected?ink:C_WHITE,ALIGN_LEFT,modes[i].name);
-        panel_text(225,y+10,1,selected?C_WHITE:PANEL_OFF,ALIGN_RIGHT,modes[i].purpose);
-        y+=16;
-    }
-    panel_hint(advanced_block?advanced_block:"SELECT   OCT+ REVIEW   OCT- BACK",
-               advanced_block?ALERT:PANEL_OFF);
 }
 
 static void panel_global(void)
@@ -1086,7 +1063,7 @@ static void panel_render(void)
     const unsigned transport = (qa_running?2u:0u) | !!groove_enabled;
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
     const bool live_due = fm1_ms - panel_live_at >= interval;
-    if(native_open() && native_row==NATIVE_USB && fm1_ms-full_at>=500u)panel_dirty=true;
+    if(native_open() && native_row>=NATIVE_USB && fm1_ms-full_at>=250u)panel_dirty=true;
     if(native_open() && native_row<NATIVE_MIX && fm1_ms-full_at>=interval*(native_row==NATIVE_LEVELS?1u:2u))panel_dirty=true;
     if(page==PAGE_LAB && !tool_menu && fm1_ms-full_at>=(lab_tab==LAB_LIVE?interval:lab_tab==LAB_SCOPE?interval*2:500u) &&
        (lab_tab==LAB_SCOPE || lab_tab==LAB_LIVE || lab_tab==LAB_SYSTEM))panel_dirty=true;
