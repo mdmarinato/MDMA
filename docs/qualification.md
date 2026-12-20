@@ -11,6 +11,7 @@
 - The router uses 394,816 of 491,264 bytes of application SRAM. The Wi-Fi runtime uses 179,948 of 475,136 bytes. The two additional images and instrument never run concurrently. A warm restart checks the one-use request and the decompressed image CRC before transferring control.
 - The panel harness renders 2,508 combinations of layer, skin, page, confirmation and help. It checks instrument text bounds and collisions. Emulated display captures cover the actual pages, including the additional router and wireless destinations.
 - The Advanced storage test checks both the 256-byte page buffer and full-record writer. A failing read or foreign sector stops the write. Tests interrupt before the ownership stamp, payload and final header, then retry and load. The independent router fixture also interrupts a 522-byte preset bank page by page.
+- The patched router UI suite passed with simulated inputs and audio. Its flash fixture recovered the earlier preset bank after each interruption, allowed a retry and fell back to the earlier slot after payload corruption.
 - The Wi-Fi host harness uses test doubles for the radio, LCD and network. It checks password masking, wrong input length, joining, forgetting, rejected writes, unavailable ports, malformed packets, sender isolation, stereo output, overflow and silence on underrun.
 - Chromium and Firefox passed the City Designer tests with simulated SysEx, backup and migration, MIDI, six stems and mobile layout. A real device and cable remain necessary.
 
