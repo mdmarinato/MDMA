@@ -13,8 +13,15 @@ main{width:min(100%,560px);margin:auto;padding:clamp(16px,5vh,54px) 16px 24px}
 header,.bar,.row,form,.strip{display:flex;align-items:center;gap:10px}
 header,.bar,.strip{justify-content:space-between}
 header{margin:0 0 16px}
-header img{width:clamp(112px,31vw,164px);height:auto}
+header img{width:112px;height:auto}
 header div{text-align:right}
+header small{margin-right:auto;letter-spacing:0;color:var(--dim);font-size:10px}
+header b{display:block;color:var(--ink);font-size:14px}
+@media(max-width:550px){
+  header{flex-wrap:wrap;gap:4px 10px}
+  header img{width:94px}
+  header div{width:100%;display:flex;align-items:center;justify-content:space-between}
+}
 header strong{display:block;color:var(--ink);font:900 clamp(26px,6vw,40px)/1 var(--mono);letter-spacing:-.05em}
 small,label,header span,.strip,.bar,footer{font:700 12px/1.5 var(--mono);letter-spacing:.06em}
 header span,.bar,label,a{color:var(--ink)}
@@ -63,6 +70,7 @@ body.live main{padding-top:12px}
 <main>
 <header>
 <img src="data:image/png;base64,MDMA_SPLASH" alt="MDMA Firmware" width="240" height="180">
+<small><b>by mdmarinato</b>MAKE MUSIC. NOT PROJECTS.</small>
 <div><strong>FM-1 RADIO</strong><span id="skin">LOCAL NETWORK</span></div>
 </header>
 <div class="strip"><div class="topic"><span id="link">RADIO LOGIN</span><span data-tip="Connection">Radio and Wi-Fi → Radio Login share one session on your private network. UDP is a separate input for an audio sender such as FFmpeg.</span></div><span>44.1 kHz · STEREO</span></div>
@@ -88,7 +96,6 @@ body.live main{padding-top:12px}
 <option value="https://stream.nightride.fm/nightride.mp3">Nightride</option>
 <option value="https://icecast.radiofrance.fr/fip-midfi.mp3">FIP</option>
 <option value="https://icecast.radiofrance.fr/fipelectro-midfi.mp3">FIP Electro</option>
-<option id="full" value="https://radio.referencias.xyz/listen/full_radio/radio.mp3">Full Radio · retry stream</option>
 </select>
 <div class="topic"><label for="query">STATION SEARCH</label><span data-tip="Find stations">Find sends the station name to Radio Browser. Results appear in Radio Stations. Some providers block playback from other sites.</span></div>
 <form id="search"><input id="query" aria-label="Station name" placeholder="Search stations" required maxlength="64"><button>Find</button></form>
@@ -97,7 +104,7 @@ body.live main{padding-top:12px}
 <input type="file" id="file" accept="audio/*">
 </section>
 <footer>Keep this tab open and start at low volume.<br>Press ENV on the login or Radio screen to disconnect.
-<nav aria-label="Sources and project"><a href="https://referencias.xyz/radio/" target="_blank" rel="noopener">Full Radio</a>
+<nav aria-label="Sources and project">
 <a href="https://nightride.fm/" target="_blank" rel="noopener">Nightride</a> <a href="https://www.radiofrance.fr/fip" target="_blank" rel="noopener">FIP</a>
 <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a><a href="https://github.com/mdmarinato/MDMA" target="_blank" rel="noopener noreferrer">MDMA source on GitHub</a></nav></footer>
 </main>
@@ -222,9 +229,7 @@ async function play(){
   halt();
   const token=generation;
   const name=selected();
-  const problem=!file.files.length&&list.value===$('full').value
-    ?'Full Radio is unavailable at its published stream. Select FIP Electro or a local file.'
-    :'Source unavailable. Try another station or a local file.';
+  const problem='Source unavailable. Try another station or a local file.';
   $('title').textContent=name;say('Opening source…');
   try{
     ctx ||= new AudioContext({sampleRate:44100});
@@ -277,14 +282,20 @@ $('search').onsubmit=async e=>{
     const q=new URLSearchParams({name:$('query').value,limit:30,hidebroken:true,order:'votes',reverse:true});
     const r=await fetch('https://de1.api.radio-browser.info/json/stations/search?'+q);
     const rows=await r.json();
-    const urls=new Set();
+    const urls=new Set(),options=Array.from(list.options);
+    const known=new Set(options.map(o=>o.value)),labels=new Set(options.map(o=>o.text));
     for(const row of rows){
       const url=row.url_resolved;
-      if(typeof row.name!=='string'||!row.name||row.hls||!/^https:\/\//i.test(url)||urls.has(url))continue;
+      const name=typeof row.name==='string'&&row.name.trim().slice(0,50);
+      if(!name||row.hls||typeof url!=='string'||!/^https:\/\//i.test(url)||urls.has(url))continue;
       urls.add(url);
-      if(!Array.from(list.options).some(o=>o.value===url))list.add(new Option(row.name.slice(0,50),url));
+      if(known.has(url))continue;
+      let label=name;
+      for(let n=2;labels.has(label);n++)label=name+' · '+n;
+      labels.add(label);
+      list.add(new Option(label,url));
     }
-    status.textContent=urls.size?urls.size+' results. Choose from Stations. Some streams block browser playback.':'No supported HTTPS streams found.';
+    status.textContent=urls.size?urls.size+(urls.size===1?' result':' results')+'. Choose from Stations. Some streams block browser playback.':'No supported HTTPS streams found.';
   }catch{status.textContent='Directory unavailable. Presets and local files still work.'}
 };
 </script>

@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Exercise the actual compressed FM-1 page offline with a local fixture."""
 import gzip
+from io import BytesIO
 import os
 from pathlib import Path
 import sys
+import wave
 
 from playwright.sync_api import sync_playwright
 
@@ -15,11 +17,23 @@ html = gzip.decompress(page_response().split(b"\r\n\r\n", 1)[1])
 origin = "http://fm1.test/"
 
 
+def stereo_wav():
+    data = BytesIO()
+    with wave.open(data, "wb") as wav:
+        wav.setparams((2, 2, 44100, 0, "NONE", ""))
+        # Opposite polarity lets the test distinguish PCM from silence and mono.
+        wav.writeframes((b"\x00\x20\x00\xe0" * 50 + b"\x00\xe0\x00\x20" * 50) * 882)
+    return data.getvalue()
+
+
 def serve(route):
     req = route.request
     if req.url == origin:
         route.fulfill(content_type="text/html", body=html)
-    elif req.url in (origin + "poll", origin + "stop"):
+    elif req.url.startswith("https://de1.api.radio-browser.info/"):
+        route.fulfill(json=[{"name": "Flashback", "url_resolved": url} for url in
+                            ("https://one.test/", "https://two.test/", "https://one.test/", "http://bad.test/")])
+    elif req.url in (origin + "poll", origin + "stop", origin + "title", origin + "pcm"):
         ok = req.headers.get("x-mdma") == "123456"
         route.fulfill(status=200 if ok else 403, body="000147F5" if ok else "")
     else:
@@ -47,6 +61,11 @@ with sync_playwright() as playwright:
                     if code == "000000":
                         page.get_by_text("OFFLINE", exact=True).wait_for()
                 page.wait_for_selector("#library")
+            logo = page.locator("header img").bounding_box()
+            credit = page.get_by_text("by mdmarinato", exact=True).bounding_box()
+            assert credit["x"] >= logo["x"] + logo["width"]
+            assert logo["y"] <= credit["y"] < logo["y"] + logo["height"]
+            assert "MAKE MUSIC. NOT PROJECTS." in page.locator("header").inner_text()
             for button in page.locator(".tip:visible").all():
                 seen.add(button.get_attribute("aria-label"))
                 if mobile:
@@ -65,10 +84,29 @@ with sync_playwright() as playwright:
         page.keyboard.press("Shift+Tab")
         assert page.locator("[role=tooltip]:visible").count() == 1
         page.keyboard.press("Escape")
-        page.select_option("#stations", index=3)
+        assert page.locator("#stations option").all_text_contents() == ["Nightride", "FIP", "FIP Electro"]
+        assert "Full Radio" not in page.content()
+        page.fill("#query", "Flashback")
+        for _ in range(2):
+            with page.expect_response(lambda r: "radio-browser.info" in r.url):
+                page.click("#search button")
+            page.get_by_text("2 results.", exact=False).wait_for()
+            labels = page.locator("#stations option").all_text_contents()
+            assert labels[3:] == ["Flashback", "Flashback · 2"], labels
+        page.select_option("#stations", label="FIP Electro")
         page.click("#play")
-        page.get_by_text("Full Radio is unavailable", exact=False).wait_for()
+        page.get_by_text("Source unavailable", exact=False).wait_for()
+        page.set_input_files("#file", {"name": "stereo.wav", "mimeType": "audio/wav", "buffer": stereo_wav()})
+        with page.expect_request(lambda r: r.url == origin + "pcm" and any(r.post_data_buffer)) as audio:
+            page.click("#play")
+        block = audio.value.post_data_buffer
+        assert len(block) == 8192
+        samples = memoryview(block).cast("h")
+        assert any(l > 7000 and r < -7000 for l, r in zip(samples[::2], samples[1::2]))
+        with page.expect_request(origin + "stop"):
+            page.click("#stop")
+        page.get_by_text("Stopped.", exact=True).wait_for()
         assert page.locator("#library").is_visible() and not errors, errors
         page.close()
     chrome.close()
-print("Radio source, eight help topics, pairing, unavailable stream and phone layout passed.")
+print("Radio pairing, help, search, unavailable stream, stereo PCM, stop and responsive layout passed.")
