@@ -1,14 +1,14 @@
 # Roadmap
 
-## Testing 0.8.6-rc9
+## Testing 0.8.6-rc10
 
-1. Retest the RC5 and RC7 Radio crashes with the [RC9 checklist](hardware.md). Check both wireless startup paths and the GLO shortcut and panel lights. Start with a local file, then a live station, then a groove. Record any fault codes. Repeat MIDI Learn and the Wi-Fi keyboard, which had separate reset reports on RC2.
+1. Retest the RC5 and RC7 Radio crashes with the [RC10 checklist](hardware.md). Check both wireless startup paths and the GLO shortcut and panel lights. Start with a local file, then a live station, then a groove. Record any fault codes. Repeat MIDI Learn and the Wi-Fi keyboard, which had separate reset reports on RC2.
 2. Verify each [native section](advanced.md#sections) on the device. Track missing functions separately from features awaiting physical tests. Recheck memory and audio deadlines under load.
 3. Compare the new build with the RC1 feature list before release. Document any remaining gaps and obtain owner sign-off on the exact package.
 
 ## Accessibility on hardware
 
-The [USB accessibility tools](accessibility.md) are included in RC9. Test Reader speech, repeat, confirmation prompts and single-control updates with a screen reader user. Test Big Screen in both skins while playing and recording. Confirm that wireless credentials and codes stay private. Check audio timing and memory under load before release.
+The [USB accessibility tools](accessibility.md) are included in RC10. Test Reader speech, repeat, confirmation prompts and single-control updates with a screen reader user. Test Big Screen in both skins while playing and recording. Confirm that wireless credentials and codes stay private. Check audio timing and memory under load before release.
 
 ## RC1 test plan
 

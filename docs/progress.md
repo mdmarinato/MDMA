@@ -2,8 +2,8 @@
 
 ## Resume
 
-- [MDMA 0.8.6-rc9](../downloads/v0.8.6-rc9/README.md) updates the [Radio player](advanced.md#radio). The owner reported that all presets except Full Radio played on the previous build. RC9 removes that preset and distinguishes streams with the same name. Stable stays at 0.8.5.
-- Retest the RC5 and RC7 Radio failures on RC9. Review the separate RC2 reset reports and obtain owner approval before release. See the [software checks](qualification.md) and [device checklist](hardware.md).
+- [MDMA 0.8.6-rc10](../downloads/v0.8.6-rc10/README.md) shortens the two audio headers after RC9 device feedback. Bluetooth behavior stays the same. Stable stays at 0.8.5.
+- Check both skins, pairing and [USB accessibility](accessibility.md). Repeat the wireless checks on this image. See the [software checks](qualification.md) and [device checklist](hardware.md).
 - Current source work keeps the instrument running in [Advanced](advanced.md). Run the [unified checks](release-review.md) against a fresh build. Identify the firmware by its own digest.
 
 ## RC1 evidence

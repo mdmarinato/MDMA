@@ -1,6 +1,19 @@
-# Software checks · MDMA 0.8.6-rc9
+# Software checks · MDMA 0.8.6-rc10
 
-[Download and test plan](../downloads/v0.8.6-rc9/README.md) · [Memory report](../downloads/v0.8.6-rc9/memory.json) · [Device checklist](hardware.md)
+[Download and test plan](../downloads/v0.8.6-rc10/README.md) · [Memory report](../downloads/v0.8.6-rc10/memory.json) · [Device checklist](hardware.md)
+
+SHA-256 `40acdc819b98945345283974983a46ad22d0aa841fe1e199872f2b2e1bd7e71f`. The package is 612,252 bytes. Application code uses 489,752 of 581,564 bytes. Static data uses 83,360 of 98,304 bytes.
+
+## RC10 checks
+
+- Two fresh builds produced identical firmware and memory reports. FM-1 Emu opened all ten Advanced sections and returned without changing any of the five save pairs. Screenshots confirmed the short BT and USB titles and full labels in the cards.
+
+- All 16 quick checks passed. The display test checked 3,000 panel and help frames across both skins, including Prisma glyph bounds and the transport indicator. The Bluetooth test verified the 60-second pairing timeout and return to READY. Reader v1 and Big Screen v2 passed the host protocol tests.
+- The owner reported good operation on RC9 and supplied photos of crowded titles. Verify the shorter headers and Reader on a physical FM-1. The full audio timing report below applies only to RC9.
+
+## Archived MDMA 0.8.6-rc9
+
+[Package](../downloads/v0.8.6-rc9/README.md) · [Memory report](../downloads/v0.8.6-rc9/memory.json)
 
 SHA-256 `14661de9ab85c5f7ad78a69fec8025b73bdd9b9d02693f72961b10f88fa1a940`. The package is 612,252 bytes. Application code uses 489,852 of 581,564 bytes. Static data uses 83,360 of 98,304 bytes. The pool has 20,300 bytes left at link time.
 

@@ -1,12 +1,12 @@
 # Build and test MDMA
 
-Run commands from the repository root. The [candidate manifest](../firmware/candidate.sha256) identifies [0.8.6-rc9](../downloads/v0.8.6-rc9/README.md). The [release manifest](../firmware/release.sha256) identifies stable 0.8.5.
+Run commands from the repository root. The [candidate manifest](../firmware/candidate.sha256) identifies [0.8.6-rc10](../downloads/v0.8.6-rc10/README.md). The [release manifest](../firmware/release.sha256) identifies stable 0.8.5.
 
-Use the candidate digest for RC9. Run `make verify` to compare a clean build and run the host suite. A separate preview digest is only for development before staging a test package.
+Use the candidate digest for RC10. Run `make verify` to compare a clean build and run the host suite. A separate preview digest is only for development before staging a test package.
 
 ## Unified development build
 
-Run `make quick` for host checks and `python3 firmware/build.py build --candidate 0.8.6-rc9` to stage the single-application image. Record its SHA-256 and memory report. Check [Advanced](advanced.md) in both skins and repeat the [physical tests](hardware.md) on the exact image.
+Run `make quick` for host checks and `python3 firmware/build.py build --candidate 0.8.6-rc10` to stage the single-application image. Record its SHA-256 and memory report. Check [Advanced](advanced.md) in both skins and repeat the [physical tests](hardware.md) on the exact image.
 
 The build fetches [Audio Router db71f37](https://github.com/maxravedj/fm1-audio-router/tree/db71f370aa3b327e298b818855ba952dd3b9948f) to compile radio support into the instrument. The [display patch](../firmware/patches/lcd-st7789v.patch) backports Dinghy 0.6.1 initialization to the pinned base. The [Radio build](../firmware/hub/prepare.py) fetches lwIP 2.2.1 at a fixed revision, embeds the single HTML page and checks the send window. The host suite exercises the same TCP sources on an in-memory network. Run `firmware/tests/run-hub.sh` from the repository root to run this test alone. A first checkout requires network access. It uses the Dinghy toolchain described below. The older router application, its settings and its boot sequence belong to the RC1 build.
 
@@ -92,7 +92,7 @@ See [emulator results](lab.md#emulator-results) for measured limits. The stack r
 
 ## Stage the next candidate
 
-To try a new version before a manifest exists, run `python3 firmware/build.py build --candidate 0.8.6-rc9` with the intended RC number. Only development builds accept this option. It writes the package, SHA-256 and memory report under `build/`. It does not change a reference hash. Retain earlier packages and checksums separately. Compare independent builds before recording a new candidate, then run `make verify` and `make bench` with the correct emulator directory.
+To try a new version before a manifest exists, run `python3 firmware/build.py build --candidate 0.8.6-rc10` with the intended RC number. Only development builds accept this option. It writes the package, SHA-256 and memory report under `build/`. It does not change a reference hash. Retain earlier packages and checksums separately. Compare independent builds before recording a new candidate, then run `make verify` and `make bench` with the correct emulator directory.
 
 ## Reproduce the build
 

@@ -1,5 +1,10 @@
 # Release history
 
+## 0.8.6-rc10 · hardware testing
+
+- Shorten the large audio headers to BT and USB. Keep the full menu and card labels, font sizes, controls and Bluetooth states.
+- Include Prisma lettering in text collision checks and test the space reserved for the playback indicator. [Download RC10 and check the display](downloads/v0.8.6-rc10/README.md).
+
 ## 0.8.6-rc9 · hardware testing
 
 - Remove the failed Full Radio preset and footer link. Keep Nightride, FIP and FIP Electro in the same order as the FM-1 controls.

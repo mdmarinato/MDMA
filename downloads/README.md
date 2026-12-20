@@ -6,7 +6,8 @@
 
 | Version | Firmware | Checksum | Notes |
 | --- | --- | --- | --- |
-| Test · 0.8.6-rc9 | [Raw download](https://raw.githubusercontent.com/mdmarinato/MDMA/cb25b6dfe79904d721336359330327a1f8b79a7e/downloads/v0.8.6-rc9/mdma-0.8.6-rc9.fwsc) | [SHA-256](v0.8.6-rc9/SHA256SUMS) | [Before testing](v0.8.6-rc9/README.md) |
+| Test · 0.8.6-rc10 | [Raw download](https://raw.githubusercontent.com/mdmarinato/MDMA/8354192383d700a23ba570b7e5f6c7c19ff78a9c/downloads/v0.8.6-rc10/mdma-0.8.6-rc10.fwsc) | [SHA-256](v0.8.6-rc10/SHA256SUMS) | [Before testing](v0.8.6-rc10/README.md) |
+| Archived · 0.8.6-rc9 | [Raw download](https://raw.githubusercontent.com/mdmarinato/MDMA/cb25b6dfe79904d721336359330327a1f8b79a7e/downloads/v0.8.6-rc9/mdma-0.8.6-rc9.fwsc) | [SHA-256](v0.8.6-rc9/SHA256SUMS) | [Before testing](v0.8.6-rc9/README.md) |
 | Archived · 0.8.6-rc8 | [Raw download](https://raw.githubusercontent.com/mdmarinato/MDMA/8e1481d019e5a0ccd7f447e8e5cdcbf22d94ee64/downloads/v0.8.6-rc8/mdma-0.8.6-rc8.fwsc) | [SHA-256](v0.8.6-rc8/SHA256SUMS) | [Before testing](v0.8.6-rc8/README.md) |
 | Archived · 0.8.6-rc7 | [Raw download](https://raw.githubusercontent.com/mdmarinato/MDMA/e36d8458db913be0c8a47d522f8800ce36c33a21/downloads/v0.8.6-rc7/mdma-0.8.6-rc7.fwsc) | [SHA-256](v0.8.6-rc7/SHA256SUMS) | [Before testing](v0.8.6-rc7/README.md) |
 | Archived · 0.8.6-rc5 | [Raw download](https://raw.githubusercontent.com/mdmarinato/MDMA/d69a5ae7c834de15493546f5c0829b089a82b631/downloads/v0.8.6-rc5/mdma-0.8.6-rc5.fwsc) | [SHA-256](v0.8.6-rc5/SHA256SUMS) | [Before testing](v0.8.6-rc5/README.md) |

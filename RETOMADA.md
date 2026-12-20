@@ -1,8 +1,8 @@
-# MDMA 0.8.6-rc9 test handoff
+# MDMA 0.8.6-rc10 test handoff
 
-[RC9 package and test order](downloads/v0.8.6-rc9/README.md) · [Software checks](docs/qualification.md) · [Previous RC8](downloads/v0.8.6-rc8/README.md)
+[RC10 package and test order](downloads/v0.8.6-rc10/README.md) · [Software checks](docs/qualification.md) · [Previous RC9](downloads/v0.8.6-rc9/README.md)
 
-The owner reported playback on the previous build for all presets except Full Radio. RC9 removes that preset, labels alternate streams and restores the splash credit beside the browser logo. It retains the RC8 power checks and redraw changes. The cause of the earlier resets remains unconfirmed.
+The owner reported good operation on RC9 apart from crowded audio titles and asked about pairing. RC10 keeps the existing Bluetooth states and uses BT and USB in the large headers. Check the title spacing, Reader over USB MIDI and Bluetooth on the physical unit.
 
 ## Before promoting 0.8.6
 

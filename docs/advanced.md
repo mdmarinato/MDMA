@@ -1,6 +1,6 @@
 # Advanced inside the instrument
 
-**[MDMA 0.8.6-rc9](../downloads/v0.8.6-rc9/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
+**[MDMA 0.8.6-rc10](../downloads/v0.8.6-rc10/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
 
 1. Double-tap **GLO** to open Advanced. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**.
 2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. Pressing the encoder button **SEL** has no navigation action.
@@ -29,7 +29,7 @@ Start with MASTER low and host monitoring off. Mixer, FX, EQ and Meters share on
 
 ## Connecting external audio
 
-**Bluetooth Classic.** Enable pairing and choose **FM1 BT Receiver** on one phone within 60 seconds. The native receiver targets SBC stereo at 44.1 or 48 kHz. It mixes at half level with the instrument. READY means enabled with pairing closed. PAIRING opens discovery for up to 60 seconds. CONNECTED requires a secure audio link. CLOSING means the radio is still shutting down. Up to four paired audio sources appear with the last four hexadecimal digits of their Bluetooth address. They are held in RAM. Pair again after power cycling.
+**Bluetooth Classic.** Open Bluetooth, press OCT+ to enable it, then press OCT+ again to start pairing. On your phone, choose **FM1 BT Receiver** within 60 seconds. The native receiver targets SBC stereo at 44.1 or 48 kHz. It mixes at half level with the instrument. OFF disables the receiver and frees the radio for Wi-Fi. READY keeps pairing closed but allows a known phone to reconnect during this session. The paired list records devices seen during this session. Check CONNECTED for the current link. PAIRING opens discovery for up to 60 seconds. CONNECTED requires a secure audio link. CLOSING means the radio is still shutting down. Up to four paired audio sources appear with the last four hexadecimal digits of their Bluetooth address. They are held in RAM. Pair again after power cycling.
 
 **USB Audio.** Set host playback to 16-bit stereo at 44.1 kHz. Raise knob 1 slowly. Recording on the computer uses 16-bit stereo at 44.1 or 48 kHz. The monitor mixes host playback after the recording tap so the host return stays out of its own recording.
 

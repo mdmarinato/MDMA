@@ -40,9 +40,9 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 ## Development
 
-**[Test MDMA 0.8.6-rc9](https://raw.githubusercontent.com/mdmarinato/MDMA/cb25b6dfe79904d721336359330327a1f8b79a7e/downloads/v0.8.6-rc9/mdma-0.8.6-rc9.fwsc)** · [Matching editor and test plan](downloads/v0.8.6-rc9/README.md) · [SHA-256](downloads/v0.8.6-rc9/SHA256SUMS)
+**[Test MDMA 0.8.6-rc10](https://raw.githubusercontent.com/mdmarinato/MDMA/8354192383d700a23ba570b7e5f6c7c19ff78a9c/downloads/v0.8.6-rc10/mdma-0.8.6-rc10.fwsc)** · [Matching editor and test plan](downloads/v0.8.6-rc10/README.md) · [SHA-256](downloads/v0.8.6-rc10/SHA256SUMS)
 
-RC9 removes the unavailable Full Radio preset, labels alternate streams and places the splash credit beside the player logo. Double-tap **GLO** to open Advanced. [USB accessibility](docs/accessibility.md) remains available. Retest the RC5 and RC7 playback crashes on a backed-up FM-1. Keep 0.8.5 for live sets.
+RC10 shortens the Bluetooth and USB Audio page titles to **BT** and **USB**. The menu still shows the full names. Double-tap **GLO** to open Advanced. [Bluetooth pairing](docs/advanced.md#sections) and [Reader](docs/accessibility.md) work as in RC9. Back up your project before testing and keep 0.8.5 for live sets.
 
 [Archived MDMA 0.8.6-rc1](https://raw.githubusercontent.com/mdmarinato/MDMA/da372f4451f1e553d934e78250d12660f542e406/downloads/v0.8.6-rc1/mdma-0.8.6-rc1.fwsc) · [Before installing](downloads/v0.8.6-rc1/README.md) · [Verification and open checks](docs/release-review.md) · [Advanced mode notices](firmware/notices/README.md)
 

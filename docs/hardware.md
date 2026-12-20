@@ -1,6 +1,6 @@
 # FM-1 device checklist
 
-Test [0.8.6-rc9](../downloads/v0.8.6-rc9/README.md) with this checklist. For the 0.8.6-rc1 download, use the [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md). The steps here cover the unified development build.
+Test [0.8.6-rc10](../downloads/v0.8.6-rc10/README.md) with this checklist. For the 0.8.6-rc1 download, use the [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md). The steps here cover the unified development build.
 
 Start with the [candidate review](release-review.md). Also repeat the instrument checks below. Record device ID, firmware digest and any failure, with personal data removed.
 
