@@ -1,6 +1,8 @@
-# FM-1 controls · MDMA 0.8.5
+# FM-1 controls · MDMA 0.8.6-rc1
 
 [Screens](screens.md) · [Performance and MIDI](performance.md) · [Projects and rollback](production.md)
+
+Record Monitor, Advanced and the new layer shortcuts require the [test firmware](../downloads/v0.8.6-rc1/README.md). For 0.8.5 use the [stable controls](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md).
 
 ## Play, shape and mix
 
@@ -107,7 +109,7 @@ From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose 
 
 ## GLO · tempo, modes and cities
 
-Press GLO to open or close the page. Turn SELECT to scroll through thirteen settings. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
+Press GLO to open or close the page. Turn SELECT to scroll through fourteen settings. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
 
 | Row | Setting |
 | --- | --- |
@@ -123,6 +125,7 @@ Press GLO to open or close the page. Turn SELECT to scroll through thirteen sett
 | RESET CITIES | Turn ALGORITHM to choose CURRENT CITY or ALL CITIES. CURRENT CITY resets the selected city’s settings and patterns. ALL CITIES restores the three factory cities to their defaults and removes every generated city. |
 | RECORD MONITOR | ON auditions local white keys during a take. OFF records silently. Playback and MIDI continue. |
 | MIDI LEARN | Press SEL to open the [controller assignments](performance.md#midi). GLO returns to settings. |
+| ADVANCED | Press SEL to open [Audio Router and Wi-Fi](advanced.md). SELECT highlights, SEL reviews, OCT- cancels and OCT+ restarts. |
 
 To generate, delete or reset, press OCT+ to open the confirmation. Press OCT+ again to proceed or OCT- to cancel.
 

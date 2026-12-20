@@ -1,5 +1,7 @@
 # City Designer, backups and restore
 
+**Testing 0.8.6-rc1** · [Use the matching editor](../downloads/v0.8.6-rc1/README.md) in normal instrument mode. The city backup format follows 0.8.5. Router and Wi-Fi settings are separate and excluded from project exports.
+
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 
 **0.8.5.** City cycles use PHR3. Keep your original JSON and follow [the downgrade procedure](production.md#city-cycles) before reinstalling 0.8.2. An older readable city backup remains available when the newer copy has invalid city data. Writes to that pair remain blocked. A committed deletion still takes precedence.

@@ -1,4 +1,6 @@
-# FM-1 device checklist · 0.8.5
+# FM-1 device checklist · 0.8.6-rc1
+
+Start with the [candidate review](release-review.md). Also repeat the instrument checks below. Record device ID, firmware digest and any failure, with personal data removed.
 
 The final firmware still needs a physical pass. [Software results](qualification.md) cover the emulator and host. Keep a [backup](backup.md) and test with a copy of a set.
 

@@ -1,5 +1,7 @@
 # MDMA Studio and project guide
 
+**Testing 0.8.6-rc1** · [Use the matching editor](../downloads/v0.8.6-rc1/README.md) in normal instrument mode. The city backup format follows 0.8.5. Router and Wi-Fi settings are separate and excluded from project exports.
+
 [Download 0.8.5](../downloads/v0.8.5/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
 
 **Back up your cities before installing.** Keep the original JSON and previous firmware. The main set and the separate CITY BACKUP use different flash slots. A JSON export covers the main set.
@@ -14,7 +16,7 @@ Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Sp
 
 ### Move a pattern
 
-1. Enter SEQ. Hold SEQ and press OCT− to copy. Release SEQ to stay on the page. A short press of SEQ alone still exits.
+1. Enter SEQ. Hold SEQ and press OCT- to copy. Release SEQ to stay on the page. A short press of SEQ alone still exits.
 2. Choose the destination. Drums copy all six visible rows for the current scene and variation, including a visible draft. The destination keeps its timing, dynamics, probability rules and effect locks. Apply or cancel any pending draft before pasting.
 3. Bass, Pluck, Lead and Sparks exchange manual notes, rests, ties and Auto across layers and variations. Auto follows the destination generator. Melodic overrides apply across scenes. Amb has no step pattern.
 4. Hold SEQ and press OCT+ to paste. REC undoes the change and SEL redoes it. If the shared records or compressed bytes run out, the original pattern stays intact. Clear unused overrides or simplify the set before retrying.
@@ -43,14 +45,14 @@ The table follows 0.8.5. For an older installation, use its [matching guide](../
 | Page | Try this | Expected result |
 | --- | --- | --- |
 | LIST, MAP or MIXER | Press black keys 1–4. | Choose the Intro, Groove, Tension or Peak drum scene directly. |
-| ARP | Hold white keys. Use OCT− / OCT+ for layers and PRESETS for cities. | Play even if every layer was off. A city change during playback waits for the bar. |
+| ARP | Hold white keys. Use OCT- / OCT+ for layers and PRESETS for cities. | Play even if every layer was off. A city change during playback waits for the bar. |
 | ARP · Scenes | Select Peak on the fourth black key and hold a chord for several bars. | Peak stays selected. Keys 5–10 toggle layers. SEL switches to Direct. |
 | GLO → MIDI LEARN | Open with SEL. Turn SELECT to a target, press SEL and move a MIDI controller. | SEL cancels learning. ENV clears the selected assignment. |
 | ARP · Fill | Start drums, turn ALGORITHM and tap REC. | A two-step fill plays on the last two steps of the next bar. Tap REC again before the bar to cancel. |
 | SEQ · Drums | Press ALL with no lanes muted, then press it again. | All lanes mute together. If any are muted, ALL clears the mutes. |
 | MAP | Press SEL for STATIC VIEW. Tap REC to open Scope. | Audio continues. Press SEL again for LIVE VIEW. |
 | MAP · Motion | Hold REC to adjust motion. | Turn SELECT and ALGORITHM to assign X and Y. Release REC to return. |
-| SAVE | Use SELECT for MAIN SAVE or CITY BACKUP. Turn ALGORITHM to change scope or action. | OCT+ opens the review. Check the city and action, then confirm with OCT+ or cancel with OCT−. |
+| SAVE | Use SELECT for MAIN SAVE or CITY BACKUP. Turn ALGORITHM to change scope or action. | OCT+ opens the review. Check the city and action, then confirm with OCT+ or cancel with OCT-. |
 
 **MAIN SAVE** defaults to all cities. Autosave normally waits for 33 seconds of silence. CURRENT CITY leaves other edits in memory and pauses autosave. Use ALL CITIES to keep the whole set and resume autosave. Resetting all cities clears a city-only pause. A pending change to the project format still needs an explicit ALL CITIES save. **CITY BACKUP** uses the former POINT 2 slot. Check the displayed name before replacing, loading or deleting the copy. A USB backup of the main set excludes that copy.
 

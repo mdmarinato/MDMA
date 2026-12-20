@@ -1,6 +1,11 @@
 # Release history
 
-## Unreleased
+## 0.8.6-rc1 · testing
+
+- Enter Bluetooth, Wi-Fi, Mixer, USB output, FX chain / EQ, Dynamics, MIDI controller and Visualizers from [GLO → Advanced](docs/advanced.md). Review the restart and hold HOME + GLO for one second, then release to return.
+- Block a restart during playback, an active take, pending storage work or unsaved project edits. Check the compressed runtime before starting it.
+- Receive local stereo PCM over Wi-Fi on request. Mask password entry and report failed network storage or unavailable ports.
+- Check eight round trips in FM-1 Emu and verify that all five instrument save pairs are unchanged. [Physical tests remain open](docs/release-review.md).
 
 - Use OCT- and OCT+ for layer selection in Tuning, Mutes and Scope on both skins.
 - Turn off RECORD MONITOR in GLO to record white keys without auditioning them over playback.

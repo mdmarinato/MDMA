@@ -1,32 +1,36 @@
-# Software checks · MDMA 0.8.5
+# Software checks · MDMA 0.8.6-rc1
 
-[Download](../downloads/v0.8.5/README.md) · [Reproduce the checks](build.md) · [Physical FM-1 checklist](hardware.md)
+[Candidate](../downloads/v0.8.6-rc1/README.md) · [Reproduce the checks](build.md) · [Release review](release-review.md) · [0.8.5 results](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/qualification.md)
 
 ## Coverage
 
-- All eight quick checks and the full host suite passed.
-- The LCD suite exercised both skins, manual scenes, help, bank switching, recording, drum auditions and city changes.
-- The offline renderer matched all 19 reference MGR6 mixes and event streams. Chromium and Firefox passed the editor suite with simulated SysEx, MIDI, six stems and mobile layout.
-- Migration checks covered old saves, interrupted conversion, CRC recovery and restart after saving a project.
-- Against RC4, playback and the six-layer recording matched sample for sample at 60 MHz. At 100 MHz the RMS differences were 0.0166 dB and 0.0553 dB respectively. Neither capture clipped.
+- Three builds matched the pinned SHA-256, including the independent verification build. All ten quick checks and the full host suite passed. The emulated round trips returned to the instrument from all eight destinations and preserved the five instrument save pairs byte for byte on the test image.
+- The capture run produced 125 views per instrument skin and a separate set of prompt, help and landing screens for all eight Advanced entries. CI also runs the storage harness directly against the patched platform without the firmware toolchains.
 
-The measurements below describe FM-1 Emu. The final package still needs a hardware pass.
+- Test firmware SHA-256 `fbca4866dcd9b34dfd4728d3b436a724521d2b1dd1616b86cc69ebb91e2c6234`. The MDMA application occupies 498,256 of 581,564 bytes. The 612,218-byte installer has separate packaging overhead.
+- The router uses 394,816 of 491,264 bytes of application SRAM. The Wi-Fi runtime uses 179,948 of 475,136 bytes. The two additional images and instrument never run concurrently. A warm restart checks the one-use request and the decompressed image CRC before transferring control.
+- The panel harness renders 2,508 combinations of layer, skin, page, confirmation and help. It checks instrument text bounds and collisions. Emulated display captures cover the actual pages, including the additional router and wireless destinations.
+- The Advanced storage test checks both the 256-byte page buffer and full-record writer. A failing read or foreign sector stops the write. Tests interrupt before the ownership stamp, payload and final header, then retry and load. The independent router fixture also interrupts a 522-byte preset bank page by page.
+- The Wi-Fi host harness uses test doubles for the radio, LCD and network. It checks password masking, wrong input length, joining, forgetting, rejected writes, unavailable ports, malformed packets, sender isolation, stereo output, overflow and silence on underrun.
+- Chromium and Firefox passed the City Designer tests with simulated SysEx, backup and migration, MIDI, six stems and mobile layout. A real device and cable remain necessary.
 
 ## Audio timing
 
-`mdma-0.8.5.fwsc` · SHA-256 `76cb48dddc4296ff47cb4bd5b001597fc3b3448a227853388fcec49a32d1cda1`
+The measurements below describe the normal instrument in FM-1 Emu. They are separate from wireless codec latency and USB round-trip time.
+
+`mdma-0.8.6-rc1.fwsc` · SHA-256 `fbca4866dcd9b34dfd4728d3b436a724521d2b1dd1616b86cc69ebb91e2c6234`
 
 | Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dry | 4,095.21 µs | 29.43% | 6,207 | 3,584.83 µs | 38.22% | 6,207 |
-| EQ | 3,792.46 µs | 34.64% | 6,205 | 3,557.88 µs | 38.69% | 6,207 |
-| Roll | 4,118.67 µs | 29.02% | 1,379 | 2,949.21 µs | 49.17% | 1,378 |
-| Stress | 4,661.38 µs | 19.67% | 6,891 | 3,790.67 µs | 34.67% | 6,891 |
-| Lab | 4,477.58 µs | 22.84% | 2,068 | 3,079.17 µs | 46.94% | 2,067 |
-| Studio | 4,607.79 µs | 20.59% | 2,067 | 3,512.08 µs | 39.47% | 2,068 |
-| City 16 | 4,618.96 µs | 20.40% | 5,512 | 3,313.67 µs | 42.89% | 5,513 |
-| Live | 4,076.58 µs | 29.75% | 1,380 | 3,519.62 µs | 39.34% | 1,380 |
+| Dry | 3,790.29 µs | 34.68% | 6,206 | 3,559.46 µs | 38.66% | 6,207 |
+| EQ | 3,838.29 µs | 33.85% | 6,207 | 3,591.67 µs | 38.10% | 6,208 |
+| Roll | 4,116.04 µs | 29.07% | 1,378 | 2,946.38 µs | 49.22% | 1,378 |
+| Stress | 4,646.04 µs | 19.93% | 6,891 | 3,767.71 µs | 35.07% | 6,891 |
+| Lab | 4,477.75 µs | 22.83% | 2,068 | 2,990.29 µs | 48.47% | 2,067 |
+| Studio | 4,611.92 µs | 20.52% | 2,067 | 3,910.79 µs | 32.60% | 2,068 |
+| City 16 | 4,615.75 µs | 20.45% | 5,512 | 3,336.25 µs | 42.50% | 5,513 |
+| Live | 4,083.04 µs | 29.64% | 1,380 | 3,495.92 µs | 39.75% | 1,380 |
 
-22 emulator jobs passed with zero late blocks in 63,420 timed blocks.
-Minimum margin at 60 MHz was 19.67%.
-Minimum margin at 100 MHz was 34.67%.
+23 emulator jobs passed with zero late blocks in 63,421 timed blocks.
+Minimum margin at 60 MHz was 19.93%.
+Minimum margin at 100 MHz was 32.60%.

@@ -29,6 +29,12 @@ Play six layers, switch drum scenes and shape sounds while the sequencer runs. P
 
 ## Development
 
+**[Test MDMA 0.8.6-rc1](https://raw.githubusercontent.com/mdmarinato/MDMA/da372f4451f1e553d934e78250d12660f542e406/downloads/v0.8.6-rc1/mdma-0.8.6-rc1.fwsc)** · [Before installing](downloads/v0.8.6-rc1/README.md) · [Verification and open checks](docs/release-review.md)
+
+[Advanced mode notices](firmware/notices/README.md)
+
+The test build adds GLO → [Advanced](docs/advanced.md) for Audio Router and Wi-Fi. Each runs after a restart. The instrument is the default at power-on. Back up first and use a spare project. Keep 0.8.5 for a live set.
+
 Run `make resume` for the current status, `make check` to verify downloads and guides, and `make quick` for offline tests.
 
 [Build and test](docs/build.md) · [All guides](docs/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)

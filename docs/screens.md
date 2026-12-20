@@ -1,4 +1,4 @@
-# FM-1 visual guide · MDMA 0.8.5
+# FM-1 visual guide · MDMA 0.8.6-rc1
 
 Each row pairs the two skins at the native FM-1 resolution. Hold GLO to see controls and release to return. [Control guide](controls.md) · [Skins](skins.md)
 
@@ -42,7 +42,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma ARP on](screens/prisma-performance.png) | ![Classic ARP on](screens/classic-performance.png) | **ARP on** Press ARP once. Hold two or more white keys. Release them to stop. OCTAVE changes layer. PRESETS changes city. Knob 1 order, knob 2 speed, knob 3 octaves, knob 4 note length. In external clock mode start the MIDI transport. |
+| ![Prisma ARP on](screens/prisma-performance.png) | ![Classic ARP on](screens/classic-performance.png) | **ARP on** Press ARP once. Hold two or more white keys. Release them to stop. OCT- and OCT+ change layer. PRESETS changes city. Knob 1 order, knob 2 speed, knob 3 octaves, knob 4 note length. In external clock mode start the MIDI transport. |
 | ![Prisma chord](screens/prisma-playing.png) | ![Classic chord](screens/classic-playing.png) | **Playing** Colored bars mark held keys. A white bar follows the sounding step. MIDI WAIT indicates a stopped external clock. |
 | ![Prisma ARP off](screens/prisma-direct.png) | ![Classic ARP off](screens/classic-direct.png) | **ARP off** Tap the last black key to play directly. Tap it again to arpeggiate. Press ARP to leave the page. The next visit starts with ARP on. |
 | ![Prisma ARP shortcuts](screens/prisma-help.png) | ![Classic ARP shortcuts](screens/classic-help.png) | **ARP shortcuts** Hold GLO for half a second on ARP to show the current controls. Release GLO to return. This gesture also works in the other menus. |
@@ -53,7 +53,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma SEQ](screens/prisma-sequence.png) | ![Classic SEQ](screens/classic-sequence.png) | **SEQ** Tap SEQ. With no step held, knob 4 or OCT−/+ changes layer. On Drums, SELECT chooses a lane. Tap a white key to toggle a hit. Hold a step for about 0.3 seconds to edit. REC with no step held undoes one edit. |
+| ![Prisma SEQ](screens/prisma-sequence.png) | ![Classic SEQ](screens/classic-sequence.png) | **SEQ** Tap SEQ. Release the steps and change layers with knob 4, OCT- or OCT+. On Drums, SELECT chooses a lane. Tap a white key to toggle a hit. Hold a step for about 0.3 seconds to edit. REC with no step held undoes one edit. |
 | ![Prisma Step marks](screens/prisma-markers.png) | ![Classic Step marks](screens/classic-markers.png) | **Step marks** Look at the first kick. Height or a stripe shows velocity, gaps mark probability, an underline marks a rule and the dot above the column flags a lock. |
 | ![Prisma Drum mutes](screens/prisma-drums.png) | ![Classic Drum mutes](screens/classic-drums.png) | **Drum mutes** Black 5–10 toggle Kick, Hat, Open, Clap, Perc and Noise. Hold LFO and tap a lane to solo it. Release LFO and add any other lanes. Black key 11 mutes the whole kit or restores all six lanes if any are muted. |
 | ![Prisma Shape](screens/prisma-shape.png) | ![Classic Shape](screens/classic-shape.png) | **Dynamics** Hold a drum step. Knob 1 velocity, knob 2 timing, knob 3 attack, knob 4 release. Press ENVELOPE for rules. |
@@ -68,7 +68,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma EDIT](screens/prisma-edit.png) | ![Classic EDIT](screens/classic-edit.png) | **EDIT** Press EDIT + FX. SELECT highlights a row. ALGORITHM changes its mode. Each knob changes its own row. OCT− and OCT+ switch layers. Tap EDIT to exit. |
+| ![Prisma EDIT](screens/prisma-edit.png) | ![Classic EDIT](screens/classic-edit.png) | **EDIT** Press EDIT + FX. SELECT highlights a row. ALGORITHM changes its mode. Each knob changes its own row. OCT- and OCT+ switch layers. Tap EDIT to exit. |
 | ![Prisma Drums](screens/prisma-edit-drums.png) | ![Classic Drums](screens/classic-edit-drums.png) | **Drums** Knob 1 tone, knob 2 decay, knob 3 punch, knob 4 drive. |
 | ![Prisma Bass](screens/prisma-edit.png) | ![Classic Bass](screens/classic-edit.png) | **Bass** Knob 1 cutoff, knob 2 resonance, knob 3 envelope depth, knob 4 envelope decay. |
 | ![Prisma Amb](screens/prisma-edit-amb.png) | ![Classic Amb](screens/classic-edit-amb.png) | **Amb** Knob 1 cutoff, knob 2 mist, knob 3 drift, knob 4 fade. |
@@ -81,8 +81,8 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma Mod Routes](screens/prisma-matrix.png) | ![Classic Mod Routes](screens/classic-matrix.png) | **Routes** Press EDIT + LFO on stage. OCT−/+ or PRESETS picks a layer. SELECT picks one of four routes. Knob 1 source, knob 2 target, knob 3 depth, knob 4 speed. REC advances. HOME exits. |
-| ![Prisma Envelope](screens/prisma-contour.png) | ![Classic Envelope](screens/classic-contour.png) | **Envelope** Press EDIT + ENV on stage. OCT−/+ changes layers. Knob 1 attack, knob 2 decay, knob 3 sustain, knob 4 release. SELECT shapes the curve. ALGORITHM sets amount. Press SEL to see its active route or link it to Filter in a free slot. |
+| ![Prisma Mod Routes](screens/prisma-matrix.png) | ![Classic Mod Routes](screens/classic-matrix.png) | **Routes** Press EDIT + LFO on stage. Use OCT-, OCT+ or PRESETS to pick a layer. SELECT picks one of four routes. Knob 1 source, knob 2 target, knob 3 depth, knob 4 speed. REC advances. HOME exits. |
+| ![Prisma Envelope](screens/prisma-contour.png) | ![Classic Envelope](screens/classic-contour.png) | **Envelope** Press EDIT + ENV on stage. OCT- and OCT+ change layers. Knob 1 attack, knob 2 decay, knob 3 sustain, knob 4 release. SELECT shapes the curve. ALGORITHM sets amount. Press SEL to see its active route or link it to Filter in a free slot. |
 | ![Prisma Tool picker](screens/prisma-tools.png) | ![Classic Tool picker](screens/classic-tools.png) | **Tool picker** Hold REC for 350 ms, turn SELECT and release REC. Tap REC to advance by one tool. |
 | ![Prisma Fine Tune](screens/prisma-tuning.png) | ![Classic Fine Tune](screens/classic-tuning.png) | **Tuning** In SCL press REC. SELECT chooses a pitch class. Turn knob 1 to tune it by up to 50 cents either way. |
 | ![Prisma Drum Mutes](screens/prisma-groups.png) | ![Classic Drum Mutes](screens/classic-groups.png) | **Mutes** In drum SEQ hold SEQ and press SEL. SELECT chooses a scene. Turn knob 1 clockwise to store its drum mutes or counterclockwise to clear. Knob 2 recalls the group. |
@@ -96,16 +96,18 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
 | ![Prisma Global](screens/prisma-global.png) | ![Classic Global](screens/classic-global.png) | **Global** GLO opens settings. SELECT chooses a row. ALGORITHM changes a value. PRESETS chooses a city. Knobs 1–4 adjust BPM release, swing, Bass and Lead modes. GLO exits. |
-| ![Prisma scroll](screens/prisma-scroll.png) | ![Classic scroll](screens/classic-scroll.png) | **Scroll** Turn the SELECT knob to move through twelve settings. The track on the right follows the visible rows. |
+| ![Prisma scroll](screens/prisma-scroll.png) | ![Classic scroll](screens/classic-scroll.png) | **Scroll** Turn the SELECT knob to move through fourteen settings. The track on the right follows the visible rows. |
+| ![Prisma Record Monitor](screens/prisma-record-monitor.png) | ![Classic Record Monitor](screens/classic-record-monitor.png) | **Record Monitor** Turn ALGORITHM to OFF to record the keys silently while the mix plays. |
+| ![Prisma Advanced](screens/prisma-advanced.png) | ![Classic Advanced](screens/classic-advanced.png) | **Advanced** Hold GLO on a destination for help. Press SEL for the [restart prompt](advanced.md). |
 | ![Prisma City palette](screens/prisma-palette.png) | ![Classic City palette](screens/classic-palette.png) | **City palette** DEFAULT follows the city. PRESETS chooses a city. ALGORITHM chooses its color. |
 | ![Prisma Manual color](screens/prisma-custom.png) | ![Classic Manual color](screens/classic-custom.png) | **Manual color** This example gives Búzios the Guava accent until restart. Select DEFAULT to restore Mint. |
 | ![Prisma Factory reset](screens/prisma-reset.png) | ![Classic Factory reset](screens/classic-reset.png) | **Factory reset** Select RESET CITIES. ALGORITHM chooses the current city or all cities. All cities removes generated cities. Back up first. |
-| ![Prisma Review](screens/prisma-review.png) | ![Classic Review](screens/classic-review.png) | **Review** OCT+ opens the prompt for generate, delete or reset. Check the exact target. OCT− cancels. A second OCT+ applies the change. |
+| ![Prisma Review](screens/prisma-review.png) | ![Classic Review](screens/classic-review.png) | **Review** OCT+ opens the prompt for generate, delete or reset. Check the exact target. OCT- cancels. A second OCT+ applies the change. |
 | ![Prisma Save](screens/prisma-save.png) | ![Classic Save](screens/classic-save.png) | **Save** Press SAVE. SELECT chooses a row. On the MAIN SAVE row turn ALGORITHM for current city or all cities. PRESETS selects a city. SAVE exits. |
 | ![Prisma Return point](screens/prisma-point.png) | ![Classic Return point](screens/classic-point.png) | **City backup** Choose CITY BACKUP. Store a separate copy of the selected city. When available, ALGORITHM selects SAVE, LOAD or DELETE. The city backup is separate from exported JSON. |
-| ![Prisma load](screens/prisma-load.png) | ![Classic load](screens/classic-load.png) | **Restore a city** Choose LOAD, check the saved city and review with OCTAVE +. |
+| ![Prisma load](screens/prisma-load.png) | ![Classic load](screens/classic-load.png) | **Restore a city** Choose LOAD, check the saved city and review with OCT+. |
 | ![Prisma Delete point](screens/prisma-delete.png) | ![Classic Delete point](screens/classic-delete.png) | **Delete backup** CITY BACKUP → DELETE removes only the return point. Check the prompt before confirming. |
-| ![Prisma Confirm save](screens/prisma-confirm.png) | ![Classic Confirm save](screens/classic-confirm.png) | **Confirm save** Press OCT+ to review and again to confirm. OCT− cancels. Stop playback and allow the tails to decay. Wait for CITY SAVED or SAVED AND VERIFIED before cycling power. |
+| ![Prisma Confirm save](screens/prisma-confirm.png) | ![Classic Confirm save](screens/classic-confirm.png) | **Confirm save** Press OCT+ to review and again to confirm. OCT- cancels. Stop playback and allow the tails to decay. Wait for CITY SAVED or SAVED AND VERIFIED before cycling power. |
 | ![Prisma Autosave paused](screens/prisma-paused.png) | ![Classic Autosave paused](screens/classic-paused.png) | **Autosave paused** Saving only one city pauses autosave. Review your other cities and save ALL CITIES to resume. |
 | ![Prisma MIDI learn](screens/prisma-learn.png) | ![Classic MIDI learn](screens/classic-learn.png) | **MIDI learn** Open GLO → MIDI LEARN with SEL. Turn SELECT to choose a target. Press SEL and move an external CC knob. SEL cancels learning. ENV clears the selected assignment. |
 
@@ -113,7 +115,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 
 ![Safe boot](screens/safe.png)
 
-Hold HOME at startup to bypass city loading and block writes. Release HOME at System. Restart normally to leave safe mode. OCT− at power-on is the separate USB rescue path. See [recovery](install.md#recovery).
+Hold HOME at startup to bypass city loading and block writes. Release HOME at System. Restart normally to leave safe mode. OCT- at power-on is the separate USB rescue path. See [recovery](install.md#recovery).
 
 ## Menu help
 

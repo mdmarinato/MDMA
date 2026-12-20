@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This checkout builds [MDMA 0.8.5](qualification.md). The [release manifest](../firmware/release.sha256) identifies the firmware.
+Run commands from the repository root. This branch builds [MDMA 0.8.6-rc1](qualification.md). The [candidate manifest](../firmware/candidate.sha256) identifies the test firmware. The [release manifest](../firmware/release.sha256) still identifies the stable 0.8.5 package.
 
 ## Short edit cycle
 
@@ -33,7 +33,7 @@ git show v0.8.2:docs/backup.html > build/reference.html
 MDMA_LISTEN=build/listen MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
 python3 firmware/tests/measure-audio.py build/prints > build/audio.json
 python3 firmware/tests/browser-editor.py
-python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.5.fwsc --diagnose
+python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.6-rc1.fwsc --diagnose
 ```
 
 The optional MDMA_LISTEN folder receives six matched Groove and Tension pairs. Each pair uses the same recipe at 132 beats per minute. Bass, Lead and Both identify which banks are enabled in the full mix.
@@ -51,7 +51,7 @@ Browser tests use Python Playwright, Chromium and Firefox. Set CHROMIUM to use a
 | `make verify` | Runs `make check`, builds the firmware, compares the candidate checksum when present or the [release checksum](../firmware/release.sha256) otherwise and runs host tests. |
 | `make emulator EMU_DIR=/path/to/web/dist` | Builds the current sources, runs host tests and exercises the resulting image in FM-1 Emu. |
 
-On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar, xz and sha256sum. For a clean reproduction, run `make doctor` followed by `make verify`. A failed build can leave earlier output in `build/`. Check the exit status.
+On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3.12 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar, xz and sha256sum. For a clean reproduction, run `make doctor` followed by `make verify`. A failed build can leave earlier output in `build/`. Check the exit status.
 
 ## Run the tests
 
@@ -65,7 +65,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.8.5.fwsc
+fw=build/mdma-0.8.6-rc1.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/live live 60
 rc3=firmware/tests/fixtures/mdma-0.8.5-rc3.fwsc
@@ -75,6 +75,7 @@ done
 git show 9f73799a4dc35c316c46c6a74f46f07ca197e2e2:docs/backup.html > build/rc3.html
 MDMA_REFERENCE_EDITOR=build/rc3.html node firmware/tests/offline-export.mjs
 node firmware/tests/test-lcd.mjs "$EMU_DIR" "$fw" build/screens
+node firmware/tests/test-modes.mjs "$EMU_DIR" "$fw" build/screens
 ```
 
 See [emulator results](lab.md#emulator-results) for measured limits. The stack reservations in `build/memory.json` do not measure peak use.
@@ -84,6 +85,10 @@ See [emulator results](lab.md#emulator-results) for measured limits. The stack r
 To try a new version before a manifest exists, run `python3 firmware/build.py build --candidate 0.8.6-rc1` with the intended RC number. Only development builds accept this option. It writes the package, SHA-256 and memory report under `build/`. It does not change a reference hash. Retain earlier packages and checksums separately. Compare independent builds before recording a new candidate, then run `make verify` and `make bench` with the correct emulator directory.
 
 ## Reproduce the build
+
+The [Advanced preparation script](../firmware/advanced/prepare.py) fetches [Audio Router db71f37](https://github.com/maxravedj/fm1-audio-router/tree/db71f370aa3b327e298b818855ba952dd3b9948f) into a temporary checkout, applies the MDMA patch and uses the pinned pi32v2 23.1.5-2 compiler and SDK files under the MDMA cache's `advanced` directory. It exercises both storage writers and packs the runtime code, data and melody tables. Keep [these notices](../firmware/notices/README.md) with test binaries.
+
+Run `make quick TESTS="advanced wifi"` for the interface and simulated network tests. Run `python3 firmware/advanced/prepare.py --check-storage` to fetch the pinned platform and test interrupted writes with a host C compiler. This is also a separate CI check. The full emulator run includes the eight return paths and checks instrument flash. For the additional router regressions, use the pinned checkout with `firmware/patches/advanced.patch` applied and run `python3 src/scripts/build_gateway.py --host` followed by `python3 src/scripts/test_gateway.py` from its root. The [router build guide](https://github.com/maxravedj/fm1-audio-router/blob/db71f370aa3b327e298b818855ba952dd3b9948f/docs/BUILD.md) lists optional prerequisites including FFmpeg.
 
 Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d08155602aaa0b505e`, the JieLi Linux 20260730.1 compiler and [AC79NN SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) commit `d179b4484759423312073f5fbb232501aa491047`. The repackaged compiler archive has SHA-256 `d3fc3be92cfc07ccb0ac682b3b2e41e4d14593426067e6c3c6e908db2f90c0e0`. [Compiler mirror](https://github.com/DimmKirr/setup-fm1-toolchain/releases/tag/toolchain-20260730.1)
 

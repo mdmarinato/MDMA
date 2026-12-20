@@ -1,15 +1,16 @@
 # Roadmap
 
-## Next checks
+## 0.8.6-rc1 · before release
 
-- Finish the [Advanced modes checklist](advanced.md) and repeat the instrument tests on the combined build.
+1. [Test the candidate](../downloads/v0.8.6-rc1/README.md) on a backed-up FM-1. Verify isolation, save recovery, navigation, recording, USB, Bluetooth, Wi-Fi and endurance in the [release review](release-review.md).
+2. Resolve any reproducible failures in a separate candidate. Keep the raw link and checksum for each shared build fixed. Record hardware, negotiated codecs, test duration and unsupported cases.
+3. Obtain owner sign-off before preparing an official package. Rebuild, verify and retest the exact release image. Keep 0.8.5 public while testing.
 
-- Complete the [FM-1 checklist](hardware.md) on 0.8.5, including external clock, USB restore and power cycling.
-- Review which controls musicians reach for most during a set and which still require opening help.
+## After device qualification
 
-## Ideas to try
+- Extend opt-in screen reader support to the instrument and verify that private data stays local.
+- Prototype rhythm transfer with preview, cancel and undo, followed by knob recording into step locks. Check space before modifying a pattern.
+- Consider a read-only compatibility report before project restore and four favorite live controls. Measure audio headroom before adding voices.
+- Keep any work on internet radio, sample transfer, module slots or bootloaders separate from the current project format.
 
-- Let players pin their favorite four controls for a performance.
-- Offer a read-only project compatibility report before a restore.
-
-[Current controls](controls.md) · [Release history](../CHANGELOG.md)
+[Current controls](controls.md) · [Advanced modes](advanced.md) · [FM-1 research](fm1-ecosystem.md) · [Release history](../CHANGELOG.md)

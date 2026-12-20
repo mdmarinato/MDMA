@@ -1,20 +1,78 @@
-# Advanced modes · development log
+# Advanced modes · MDMA 0.8.6-rc1
 
-[Draft PR #29](https://github.com/mdmarinato/MDMA/pull/29) · [Controls](controls.md) · [Hardware checks](hardware.md)
+[Test build](../downloads/v0.8.6-rc1/README.md) · [Instrument controls](controls.md) · [Review before release](release-review.md) · [Source and credits](../firmware/notices/README.md)
 
-The public package remains **0.8.5**. The integration is for development. No device qualification, package publication or update to a connected FM-1 is implied.
+The official 0.8.5 download does not include this menu. Use a backed-up test project. Turn MASTER down before switching. The instrument, Audio Router and Wi-Fi take turns running on the FM-1. Router FX process incoming audio. They do not sit on the synth's master bus. The Wi-Fi receiver does not feed the router.
 
-## Scope and decisions
+## Enter and return
 
-| Area | Evidence | Work remaining |
-| --- | --- | --- |
-| Instrument | Commit `0076d14` groups Global rows, adds Record Monitor and restores layer switching in Tuning, Mutes and Scope. The host suite, two-skin LCD tour and 22 timing cases passed on the panel-only build. | Repeat on the combined image. Check help, controls, scrolling and transitions. |
-| Audio Router | [Pinned source](https://github.com/maxravedj/fm1-audio-router/tree/db71f370aa3b327e298b818855ba952dd3b9948f) compiled with its open toolchain. Its linked runtime uses 394,144 bytes. The instrument alone uses 219,436 bytes of static RAM. | Launch the linked SRAM code from Global, check audio, FX, pairing, MIDI and return to the instrument. |
-| Wi-Fi | [FM-1 Radio](https://github.com/charlesvestal/fm1-radio/tree/494c2a655f4cf3bd5130886133b6ab67103c6bf9) documents a 576 KB application and an additional station cache. Its network browser uses the fm1-base station API. | Adapt network selection to the fm1-base WPA2 station. Check search, manual entry, connection, address and forgetting. Radio Garden, streaming and the station cache are outside this Wi-Fi task. |
-| Integration | The runtimes cannot share 491,264 bytes of application SRAM simultaneously. Use an explicit mode change, exclusive audio ownership and a one-shot request. | Test the complete image, recovery and storage boundaries. Retain the current bootloader, update path and instrument default. |
+1. Stop the layers, release the keys and wait for any pending save or restore. From LIST, black key 11 silences active layers. PLAY reverses Drums and Bass separately. For unsaved changes use SAVE → MAIN SAVE → ALL CITIES and wait for verification.
+2. Tap **GLO**, turn **SELECT** to **ADVANCED** and press **SEL**. The list has eight destinations. Turning SELECT only moves the highlight. Hold GLO on a row to read its controls.
+3. Press **SEL** to review. **OCT-** cancels. **OCT+** confirms the restart. A blocked request leaves the instrument running and shows the reason. HOME returns to LIST before launch.
+4. In either additional mode, hold **HOME + GLO** together for one second, then **release both** to restart the instrument. Save router preferences and edited presets first. Expect USB to disconnect and reconnect. Session choices such as the skin, temporary city colors and RECORD MONITOR reset. Saved projects stay on the device.
 
-## Acceptance on an FM-1
+## What opens
 
-Back up the project first. Open Advanced from both skins. Confirm switching is blocked while recording or saving. Cancel once, then open each mode, return and verify the same saved song. Check a cold start, a reset during entry and OCT- recovery. Run the normal instrument checklist again. Never include Wi-Fi credentials, private network names, pairing data or flash dumps in issue reports.
+Captured from the test package at 240 × 240 in FM-1 Emu. The device statuses and meters here are simulated.
 
-Keep this log and the PR current. Obtain approval before freezing a version or publishing an image.
+| Before switching | Help on Wi-Fi |
+| --- | --- |
+| ![Bluetooth restart confirmation](screens/advanced-review.png) | ![Wireless help and return shortcut](screens/advanced-help.png) |
+
+| Bluetooth settings | Wi-Fi scan |
+| --- | --- |
+| ![Bluetooth settings](screens/advanced-bluetooth.png) | ![Local network scan](screens/advanced-wifi.png) |
+
+| Mixer | USB output |
+| --- | --- |
+| ![Four-channel router mixer](screens/advanced-mixer.png) | ![USB return selection](screens/advanced-usb.png) |
+
+| FX chain / EQ | Dynamics |
+| --- | --- |
+| ![Five-band EQ](screens/advanced-eq.png) | ![Peak limiter](screens/advanced-dynamics.png) |
+
+| MIDI controller | Visualizers |
+| --- | --- |
+| ![MIDI settings](screens/advanced-midi.png) | ![Stereo meters](screens/advanced-meters.png) |
+
+## Wireless
+
+### Bluetooth
+
+Opens Settings on **Bluetooth**. A fresh router has Bluetooth on and SBC and AAC selected. Turn ALGORITHM and press SAVE to apply a change. Hold OCT+ for one second to pair a phone. Yellow means pairing. Tap OCT+ to stop. Exit MIDI controller mode first. With two sources connected only one streams at a time. Starting the other requests a pause from the first. Disconnect one to open a pairing slot.
+
+To change codecs, select **Bluetooth codecs** and press SEL. Turn SELECT to move and press SEL to toggle. OCT- cancels, OCT+ accepts the list, then SAVE applies it. The receiver code also supports aptX, aptX HD and stereo LDAC at 44.1 or 48 kHz. Codec choice depends on the source. AAC may reduce the display to meters. LDAC can free spectrum memory first. Physical codec negotiation and switching still need verification.
+
+### Wi-Fi
+
+Opens a scan for **2.4 GHz WPA2 Personal** networks. Turn SELECT, press SEL to join or choose ENTER NETWORK NAME. Type with the first 26 piano keys, counting white and black keys in order. G5 deletes. Hold OCT- for capitals or OCT+ for the digits and symbols shown. SEL submits, HOME cancels. Names take 1–32 characters and passwords 8–63. The keyboard has a limited symbol set. Use a separate test network if necessary. The browser can remember four networks. EDIT replaces the password. SAVE on a known network opens the removal prompt. OCT- cancels and OCT+ forgets. If SAVE FAILED appears, a previous credential can remain in flash. Check again after a restart.
+
+When an IP address appears, press PLAY to listen. From a trusted computer on the same network replace `FM1_IP` with the displayed address and send a file with FFmpeg.
+
+```sh
+ffmpeg -re -i "song.mp3" -ac 2 -ar 44100 -f s16le "udp://FM1_IP:49152?pkt_size=512"
+```
+
+Press PLAY again to close the port. LISTENING waits for samples. PLAYING means the buffer has filled. The format is signed 16-bit little-endian stereo PCM, 44,100 Hz, up to 512 bytes per UDP datagram. Network loss can cause gaps. There is no internet station directory, Bluetooth retransmission, file transfer or over-the-air firmware service in this control.
+
+**Privacy.** Local UDP audio has no sender authentication or encryption. The first active sender holds the stream until a two-second gap. Use a private network. Keep network names, derived connection keys, pairing records and flash dumps private. Typed passwords are masked. The Wi-Fi screen reader announces public labels and status only. Forgetting removes a profile from the active list. It does not certify secure erasure of earlier flash records.
+
+## Audio Router
+
+The other seven entries, including Bluetooth, are shortcuts into one router. **GLO** opens its mixer, **EDIT** opens Settings, **FX** selects the processor pages and **HOME** opens the meters and cycles views. These shortcuts apply inside the router. Hold GLO for instrument help before entering it.
+
+| Destination | How to use it |
+| --- | --- |
+| Mixer | K1, K2 and K3 adjust USB input, Bluetooth input and USB output. MASTER controls local volume. PLAY mutes Master. F3, G3, A3 and B3 mute the four strips. F4, G4, A4 and B4 solo them. |
+| USB output | Connect a USB audio host. Turn ALGORITHM to choose Off, USB In, Bluetooth In or Master. The three sources have raw and post-FX versions. SAVE applies the route. USB OUT defaults to Off. Start recording on the host. Disable software monitoring on loopback to avoid feedback. |
+| FX chain / EQ | Hold FX for one second to enable the chain, initially bypassed. Tap FX to alternate processors. SEL bypasses one processor. SELECT chooses a band or output gain. ALGORITHM sets the filter type. K1 controls frequency or output gain, K2 gain or slope, K3 resonance. |
+| Dynamics | EDIT → Dynamics mode → SAVE selects Peak Limiter or LM-Maximizer. K1, K2 and K3 set input gain, release and ceiling for the limiter. For the maximizer K1 sets threshold, release is automatic and K3 sets ceiling. Both share one bypass. |
+
+Each of the three processors has eight independent working presets. PRESETS changes slots immediately. SAVE then OCT+ writes the current slot. Hold SAVE for one second to request initialization. OCT- cancels either prompt. Unsaved changes disappear on reboot.
+
+USB audio is class compliant, stereo in and out at 16 bits and 44.1 kHz. Test direct monitoring at low volume before enabling a return. See the [pinned router controls](https://github.com/maxravedj/fm1-audio-router/blob/db71f370aa3b327e298b818855ba952dd3b9948f/docs/CONTROLS.md).
+
+## Tools
+
+- **MIDI controller** opens the MIDI setting. Enable it, SAVE, connect USB and press REC to enter or leave. The keys send notes and the encoders send absolute control changes. OCT- and OCT+ shift up to three octaves. Press both to reset. Leaving stores positions and transposition. MASTER still controls audio. The instrument's GLO → MIDI LEARN assigns incoming controls instead.
+- **Visualizers** opens Home. HOME cycles available meters, waveforms, spectrum and vectorscope. SELECT changes the source. K1 adjusts the waveform window. K1 and K2 set the spectrum range and K3 sets decay. EDIT offers colors and automatic scaling. A mono signal appears vertical in the vectorscope.
