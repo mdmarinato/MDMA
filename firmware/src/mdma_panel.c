@@ -404,6 +404,10 @@ static void panel_scan_knobs(void)
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(!delta)continue;
+#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
+            if(reader.active && advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
+                reader.knob=k+1;
+#endif
             if(advanced_row==ADV_USB && !k)
                 mdma_usb_level=groove_adjust(mdma_usb_level,delta,0,100);
             else if(advanced_row==ADV_USB && k==1)
@@ -554,6 +558,9 @@ static void panel_scan_knobs(void)
     for(unsigned knob=0;knob<4;knob++){
         int32_t motion=fm1_enc_take(ENC_KNOB1+knob);
         if(!motion)continue;
+#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
+        if(reader.active && mix_page())reader.knob=knob+1;
+#endif
         if (page == PAGE_SEQ) {
             if(held_seq_step<16){
                 if(!seq_held_valid() || fm1_ms-held_seq_at<275u)continue;

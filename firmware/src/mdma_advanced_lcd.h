@@ -5,11 +5,13 @@ static void advanced_strip(unsigned k,const char *name,int value,int low,int hig
 {
     char digits[13];
     int y=49+40*k;
+    reader_focus(k,true);
     panel_row(y,35,false,ink);
     panel_text(16,y+15,1,ink,ALIGN_LEFT,name);
     if(value<0)digits[0]='-';
     panel_uint(digits+(value<0),value<0?-value:value);
     panel_text(222,y+15,1,C_WHITE,ALIGN_RIGHT,digits);
+    reader_focus(k,false);
     int width=206*(value-low)/(high-low);
     cv_rect(17,y+23,206,4,PANEL_DIM);
     if(width>0)cv_rect(17,y+23,width>206?206:width,4,ink);

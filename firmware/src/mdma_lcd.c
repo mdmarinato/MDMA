@@ -39,6 +39,17 @@ static uint32_t panel_live_at;
 
 
 enum { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT };
+#include "mdma_access.h"
+
+/* Preserve the canvas before cv_begin reuses it for a partial update. */
+static void panel_blit(int x,int y)
+{
+#ifdef MDMA_TARGET
+    mirror_region(x,y,cv_w,cv_h,cv_px);
+#endif
+    cv_blit(x,y);
+}
+
 
 static unsigned panel_text_length(const char *text)
 {
@@ -49,6 +60,7 @@ static unsigned panel_text_length(const char *text)
 
 static int panel_text(int x, int baseline, unsigned scale, uint16_t colour, unsigned align, const char *text)
 {
+    reader_text(baseline,text);
     const unsigned length = panel_text_length(text);
     if (!length) return x;
     const int width = (int)((length * 6u - 1u) * scale);
@@ -96,6 +108,9 @@ static void panel_box(int x, int y, int width, int height, uint16_t colour)
 
 static void panel_row(int y, int height, bool selected, uint16_t colour)
 {
+#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
+    reader.selected=selected;
+#endif
     if(prisma){
         soft_rect(6,y,228,height,selected?colour:PANEL_ROW);
         if(selected){
@@ -141,6 +156,12 @@ static const char *panel_status(void)
 
 static void panel_header(const char *title, uint16_t colour)
 {
+    reader_begin(title);
+    if(!help_visible && (page==PAGE_HOME || page==PAGE_MIX || page==PAGE_STAGE ||
+                         (page==PAGE_ADVANCED && advanced_detail && advanced_row>=ADV_MIXER))){
+        reader_word(queued_city<CITY_COUNT?"Next city":"City");
+        reader_word(panel_city_name(queued_city<CITY_COUNT?queued_city:active_city));
+    }
     const uint16_t city = panel_city_colour(active_city);
     const unsigned bpm = qa_source && qa_running ? qa_external_bpm : groove_edits[active_city].bpm;
     char tempo[12] = "BPM ";
@@ -267,6 +288,8 @@ static void panel_card(unsigned i,int x,int y)
         panel_box(x,y+1,55,24,off?PANEL_DIM:colour);
     }
     panel_text(x+27,y+10,1,off?PANEL_OFF:colour,ALIGN_CENTER,live?gestures[i]:stage_label(i));
+    reader_focus(i,true);
+    reader_word(live?gestures[i]:stage_label(i));
     int amount=live?live_gesture[i]:tone?lead_edit_detent(*panel_voice_edits(),i):
         eq?(int)panel_eq[active_city][l][i]-EQ_FLAT:pan?values[i]-64:values[i];
     if(!live && knob_bank==BANK_ENV){
@@ -275,11 +298,21 @@ static void panel_card(unsigned i,int x,int y)
     else if(lfo){
         ModRoute r=routes[l][lab_slot];
         if(i<2){
+            reader_word(i?mod_targets[r.target]:mod_sources[r.source]);
+            reader_focus(i,false);
             panel_text(x+27,y+21,1,C_WHITE,ALIGN_CENTER,i?mod_targets[r.target]:mod_sources[r.source]);
             return;
         }
         amount=i==2?r.depth:r.rate;
     }
+    if(off)reader_word("Off");
+    else if(pan){
+        reader_word(!amount?"Center":amount<0?"Left":"Right");
+        if(amount)reader_number(amount<0?-amount:amount);
+    }else if(lfo && i==3){
+        reader_number(amount/10);reader_word("point");reader_number(amount%10);reader_word("hertz");
+    }else reader_number(amount);
+    reader_focus(i,false);
     if(!prisma){
         char value[9],*digits=value;
         if(live || eq || tone || (lfo && i==2)){
@@ -786,7 +819,7 @@ static void panel_live(void)
             visible_beat=beat;
             cv_begin(38,7,PANEL_BG);
             panel_pulse(0,0,beat);
-            cv_blit(panel_pulse_x(),panel_cards_baseline()-6);
+            panel_blit(panel_pulse_x(),panel_cards_baseline()-6);
         }
     }
     if (page == PAGE_HOME || page == PAGE_FX) {
@@ -796,12 +829,12 @@ static void panel_live(void)
             visible_levels[layer] = width;
             cv_begin(55, 6, PANEL_DIM);
             cv_rect(0,0,width,6,prisma || layer==selected_layer?layer_ink[layer]:C_WHITE);
-            cv_blit(171, 50 + 25 * i);
+            panel_blit(171, 50 + 25 * i);
         }
     } else if(page==PAGE_PERF && arp_display!=arp_activity()){
         cv_begin(221,24,PANEL_BG);
         panel_arp_keys(0,0);
-        cv_blit(10,70);
+        panel_blit(10,70);
     } else if(page==PAGE_MIX && !mix_calibration){
         for(unsigned i=0;i<6;i++){
             unsigned l=layer_order[i],width=panel_peak_width(l);
@@ -810,7 +843,7 @@ static void panel_live(void)
             visible_levels[l]=width;
             cv_begin(20,110,PANEL_DIM);
             meter_column(l,0,0);
-            cv_blit(15+i*37,83);
+            panel_blit(15+i*37,83);
         }
     } else if(page==PAGE_SEQ && seq_layer && seq_layer!=4){
         const unsigned next=panel_seq_playhead();
@@ -820,7 +853,7 @@ static void panel_live(void)
             unsigned cell=cells[k];
             if(cell>=16)continue;
             cv_begin(53,2,k?C_WHITE:cell==held_seq_step?layer_ink[seq_layer]:PANEL_ROW);
-            cv_blit(8+56*(cell%4),100+36*(cell/4));
+            panel_blit(8+56*(cell%4),100+36*(cell/4));
         }
         visible_playhead=next;
     } else if (page == PAGE_SEQ && !seq_layer) {
@@ -830,11 +863,11 @@ static void panel_live(void)
             const unsigned y = 93 + 23 * lane;
             if (visible_playhead < 16u) {
                 cv_begin(8, 2, PANEL_ROW);
-                cv_blit(49 + 1115 * visible_playhead / 100, y);
+                panel_blit(49 + 1115 * visible_playhead / 100, y);
             }
             if (head < 16u) {
                 cv_begin(8, 2, layer_ink[0]);
-                cv_blit(49 + 1115 * head / 100, y);
+                panel_blit(49 + 1115 * head / 100, y);
             }
         }
         visible_playhead = head;
@@ -947,6 +980,8 @@ static void panel_render(void)
         if(panel_dirty){
             cv_begin(240,240,PANEL_BG);
             if(fx_picker)draw_bank_picker();else panel_help();
+            reader_finish();
+            mirror_region(0,0,240,240,cv_px);
             for(unsigned row=0;row<240;row+=40)lcd_blit(0,row,240,40,cv_px+240u*row);
             panel_dirty=false;
         }
@@ -996,11 +1031,14 @@ static void panel_render(void)
         panel_dirty = true;
     if(((page==PAGE_STAGE && !map_static) || (page==PAGE_MIX && mix_calibration)) &&
        groove_enabled && fm1_ms-full_at>=(audio_lite?250u:125u))panel_dirty=true;
+#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
+    if(card_updates && reader.active)panel_dirty=true;
+#endif
     if(card_updates && !panel_dirty){
         for(unsigned i=0;i<4;i++)if(card_updates&(1u<<i)){
             cv_begin(55,26,PANEL_BG);
             panel_card(i,0,0);
-            cv_blit(8+i*56,210);
+            panel_blit(8+i*56,210);
         }
     }
     card_updates=0;
@@ -1052,6 +1090,8 @@ static void panel_render(void)
     case PAGE_LAB: panel_lab(); break;
     case PAGE_MIX_TOOLS: case PAGE_MIDI: panel_tools(); break;
     }
+    reader_finish();
+    mirror_region(0,0,240,rows,cv_px);
     for (unsigned row = 0; row < rows; row += 40u)
         lcd_blit(0, row, 240, rows - row < 40u ? rows - row : 40u, cv_px + 240u * row);
 }

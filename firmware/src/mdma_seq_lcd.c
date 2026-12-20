@@ -56,6 +56,10 @@ static void panel_seq(void)
             int x=8+56*(i%4), y=69+36*(i/4);
             int note=melody_value(active_city,seq_layer,variation,i);
             bool held=held_seq_step==i;
+            if(held || held_seq_step>=16){
+                if(note>0)reader_number(note);
+                else reader_word(note==STEP_TIE?"Tie":note==STEP_REST?"Rest":"Auto");
+            }
             char digits[6],index[6];
             *panel_uint(digits,note>0?note:0)=0;
             *panel_uint(index,i+1)=0;
@@ -89,6 +93,16 @@ static void panel_seq(void)
         const int y = 78 + 23 * lane;
         panel_row(y, 21, lane == drum_lane, colour);
         const bool muted=drum_muted(lane);
+        if(lane==drum_lane){
+            reader_word(drum_names[lane]);
+            if(muted)reader_word("Muted");
+            if(held_seq_step<16)reader_word(mask&(1u<<held_seq_step)?"Hit":"Rest");
+            else if(!mask)reader_word("Empty");
+            else{
+                reader_word("Hits");
+                for(unsigned k=0;k<16;k++)if(mask&(1u<<k))reader_number(k+1);
+            }
+        }
         uint16_t lane_ink=prisma?layer_ink[layer_order[lane]]:PANEL_HIT;
         if(muted){
             cv_line(9,y+8,13,y+12,C_WHITE);cv_line(9,y+12,13,y+8,C_WHITE);

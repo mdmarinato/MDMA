@@ -3,7 +3,11 @@ static int mdma_backup_service(void)
 {
     const uint8_t *msg;
     uint32_t n;
-    if(!ota_frame_get(&msg,&n)||n<6||msg[0]!=0x7d||msg[1]!=77||msg[2]!=68||msg[3]!=77||msg[4]!=65)return false;
+    if(!ota_frame_get(&msg,&n))return false;
+#ifdef MDMA_TARGET
+    if(access_request(msg,n)){ota_frame_done();return true;}
+#endif
+    if(n<6||msg[0]!=0x7d||msg[1]!=77||msg[2]!=68||msg[3]!=77||msg[4]!=65)return false;
     static uint8_t snapshot[GROOVE_RECORD];
     static unsigned offset,last_ms,session;
     if(fm1_ms-last_ms>30000)session=0;

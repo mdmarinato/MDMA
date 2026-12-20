@@ -3,6 +3,7 @@
  * The display and panel run on the main thread. The audio interrupt uses
  * fixed-point arithmetic. See the pinned Dinghy docs/API.md and RULES.md. */
 static void app_idle(void);
+static void access_drain(void);
 #define LCD_IDLE app_idle                       /* while the screen's DMA runs: MIDI in (platform.c) */
 #define APP_NAME "MDMA"
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
@@ -269,6 +270,7 @@ static void app_idle(void)
     if (idle_ok) {
         midi_in();
 #ifdef MDMA_PANEL_LCD
+        access_drain();
         /* A full 240x240 frame takes about 77 ms at 12 MHz. Drain the
          * station between strips without UI work or flash commits. */
 #if MDMA_NETWORK
@@ -573,6 +575,7 @@ static void app_main(void)
 
         idle_ok = 1;                            /* the drawing below may read MIDI meanwhile (LCD_IDLE) */
 #ifdef MDMA_PANEL_LCD
+        access_poll(usb.config!=0);
         const unsigned lcd_at=fm1_ticks();
         if(splash)
             splash=!(keys || b || rel || groove_enabled || qa_running || qa_save_pending ||

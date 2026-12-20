@@ -20,6 +20,7 @@ run_sanitized lab
 run_sanitized project
 run_sanitized studio
 run_sanitized advanced
+run_sanitized access
 run_sanitized router
 run_sanitized usb-playback
 run_sanitized capture
