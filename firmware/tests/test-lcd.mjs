@@ -667,11 +667,13 @@ for(const skin of ['prisma','classic']){
 console.log('Quick tool selection and autosave pause status passed.');
 // A fresh device starts in PROJECT. Checking the counters must leave that
 // mode alone, and only a confirmed save may commit the first MGR7 slot.
+const systemTitles={};
 for(const skin of ['prisma','classic']){
   boot();level(1.7);
   if(skin==='classic')changeSkin();
   tap(7);turn(0,7);tap(1);level(.55);
   const version=box(46,12),mode=box(148,32),writes=x.fm1_flash_revision();
+  systemTitles[skin]=area(8,4,126,18);
   capture(skin+'-system-test');
   turn(0,1);level(.55);
   assert.notDeepEqual(box(148,32),mode);
@@ -776,7 +778,8 @@ if(captureDir)for(const skin of ['prisma','classic']){
   }
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
-  tap(7);turn(0,1);tap(3);tap(3);shot('learn');tap(4);shot('unassigned');tap(8);
+  // RESET CITIES to MIDI LEARN, skipping RECORD MONITOR.
+  tap(7);turn(0,2);tap(3);tap(3);shot('learn');tap(4);shot('unassigned');tap(8);
   tap(10);turn(1,-2);shot('fill');tap(10);
   tap(8);tap(8);tap(13);tap(3);shot('snapshot');tap(8);
   tap(11);turn(5,-2);
@@ -784,7 +787,10 @@ if(captureDir)for(const skin of ['prisma','classic']){
   x.fm1_key(14,0);level(.2);shot('markers');tap(8);
   tap(12);detail();tap(13);turn(2,1);turn(3,2);turn(4,24);
   for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
-    if(name==='system'){tap(7);turn(0,-5);tap(1)}
+    if(name==='system'){
+      tap(7);turn(0,-5);tap(1);level(.55);
+      assert.deepEqual(area(8,4,126,18),systemTitles[skin],skin+' guide missed SYSTEM');
+    }
     if(name==='tuning')turn(2,-12);
     if(name==='groups')turn(2,1);
     level(.5);

@@ -10,6 +10,7 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_EXTRA, OBJ_NOBJ };
 
 static uint8_t flash[1u<<20];
 static unsigned erases;
+static int cut=-1,read_fault=-1;
 static int st_erase(uint32_t at)
 {
     assert(at>=0xd0000 && at<0xe0000 && !(at&4095));
@@ -20,12 +21,16 @@ static int st_erase(uint32_t at)
 static int st_prog(uint32_t at,const void *src,uint32_t n)
 {
     assert(at>=0xd0000 && at+n<=0xe0000);
-    memcpy(flash+at,src,n);
+    if(cut==0)return -1;
+    if(cut>0)--cut;
+    for (unsigned i=0;i<n;i++)flash[at+i]&=((const uint8_t *)src)[i];
     return 0;
 }
 static int st_read(uint32_t at,void *dst,uint32_t n)
 {
     assert(at>=0xd0000 && at+n<=0xe0000);
+    if(read_fault==0){read_fault=-1;return -1;}
+    if(read_fault>0)--read_fault;
     memcpy(dst,flash+at,n);
     return 0;
 }
@@ -45,5 +50,24 @@ int main(void)
     assert(!st_save(OBJ_SETTINGS,"two",4));
     assert(!st_save(OBJ_SETTINGS,"tri",4));
     assert(st_load(OBJ_SETTINGS,data,4)==4 && !memcmp(data,"tri",4));
-    puts("Advanced settings refused foreign sectors and rotated a private pair.");
+    unsigned before=erases;
+    for(int i=0;i<4;i++){
+        read_fault=i;
+        assert(st_save(OBJ_SETTINGS,"bad",4)!=0 && erases==before);
+        assert(st_load(OBJ_SETTINGS,data,4)==4 && !memcmp(data,"tri",4));
+    }
+    /* Cut before the ownership marker, payload and commit. Retrying a
+     * private interrupted save must work without erasing an unknown copy. */
+    for(int i=0;i<3;i++){
+        cut=i;
+        assert(st_save(OBJ_SETTINGS,"new",4)!=0);
+        cut=-1;
+        assert(st_load(OBJ_SETTINGS,data,4)==4 && !memcmp(data,"tri",4));
+    }
+    assert(!st_save(OBJ_SETTINGS,"new",4));
+    assert(st_load(OBJ_SETTINGS,data,4)==4 && !memcmp(data,"new",4));
+    memcpy(flash+0xd8000,flash+0xd5000,4096);
+    before=erases;
+    assert(st_save(OBJ_EXTRA,"bad",4)!=0 && erases==before);
+    puts("Advanced settings blocked foreign sectors and read failures, then recovered interrupted writes.");
 }

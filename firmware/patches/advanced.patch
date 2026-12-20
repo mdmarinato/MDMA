@@ -173,6 +173,28 @@ index 6b226b9..ad0ea4f 100644
      png_write("build/lm-threshold-screen.png");
      unsigned release=gateway_fx_params.release,generation=gateway_fx.generation;
      fx_params_t unchanged=gateway_fx_params;
+diff --git a/src/apps/fm1-audio-gateway/tests/fx_preset_flash_test.c b/src/apps/fm1-audio-gateway/tests/fx_preset_flash_test.c
+index 2a91c46..040b5fd 100644
+--- a/src/apps/fm1-audio-gateway/tests/fx_preset_flash_test.c
++++ b/src/apps/fm1-audio-gateway/tests/fx_preset_flash_test.c
+@@ -21,7 +21,7 @@ int main(void){
+  gateway_fx_presets_t first=gateway_fx_presets_saved,next=first,loaded;
+  next.eq[2].band[0].hz=1234;next.lim[5].ceiling=-68;next.selected[0]=2;next.selected[1]=5;next.lm[7].input=280;next.lm_selected=7;
+  assert(!st_save(OBJ_FX,&first,sizeof first));
+- for(int i=0;i<4;i++){
++ for(int i=0;i<5;i++){ /* owner stamp, three payload pages, commit */
+   cut=i;assert(st_save(OBJ_FX,&next,sizeof next));cut=-1;
+   assert(st_load(OBJ_FX,&loaded,sizeof loaded)==522 && !memcmp(&loaded,&first,522));
+  }
+@@ -32,7 +32,7 @@ int main(void){
+  /* A failed first v5 write must leave the smaller legacy bank readable. */
+  memset(nor,255,sizeof nor);first.version=4;
+  assert(!st_save(OBJ_FX,&first,456));
+- for(int i=0;i<4;i++){
++ for(int i=0;i<5;i++){ /* owner stamp, three payload pages, commit */
+   cut=i;assert(st_save(OBJ_FX,&next,sizeof next));cut=-1;
+   assert(st_size(OBJ_FX)==456 && st_load(OBJ_FX,&loaded,sizeof loaded)==456 && !memcmp(&loaded,&first,456));
+  }
 diff --git a/src/apps/fm1-audio-gateway/tests/fx_presets_test.c b/src/apps/fm1-audio-gateway/tests/fx_presets_test.c
 index 844c9dd..538a55f 100644
 --- a/src/apps/fm1-audio-gateway/tests/fx_presets_test.c
@@ -222,7 +244,7 @@ index ce1c69e..957c49e 100644
      /* the cache RAM's objects (plat.h plat_cache_ram): zeroed by its test at the start, not by the boot; for an
       * object whose every user checks plat_cache_ram() first (without the test passed it is not RAM). Empty in
 diff --git a/src/device/storage.c b/src/device/storage.c
-index 6e1ed89..c4552c9 100644
+index 6e1ed89..052ce5c 100644
 --- a/src/device/storage.c
 +++ b/src/device/storage.c
 @@ -26,7 +26,7 @@
@@ -234,31 +256,90 @@ index 6e1ed89..c4552c9 100644
  #define ST_SECTOR 4096u
  #define ST_PAYLOAD_OFF 256u
  #define ST_PAYLOAD_MAX (ST_SECTOR - ST_PAYLOAD_OFF)
-@@ -376,7 +376,7 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
+@@ -111,9 +111,19 @@ static uint8_t st_buf[ST_BOUNCE] __attribute__((aligned(4)));
+ static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4)));
+ #endif
+ 
++/* Refuse to pick a write target after a failed read of either copy.
++ * A transport failure is not evidence that the sector is unused. */
++static int mdma_store_read_failed;
++static int mdma_record_read(uint32_t off, void *dst, uint32_t len)
++{
++    int rc = st_read(off, dst, len);
++    if (rc) mdma_store_read_failed = 1;
++    return rc;
++}
++
+ static int st_head(uint32_t obj, uint32_t copy, st_hdr_t *h)   /* commit record valid: 0 */
+ {
+-    if (st_read(st_sector(obj, copy), h, sizeof *h))
++    if (mdma_record_read(st_sector(obj, copy), h, sizeof *h))
+         return -1;
+     if (h->magic != ST_MAGIC || h->type != obj || h->len > ST_PAYLOAD_MAX ||
+         h->hcrc != st_crc32(h, sizeof *h - 4u))
+@@ -127,7 +137,7 @@ static int st_body(uint32_t obj, uint32_t copy, const st_hdr_t *h)   /* the payl
+     uint32_t off, n, c = 0xFFFFFFFFu, base = st_sector(obj, copy) + ST_PAYLOAD_OFF;
+     for (off = 0; off < h->len; off += n) {
+         n = h->len - off > ST_BOUNCE ? ST_BOUNCE : h->len - off;
+-        if (st_read(base + off, st_buf, n))
++        if (mdma_record_read(base + off, st_buf, n))
+             return -1;
+         c = st_crc_add(c, st_buf, n);
+     }
+@@ -136,7 +146,7 @@ static int st_body(uint32_t obj, uint32_t copy, const st_hdr_t *h)   /* the payl
+ #else
+ static int st_body(uint32_t obj, uint32_t copy, const st_hdr_t *h)   /* payload -> st_buf, CRC ok: 0 */
+ {
+-    if (st_read(st_sector(obj, copy) + ST_PAYLOAD_OFF, st_buf, h->len) || st_crc32(st_buf, h->len) != h->crc)
++    if (mdma_record_read(st_sector(obj, copy) + ST_PAYLOAD_OFF, st_buf, h->len) || st_crc32(st_buf, h->len) != h->crc)
+         return -1;
+     return 0;
+ }
+@@ -376,7 +386,8 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
      uint32_t seq, base, off;
      int cur, rc;
      st_hdr_t h;
 -    if (len > ST_PAYLOAD_MAX)
++    mdma_store_read_failed = 0;
 +    if (obj >= OBJ_NOBJ || len > ST_PAYLOAD_MAX)
          return -1;
  #ifdef APP_STORE_POOL
      if (st_pooled(obj)) {
-@@ -394,6 +394,15 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
+@@ -394,10 +405,23 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
          seq = cur < 0 ? 0u : h.seq;
      }
      base = st_sector(obj, cur <= -2 ? (uint32_t)(-cur - 2) : cur == 0 ? 1u : 0u);   /* write the other copy */
-+    /* The MDMA pair map is independent of other firmware. Fail closed
-+     * before erasing an unfamiliar sector, including a nonempty tail. */
-+    if (st_head(obj, cur == 0 ? 1u : 0u, &h)) {
++    /* A separate ownership marker in the unused header page survives
++     * partial payload writes. Only the final header makes a record valid.
++     * A foreign sector, including a nonempty tail, is never reclaimed. */
++    const uint32_t stamp[4] = {ST_MAGIC, obj, base, ~(ST_MAGIC ^ obj ^ base)};
++    uint32_t mark[4];
++    if (mdma_store_read_failed || st_read(base + 64u, mark, sizeof mark)) return -1;
++    if (mark[0]!=stamp[0] || mark[1]!=stamp[1] || mark[2]!=stamp[2] || mark[3]!=stamp[3]) {
 +        for (off = 0; off < ST_SECTOR; off += 256u) {
 +            if (st_read(base + off, st_buf, 256u)) return -1;
 +            for (uint32_t j = 0; j < 256u; ++j)
 +                if (st_buf[j] != 0xffu) return -1;
 +        }
 +    }
++    if ((rc = st_erase(base)) != 0) return rc;
++    if ((rc = st_prog(base + 64u, stamp, sizeof stamp)) != 0) return rc;
  #if ST_BOUNCED
      uint32_t crc = 0xFFFFFFFFu;
-     if ((rc = st_erase(base)) != 0)
+-    if ((rc = st_erase(base)) != 0)
+-        return rc;
+     for (off = 0; off < len; off += 256u) {           /* each page through st_buf: the driver wants RAM sources */
+         uint32_t k, n = len - off > 256u ? 256u : len - off;
+         for (k = 0; k < n; k++)
+@@ -409,8 +433,6 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
+ #else
+     for (off = 0; off < len; off++)
+         st_buf[off] = ((const uint8_t *)src)[off];    /* the driver wants RAM sources */
+-    if ((rc = st_erase(base)) != 0)
+-        return rc;
+     for (off = 0; off < len; off += 256u) {
+         uint32_t n = len - off > 256u ? 256u : len - off;
+         if ((rc = st_prog(base + ST_PAYLOAD_OFF + off, st_buf + off, n)) != 0)
 diff --git a/src/device/unity.c b/src/device/unity.c
 index 2bad0e7..485b661 100644
 --- a/src/device/unity.c
