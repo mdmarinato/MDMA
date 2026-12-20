@@ -86,7 +86,9 @@ def run(args):
         if args.mode == "quick":
             jobs = quick_jobs(work)
         else:
-            manifest = FW / "candidate.sha256"
+            manifest = FW / "preview.sha256"
+            if not manifest.exists():
+                manifest = FW / "candidate.sha256"
             if not manifest.exists():
                 manifest = FW / "release.sha256"
             expected, filename = manifest.read_text().split()

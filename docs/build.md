@@ -2,6 +2,8 @@
 
 Run commands from the repository root. The [candidate manifest](../firmware/candidate.sha256) identifies [0.8.6-rc5](../downloads/v0.8.6-rc5/README.md). The [release manifest](../firmware/release.sha256) identifies stable 0.8.5.
 
+On the accessibility branch, [preview.sha256](../firmware/preview.sha256) pins an internal build for verification. It takes precedence over the shared candidate for builds and benchmarks. See the [preview guide](accessibility.md). The RC5 download remains unchanged.
+
 ## Unified development build
 
 Run `make quick` for host checks and `python3 firmware/build.py build --candidate 0.8.6-rc5` to stage the single-application image. Record its SHA-256 and memory report. Check [Advanced](advanced.md) in both skins and repeat the [physical tests](hardware.md) on the exact image.

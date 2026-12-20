@@ -40,6 +40,8 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 ## Development
 
+**Source preview only.** [USB accessibility](docs/accessibility.md) adds spoken controls with FM-1 Reader and a larger display with Big Screen v2. These features are separate from the RC5 test download below.
+
 **[Test MDMA 0.8.6-rc5](https://raw.githubusercontent.com/mdmarinato/MDMA/d69a5ae7c834de15493546f5c0829b089a82b631/downloads/v0.8.6-rc5/mdma-0.8.6-rc5.fwsc)** · [Matching editor and instructions](downloads/v0.8.6-rc5/README.md) · [SHA-256](downloads/v0.8.6-rc5/SHA256SUMS)
 
 [Archived MDMA 0.8.6-rc1](https://raw.githubusercontent.com/mdmarinato/MDMA/da372f4451f1e553d934e78250d12660f542e406/downloads/v0.8.6-rc1/mdma-0.8.6-rc1.fwsc) · [Before installing](downloads/v0.8.6-rc1/README.md) · [Verification and open checks](docs/release-review.md) · [Advanced mode notices](firmware/notices/README.md)

@@ -1,4 +1,8 @@
-# MDMA 0.8.6-rc5 handoff
+# MDMA accessibility preview
+
+The [USB preview](docs/accessibility.md) is isolated from the current RC5 trial. Its internal build is labeled 0.8.6-rc6. The public test package stays on PR 29. Review RC5 feedback and obtain owner approval before staging RC7. Remove firmware/preview.sha256 during promotion.
+
+## MDMA 0.8.6-rc5 handoff
 
 [Draft PR 29](https://github.com/mdmarinato/MDMA/pull/29) · [Firmware and editor](downloads/v0.8.6-rc5/README.md) · [Software checks](docs/qualification.md) · [Device tests](docs/hardware.md)
 

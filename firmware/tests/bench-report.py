@@ -9,7 +9,9 @@ from run import BUILD, FW, MODES
 
 
 def read_report():
-    manifest = FW / "candidate.sha256"
+    manifest = FW / "preview.sha256"
+    if not manifest.exists():
+        manifest = FW / "candidate.sha256"
     if not manifest.exists():
         manifest = FW / "release.sha256"
     sha, name = manifest.read_text().split()
