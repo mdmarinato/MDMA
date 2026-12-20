@@ -12,7 +12,7 @@ assert(dist && path,'Usage: node test-modes.mjs EMULATOR FIRMWARE.fwsc [SCREENSH
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 const binary=readFileSync(path);
 const wasm=await WebAssembly.compile(readFileSync(resolve(dist,'fm1_web.wasm')));
-const pages=['Scope','Phase','Levels','Mixer','FX','EQ','MIDI CC','Dynamics','USB Out','Files'];
+const pages=['Scope','Phase','Levels','Mixer','FX','EQ','MIDI CC','Dynamics','USB Out','Files','Wi-Fi'];
 const screens=new Set();
 
 for (const [row,name] of pages.entries()) {
@@ -62,6 +62,13 @@ for (const [row,name] of pages.entries()) {
   const entered=screen();capture("mode");
   assert(entered!==menu && entered!==home && !screens.has(entered),name+' did not open');
   screens.add(entered);
+  if(name==="Wi-Fi"){
+    for(let pass=0;pass<2;pass++){
+      tap(1);advance(1200);capture("result"+pass);
+      assert.notEqual(screen(),entered,"scan failed to report a result or error");
+      assert.deepEqual(saves(),before,"scan changed an instrument save");
+    }
+  }
   tap(0);advance(80);
   assert.equal(screen(),menu,name+' did not return to the same row');
   assert.deepEqual(saves(),before,name+' changed an instrument save');

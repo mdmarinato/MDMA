@@ -55,7 +55,7 @@ static bool prisma=true;
 static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
-enum { NATIVE_SCOPE, NATIVE_PHASE, NATIVE_LEVELS, NATIVE_MIX, NATIVE_FX, NATIVE_EQ, NATIVE_MIDI, NATIVE_DYNAMICS, NATIVE_USB, NATIVE_FILES, NATIVE_COUNT };
+enum { NATIVE_SCOPE, NATIVE_PHASE, NATIVE_LEVELS, NATIVE_MIX, NATIVE_FX, NATIVE_EQ, NATIVE_MIDI, NATIVE_DYNAMICS, NATIVE_USB, NATIVE_FILES, NATIVE_WIFI, NATIVE_COUNT };
 static unsigned native_row;
 static bool native_view;
 static bool files_playing(void);
@@ -200,6 +200,12 @@ static void panel_feedback(const char *message)
 
 #include "mdma_lab.c"
 #include "mdma_performance.c"
+#include "mdma_scan.h"
+static bool scan_blocked(void)
+{
+    return safe_boot || take_active || fm1_in.notes || restore_pending || qa_save_pending ||
+           mdma_store_pending(&groove_store);
+}
 #include "mdma_lcd.c"
 
 static unsigned panel_cycle(unsigned current, int32_t turn, unsigned count)
@@ -400,6 +406,10 @@ static void panel_scan_knobs(void)
         return;
     }
     if(native_open() && native_row>=NATIVE_USB){
+        if(select && native_row==NATIVE_WIFI && scan.state==SCAN_DONE && scan.count){
+            scan.index=panel_cycle(scan.index,select,scan.count);
+            panel_show();
+        }
         if(select && native_row==NATIVE_USB){usb_choice=panel_cycle(usb_choice,select,USB_ROUTES);panel_show();}
         fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
@@ -725,13 +735,19 @@ static void panel_advanced_buttons(uint32_t b)
     if(b & (1u<<BTN_HOME))page=PAGE_HOME;
     else if(b & (1u<<BTN_GLO))page=PAGE_GLO;
     else if(b==(1u<<BTN_OCT_DOWN)){
+        if(scan.state==SCAN_ACTIVE){scan_end(SCAN_IDLE);panel_show();return;}
         if(native_view)native_view=false;
         else page=PAGE_GLO;
     }else if(b==(1u<<BTN_OCT_UP)){
         if(native_row==NATIVE_USB){
             if(native_view)usb_route=usb_choice;
             else usb_choice=usb_route;
-        }else if(native_row==NATIVE_FILES && native_view && files_playing() &&
+        }else if(native_row==NATIVE_WIFI && !native_view){
+            scan_end(SCAN_IDLE);
+        }else if(native_row==NATIVE_WIFI && scan.state!=SCAN_ACTIVE && !scan_blocked() &&
+                 !files_playing() && quiet()){
+            scan_start();
+        }else if((native_row==NATIVE_FILES || (native_row==NATIVE_WIFI && !scan_blocked())) && native_view && files_playing() &&
                  !take_active && !fm1_in.notes && !restore_pending && !mdma_store_pending(&groove_store)){
             qa_running=0;
             if(qa_ready_mask)panel_all_layers();
@@ -739,6 +755,7 @@ static void panel_advanced_buttons(uint32_t b)
         }
         native_view=true;
     }
+    if(!native_open())scan_end(SCAN_IDLE);
     panel_show();
 }
 

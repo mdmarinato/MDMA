@@ -566,7 +566,7 @@ for (const skin of ['prisma', 'classic']) {
     if(row===13){
       const settings=box(40,168);
       tap(1);shot('advanced');
-      for (const view of ['scope','phase','levels','mix','fx','eq','cc','dynamics','usb','files']){
+      for (const view of ['scope','phase','levels','mix','fx','eq','cc','dynamics','usb','files','wifi']){
         tap(1);shot('live-'+view);tap(0);turn(0,1);
       }
       tap(0);assert.deepEqual(box(40,168),settings);

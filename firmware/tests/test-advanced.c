@@ -159,6 +159,40 @@ static void switching(void)
         assert(!qa_running && !groove_enabled && native_open() && before_break==3);
         assert(groove_edits[0].bpm==bpm);
         press(BTN_OCT_DOWN);panel_all_layers();qa_running=1;groove_enabled=3;
+        enc[ENC_SELECT]=1;panel_scan_knobs();
+        assert(native_row==NATIVE_WIFI);
+        press(BTN_OCT_UP);press(BTN_SEL);
+        assert(scan.state==SCAN_IDLE && qa_running && groove_enabled==3);
+        press(BTN_OCT_UP);
+        assert(scan.state==SCAN_IDLE && !qa_running && !groove_enabled);
+        safe_boot=true;press(BTN_OCT_UP);assert(scan.state==SCAN_IDLE);safe_boot=false;
+        press(BTN_OCT_UP);assert(scan.state==SCAN_ACTIVE);review();
+        press(BTN_OCT_DOWN);assert(scan.state==SCAN_IDLE && native_open());
+        press(BTN_OCT_UP);scan_tick(false);assert(scan.state==SCAN_IDLE);
+        fm1_ms=0xffffffc0u;
+        press(BTN_OCT_UP);
+        uint8_t beacon[73]={ [0]=0x80,[37]=32,[70]=3,[71]=1,[72]=1 };
+        memset(beacon+38,'W',32);
+        for(unsigned n=0;n<70;n++)scan_beacon(beacon,n,-50);
+        beacon[72]=2;scan_beacon(beacon,sizeof beacon,-50);
+        beacon[72]=1;beacon[38]=0;scan_beacon(beacon,sizeof beacon,-50);
+        assert(scan.count==0);
+        for(unsigned i=0;i<16;i++){
+            beacon[38]='A'+i;
+            scan_beacon(beacon,sizeof beacon,-80+i);
+        }
+        assert(scan.count==12 && scan.list[0].ssid[0]=='P');
+        beacon[38]='E';scan_beacon(beacon,sizeof beacon,-20);scan_beacon(beacon,sizeof beacon,-90);
+        assert(scan.count==12 && scan.list[0].signal==-20 && scan.list[1].ssid[0]=='P');
+        for(unsigned i=1;i<=13;i++){
+            assert(scan.state==SCAN_ACTIVE && scan.channel==i);
+            fm1_ms+=180;scan_tick(true);
+        }
+        assert(scan.state==SCAN_DONE);review();
+        enc[ENC_SELECT]=-1;panel_scan_knobs();assert(scan.index==11);review();
+        press(BTN_OCT_DOWN);assert(!native_view && native_row==NATIVE_WIFI);
+        assert(groove_edits[0].bpm==bpm);
+        panel_all_layers();qa_running=1;groove_enabled=3;
     }
 }
 

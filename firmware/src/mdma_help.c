@@ -119,6 +119,11 @@ static void panel_help(void)
             TIP("OCT+","OPEN");
             TIP("OCT-","BACK TO GLO");
             TIP("FILES","CITY DESIGNER VIA USB");
+        }else if(native_row==NATIVE_WIFI){
+            TIP("OCT+","STOP THEN SCAN");
+            TIP("OCT-","CANCEL OR BACK");
+            TIP("SELECT","BROWSE RESULTS");
+            TIP("WI-FI","SCAN ONLY");
         }else if(native_row==NATIVE_FILES){
             TIP("USB MIDI","OPEN CITY DESIGNER");
             TIP("OCT+","STOP FOR RESTORE");

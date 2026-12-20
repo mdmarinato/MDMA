@@ -492,6 +492,8 @@ static void app_main(void)
 #endif
         midi_in();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
+        if(scan.state==SCAN_ACTIVE)
+            scan_tick(native_open() && native_row==NATIVE_WIFI && !scan_blocked() && !files_playing() && quiet());
         save_probe_poll(save_requested);
         groove_autosave();
         stage_enabled=page==PAGE_STAGE;

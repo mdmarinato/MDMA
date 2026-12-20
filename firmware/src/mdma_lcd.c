@@ -580,11 +580,46 @@ static void native_files(uint16_t ink)
                playing?"OCT+ STOP   OCT- BACK":"OCT- BACK",PANEL_OFF);
 }
 
+static void native_wifi(uint16_t ink)
+{
+    bool active=scan.state==SCAN_ACTIVE;
+    bool found=scan.state==SCAN_DONE && scan.count;
+    panel_text(12,60,1,ink,ALIGN_LEFT,"2.4 GHz");
+    panel_text(228,60,1,PANEL_OFF,ALIGN_RIGHT,"SCAN ONLY");
+    panel_row(73,74,false,ink);
+    if(found){
+        const struct network *ap=&scan.list[scan.index];
+        char name[33]={0},channel[8]="CH ",num[10];
+        for(unsigned i=0;i<ap->len;i++)
+            name[i]=ap->ssid[i]>=32 && ap->ssid[i]<=126?(char)ap->ssid[i]:'?';
+        name[ap->len]=0;
+        for(unsigned i=0;i<ap->len;i+=16){
+            char next=name[i+16];
+            name[i+16]=0;
+            panel_text(120,101+i*2,1,C_WHITE,ALIGN_CENTER,name+i);
+            name[i+16]=next;
+        }
+        panel_uint(channel+3,ap->channel);
+        panel_text(16,173,1,ink,ALIGN_LEFT,channel);
+        char *end=panel_uint(num,scan.index+1);
+        *end++='/';
+        panel_uint(end,scan.count);
+        panel_text(224,173,1,C_WHITE,ALIGN_RIGHT,num);
+    }else{
+        panel_text(120,116,1,C_WHITE,ALIGN_CENTER,active?"SCANNING":scan.state==SCAN_ERROR?"RADIO ERROR":
+                   scan.state==SCAN_DONE?"NO NETWORKS":"FIND NETWORKS");
+        if(active)cv_rect(16,164,208*scan.channel/13,5,ink);
+    }
+    if(found)panel_text(120,198,1,PANEL_OFF,ALIGN_CENTER,"SELECT NETWORK");
+    panel_hint(active?"OCT- CANCEL":scan_blocked()?"BUSY   OCT- BACK":files_playing()?"OCT+ STOP   OCT- BACK":
+               !quiet()?"WAIT   OCT- BACK":"OCT+ SCAN   OCT- BACK",PANEL_OFF);
+}
+
 static void panel_advanced(void)
 {
     const uint16_t ink=panel_city_colour(active_city);
-    static const char *names[NATIVE_COUNT]={"SCOPE","PHASE","LEVELS","MIXER","FX","EQ","MIDI CC","DYNAMICS","USB OUT","FILES"};
-    static const char *details[NATIVE_COUNT]={"WAVE + SPECTRUM","VECTORSCOPE","SIX LAYERS","LAYER MIX","LAYER SENDS","FOUR BANDS","KNOB1-KNOB4","DUCK + LIMIT","TO COMPUTER","CITY DESIGNER"};
+    static const char *names[NATIVE_COUNT]={"SCOPE","PHASE","LEVELS","MIXER","FX","EQ","MIDI CC","DYNAMICS","USB OUT","FILES","WI-FI"};
+    static const char *details[NATIVE_COUNT]={"WAVE + SPECTRUM","VECTORSCOPE","SIX LAYERS","LAYER MIX","LAYER SENDS","FOUR BANDS","KNOB1-KNOB4","DUCK + LIMIT","TO COMPUTER","CITY DESIGNER","NETWORK SCAN"};
     panel_header(native_view?names[native_row]:"ADVANCED",ink);
     panel_context(native_view && native_row>=NATIVE_MIX && native_row<NATIVE_MIDI?layer_label[selected_layer]:"LIVE",ink);
     if(native_view){
@@ -593,14 +628,15 @@ static void panel_advanced(void)
         else if(native_row==NATIVE_LEVELS)live_draw(ink);
         else if(native_row==NATIVE_USB)native_usb(ink);
         else if(native_row==NATIVE_FILES)native_files(ink);
+        else if(native_row==NATIVE_WIFI)native_wifi(ink);
         else native_controls(ink);
         return;
     }
     for(unsigned i=0;i<NATIVE_COUNT;i++){
-        int y=40+17*i;
-        panel_row(y,16,i==native_row,ink);
-        panel_text(14,y+12,1,i==native_row?ink:C_WHITE,ALIGN_LEFT,names[i]);
-        panel_text(225,y+12,1,i==native_row?C_WHITE:PANEL_OFF,ALIGN_RIGHT,details[i]);
+        int y=40+16*i;
+        panel_row(y,15,i==native_row,ink);
+        panel_text(14,y+11,1,i==native_row?ink:C_WHITE,ALIGN_LEFT,names[i]);
+        panel_text(225,y+11,1,i==native_row?C_WHITE:PANEL_OFF,ALIGN_RIGHT,details[i]);
     }
     panel_hint("SELECT VIEW   OCT+ OPEN   OCT- BACK",PANEL_OFF);
 }
