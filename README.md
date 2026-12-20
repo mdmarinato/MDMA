@@ -40,9 +40,9 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 ## Development
 
-**[Test MDMA 0.8.6-rc10](https://raw.githubusercontent.com/mdmarinato/MDMA/8354192383d700a23ba570b7e5f6c7c19ff78a9c/downloads/v0.8.6-rc10/mdma-0.8.6-rc10.fwsc)** · [Matching editor and test plan](downloads/v0.8.6-rc10/README.md) · [SHA-256](downloads/v0.8.6-rc10/SHA256SUMS)
+**[Test MDMA 0.8.6-rc11](https://raw.githubusercontent.com/mdmarinato/MDMA/55f167026248eafcb087551e0bb43d443c665480/downloads/v0.8.6-rc11/mdma-0.8.6-rc11.fwsc)** · [Matching editor and test plan](downloads/v0.8.6-rc11/README.md) · [SHA-256](downloads/v0.8.6-rc11/SHA256SUMS)
 
-RC10 shortens the Bluetooth and USB Audio page titles to **BT** and **USB**. The menu still shows the full names. Double-tap **GLO** to open Advanced. [Bluetooth pairing](docs/advanced.md#sections) and [Reader](docs/accessibility.md) work as in RC9. Back up your project before testing and keep 0.8.5 for live sets.
+RC11 displays **ENV** and **ADV** in the upper-left corner. The menus and [Reader](docs/accessibility.md) keep the full names. Double-tap **GLO** for Advanced or press **EDIT + ENV** for Envelope. Back up your project before testing and keep 0.8.5 for live sets.
 
 [Archived MDMA 0.8.6-rc1](https://raw.githubusercontent.com/mdmarinato/MDMA/da372f4451f1e553d934e78250d12660f542e406/downloads/v0.8.6-rc1/mdma-0.8.6-rc1.fwsc) · [Before installing](downloads/v0.8.6-rc1/README.md) · [Verification and open checks](docs/release-review.md) · [Advanced mode notices](firmware/notices/README.md)
 

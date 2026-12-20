@@ -1,6 +1,6 @@
 # Advanced inside the instrument
 
-**[MDMA 0.8.6-rc10](../downloads/v0.8.6-rc10/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
+**[MDMA 0.8.6-rc11](../downloads/v0.8.6-rc11/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
 
 1. Double-tap **GLO** to open Advanced. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**.
 2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. Pressing the encoder button **SEL** has no navigation action.

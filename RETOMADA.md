@@ -1,8 +1,8 @@
-# MDMA 0.8.6-rc10 test handoff
+# MDMA 0.8.6-rc11 test handoff
 
-[RC10 package and test order](downloads/v0.8.6-rc10/README.md) · [Software checks](docs/qualification.md) · [Previous RC9](downloads/v0.8.6-rc9/README.md)
+[RC11 package and test order](downloads/v0.8.6-rc11/README.md) · [Software checks](docs/qualification.md) · [Previous RC10](downloads/v0.8.6-rc10/README.md)
 
-The owner reported good operation on RC9 apart from crowded audio titles and asked about pairing. RC10 keeps the existing Bluetooth states and uses BT and USB in the large headers. Check the title spacing, Reader over USB MIDI and Bluetooth on the physical unit.
+Check the ENV and ADV headings in both skins on the device. Verify the full menu names and Reader announcements. The RC10 Bluetooth and USB headings remain unchanged.
 
 ## Before promoting 0.8.6
 

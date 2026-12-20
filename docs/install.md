@@ -45,7 +45,7 @@ Use `Get-FileHash .\MDMA-City-Designer-0.8.5.html` in PowerShell, `shasum -a 256
 
 ## Install over USB
 
-These steps refer to stable 0.8.5. For [RC10](../downloads/v0.8.6-rc10/README.md), select the verified local `mdma-0.8.6-rc10.fwsc` file instead of the catalog release. Its package identity is `FM-1_63900001`. Confirm the RC10 version as well, since other candidates share that ID. Do not install a package with a different version or digest.
+These steps refer to stable 0.8.5. For [RC11](../downloads/v0.8.6-rc11/README.md), select the verified local `mdma-0.8.6-rc11.fwsc` file instead of the catalog release. Its package identity is `FM-1_63900001`. Confirm the RC11 version as well, since other candidates share that ID. Do not install a package with a different version or digest.
 
 1. Connect the FM-1 over USB and open the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/mdma).
 2. Check the version shown by the Hub. If its catalog still lists an earlier release, choose the verified `mdma-0.8.5.fwsc` file from GitHub in the updater. Stop if the target version differs.

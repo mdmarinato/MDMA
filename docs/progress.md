@@ -2,7 +2,7 @@
 
 ## Resume
 
-- [MDMA 0.8.6-rc10](../downloads/v0.8.6-rc10/README.md) shortens the two audio headers after RC9 device feedback. Bluetooth behavior stays the same. Stable stays at 0.8.5.
+- [MDMA 0.8.6-rc11](../downloads/v0.8.6-rc11/README.md) shortens the Envelope and Advanced headings. Menus and Reader retain the full names. Stable stays at 0.8.5.
 - Check both skins, pairing and [USB accessibility](accessibility.md). Repeat the wireless checks on this image. See the [software checks](qualification.md) and [device checklist](hardware.md).
 - Current source work keeps the instrument running in [Advanced](advanced.md). Run the [unified checks](release-review.md) against a fresh build. Identify the firmware by its own digest.
 

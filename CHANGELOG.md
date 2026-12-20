@@ -1,5 +1,9 @@
 # Release history
 
+## 0.8.6-rc11 · hardware testing
+
+- Show ENV and ADV in the upper-left LCD header. Keep full names in the menus and Reader. [Download RC11 and test the headings](downloads/v0.8.6-rc11/README.md).
+
 ## 0.8.6-rc10 · hardware testing
 
 - Shorten the large audio headers to BT and USB. Keep the full menu and card labels, font sizes, controls and Bluetooth states.

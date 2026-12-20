@@ -1,6 +1,17 @@
-# Software checks · MDMA 0.8.6-rc10
+# Software checks · MDMA 0.8.6-rc11
 
-[Download and test plan](../downloads/v0.8.6-rc10/README.md) · [Memory report](../downloads/v0.8.6-rc10/memory.json) · [Device checklist](hardware.md)
+[Download and test plan](../downloads/v0.8.6-rc11/README.md) · [Memory report](../downloads/v0.8.6-rc11/memory.json) · [Device checklist](hardware.md)
+
+SHA-256 `d4b03c093a237a65b480e20ba3b2aec3d3c9d690744cdcc355148f7f1d569102`. The package is 612,252 bytes. Application code uses 489,836 of 581,564 bytes. Static data uses 83,360 of 98,304 bytes.
+
+## RC11 checks
+
+- All 16 quick tests passed, including 3,000 display and help frames and full Reader names for both pages.
+- Compared the Envelope and Advanced screens pixel by pixel against RC10 in FM-1 Emu. Only the shortened titles changed in Prisma and Classic. Verify both headings on the device before release.
+
+## Archived MDMA 0.8.6-rc10
+
+[Package](../downloads/v0.8.6-rc10/README.md) · [Memory report](../downloads/v0.8.6-rc10/memory.json)
 
 SHA-256 `40acdc819b98945345283974983a46ad22d0aa841fe1e199872f2b2e1bd7e71f`. The package is 612,252 bytes. Application code uses 489,752 of 581,564 bytes. Static data uses 83,360 of 98,304 bytes.
 
