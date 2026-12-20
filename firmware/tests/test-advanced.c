@@ -96,6 +96,10 @@ static void switching(void)
         assert(advanced_row==i);
         press(BTN_SEL);assert(!advanced_detail);
         press(BTN_OCT_UP);
+        if(i==ADV_USB){
+            enc[ENC_KNOB1+1]=1;panel_scan_knobs();assert(capture_source==CAP_SYNTH);
+            enc[ENC_KNOB1+1]=-1;panel_scan_knobs();assert(capture_source==CAP_MIX);
+        }
         if(i==ADV_WIFI){
             enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);
             assert(net.screen==NET_NAME);press(BTN_OCT_UP);assert(net.input[0]=='a');

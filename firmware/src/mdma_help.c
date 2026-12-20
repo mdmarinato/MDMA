@@ -125,6 +125,8 @@ static void panel_help(void)
             TIP("OCT+","ACCEPT");
         }else if(advanced_row==ADV_USB){
             TIP("KNOB 1","USB PLAYBACK LEVEL");
+            TIP("KNOB 2","USB RECORD SOURCE");
+            TIP("RADIO","BLUETOOTH OR WI-FI");
         }else if(advanced_row==ADV_MIDI){
             TIP("OCT+","LEARN MIDI CONTROL");
         }else{

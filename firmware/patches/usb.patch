@@ -12,22 +12,25 @@ index ae321da..0bad526 100644
  static void app_main(void);
  /* Single writer: the audio ISR publishes the worst half-buffer service time. */
  static volatile struct {uint32_t id[2],maximum,blocks,overruns;} audio_timing={{0xa91d110b,0xf711a742},0,0,0};
-@@ -381,6 +384,9 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+@@ -381,6 +384,12 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
              o[i] = 0;
          UAC_ONLY(uac_render_start());
          app_audio(o, HALF_FRAMES);
 +#ifdef MDMA_TARGET
-+        mdma_bt_mix(o, HALF_FRAMES);
++        _Static_assert(HALF_WORDS <= sizeof isolated / sizeof *isolated, "USB capture buffer");
++        const int32_t *send = capture_render(o, HALF_FRAMES, master_q12);
++#else
++        const int32_t *send = o;
 +#endif
          const int32_t level = master_q12;
  #pragma clang loop unroll_count(4)
          for (i = 0; i < HALF_WORDS; i++) {
-@@ -388,7 +394,10 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+@@ -388,7 +397,10 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
              o[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : v;
          }
          for (b = 0; b < HALF_FRAMES; b += 32u)
 -            UAC_ONLY(uac_tap(o + 2u * b, 32u));   /* the computer records what the speaker plays */
-+            UAC_ONLY(uac_tap(o + 2u * b, 32u));   /* synth capture before host monitor */
++            UAC_ONLY(uac_tap(send + 2u * b, 32u));   /* synth capture before host monitor */
 +#if MDMA_PLAYBACK
 +        if (mdma_usb_alt) mdma_usb_mix(o, HALF_FRAMES, level);
 +#endif

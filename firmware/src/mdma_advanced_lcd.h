@@ -53,7 +53,10 @@ static void panel_advanced(void)
             panel_hint(panel_event?panel_event:"ENV DISABLE    OCT- BACK",panel_event?ALERT:PANEL_OFF);
         }else{
             advanced_strip(2,"PLAYBACK %",mdma_usb_level,0,100,ink);
-            panel_hint("KNOB 1 PLAYBACK    OCT- BACK",PANEL_OFF);
+            panel_row(169,35,false,ink);
+            panel_text(16,190,1,ink,ALIGN_LEFT,"USB RECORD");
+            panel_text(222,190,1,C_WHITE,ALIGN_RIGHT,capture_names[capture_source]);
+            panel_hint("K1 PLAYBACK  K2 RECORD  OCT- BACK",PANEL_OFF);
         }
         return;
     }

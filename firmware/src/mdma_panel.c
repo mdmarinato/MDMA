@@ -185,6 +185,7 @@ static void panel_feedback(const char *message)
 #include "mdma_lab.c"
 #include "mdma_performance.c"
 #include "mdma_router.h"
+#include "mdma_capture.h"
 #include "mdma_usb.h"
 #include "mdma_bluetooth.h"
 #include "mdma_network.h"
@@ -401,6 +402,8 @@ static void panel_scan_knobs(void)
             if(!delta)continue;
             if(advanced_row==ADV_USB && !k)
                 mdma_usb_level=groove_adjust(mdma_usb_level,delta,0,100);
+            else if(advanced_row==ADV_USB && k==1)
+                capture_source=panel_cycle(capture_source,delta,CAP_COUNT);
             else if(advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
                 router_turn(advanced_row,k,delta);
             panel_show();

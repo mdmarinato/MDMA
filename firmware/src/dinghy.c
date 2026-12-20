@@ -8,6 +8,7 @@ static void app_idle(void);
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
 #define MDMA_PANEL_LCD
 #define MDMA_TARGET
+#include "mdma_capture.h"
 #define CV_MAX (240u * 240u)
 #endif
 #include "platform.c"
@@ -38,12 +39,6 @@ static void lead_cutoff_turn(int32_t detents)
 
 #include "mdma_groove.c"
 
-#if MDMA_NETWORK
-/* Mix at half gain before platform master gain and DAC expansion. The buffer
- * still contains 16-bit amplitude samples in interleaved 32-bit words. */
-extern void mdma_network_mix(int32_t *lr,uint32_t frames,uint32_t gain_q12);
-#endif
-
 static void app_audio(int32_t *out, uint32_t n)
 {
 #ifdef MDMA_PANEL_LCD
@@ -57,9 +52,6 @@ static void app_audio(int32_t *out, uint32_t n)
             router_peak[0]=router_peak[1]=peak_hold=0;
             for(unsigned i=0;i<LAYER_COUNT;i++)panel_pcm_peaks[i]=0;
         }
-#if MDMA_NETWORK
-        mdma_network_mix(out,n,2048);
-#endif
         return;
     }
 #endif
@@ -68,9 +60,6 @@ static void app_audio(int32_t *out, uint32_t n)
     lead_hand_brightness = (lead_cutoff_position - LEAD_CUTOFF_DEFAULT) * 1024;
 #endif
     groove_audio(out, n, voice.gate);
-#if MDMA_NETWORK
-    mdma_network_mix(out,n,2048);
-#endif
 }
 
 /* ---- notes (main loop) */
