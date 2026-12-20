@@ -10,3 +10,7 @@ O pedido é manter o sintetizador ativo em Advanced, com Prisma e Classic, ENV c
 2. Conferir helper fm1_usb_set_ep4_rx em firmware/patches/usb.patch, src e teste. Recompilar com `python3 firmware/build.py build --candidate 0.8.6-rc2`. Arquivos de saída em build/. Não usar download anterior da RC1.
 3. Executar `make quick` e `make check`. Primeira rodada rápida passou 13/13, com 2556 telas e nenhuma colisão. Revalidar após ajustes finais de fonte, HAL e rede. Teste físico e emulação completa pendentes.
 4. Ver docs/advanced.md e docs/hardware.md. Validar no aparelho após backup, volume baixo. Testar especialmente continuidade do som ao ligar o rádio, Wi-Fi WPA2 e UDP, Bluetooth SBC, USB duplex, MIDI, gravação silenciosa e recuperação. Bluetooth e Wi-Fi alternam o rádio. O DSP opera no sintetizador. As seis rotas de saída e os visualizadores antigos ainda não têm paridade.
+
+## Estado final do checkpoint
+
+Compilação concluída com o helper USB e todos os drivers nativos. Entradas conferidas contra a compilação. Arquivo, SHA256SUMS e memória em [downloads/v0.8.6-rc2](downloads/v0.8.6-rc2). SHA-256 `3a9df91c0a4ffd8e77e63ff40f01ca579311a04a5b4c766b4adfde05fd858a4e`. Imagem 450472 de 581564 bytes. Após as correções, Advanced e USB passaram novamente, assim como o novo teste network-native com rádio simulado. As 14 suítes passaram em rodadas separadas. Os testes no FM-1 continuam pendentes. Não houve publicação. O manifesto candidate.sha256 mantém a RC1 histórica. Para recompilar a RC2, usar o comando explícito acima.

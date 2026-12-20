@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <assert.h>
+#include <string.h>
+#define MDMA_NETWORK_TEST 1
+#define MDMA_NETWORK 1
+#define MDMA_RADIO 1
+enum { BTN_OCT_DOWN,BTN_OCT_UP,PAGE_ADVANCED,ADV_WIFI };
+static int page=PAGE_ADVANCED,advanced_detail=1,advanced_row=ADV_WIFI;
+static int bt, safe_boot, take_active, radio, starts, saved=1, connection, muted;
+static uint32_t scans;
+static int mdma_bt_enabled(void){return bt;}
+static int mdma_bt_busy(void){return bt;}
+static int quiet(void){return !muted;}
+static void panel_show(void){}
+#include "mdma_network.h"
+static uint32_t plat_ms(void){return 10;}
+static uint32_t plat_lock(void){return 0;}
+static void plat_unlock(uint32_t x){(void)x;}
+static void plat_net_udp_close(uint16_t port){assert(port==49152);}
+static int plat_net_udp_open(uint16_t port,void (*handler)(void *,uint32_t,uint16_t,const uint8_t *,uint32_t,int64_t),void *context)
+{
+    assert(port==49152 && handler && !context);
+    return 0;
+}
+#include "mdma_network_listen.h"
+
+int mdma_network_service(int idle){return idle?0:1;}
+int mdma_network_audio(void){return listening;}
+int mdma_network_listen(void){listen_set(!listening);return 0;}
+void mdma_network_start(void){starts++;radio=NET_START;}
+void mdma_network_disconnect(void){listen_set(0);if(radio==NET_CONNECTED)radio=NET_READY;}
+int mdma_network_found(int i,char *s)
+{
+    if(i>1)return -1;
+    strcpy(s,"example");
+    return 1;
+}
+int plat_wifi_state(void){return radio;}
+int plat_wifi_scan(void){return radio==NET_READY?0:-1;}
+int plat_wifi_saved(int i,char *s)
+{
+    if(!saved || i!=0)return 0;
+    strcpy(s,"kept");
+    return 1;
+}
+int plat_wifi_join(const char *s,const char *p)
+{
+    assert(!strcmp(s,"example") && !strcmp(p,"aaaaaaaa"));
+    connection++;
+    radio=NET_JOIN;
+    return 0;
+}
+uint32_t plat_wifi_scans(void){return scans;}
+uint32_t plat_wifi_addr(void){return radio==NET_CONNECTED?0xC0000201u:0;}
+void plat_wifi_forget(int i){assert(i==0);saved=0;}
+void plat_wifi_on(int on){assert(!on);radio=NET_OFF;}
+static void accept(void){assert(network_buttons(1u<<BTN_OCT_UP));}
+static bool back(void){return network_buttons(1u<<BTN_OCT_DOWN);}
+int main(void)
+{
+    network_enter();
+    safe_boot=1;accept();assert(!starts);
+    safe_boot=0;bt=1;accept();assert(!starts);
+    bt=0;accept();assert(starts==1 && net.active && net.scan==1);
+    network_poll();assert(net.state==NET_START);
+    radio=NET_READY;network_poll();assert(net.scan==2);
+    scans++;network_poll();assert(!net.scan && net.count==2);
+    network_turn(4);accept();assert(net.screen==NET_PASS);
+    for(int i=0;i<7;++i)accept();
+    network_turn(-2);accept();assert(!connection && net.screen==NET_PASS);
+    network_turn(2);accept();network_turn(-2);accept();
+    assert(connection==1 && !net.input[0] && !net.len);
+    radio=NET_CONNECTED;muted=1;network_poll();assert(net.ip && net.save);
+    muted=0;network_poll();assert(!net.save);
+    network_turn(3);accept();network_poll();assert(net.audio);
+    network_close();assert(mdma_network_active() && listening);
+    int32_t audio[2]={30000,-30000};
+    mdma_network_mix(audio,1,2048);
+    assert(audio[0]==30000 && audio[1]==-30000);
+    uint8_t packet[512];
+    for(int i=0;i<512;i+=4){
+        packet[i]=255;packet[i+1]=127;packet[i+2]=0;packet[i+3]=128;
+    }
+    for(int i=0;i<16;i++)receive_audio(NULL,1,1,packet,sizeof packet,0);
+    mdma_network_mix(audio,1,2048);
+    assert(audio[0]==32767 && audio[1]==-32768);
+    network_enter();network_turn(4);accept();assert(net.screen==NET_ACTION);
+    network_turn(2);accept();assert(net.screen==NET_FORGET);
+    assert(back() && saved && net.screen==NET_ACTION);
+    network_turn(2);accept();accept();assert(!saved && !listening);
+    network_poll();network_turn(2);accept();network_poll();
+    assert(!mdma_network_active() && net.state==NET_OFF && !back());
+    puts("Native Wi-Fi controls, audio mix, safe boot and radio exclusion passed");
+}
