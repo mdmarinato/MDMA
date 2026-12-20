@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. The [candidate manifest](../firmware/candidate.sha256) identifies the archived [MDMA 0.8.6-rc1](qualification.md) test firmware. To reproduce those results, use [the RC1 tree](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/build.md). For the unified source, use the development command below and keep its output separate from the pinned candidate. The [release manifest](../firmware/release.sha256) still identifies the stable 0.8.5 package.
+Run commands from the repository root. The [candidate manifest](../firmware/candidate.sha256) identifies [0.8.6-rc2](../downloads/v0.8.6-rc2/README.md). The [release manifest](../firmware/release.sha256) identifies stable 0.8.5.
 
 ## Unified development build
 
