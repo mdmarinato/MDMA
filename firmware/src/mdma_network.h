@@ -11,7 +11,7 @@ static struct {
     char ssid[33],input[64];
     const char *notice;
     int state,scan,save,audio;
-    uint32_t sweep,ip;
+    uint32_t sweep,ip,revision;
     bool active;
 } net;
 enum { NET_WEB_ROW=3, NET_UDP_ROW=4 };
@@ -123,14 +123,17 @@ static void network_poll(void)
         net.scan=0;
         refresh=true;
     }
-    if(ip!=net.ip || state!=net.state || net.save!=save || net.audio!=audio || refresh){
+    unsigned revision=hub_revision();
+    if(ip!=net.ip || state!=net.state || net.save!=save || net.audio!=audio || refresh || revision!=net.revision){
+        bool link_changed=ip!=net.ip || state!=net.state;
+        net.revision=revision;
         if(net.screen==NET_LIST && (state==NET_CONNECTED)!=(net.state==NET_CONNECTED))net.row=0;
         net.state=state;
         net.save=save;
         net.ip=ip;
         net.audio=audio;
-        if(net.screen==NET_LIST && (refresh || state==NET_CONNECTED))network_refresh();
-        if(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_WIFI)panel_show();
+        if(net.screen==NET_LIST && (refresh || (link_changed && state==NET_CONNECTED)))network_refresh();
+        if(page==PAGE_ADVANCED && advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO))panel_show();
     }
 }
 #endif
@@ -312,7 +315,7 @@ static bool network_buttons(uint32_t b)
 #endif
     }else if(net.state==NET_CONNECTED && net.row==NET_UDP_ROW){
 #if MDMA_NETWORK
-        if(hub_active())net.notice="CLOSE WEB LOGIN WITH ENV FIRST";
+        if(hub_active())net.notice="CLOSE RADIO WITH ENV FIRST";
         else if(mdma_network_listen())net.notice="PORT UNAVAILABLE";
 #endif
     }else{

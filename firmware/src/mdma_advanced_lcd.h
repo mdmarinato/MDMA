@@ -21,7 +21,7 @@ static void advanced_strip(unsigned k,const char *name,int value,int low,int hig
 static void panel_radio(uint16_t ink)
 {
     static const char *const choices[HUB_COUNT]={
-        "BROWSER","NIGHTRIDE","FIP","FULL RADIO","STOP AUDIO"
+        "BROWSER","NIGHTRIDE","FIP","FIP ELECTRO","STOP AUDIO"
     };
     panel_header("RADIO",ink);
     if(!hub_active()){
@@ -41,7 +41,7 @@ static void panel_radio(uint16_t ink)
     panel_text(120,80,1,C_WHITE,ALIGN_CENTER,url);
     panel_text(111,99,1,PANEL_OFF,ALIGN_RIGHT,"CODE");
     panel_text(120,99,1,C_WHITE,ALIGN_LEFT,hub_code());
-    panel_text(120,127,1,ink,ALIGN_CENTER,net.audio==2?"PLAYING":
+    panel_text(120,127,1,ink,ALIGN_CENTER,net.audio==2?"PLAYING":net.audio?"BUFFERING":
                hub_connected()?"PRESS PLAY IN BROWSER":"WAITING FOR BROWSER");
     panel_text(120,145,1,C_WHITE,ALIGN_CENTER,hub_title());
     panel_row(157,25,true,ink);
@@ -63,12 +63,18 @@ static void panel_advanced(void)
         static const char *const titles[ADV_COUNT]={
             [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE"
         };
-        const char *layer=layer_label[selected_layer];
+        /* SELECT changes a shared strip. Meters also show the synth bus. */
+        char layer[16]="LAYER ",meters[16]={0};
+        const char *name=layer_label[selected_layer];
+        unsigned n=panel_text_length(name);
+        memcpy(layer+6,name,n+1);
+        memcpy(meters,name,n);
+        memcpy(meters+n," + MIX",7);
         const char *const values[ADV_COUNT]={
             [ADV_BT]=mdma_bt_status(),[ADV_WIFI]=net.state==NET_CONNECTED?"CONNECTED":net.active?"ON":"OFF",
             [ADV_RADIO]=hub_active()?hub_connected()?"LINKED":"OPEN":"OFF",
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
-            [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=layer
+            [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters
         };
         panel_settings(names,values,titles,advanced_row,ADV_COUNT,ink,false);
         panel_hint("ALGORITHM CITY   OCT+ OPEN  OCT- BACK",PANEL_OFF);

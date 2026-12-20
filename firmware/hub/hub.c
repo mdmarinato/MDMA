@@ -32,7 +32,10 @@ static struct netif station;
 static uint32_t address,owner,last_ms,tick,denied_at;
 static unsigned initialized,denied,command,serial;
 static char pin[7],title[TITLE_MAX+1];
-static unsigned appearance;
+/* A login, station change or close changes the display. Streaming
+ * PCM and idle browser polls leave the display alone. */
+static unsigned appearance,revision;
+unsigned hub_revision(void){return revision;}
 void hub_theme(unsigned prisma,uint16_t colour)
 {
     appearance=(!!prisma<<16)|colour;
@@ -53,6 +56,7 @@ const char *hub_title(void){return title;}
 void hub_command(unsigned choice)
 {
     if(!listener || choice>=HUB_COUNT)return;
+    ++revision;
     command=choice;
     serial=(serial+1)&255;
     hub_audio(0,0);
@@ -154,6 +158,7 @@ static err_t reply(Client *c)
         static const char denied_reply[]="HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
         return finish(c,tcp_write(pcb,denied_reply,sizeof denied_reply-1,0)!=ERR_OK);
     }
+    if(!owner || c->route==TITLE || c->route==STOP)++revision;
     owner=ip;
     last_ms=plat_ms();
     if(c->route==TITLE){
@@ -268,6 +273,7 @@ void hub_close(void)
     while(queued)pbuf_free(pending[--queued]);
     tcp_close(listener);
     listener=0;
+    ++revision;
     /* This private stack has no other users. Drop incomplete handshakes
      * and TIME_WAIT records as well as open browser connections. */
     while(tcp_active_pcbs)tcp_abort(tcp_active_pcbs);
@@ -299,6 +305,7 @@ int hub_open(uint32_t ip)
     tcp_accept(listener,accepted);
     unsigned n=hub_random()%900000u+100000u;
     for(int i=5;i>=0;i--){pin[i]='0'+n%10;n/=10;}
+    ++revision;
     denied=serial=command=0;
     address=ip;
     tick=last_ms=plat_ms();
@@ -317,6 +324,7 @@ void hub_poll(uint32_t ip)
         if(clients[i].pcb && now-clients[i].seen>5000u)finish(clients+i,1);
     if(owner && now-last_ms>6000u){
         hub_audio(0,0);
+        ++revision;
         owner=0;
         title[0]=0;
     }

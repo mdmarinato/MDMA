@@ -97,12 +97,16 @@ int main(void)
     assert(!received);
     request(buf+7,n-7);
     assert(hub_connected() && !strcmp(hub_title(),"Test") && strstr(response,"200 OK"));
+    unsigned visible=hub_revision();
     hub_command(HUB_FIP);
+    assert(hub_revision()!=visible);
+    visible=hub_revision();
     hub_theme(1,0x47f5);
     n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8192\r\n\r\n",hub_code());
     for(unsigned i=0;i<8192;i++)buf[n+i]=(char)i;
     for(unsigned i=0;i<2048;i++){
         request(buf,n+8192);
+        assert(hub_revision()==visible);
         assert(strstr(response,"\r\n\r\n012147F5") && blocks==i+1);
     }
     n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8193\r\n\r\n",hub_code());

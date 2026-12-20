@@ -18,8 +18,9 @@ static const char *const bank_names[BANK_COUNT+1]={
 static unsigned knob_bank,bank_return[BANK_COUNT],detail_return;
 static unsigned fx_choice;
 static bool fx_held,fx_picker,glo_held,live_ready;
-static uint32_t glo_at;
-enum { HELP_HOLD_MS=500 };
+static uint32_t glo_at,glo_release_at;
+static bool glo_tapped;
+enum { HELP_HOLD_MS=500, GLO_DOUBLE_MS=330 };
 static uint32_t fx_at;
 static bool mix_page(void){return page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX;}
 static const char *const fx_label[] = {"REVERB", "DELAY", "PHASER", "DRIVE"};
@@ -213,6 +214,7 @@ static void panel_select_layer(unsigned layer)
  * scenes, six layers and ALL LAYERS. Internal layer indices follow MIDI. */
 static int panel_key(unsigned key)
 {
+    glo_tapped=false;
     if(page==PAGE_ADVANCED)return 1;
     static const uint8_t raised[] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
     for (unsigned i = 0; i < sizeof raised; ++i) {
@@ -387,6 +389,7 @@ static void panel_scan_city(void)
 static void panel_scan_knobs(void)
 {
     const int32_t select=fm1_enc_take(ENC_SELECT);
+    if(select)glo_tapped=false;
     if(glo_held || fx_held){
         if(fx_held && select && !glo_held){
             fx_picker=true;
@@ -499,6 +502,7 @@ static void panel_scan_knobs(void)
     }
     const int32_t variation = fm1_enc_take(ENC_ALGORITHM);
     const int32_t preset = fm1_enc_take(ENC_PRESETS);
+    if(variation || preset)glo_tapped=false;
     if(page==PAGE_SAVE && variation){
         if(save_row==SAVE_MAIN){
             if(legacy_main){
@@ -568,6 +572,7 @@ static void panel_scan_knobs(void)
     for(unsigned knob=0;knob<4;knob++){
         int32_t motion=fm1_enc_take(ENC_KNOB1+knob);
         if(!motion)continue;
+        glo_tapped=false;
 #if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
         if(reader.active && mix_page())reader.knob=knob+1;
 #endif
@@ -757,6 +762,8 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(page==PAGE_HOME)b&=~((1u<<BTN_SEL)|(1u<<BTN_REC)|(1u<<BTN_OCT_UP)|(1u<<BTN_OCT_DOWN));
     }
     const uint32_t edit_key=1u<<BTN_EDIT,fx_key=1u<<BTN_FX,glo_key=1u<<BTN_GLO;
+    if((b&~glo_key) || panel_modal() || page!=PAGE_GLO ||
+       (!glo_held && fm1_ms-glo_release_at>GLO_DOUBLE_MS))glo_tapped=false;
     /* GLO is resolved on release. Holding help never enters Global or
      * edits the underlying bank, even when a knob is turned. */
     if(b&glo_key){
@@ -774,7 +781,13 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(glo_held){
         if(!(released&glo_key))return false;
         glo_held=false;panel_show();
-        if(fm1_ms-glo_at>=HELP_HOLD_MS)return false;
+        if(fm1_ms-glo_at>=HELP_HOLD_MS){glo_tapped=false;return false;}
+        if(glo_tapped){
+            glo_tapped=false;
+            global_row=GLO_ADVANCED;
+            panel_global_press(1);
+            return false;
+        }
         b=glo_key;
     }
     if(page==PAGE_ADVANCED){
@@ -1028,6 +1041,8 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     }
     if (b & (1u << BTN_GLO)) {
         page = page == PAGE_GLO ? PAGE_HOME : PAGE_GLO;
+        glo_tapped=page==PAGE_GLO;
+        glo_release_at=fm1_ms;
         global_confirmation = 0;
         panel_show();
     }

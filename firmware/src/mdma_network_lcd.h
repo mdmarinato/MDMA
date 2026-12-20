@@ -7,8 +7,8 @@ static const char *network_status(void)
     if(net.scan)return "SCANNING";
     if(net.save<0)return "SAVE FAILED";
     if(net.save>0)return "SAVE PENDING";
-    if(hub_active())return hub_connected()?"WEB CONNECTED":"WEB LOGIN OPEN";
-    if(net.audio)return net.audio==2?"PLAYING":"LISTENING";
+    if(hub_active())return hub_connected()?"RADIO CONNECTED":"RADIO LOGIN OPEN";
+    if(net.audio)return net.audio==2?"UDP PLAYING":"WAITING FOR UDP SENDER";
 #if MDMA_NETWORK
     if(net.state==NET_FAILED || net.state==NET_ADDRESS){
         const char *why=plat_wifi_why();
@@ -31,7 +31,7 @@ static void network_draw(void)
     if(net.screen==NET_WEB){
         char link[24]="http://";
         network_address(link+7);
-        panel_text(120,57,1,ink,ALIGN_CENTER,"LOCAL WEB LOGIN");
+        panel_text(120,57,1,ink,ALIGN_CENTER,"RADIO WEB LOGIN");
         panel_row(69,83,true,ink);
         panel_text(120,88,1,C_WHITE,ALIGN_CENTER,link);
         panel_text(120,109,1,PANEL_OFF,ALIGN_CENTER,"BROWSER CODE");
@@ -90,8 +90,8 @@ static void network_draw(void)
             if(k==0)label=net.ip?"DISCONNECT AND SCAN":"SCAN NETWORKS";
             else if(k==1)label="ENTER NETWORK NAME";
             else if(k==2)label=net.active?"TURN WI-FI OFF":"TURN WI-FI ON";
-            else if(k==NET_WEB_ROW && net.state==NET_CONNECTED)label=hub_active()?"SHOW WEB LOGIN":"OPEN WEB LOGIN";
-            else if(k==NET_UDP_ROW && net.state==NET_CONNECTED)label=!hub_active() && net.audio?"STOP UDP AUDIO":"RECEIVE UDP AUDIO";
+            else if(k==NET_WEB_ROW && net.state==NET_CONNECTED)label=hub_active()?"SHOW RADIO LOGIN":"OPEN RADIO LOGIN";
+            else if(k==NET_UDP_ROW && net.state==NET_CONNECTED)label=!hub_active() && net.audio?"STOP UDP AUDIO":"UDP AUDIO FROM COMPUTER";
             else {
                 unsigned i=k-network_first_ssid();
                 label=net.items[i].ssid;
@@ -100,7 +100,7 @@ static void network_draw(void)
             panel_text(15,y+13,1,selected?ink:C_WHITE,ALIGN_LEFT,label);
         }
         panel_hint(net.state==NET_CONNECTED && net.row==NET_WEB_ROW?"OCT+ SHOW LINK AND CODE":
-                   net.state==NET_CONNECTED && net.row==NET_UDP_ROW?"UDP AUDIO ONLY / NO WEB PAGE":
+                   net.state==NET_CONNECTED && net.row==NET_UDP_ROW?hub_active()?"CLOSE RADIO WITH ENV FIRST":"SEND WITH FFMPEG TO PORT 49152":
                    "TURN SELECT   OCT+ OPEN   OCT- BACK",PANEL_OFF);
     }
 }

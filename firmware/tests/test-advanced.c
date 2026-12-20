@@ -152,11 +152,30 @@ static void switching(void)
     assert(!strcmp(bank_names[BANK_ENV],"ENV"));
 }
 
+static void glo_shortcut(void)
+{
+    page=PAGE_HOME;global_confirmation=0;
+    fm1_ms=UINT32_MAX-100;
+    press(BTN_GLO);release(BTN_GLO);
+    assert(page==PAGE_GLO);
+    fm1_ms+=170;press(BTN_GLO);fm1_ms+=100;release(BTN_GLO);
+    assert(page==PAGE_ADVANCED && !advanced_detail && global_row==GLO_ADVANCED);
+    press(BTN_OCT_DOWN);assert(page==PAGE_GLO);
+    press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
+    press(BTN_GLO);release(BTN_GLO);
+    fm1_ms+=GLO_DOUBLE_MS+1;press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
+    press(BTN_GLO);release(BTN_GLO);enc[ENC_SELECT]=1;panel_scan_knobs();
+    press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
+    press(BTN_GLO);release(BTN_GLO);press(BTN_GLO);fm1_ms+=HELP_HOLD_MS;
+    used=0;help=1;panel_render();++frames;assert(help_visible);release(BTN_GLO);assert(page==PAGE_GLO);
+    press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
+}
+
 int main(void)
 {
     panel_defaults();groove_publish();
     for(unsigned i=0;i<2;i++){
-        prisma=i;
+        prisma=i;selected_layer=1;glo_shortcut();
         for(selected_layer=0;selected_layer<LAYER_COUNT;selected_layer++)tour();
     }
     selected_layer=1;

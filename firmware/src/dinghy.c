@@ -326,6 +326,12 @@ static void app_main(void)
     panel_defaults();
 
 #ifdef MDMA_PANEL_LCD
+    /* Light the printed controls with the HAL's short pulse. The scanner
+     * gives active keys priority and leaves the 27 note LEDs independent. */
+    for(unsigned col=0;col<FM1_NCOL;++col)
+        for(unsigned row=1;row<=4;++row)
+            if((unsigned)FM1_KEYMAP[row][col]<KEY_LED(0))
+                fm1_led_dim[col]|=1u<<row;
     qa_ready_mask = 0;
     /* Allow the key scanner to debounce HOME before reading any city.
      * Platform rescue on OCT- remains independent. */
@@ -535,11 +541,13 @@ static void app_main(void)
 #endif
         for (k = 0; k < 27u; k++)
             fm1_led_key(KEY_LED(k), lit >> k & 1u);
-        fm1_led_key(BTN_OCT_DOWN, oct < 0);
-        fm1_led_key(BTN_OCT_UP, oct > 0);
 #ifdef MDMA_PANEL_LCD
-        fm1_led_key(BTN_HOME, page == PAGE_HOME || page == PAGE_STAGE);
-        fm1_led_key(BTN_FX, mix_page() && knob_bank!=BANK_MIX);
+        fm1_led_key(BTN_OCT_DOWN, fm1_in.buttons & (1u<<BTN_OCT_DOWN));
+        fm1_led_key(BTN_OCT_UP, fm1_in.buttons & (1u<<BTN_OCT_UP));
+        fm1_led_key(BTN_PLAY, groove_enabled || qa_running);
+        fm1_led_key(BTN_HOME, mix_page());
+        fm1_led_key(BTN_FX, fx_held || (mix_page() && (knob_bank==BANK_FX || knob_bank==BANK_EQ || knob_bank==BANK_COLOR)) ||
+                    (page==PAGE_ADVANCED && advanced_detail && (advanced_row==ADV_FX || advanced_row==ADV_EQ)));
         fm1_led_key(BTN_SEQ, page == PAGE_SEQ || fill_active || fill_queued);
         fm1_led_key(BTN_EDIT, page == PAGE_EDIT || sound_bank() || gesture_active || live_ready);
         fm1_led_key(BTN_REC,take_active);
@@ -547,7 +555,8 @@ static void app_main(void)
         fm1_led_key(BTN_ENV,(page==PAGE_LAB && lab_tab==LAB_ENV) || (mix_page() && knob_bank==BANK_ENV));
         fm1_led_key(BTN_ARP,page==PAGE_PERF);
         fm1_led_key(BTN_SEL, page==PAGE_SCL || (page==PAGE_STAGE && map_static) || (page==PAGE_MIDI && learn_armed));
-        fm1_led_key(BTN_GLO, page == PAGE_GLO || help_visible);
+        fm1_led_key(BTN_GLO, page==PAGE_GLO || page==PAGE_ADVANCED || page==PAGE_MIDI ||
+                    (page==PAGE_LAB && lab_tab==LAB_SYSTEM) || help_visible);
         fm1_led_key(BTN_SAVE, page == PAGE_SAVE);
         static const uint8_t scene_keys[] = {1,3,5,8};
         static const uint8_t layer_keys[] = {10,13,15,17,20,22};
@@ -558,6 +567,8 @@ static void app_main(void)
         for (unsigned i = 0; i < LAYER_COUNT; ++i)
             fm1_led_key(KEY_LED(layer_keys[i]), drum_page?!drum_muted(i):(qa_ready_mask >> layer_order[i]) & 1u);
 #else
+        fm1_led_key(BTN_OCT_DOWN, oct < 0);
+        fm1_led_key(BTN_OCT_UP, oct > 0);
         fm1_led_key(BTN_HOME, groove_enabled != 0);
         fm1_led_key(BTN_FX, (groove_enabled & GROOVE_DRUMS) != 0);
         fm1_led_key(BTN_SEQ, (groove_enabled & GROOVE_BASS) != 0);
@@ -565,8 +576,8 @@ static void app_main(void)
         fm1_led_key(BTN_LFO, (groove_enabled & GROOVE_LEAD) != 0);
         fm1_led_key(BTN_ENV, (groove_enabled & GROOVE_AMB) != 0);
         fm1_led_key(BTN_ARP, 0);
-#endif
         fm1_led_key(BTN_PLAY, (groove_enabled & 3u) || clk_run || (clk_bpm && fm1_ms - clk_beat_ms < 80u));   /* lit: running; a blink a beat */
+#endif
 #if BOARD_SMK37
         for (k = 0; k < 16u; k++) {             /* a pad glows lilac while its key sounds */
             uint32_t w = k < 8u ? k + 8u : k - 8u, on = lit >> WHITE[w] & 1u;

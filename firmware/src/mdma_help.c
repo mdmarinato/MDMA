@@ -123,9 +123,9 @@ static void panel_help(void)
             TIP("OCT+","ENABLE OR PAIR");
             TIP("ENV","DISABLE BLUETOOTH");
         }else if(advanced_row==ADV_WIFI){
-            TIP("WEB LOGIN","LINK AND CODE");
-            TIP("ENV","CLOSE WEB LOGIN");
-            TIP("UDP AUDIO","NO WEB PAGE");
+            TIP("RADIO LOGIN","WEB LINK AND CODE");
+            TIP("ENV","CLOSE RADIO LOGIN");
+            TIP("UDP AUDIO","SEND FROM COMPUTER");
         }else if(advanced_row==ADV_RADIO){
             TIP("OCT+","START LOCAL PAGE");
             TIP("BROWSER","ENTER DISPLAY CODE");
@@ -161,6 +161,7 @@ static void panel_help(void)
         else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
             TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");
         if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW CHANGE");
+        TIP("DOUBLE TAP GLO","OPEN ADVANCED");
         TIP("GLO","RETURN TO LIST");
         break;
     case PAGE_SAVE:

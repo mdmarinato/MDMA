@@ -127,10 +127,28 @@ level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
 capture('home');
 const initialHome=box(0,238);
+// Read the emulator's duty cycles, including the scanner's dim pulse.
+function lights(){
+  x.fm1_leds();level(.2);
+  return Array.from(new Float32Array(x.memory.buffer,x.fm1_leds(),41));
+}
+const idleLeds=lights();
+assert(idleLeds.slice(0,14).every(n=>n>0),'Missing button backlight');
+assert(idleLeds[8]>.04 && idleLeds[15]>.04,'HOME and INTRO should be bright');
+assert(idleLeds[12]<.02 && idleLeds[13]<.02,'Unexpected PLAY or REC');
+tap(34);
+const soloLeds=lights();
+assert(soloLeds[12]>.04 && soloLeds[34]>.04,'PLAY must follow a single melodic layer');
+tap(34);assert(lights()[12]<.02,'PLAY remained bright after mute');
+tap(17);
+const sceneLeds=lights();
+assert(sceneLeds[17]>.04 && sceneLeds[15]<.02,'Scene LED did not move');
+tap(7);tap(7);assert(lights()[7]>.04,'GLO should remain bright in Advanced');
+console.log('FM-1 button backlight, scene, layer, PLAY and GLO lights passed.');
 boot();level(.3);tap(7);
 assert(!hasInk(0xffa0) && !hasInk(0xf882),'GLO did not skip startup');
 assert.notDeepEqual(box(0,238),initialHome,'GLO press was lost');
-tap(7);level(.6);
+level(.4);tap(7);level(.6);
 assert.deepEqual(box(0,238),initialHome,'Splash returned after GLO');
 console.log('Animated boot, silent exit and early GLO input passed.');
 // Compare all six rows. Scene variations use different base patterns, so
@@ -343,7 +361,9 @@ for (let i = 0; i < 5; ++i) {
   names.add(identity);
   tap(7);
 }
-tap(7);
+// Let the GLO shortcut window expire before returning to the instrument.
+level(.4);tap(7);
+assert.equal(lights()[7]<.02,true,'GLO stayed open after a separate tap');
 const generatedCity = headerCity();
 tap(9);
 tap(1);

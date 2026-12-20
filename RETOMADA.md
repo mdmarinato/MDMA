@@ -9,9 +9,9 @@ The owner heard FIP briefly. Nightride failed near startup. Both photos show vec
 ## RC8 work
 
 - [x] Check the FM-1 supply setup before either wireless mode starts. Test successful and failed readback.
-- [ ] Recheck station endpoints, replace the unavailable preset and test browser audio through the firmware receiver.
-- [ ] Add the MDMA GitHub link and contextual help for mouse, keyboard and touch.
-- [ ] Test two quick GLO taps, single-tap navigation, held help, LED feedback and shared layer labels in both skins.
-- [ ] Distinguish the shared Radio login from direct UDP input in the list, help, Reader and guide.
+- [x] Recheck station endpoints, replace the unavailable preset and test browser audio through the firmware receiver.
+- [x] Add the MDMA GitHub link and contextual help for mouse, keyboard and touch.
+- [x] Test two quick GLO taps, single-tap navigation, held help, LED feedback and shared layer labels in both skins.
+- [x] Distinguish the shared Radio login from direct UDP input in the list, help, Reader and guide.
 - [ ] Rebuild, verify the package, run host and emulator checks and publish pinned test links.
 - [ ] On the FM-1, test cold start, local file, live stations, switching, playback with a groove, USB, LEDs and controls. Note any fault screen and version. Keep codes and network names private.

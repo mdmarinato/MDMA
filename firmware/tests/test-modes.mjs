@@ -65,7 +65,9 @@ for (const [row,name] of pages.entries()) {
   const saves=()=>Array.from({length:5},(_,i)=>flashPair(x,i));
   advance(780);
   const home=screen(), before=saves();
-  tap(7);x.fm1_enc(0,-1);advance(135);tap(1);
+  // Both entry paths must land on the same Advanced list.
+  if(row%2){tap(7);x.fm1_enc(0,-1);advance(135);tap(1)}
+  else{tap(7);tap(7)}
   x.fm1_enc(0,row);advance(135);
   if(captures){
     x.fm1_key(7,1);advance(240);capture("help");

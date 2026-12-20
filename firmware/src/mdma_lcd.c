@@ -1008,7 +1008,10 @@ static void panel_render(void)
     const unsigned master = panel_master_level();
     const unsigned transport = (qa_running?2u:0u) | !!groove_enabled;
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
-    if(page==PAGE_ADVANCED && fm1_ms-full_at>=
+    /* Wi-Fi and Radio update on state changes. Repainting even a static
+     * login would tie up the LCD for about 77 ms every half second. */
+    bool wireless_page=advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO);
+    if(page==PAGE_ADVANCED && !wireless_page && fm1_ms-full_at>=
        (advanced_detail && advanced_row==ADV_VISUAL?interval*2u:500u))panel_dirty=true;
     const bool live_due = fm1_ms - panel_live_at >= interval;
     if(page==PAGE_LAB && !tool_menu && fm1_ms-full_at>=(lab_tab==LAB_LIVE?interval:lab_tab==LAB_SCOPE?interval*2:500u) &&

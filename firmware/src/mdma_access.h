@@ -68,7 +68,7 @@ static void reader_private_summary(void)
         reader_word(mdma_bt_status());
         reader_word("Octave plus enable or pair. Envelope disables.");
     }else if(advanced_row==ADV_RADIO){
-        static const char *const names[]={"Browser","Nightride","F I P","Full Radio","Stop audio"};
+        static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio"};
         reader_word("Radio");
         reader_word(!hub_active()?"Octave plus start or open Wi-Fi":
                     hub_connected()?"Browser connected":"Waiting for browser. Code hidden.");
@@ -79,7 +79,7 @@ static void reader_private_summary(void)
     }else{
         reader_word("Wi-Fi");
         if(net.screen==NET_WEB){
-            reader_word(hub_connected()?"Browser connected.":"Web login. Address and code hidden.");
+            reader_word(hub_connected()?"Browser connected.":"Web login for Radio. Address and code hidden.");
             reader_word("Envelope closes the page.");
         }else if(net.screen==NET_PASS || net.screen==NET_NAME){
             reader_word(net.screen==NET_PASS?"Private password entry":"Private network name entry");
@@ -94,9 +94,9 @@ static void reader_private_summary(void)
             else if(net.row==1)reader_word("Enter network name");
             else if(net.row==2)reader_word(net.active?"Turn off":"Turn on");
             else if(net.state==NET_CONNECTED && net.row==NET_WEB_ROW)
-                reader_word(hub_active()?"Show web login":"Open web login");
+                reader_word(hub_active()?"Show Radio login":"Open Radio login");
             else if(net.state==NET_CONNECTED && net.row==NET_UDP_ROW)
-                reader_word(!hub_active() && net.audio?"Stop UDP audio":"Receive UDP audio. No web page.");
+                reader_word(!hub_active() && net.audio?"Stop UDP audio":"Receive UDP audio from a computer. Requires a sender.");
             else{
                 unsigned i=net.row-network_first_ssid();
                 if(i<net.count){

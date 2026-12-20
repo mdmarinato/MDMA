@@ -31,7 +31,7 @@ button,input,select,::file-selector-button{border:1px solid var(--line);border-r
 button,select,::file-selector-button{cursor:pointer}
 button:hover,input:hover,select:hover{border-color:var(--ink)}
 :focus-visible{outline:3px solid #fff600;outline-offset:3px}
-input,.row>*{flex:1}
+input,.row>button:not(.tip){flex:1}
 #code{letter-spacing:.25em;font-size:18px}
 #code::placeholder{font-size:14px;letter-spacing:0}
 .primary{background:var(--ink);color:#090a0b;border-color:transparent;padding-inline:20px}
@@ -54,6 +54,10 @@ body.live main{padding-top:12px}
 .classic section{background:#000;border-color:var(--ink)}
 .classic header strong{font-weight:500;letter-spacing:0}
 @media(max-width:380px){section{padding:13px}form{gap:6px}.primary{padding-inline:12px}small,.strip,header span{font-size:11px}input{padding:8px}}
+.topic{display:flex;align-items:center;gap:8px;margin:6px 0}
+.tip{padding:0;min-height:26px;width:26px;border-radius:50%;color:var(--ink);font:700 15px var(--mono)}
+.tip[aria-expanded=true]{background:var(--ink);color:black}
+[role=tooltip]{position:fixed;z-index:2;width:min(300px,100vw - 24px);max-height:45vh;overflow:auto;padding:12px 14px;border:1px solid var(--ink);border-radius:var(--radius);background:#101414;color:white;font:14px/1.45 system-ui;letter-spacing:0;box-shadow:0 4px 16px #0009}
 [hidden]{display:none}
 </style>
 <main>
@@ -61,42 +65,83 @@ body.live main{padding-top:12px}
 <img src="data:image/png;base64,MDMA_SPLASH" alt="MDMA Firmware" width="240" height="180">
 <div><strong>FM-1 RADIO</strong><span id="skin">LOCAL NETWORK</span></div>
 </header>
-<div class="strip"><span id="link">WEB LOGIN</span><span>44.1 kHz · STEREO</span></div>
+<div class="strip"><div class="topic"><span id="link">RADIO LOGIN</span><span data-tip="Connection">Radio and Wi-Fi → Radio Login share one session on your private network. UDP is a separate input for an audio sender such as FFmpeg.</span></div><span>44.1 kHz · STEREO</span></div>
 <section>
 <h1 id="title" tabindex="-1">Connect to your FM-1</h1>
-<p id="status" role="status">On the FM-1, open Wi-Fi → Web Login or start Radio. Enter the six digits shown on the display.</p>
+<p id="status" role="status">On the FM-1, open Wi-Fi → Radio Login or start Radio. Enter the six digits shown on the display.</p>
+<div id="login">
+<div class="topic"><label for="code">BROWSER CODE</label><span data-tip="Connect">Use the six digits on your FM-1. One browser can connect at a time. This is separate from your Wi-Fi password.</span></div>
 <form id="pair">
 <input id="code" type="password" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" maxlength="6" aria-label="Six-digit login code" placeholder="6-digit code" required>
 <button class="primary">Connect</button>
 </form>
+</div>
 <div id="transport" hidden>
-<div class="bar"><label for="level">OUTPUT TO FM-1</label><small>16-BIT PCM</small></div>
+<div class="bar"><div class="topic"><label for="level">OUTPUT TO FM-1</label><span data-tip="Output meter">The bar shows the signal leaving this tab. Check MASTER on the instrument for listening volume. Keep the tab open.</span></div><small>16-BIT PCM</small></div>
 <meter id="level" max="1"></meter>
-<div class="row"><button class="primary" id="play">▶ Play</button><button id="stop">■ Stop</button></div>
+<div class="row"><button class="primary" id="play">▶ Play</button><span data-tip="Play">Start the selected station or file. Your browser decodes audio and sends stereo samples over Wi-Fi to the FM-1.</span><button id="stop">■ Stop</button><span data-tip="Stop">Stop audio and stay connected. To close the session, press ENV on the FM-1 Radio or login screen.</span></div>
 </div>
 </section>
 <section id="library" hidden>
-<label for="stations">RADIO STATIONS</label>
+<div class="topic"><label for="stations">RADIO STATIONS</label><span data-tip="Stations">Pick a station, then press Play. Changing it stops the previous source. The first three presets also work with SELECT and OCT+ on the Radio screen.</span></div>
 <select id="stations">
 <option value="https://stream.nightride.fm/nightride.mp3">Nightride</option>
 <option value="https://icecast.radiofrance.fr/fip-midfi.mp3">FIP</option>
-<option value="https://radio.referencias.xyz/listen/full_radio/radio.mp3">Full Radio · experimental</option>
+<option value="https://icecast.radiofrance.fr/fipelectro-midfi.mp3">FIP Electro</option>
+<option id="full" value="https://radio.referencias.xyz/listen/full_radio/radio.mp3">Full Radio · retry stream</option>
 </select>
+<div class="topic"><label for="query">STATION SEARCH</label><span data-tip="Find stations">Find sends the station name to Radio Browser. Results appear in Radio Stations. Some providers block playback from other sites.</span></div>
 <form id="search"><input id="query" aria-label="Station name" placeholder="Search stations" required maxlength="64"><button>Find</button></form>
 <p id="results" role="status"></p>
-<label for="file">LOCAL AUDIO FILE</label>
+<div class="topic"><label for="file">LOCAL AUDIO FILE</label><span data-tip="Local file">Choose an audio file on this device and press Play. A file works without internet on the same Wi-Fi. Select a station to switch back.</span></div>
 <input type="file" id="file" accept="audio/*">
 </section>
 <footer>Keep this tab open and start at low volume.<br>Press ENV on the login or Radio screen to disconnect.
-<nav aria-label="Audio sources"><a href="https://referencias.xyz/radio/" target="_blank" rel="noopener">Full Radio</a>
+<nav aria-label="Sources and project"><a href="https://referencias.xyz/radio/" target="_blank" rel="noopener">Full Radio</a>
 <a href="https://nightride.fm/" target="_blank" rel="noopener">Nightride</a> <a href="https://www.radiofrance.fr/fip" target="_blank" rel="noopener">FIP</a>
-<a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a></nav></footer>
+<a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a><a href="https://github.com/mdmarinato/MDMA" target="_blank" rel="noopener noreferrer">MDMA source on GitHub</a></nav></footer>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), list=$('stations'), file=$('file');
 const say=t=>$('status').textContent=t;
-let theme='',waiting;
+// Keep one visible explanation. The code, audio transport and form
+// submission are independent of pointer, keyboard and touch help.
+let activeTip,tipTimer;
+function dismiss(){
+  clearTimeout(tipTimer);
+  if(!activeTip)return;
+  activeTip.nextElementSibling.hidden=true;
+  activeTip.setAttribute('aria-expanded','false');
+  activeTip=null;
+}
+document.querySelectorAll('[data-tip]').forEach((tip,i)=>{
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='tip';btn.textContent='?';
+  tip.id='help'+i;tip.role='tooltip';tip.hidden=true;
+  btn.setAttribute('aria-label','Help: '+tip.dataset.tip);
+  btn.setAttribute('aria-describedby',tip.id);
+  btn.setAttribute('aria-expanded','false');
+  tip.before(btn);
+  function show(){
+    dismiss();activeTip=btn;tip.hidden=false;btn.setAttribute('aria-expanded','true');
+    const r=btn.getBoundingClientRect(),h=tip.offsetHeight;
+    tip.style.left=Math.max(12,Math.min(r.left,innerWidth-tip.offsetWidth-12))+'px';
+    tip.style.top=(r.bottom+h+10<innerHeight?r.bottom+4:Math.max(4,r.top-h-4))+'px';
+  }
+  btn.onpointerenter=e=>{if(e.pointerType==='mouse')show()};
+  tip.onpointerenter=()=>clearTimeout(tipTimer);
+  btn.onpointerleave=tip.onpointerleave=e=>{
+    if(e.pointerType==='mouse'&&activeTip===btn)tipTimer=setTimeout(dismiss,180);
+  };
+  btn.onfocus=()=>{if(btn.matches(':focus-visible'))show()};
+  btn.onblur=()=>{if(activeTip===btn)dismiss()};
+  btn.onclick=e=>{if(activeTip===btn&&e.pointerType==='touch')dismiss();else show()};
+});
+document.addEventListener('pointerdown',e=>{if(activeTip&&e.target!==activeTip&&e.target!==activeTip.nextElementSibling)dismiss()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
+addEventListener('scroll',dismiss);addEventListener('resize',dismiss);
+let theme='',waiting,opening;
 function applyTheme(state){
   if(theme===state)return;
   theme=state;
@@ -109,7 +154,7 @@ function applyTheme(state){
 }
 let code='',generation=0,serial='',busy=false,paired=false,ctx,node,player,local='',lastPoll=0;
 function halt(){
-  generation++;waiting=null;
+  generation++;waiting=null;clearTimeout(opening);
   if(player){player.onerror=player.onended=null;player.pause();player.removeAttribute('src');player.load();player=null}
   if(node){node.disconnect();node.onaudioprocess=null;node=null}
   if(local){URL.revokeObjectURL(local);local=''}
@@ -119,8 +164,8 @@ function selected(){
   return file.files[0]?.name || list.selectedOptions[0].text;
 }
 function fail(msg){
-  halt();paired=false;serial='';code='';
-  $('pair').hidden=false;$('transport').hidden=$('library').hidden=true;
+  dismiss();halt();paired=false;serial='';code='';
+  $('login').hidden=false;$('transport').hidden=$('library').hidden=true;
   document.body.classList.remove('live');
   $('link').className='error';$('code').value='';$('code').focus();
   $('link').textContent='OFFLINE';$('title').textContent='Reconnect';say(msg);
@@ -144,7 +189,7 @@ async function send(route,data){
     if(!/^[0-9A-F]{2}[0-4][01][0-9A-F]{4}$/.test(state))throw Error('Unexpected reply');
     lastPoll=Date.now();applyTheme(state.slice(3));
     if(!paired){
-      document.body.classList.add('live');paired=true;$('code').value='';$('pair').hidden=true;
+      dismiss();document.body.classList.add('live');paired=true;$('code').value='';$('login').hidden=true;
       $('transport').hidden=$('library').hidden=false;
       $('link').textContent='CONNECTED TO FM-1';$('link').className='on';
       $('title').textContent=selected();say('Select a source, then press Play.');$('play').focus();
@@ -177,6 +222,9 @@ async function play(){
   halt();
   const token=generation;
   const name=selected();
+  const problem=!file.files.length&&list.value===$('full').value
+    ?'Full Radio is unavailable at its published stream. Select FIP Electro or a local file.'
+    :'Source unavailable. Try another station or a local file.';
   $('title').textContent=name;say('Opening source…');
   try{
     ctx ||= new AudioContext({sampleRate:44100});
@@ -187,14 +235,16 @@ async function play(){
     player.crossOrigin='anonymous';
     player.src=file.files[0]?(local=URL.createObjectURL(file.files[0])):list.value;
     player.onended=()=>stop('Finished.');
-    player.onerror=()=>{if(token===generation)stop('Source unavailable. Try another station or a local file.')};
+    player.onerror=()=>{if(token===generation)stop(problem)};
     const src=ctx.createMediaElementSource(player);
     // AudioWorklet requires a secure origin. The FM-1 serves local HTTP.
     node=ctx.createScriptProcessor(2048,2,2);
     node.connect(ctx.destination);
     src.connect(node);
+    opening=setTimeout(()=>{if(token===generation)stop(problem)},15000);
     await player.play();
     if(token!==generation)return;
+    clearTimeout(opening);
     const label=name.normalize('NFKD').replace(/[^ -~]/g,'').slice(0,28)||'Radio';
     await send('title',label);
     if(token!==generation)return;
@@ -214,7 +264,7 @@ async function play(){
       if(busy)waiting=pcm.buffer;
       else send('pcm',pcm.buffer);
     };
-  }catch(e){if(token===generation)stop('Cannot play this source. Check browser support or try a local file.')}
+  }catch(e){if(token===generation)stop(problem)}
 }
 $('play').onclick=play;$('stop').onclick=()=>stop('Stopped.');
 list.onchange=()=>{file.value='';stop('Press Play to start.');$('title').textContent=selected()};

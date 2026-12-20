@@ -7,7 +7,7 @@
 #define MDMA_NETWORK_TEST 1
 #define MDMA_NETWORK 1
 #define MDMA_RADIO 1
-enum { BTN_OCT_DOWN,BTN_OCT_UP,BTN_ENV,PAGE_ADVANCED,ADV_WIFI };
+enum { BTN_OCT_DOWN,BTN_OCT_UP,BTN_ENV,PAGE_ADVANCED,ADV_WIFI,ADV_RADIO };
 static int page=PAGE_ADVANCED,advanced_detail=1,advanced_row=ADV_WIFI;
 static int bt, safe_boot, take_active, radio, starts, saved=1, connection, muted;
 static uint32_t scans;
@@ -15,11 +15,13 @@ static unsigned radio_choice,web;
 static int mdma_bt_enabled(void){return bt;}
 static int mdma_bt_busy(void){return bt;}
 static int quiet(void){return !muted;}
-static void panel_show(void){}
+static unsigned draws;
+static void panel_show(void){++draws;}
 #include "mdma_network.h"
 static int powered;
 int mdma_radio_power_ready(void){return powered;}
 int hub_active(void){return web;}
+unsigned hub_revision(void){return web;}
 int hub_open(uint32_t ip){assert(ip==0xc0000201u);web=1;return 0;}
 void hub_close(void){web=0;}
 static uint32_t plat_ms(void){return 10;}
@@ -84,6 +86,10 @@ int main(void)
     muted=0;network_poll();assert(!net.save);
     network_turn(3);accept();network_poll();
     assert(net.screen==NET_WEB && web && !net.audio);
+    draws=0;advanced_row=ADV_RADIO;
+    network_poll();assert(!draws);
+    web++;network_poll();assert(draws==1);
+    network_poll();assert(draws==1);advanced_row=ADV_WIFI;
     assert(back() && net.screen==NET_LIST && web && net.row==NET_WEB_ROW);
     network_turn(1);accept();assert(net.notice && !listening && web);
     network_turn(-1);accept();assert(net.screen==NET_WEB && web);
@@ -116,7 +122,7 @@ int main(void)
     assert(primed && write_at-read_at==4096);
     hub_audio(0,0);assert(!listening && write_at==read_at);
     /* Exercise wraparound, underflow, a stalled DAC and stop/start during
-     * a long HTTP stream at the same 128-frame quantum as the FM-1. */
+     * a long HTTP stream at the FM-1 256-frame quantum. */
     read_at=write_at=UINT32_MAX-1000;
     for(unsigned k=0;k<sizeof block;k+=sizeof packet)memcpy(block+k,packet,sizeof packet);
     unsigned played=0;
@@ -124,15 +130,15 @@ int main(void)
         hub_audio(block,sizeof block);
         assert(write_at-read_at<=FRAMES);
         if(t%89==0)hub_audio(0,0);
-        unsigned chunks=t%37==0?0:t%41==0?48:16;
+        unsigned chunks=t%37==0?0:t%41==0?24:8;
         for(unsigned j=0;j<chunks;j++){
-            int32_t mix[258]={[256]=12,[257]=13};
-            mdma_network_mix(mix,128,2048);
+            int32_t mix[514]={[512]=12,[513]=13};
+            mdma_network_mix(mix,256,2048);
             if(mix[0]){assert(mix[0]==16383 && mix[1]==-16384);played++;}
-            assert(mix[256]==12 && mix[257]==13 && write_at-read_at<=FRAMES);
+            assert(mix[512]==12 && mix[513]==13 && write_at-read_at<=FRAMES);
         }
     }
-    assert(played>29000);
+    assert(played>14500);
     hub_audio(0,0);assert(!primed && !listening && write_at==read_at);
     network_enter();network_turn(5);accept();assert(net.screen==NET_ACTION);
     network_turn(2);accept();assert(net.screen==NET_FORGET);
