@@ -395,8 +395,10 @@ static void panel_scan_knobs(void)
                 panel_select_layer(panel_layer_turn(selected_layer,select));
             panel_show();
         }
-        fm1_enc_take(ENC_ALGORITHM);
+        int city=fm1_enc_take(ENC_ALGORITHM);
         fm1_enc_take(ENC_PRESETS);
+        if(city && advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
+            panel_turn_city(city);
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(!delta)continue;

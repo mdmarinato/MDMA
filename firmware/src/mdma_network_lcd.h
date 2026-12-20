@@ -14,7 +14,7 @@ static const char *network_status(void)
         if(why && *why)return why;
     }
 #endif
-    return status[net.state];
+    return (unsigned)net.state<=NET_FAILED?status[net.state]:"UNAVAILABLE";
 }
 static void network_draw(void)
 {
@@ -71,7 +71,7 @@ static void network_draw(void)
             if(k==0)label=net.ip?"DISCONNECT AND SCAN":"SCAN NETWORKS";
             else if(k==1)label="ENTER NETWORK NAME";
             else if(k==2)label=net.active?"TURN WI-FI OFF":"TURN WI-FI ON";
-            else if(k==3 && net.state==NET_CONNECTED)label=net.audio?"STOP LISTENING":"LISTEN TO LOCAL AUDIO";
+            else if(k==3 && net.state==NET_CONNECTED)label=net.audio?"STOP LOCAL AUDIO":"RECEIVE PCM FROM COMPUTER";
             else {
                 unsigned i=k-3-(net.state==NET_CONNECTED);
                 label=net.items[i].ssid;
@@ -79,6 +79,7 @@ static void network_draw(void)
             }
             panel_text(15,y+13,1,selected?ink:C_WHITE,ALIGN_LEFT,label);
         }
-        panel_hint("TURN SELECT   OCT+ OPEN   OCT- BACK",PANEL_OFF);
+        panel_hint(net.audio==1?"WAITING FOR 44.1 KHZ STEREO PCM":
+                   "TURN SELECT   OCT+ OPEN   OCT- BACK",PANEL_OFF);
     }
 }

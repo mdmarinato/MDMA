@@ -96,6 +96,13 @@ static void switching(void)
         assert(advanced_row==i);
         press(BTN_SEL);assert(!advanced_detail);
         press(BTN_OCT_UP);
+        if(i>=ADV_MIXER && i<=ADV_DYNAMICS){
+            unsigned layer=selected_layer;
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+            assert(queued_city==city_turn(active_city,1) && selected_layer==layer);
+            enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+            assert(queued_city==CITY_COUNT);
+        }
         if(i==ADV_USB){
             enc[ENC_KNOB1+1]=1;panel_scan_knobs();assert(capture_source==CAP_SYNTH);
             enc[ENC_KNOB1+1]=-1;panel_scan_knobs();assert(capture_source==CAP_MIX);
@@ -103,10 +110,18 @@ static void switching(void)
         if(i==ADV_WIFI){
             enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);
             assert(net.screen==NET_NAME);press(BTN_OCT_UP);assert(net.input[0]=='a');
+            for(unsigned k=0;k<=NET_DEL;k++){
+                assert(net.key==k);
+                review();
+                enc[ENC_SELECT]=1;panel_scan_knobs();
+            }
             press(BTN_OCT_DOWN);assert(net.screen==NET_LIST && !net.input[0]);
         }
         if(i==ADV_MIDI){
             assert(page==PAGE_MIDI);
+            for(unsigned k=0;k<64;k++){
+                enc[ENC_SELECT]=1;panel_scan_knobs();review();
+            }
             press(BTN_OCT_UP);assert(learn_armed);
             press(BTN_OCT_DOWN);assert(!learn_armed && page==PAGE_MIDI);
         }else assert(advanced_detail);

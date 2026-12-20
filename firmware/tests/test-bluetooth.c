@@ -13,6 +13,7 @@ static uint32_t btr_r,btr_w,btr_phase,btr_rate=44100,now;
 static int32_t btr_servo;
 static int btr_primed,own_bta_attached,wifi,pairing,connected,fail;
 static struct {int closing;} brl;
+static struct {unsigned nmem;struct {uint8_t addr[6],bonded;} mem[4];} bta;
 int mdma_network_active(void){return wifi;}
 static uint32_t plat_ms(void){return now;}
 static void plat_bt_receiver_codecs(unsigned n){assert(n==1);}
@@ -46,7 +47,16 @@ int main(void){
     ++now;
     mdma_bt_poll();
     assert(!mdma_bt_pairing());
+    mdma_bt_pair(1);
     connected=1;
+    mdma_bt_poll();
+    char id[5];
+    assert(!mdma_bt_device(0,id));
+    bta.nmem=1;
+    bta.mem[0].addr[0]=0x2f;
+    bta.mem[0].addr[1]=0x1a;
+    bta.mem[0].bonded=1;
+    assert(mdma_bt_device(0,id) && !strcmp(id,"1A2F") && !mdma_bt_device(4,id));
     mdma_bt_pair(1);
     assert(!pairing && !strcmp(mdma_bt_status(),"CONNECTED"));
     btr_r=UINT32_MAX-63;

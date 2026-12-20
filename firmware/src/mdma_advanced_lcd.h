@@ -26,17 +26,16 @@ static void panel_advanced(void)
     const uint16_t ink=panel_city_colour(active_city);
     if(!advanced_detail){
         panel_header("ADVANCED",ink);
-        panel_context("OCT+ OPEN",PANEL_OFF);
-        for(unsigned i=0;i<ADV_COUNT;i++){
-            int y=42+19*i;
-            bool selected=i==advanced_row;
-            panel_row(y,17,selected,ink);
-            panel_text(16,y+12,1,selected?ink:C_WHITE,ALIGN_LEFT,names[i]);
-            const char *detail=i==ADV_BT?mdma_bt_status():i==ADV_USB?mdma_usb_status():
-                i==ADV_WIFI?"NETWORK":i==ADV_MIDI?"LEARN":i==ADV_DYNAMICS?"DUCK":
-                i==ADV_VISUAL?"OUTPUT":layer_label[selected_layer];
-            panel_text(223,y+12,1,selected?C_WHITE:PANEL_OFF,ALIGN_RIGHT,detail);
-        }
+        static const char *const titles[ADV_COUNT]={
+            [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE"
+        };
+        const char *layer=layer_label[selected_layer];
+        const char *const values[ADV_COUNT]={
+            [ADV_BT]=mdma_bt_status(),[ADV_WIFI]=net.state==NET_CONNECTED?"CONNECTED":net.active?"ON":"OFF",
+            [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
+            [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=layer
+        };
+        panel_settings(names,values,titles,advanced_row,ADV_COUNT,ink,false);
         panel_hint("TURN SELECT   OCT+ OPEN   OCT- BACK",PANEL_OFF);
         return;
     }
@@ -48,8 +47,19 @@ static void panel_advanced(void)
         panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,bt?"BLUETOOTH AUDIO":"USB AUDIO");
         panel_text(120,94,1,C_WHITE,ALIGN_CENTER,bt?mdma_bt_status():mdma_usb_status());
         if(bt){
-            panel_text(120,142,1,ink,ALIGN_CENTER,!mdma_bt_enabled()?"OCT+ ENABLE":
-                mdma_bt_connected()?"AUDIO LINK ACTIVE":mdma_bt_pairing()?"OCT+ STOP PAIRING":"OCT+ PAIR");
+            panel_text(120,123,1,ink,ALIGN_CENTER,!mdma_bt_enabled()?"OCT+ ENABLE":
+                mdma_bt_connected()?"AUDIO LINK ACTIVE":mdma_bt_pairing()?"OCT+ STOP PAIRING":"OCT+ PAIR FOR 60 SECONDS");
+            panel_text(120,143,1,PANEL_OFF,ALIGN_CENTER,"PAIRED THIS SESSION");
+            unsigned found=0;
+            for(unsigned i=0;i<4;i++){
+                char id[5];
+                if(!mdma_bt_device(i,id))break;
+                panel_row(151+14*i,13,false,ink);
+                panel_text(20,161+14*i,1,PANEL_OFF,ALIGN_LEFT,"AUDIO SOURCE");
+                panel_text(218,161+14*i,1,C_WHITE,ALIGN_RIGHT,id);
+                ++found;
+            }
+            if(!found)panel_text(120,171,1,C_WHITE,ALIGN_CENTER,"NONE");
             panel_hint(panel_event?panel_event:"ENV DISABLE    OCT- BACK",panel_event?ALERT:PANEL_OFF);
         }else{
             advanced_strip(2,"PLAYBACK %",mdma_usb_level,0,100,ink);
@@ -67,5 +77,5 @@ static void panel_advanced(void)
         advanced_strip(k,router_label(advanced_row,k),router_value(advanced_row,k),
                        router_min(advanced_row,k),router_max(advanced_row,k),accent);
     panel_hint(advanced_row==ADV_VISUAL?"SELECT LAYER    OCT- BACK":
-               layer?"SELECT LAYER   KNOBS 1-4   OCT- BACK":"KNOBS 1-4    OCT- BACK",PANEL_OFF);
+               layer?"SELECT LAYER  ALGORITHM CITY  OCT-":"ALGORITHM CITY   KNOBS 1-4   OCT-",PANEL_OFF);
 }

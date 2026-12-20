@@ -498,6 +498,44 @@ static void panel_edit(void)
     else if(!edit_until && !fill_active && !fill_queued)panel_hint("FX MIXER   SEL ENVELOPE   REC TOOLS",PANEL_OFF);
 }
 
+/* Shared list window. Each six-row span includes at most three headings. */
+static void panel_settings(const char *const *names,const char *const *values,
+                           const char *const *titles,unsigned row,unsigned count,
+                           uint16_t colour,bool global)
+{
+    enum { VISIBLE=6, TOP=40, PITCH=21, HEIGHT=19, HEADING=14, TRACK=VISIBLE*PITCH+3*HEADING };
+    _Static_assert(TOP+TRACK<215,"GLOBAL viewport");
+    unsigned first=row>2?row-2:0;
+    if(first>count-VISIBLE)first=count-VISIBLE;
+    char position[12];
+    char *end=panel_uint(position,row+1);
+    *end++='/';
+    panel_uint(end,count);
+    const unsigned thumb=TRACK*VISIBLE/count;
+    cv_rect(235,TOP,3,TRACK,PANEL_DIM);
+    cv_rect(235,TOP+first*(TRACK-thumb)/(count-VISIBLE),3,thumb,colour);
+    int y=TOP;
+    for(unsigned i=first;i<first+VISIBLE;i++){
+        if(i==first || titles[i]){
+            unsigned group=i;
+            while(group && !titles[group])--group;
+            panel_text(11,y+10,1,colour,ALIGN_LEFT,titles[group]);
+            if(i==first)panel_text(229,y+10,1,PANEL_OFF,ALIGN_RIGHT,position);
+            y+=HEADING;
+        }
+        const bool selected=i==row;
+        const uint16_t accent=global && (i==GLO_DELETE || i==GLO_RESET)?ALERT:colour;
+        panel_row(y,HEIGHT,selected,accent);
+        panel_text(15,y+12,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
+        panel_text(214,y+12,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
+        if(global && selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_SYSTEM && i!=GLO_MIDI && i!=GLO_ADVANCED){
+            panel_text(204-6*panel_text_length(values[i]),y+12,1,accent,ALIGN_LEFT,"<");
+            panel_text(225,y+12,1,accent,ALIGN_RIGHT,">");
+        }
+        y+=PITCH;
+    }
+}
+
 #include "mdma_advanced_lcd.h"
 
 static void panel_global(void)
@@ -549,44 +587,14 @@ static void panel_global(void)
         tempo_manual[active_city]?"MANUAL":"AUTO",sources[qa_source],swing,
         city_bass_alien[active_city]?"ALIEN":"HOLD",city_lead_alien[active_city]?"ALIEN":"HOLD",
         prisma?"PRISMA":"CLASSIC",palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
-        reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF","SEL","SEL"};
+        reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF","OCT+","OCT+"};
     /* Titles belong to the visible rows and never take a SELECT detent.
      * Six settings span at most three groups, including a clipped first group. */
     static const char *const titles[GLO_COUNT]={
         [GLO_RELEASE]="TEMPO",[GLO_BASS]="SOUND",[GLO_SKIN]="DISPLAY AND SYSTEM",
         [GLO_CREATE]="CITIES",[GLO_MONITOR]="PERFORMANCE"};
-    enum { VISIBLE=6, TOP=40, PITCH=21, HEIGHT=19, HEADING=14, TRACK=VISIBLE*PITCH+3*HEADING };
-    _Static_assert(TOP+TRACK<215 && GLO_COUNT>VISIBLE,"GLOBAL viewport");
-    unsigned first=global_row>2?global_row-2:0;
-    if(first>GLO_COUNT-VISIBLE)first=GLO_COUNT-VISIBLE;
     const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET;
-    char position[12];
-    char *end=panel_uint(position,global_row+1);
-    *end++='/';
-    panel_uint(end,GLO_COUNT);
-    const unsigned thumb=TRACK*VISIBLE/GLO_COUNT;
-    cv_rect(235,TOP,3,TRACK,PANEL_DIM);
-    cv_rect(235,TOP+first*(TRACK-thumb)/(GLO_COUNT-VISIBLE),3,thumb,colour);
-    int y=TOP;
-    for(unsigned i=first;i<first+VISIBLE;i++){
-        if(i==first || titles[i]){
-            unsigned group=i;
-            while(group && !titles[group])--group;
-            panel_text(11,y+10,1,colour,ALIGN_LEFT,titles[group]);
-            if(i==first)panel_text(229,y+10,1,PANEL_OFF,ALIGN_RIGHT,position);
-            y+=HEADING;
-        }
-        const bool selected=i==global_row;
-        const uint16_t accent=(i==GLO_DELETE || i==GLO_RESET)?ALERT:colour;
-        panel_row(y,HEIGHT,selected,accent);
-        panel_text(15,y+12,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
-        panel_text(214,y+12,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
-        if(selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_SYSTEM && i!=GLO_MIDI && i!=GLO_ADVANCED){
-            panel_text(204-6*panel_text_length(values[i]),y+12,1,accent,ALIGN_LEFT,"<");
-            panel_text(225,y+12,1,accent,ALIGN_RIGHT,">");
-        }
-        y+=PITCH;
-    }
+    panel_settings(names,values,titles,global_row,GLO_COUNT,colour,true);
     const char *hint="SELECT ROW    ALGORITHM VALUE";
     if(global_row==GLO_MONITOR)hint=record_monitor?"ALGORITHM   HEAR KEYS ON RECORD":"ALGORITHM   RECORD KEYS SILENTLY";
     if(global_row==GLO_ADVANCED)hint="OCT+ OPEN ADVANCED";

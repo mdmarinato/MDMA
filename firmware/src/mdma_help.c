@@ -131,7 +131,10 @@ static void panel_help(void)
             TIP("OCT+","LEARN MIDI CONTROL");
         }else{
             if(advanced_row!=ADV_DYNAMICS)TIP("SELECT","CHOOSE LAYER");
-            if(advanced_row!=ADV_VISUAL)TIP("KNOBS 1-4","ADJUST TOP TO BOTTOM");
+            if(advanced_row!=ADV_VISUAL){
+                TIP("ALGORITHM","CHANGE CITY");
+                TIP("KNOBS 1-4","ADJUST TOP TO BOTTOM");
+            }
         }
         TIP("HOME","RETURN TO INSTRUMENT");
         break;

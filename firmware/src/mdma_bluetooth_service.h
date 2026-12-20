@@ -3,6 +3,20 @@
 /* Included after the FM-1 receiver or the host radio fixture. */
 static volatile uint8_t bt_enabled;
 static uint32_t pairing_at;
+/* The receiver knows addresses, not phone names. Show only a short suffix.
+ * Pairing keys and addresses never leave the receiver. */
+int mdma_bt_device(unsigned index,char id[5])
+{
+    if(index>=4 || index>=bta.nmem || !bta.mem[index].bonded)return 0;
+    static const char digits[]="0123456789ABCDEF";
+    for(unsigned i=0;i<2;i++){
+        unsigned b=bta.mem[index].addr[1-i];
+        id[2*i]=digits[b>>4];
+        id[2*i+1]=digits[b&15];
+    }
+    id[4]=0;
+    return 1;
+}
 int mdma_bt_enable(int on)
 {
     if(!on){
@@ -31,11 +45,12 @@ void mdma_bt_pair(int on)
     plat_bt_receiver_pair(on);
 }
 int mdma_bt_connected(void){return plat_bt_receiver_connected();}
-int mdma_bt_pairing(void){return plat_bt_receiver_pairing();}
+int mdma_bt_pairing(void){return bt_enabled && !mdma_bt_connected() && plat_bt_receiver_pairing();}
 int mdma_bt_busy(void){return bt_enabled || brl.closing;}
 int mdma_bt_enabled(void){return bt_enabled;}
 const char *mdma_bt_status(void)
 {
+    if(brl.closing)return "CLOSING";
     if(!bt_enabled)return "OFF";
     if(plat_bt_receiver_connected())return "CONNECTED";
     if(mdma_bt_pairing())return "PAIRING";
@@ -46,7 +61,8 @@ void mdma_bt_poll(void)
     if(!own_bta_attached)return;
     bti_poll();
     own_bta_poll();
-    if(mdma_bt_pairing() && plat_ms()-pairing_at>=60000u)mdma_bt_pair(0);
+    if(bt_enabled && plat_bt_receiver_pairing() &&
+       (mdma_bt_connected() || plat_ms()-pairing_at>=60000u))mdma_bt_pair(0);
 }
 
 /* Single-core IRQ budget: interpolate stereo at the actual input clock,
