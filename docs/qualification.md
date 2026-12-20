@@ -7,8 +7,27 @@ SHA-256 `14661de9ab85c5f7ad78a69fec8025b73bdd9b9d02693f72961b10f88fa1a940`. The 
 ## RC9 checks
 
 - Two clean builds produced byte-identical firmware and memory reports. The package and editor match their pinned commit.
+- All 16 quick tests and the full host suite passed. The panel test checked 3,000 frames without text collisions or out-of-bounds runs. The in-memory HTTP receiver handled 2,048 stereo blocks, limits and teardown.
+- [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/commit/59842cab93571ad73a763165e5e730c0c946f928) exercised both skins, all ten Advanced sections, save preservation, migration and audio workloads. The timing results below measure emulated playback. Test wireless load separately on hardware.
 - The embedded page passed Chromium tests at 320 and 750 pixels. The tests cover the splash caption, the three presets in hardware order, login, help, alternate station names, duplicate URLs, failed streams, stereo PCM from a generated WAV and stop.
 - The owner reported that only Full Radio failed on the previous build. RC9 removes that preset and footer link. This feedback does not establish endurance or the cause of the RC5 and RC7 resets. Repeat the [device tests](hardware.md) on RC9 before release.
+
+### RC9 audio timing
+
+| Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dry | 3,912.46 µs | 32.57% | 6,205 | 3,551.29 µs | 38.80% | 6,208 |
+| EQ | 4,013.17 µs | 30.84% | 6,206 | 3,590.04 µs | 38.13% | 6,208 |
+| Roll | 4,153.58 µs | 28.42% | 1,379 | 3,068.04 µs | 47.13% | 1,378 |
+| Stress | 4,865.04 µs | 16.16% | 6,891 | 3,863.12 µs | 33.43% | 6,891 |
+| Lab | 4,693.79 µs | 19.11% | 2,068 | 3,261.21 µs | 43.80% | 2,067 |
+| Studio | 4,860.04 µs | 16.24% | 2,067 | 3,426.50 µs | 40.95% | 2,068 |
+| City 16 | 4,893.42 µs | 15.67% | 5,512 | 3,244.83 µs | 44.08% | 5,513 |
+| Live | 3,998.12 µs | 31.10% | 1,380 | 3,236.33 µs | 44.23% | 1,380 |
+
+23 emulator jobs passed with zero late blocks in 63,421 timed blocks.
+Minimum margin at 60 MHz was 15.67%.
+Minimum margin at 100 MHz was 33.43%.
 
 ## Archived MDMA 0.8.6-rc8
 
