@@ -157,6 +157,9 @@ static const char *panel_status(void)
 static void panel_header(const char *title, uint16_t colour)
 {
     reader_begin(title);
+    /* Keep full names in Reader and the menus. Only shorten the LCD heading. */
+    if(page==PAGE_ADVANCED && (!advanced_detail || help_visible))title="ADV";
+    if(page==PAGE_LAB && lab_tab==LAB_ENV && (!tool_menu || help_visible))title="ENV";
     if(!help_visible && (page==PAGE_HOME || page==PAGE_MIX || page==PAGE_STAGE ||
                          page==PAGE_ADVANCED || page==PAGE_MIDI ||
                          (page==PAGE_GLO && (global_row==GLO_MIDI || global_row==GLO_ADVANCED)))){

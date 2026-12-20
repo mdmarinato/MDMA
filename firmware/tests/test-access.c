@@ -150,10 +150,12 @@ int main(void)
             access_request(where,sizeof where);
             draw();assert(spoken[0]);
             if(page==PAGE_SEQ)assert(strstr(spoken,"Sequencer"));
+            if(page==PAGE_ADVANCED)assert(strstr(spoken,"ADVANCED"));
             if(page==PAGE_LAB){
                 for(lab_tab=0;lab_tab<=LAB_SYSTEM;lab_tab++){
                     access_request(hello,sizeof hello);access_request(where,sizeof where);
                     draw();assert(spoken[0]);
+                    if(lab_tab==LAB_ENV)assert(strstr(spoken,"ENVELOPE"));
                 }
                 lab_tab=0;
             }

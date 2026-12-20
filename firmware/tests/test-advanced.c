@@ -15,7 +15,10 @@ static char labels[150][45];
 static void bounds(int x,int y,int width,int height,const char *text)
 {
     assert(used<150);
+    if(!help && page==PAGE_LAB && lab_tab==LAB_ENV && !tool_menu && x==8 && y<10)
+        assert(!strcmp(text,"ENV"));
     if(!help && page==PAGE_ADVANCED && x==8 && y<10){
+        if(!advanced_detail)assert(!strcmp(text,"ADV"));
         assert(x+width<=138); /* Play/stop indicator begins at column 138. */
         if(advanced_detail && advanced_row==ADV_BT)assert(!strcmp(text,"BT"));
         if(advanced_detail && advanced_row==ADV_USB)assert(!strcmp(text,"USB"));
