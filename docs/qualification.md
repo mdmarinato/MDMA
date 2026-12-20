@@ -1,6 +1,18 @@
-# Software checks · MDMA 0.8.6-rc8
+# Software checks · MDMA 0.8.6-rc9
 
-[Download and test plan](../downloads/v0.8.6-rc8/README.md) · [Memory report](../downloads/v0.8.6-rc8/memory.json) · [Device checklist](hardware.md)
+[Download and test plan](../downloads/v0.8.6-rc9/README.md) · [Memory report](../downloads/v0.8.6-rc9/memory.json) · [Device checklist](hardware.md)
+
+SHA-256 `14661de9ab85c5f7ad78a69fec8025b73bdd9b9d02693f72961b10f88fa1a940`. The package is 612,252 bytes. Application code uses 489,852 of 581,564 bytes. Static data uses 83,360 of 98,304 bytes. The pool has 20,300 bytes left at link time.
+
+## RC9 checks
+
+- Two clean builds produced byte-identical firmware and memory reports. The package and editor match their pinned commit.
+- The embedded page passed Chromium tests at 320 and 750 pixels. The tests cover the splash caption, the three presets in hardware order, login, help, alternate station names, duplicate URLs, failed streams, stereo PCM from a generated WAV and stop.
+- The owner reported that only Full Radio failed on the previous build. RC9 removes that preset and footer link. This feedback does not establish endurance or the cause of the RC5 and RC7 resets. Repeat the [device tests](hardware.md) on RC9 before release.
+
+## Archived MDMA 0.8.6-rc8
+
+[Package](../downloads/v0.8.6-rc8/README.md) · [Memory report](../downloads/v0.8.6-rc8/memory.json)
 
 SHA-256 `c351ae6dd8fc06426ebff45712121b21c71c6f388c4d29e9f67b8f17b0419736`. The 612,252-byte package matched a second build and the pinned download. Application 489,792 of 581,564 bytes. Static data 83,360 of 98,304 bytes. The pool has 20,300 bytes left at link time. Audio timing under wireless load still needs a physical measurement.
 
@@ -15,7 +27,7 @@ Following the [FM-1 radio reports and board support code](fm1-ecosystem.md), RC8
 - All 16 quick checks and the full host suite passed. The display test checked 3,000 panel and help frames with no text collisions or out-of-bounds runs. Wireless startup tests cover successful and failed readback. The in-memory HTTP test handled 2,048 stereo blocks, queue limits and teardown.
 - FM-1 Emu passed the timed display tests, including LED states, both skins and GLO behavior. All ten Advanced sections opened and returned with the five save pairs unchanged. Physical LED brightness still needs review.
 - The offline Chromium test covered pairing, the source link, eight help topics, keyboard and touch input and unavailable audio. In a separate live check, Chromium delivered 886 audio blocks across a WAV, Nightride, FIP and FIP Electro through the host-built receiver and mixer. Device source changes and stop worked. This test used a simulated network link to the receiver.
-- The published Full Radio stream redirected to HTML. It remains available for manual retry in the browser. Check the provider again before restoring a hardware preset.
+- The published Full Radio stream redirected to HTML. RC8 retained a browser-only retry until RC9. Check the provider again before restoring a hardware preset.
 
 ## Archived MDMA 0.8.6-rc7
 

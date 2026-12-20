@@ -6,7 +6,7 @@
 
 | Goal | Guide |
 | --- | --- |
-| Test RC8 | [Download and checklist](../downloads/v0.8.6-rc8/README.md) · [Radio](advanced.md#radio) · [USB accessibility](accessibility.md) |
+| Test RC9 | [Download and checklist](../downloads/v0.8.6-rc9/README.md) · [Radio](advanced.md#radio) · [USB accessibility](accessibility.md) |
 | Update the FM-1 | [Download](../downloads/README.md) · [Backup and USB](backup.md) · [Install and recover](install.md) |
 | Play and perform | [Controls](controls.md) · [Screens](screens.md) · [Prisma and Classic](skins.md) · [Performance and MIDI](performance.md) |
 | Build a sound | [Modulation and performance tools](lab.md) · [Studio, projects and export](production.md) |

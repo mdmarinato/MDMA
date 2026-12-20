@@ -1,5 +1,11 @@
 # Release history
 
+## 0.8.6-rc9 · hardware testing
+
+- Remove the failed Full Radio preset and footer link. Keep Nightride, FIP and FIP Electro in the same order as the FM-1 controls.
+- Place the splash credit and motto beside the logo. Number alternate streams with the same name and keep repeated searches free of duplicate addresses.
+- Exercise search, local stereo playback and stop in the offline browser test. [Download RC9 and follow the test plan](downloads/v0.8.6-rc9/README.md).
+
 ## 0.8.6-rc8 · hardware testing
 
 - Check the stock FM-1 supply settings before starting Wi-Fi or Bluetooth. Skip periodic redraws of unchanged Wi-Fi and Radio pages. The RC5 and RC7 playback crashes still need a device retest.

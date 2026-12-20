@@ -1,6 +1,6 @@
 # Advanced inside the instrument
 
-**[MDMA 0.8.6-rc8](../downloads/v0.8.6-rc8/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
+**[MDMA 0.8.6-rc9](../downloads/v0.8.6-rc9/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
 
 1. Double-tap **GLO** to open Advanced. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**.
 2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. Pressing the encoder button **SEL** has no navigation action.
@@ -42,7 +42,7 @@ Start with MASTER low and host monitoring off. Mixer, FX, EQ and Meters share on
    - **OCT-** hides the login without stopping playback. **SHOW RADIO LOGIN** brings it back. **ENV** closes it and clears the code from either the pop-up or the Radio screen.
    - The browser reuses the splash artwork. After login it follows the skin and active city color. The browser receives a skin flag and RGB565 accent, without the name of the city or network.
    - Hover over **?**, focus it with the keyboard or tap it for help. The link to MDMA on GitHub opens the source.
-3. Start with MASTER low. Try a local WAV first, then select **Nightride**, **FIP** or **FIP Electro** and press **Play**. **Find** sends a station name to Radio Browser. Only direct HTTPS streams appear. Some stations restrict regions, block browser audio or change their stream address. Full Radio returned a web page at its published audio address. It remains a browser-only retry option. A failed request leaves the station stopped.
+3. Start with MASTER low. Try a local WAV first, then select **Nightride**, **FIP** or **FIP Electro** and press **Play**. **Find** sends a station name to Radio Browser. Only direct HTTPS streams appear. If multiple streams share a name, the player numbers the alternatives. Repeating a search keeps one entry per address. Some stations restrict regions, block browser audio or change their stream address. A failed request leaves the station stopped.
 4. Keep the browser tab in the foreground. The phone or computer decodes the audio and sends 44.1 kHz, 16-bit stereo PCM. The FM-1 plays it with the synth and can send it to USB via MIX or RADIO. No companion install is required. A browser that suspends audio in the background interrupts playback.
 5. On the FM-1, turn SELECT and press OCT+ to request a preset or STOP AUDIO. BROWSER returns source selection to the page. For the first playback, tap Play in your browser. OCT- leaves playback running. **ENV** closes Radio, clears its code and stops the browser stream. Changing network or losing Wi-Fi closes the page.
 
