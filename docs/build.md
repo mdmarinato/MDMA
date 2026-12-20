@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. This branch builds [MDMA 0.8.6-rc3](qualification.md). The [candidate manifest](../firmware/candidate.sha256) identifies the test firmware. The [release manifest](../firmware/release.sha256) still identifies the stable 0.8.5 package.
+Run commands from the repository root. This branch builds [MDMA 0.8.6-rc4](qualification.md). The [candidate manifest](../firmware/candidate.sha256) identifies the test firmware. The [release manifest](../firmware/release.sha256) still identifies the stable 0.8.5 package.
 
 ## Short edit cycle
 
@@ -33,7 +33,7 @@ git show v0.8.2:docs/backup.html > build/reference.html
 MDMA_LISTEN=build/listen MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
 python3 firmware/tests/measure-audio.py build/prints > build/audio.json
 python3 firmware/tests/browser-editor.py
-python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.6-rc3.fwsc --diagnose
+python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.6-rc4.fwsc --diagnose
 ```
 
 The optional MDMA_LISTEN folder receives six matched Groove and Tension pairs. Each pair uses the same recipe at 132 beats per minute. Bass, Lead and Both identify which banks are enabled in the full mix.
@@ -65,7 +65,7 @@ make emulator
 To keep level-matched audio and native 240 × 240 screen captures after a successful build, run these commands in the same shell.
 
 ```sh
-fw=build/mdma-0.8.6-rc3.fwsc
+fw=build/mdma-0.8.6-rc4.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/live live 60
 rc3=firmware/tests/fixtures/mdma-0.8.5-rc3.fwsc
@@ -82,7 +82,7 @@ See [emulator results](lab.md#emulator-results) for measured limits. The stack r
 
 ## Stage the next candidate
 
-To try a new version before a manifest exists, run `python3 firmware/build.py build --candidate 0.8.6-rc3` with the intended RC number. Only development builds accept this option. It writes the package, SHA-256 and memory report under `build/`. It does not change a reference hash. Retain earlier packages and checksums separately. Compare independent builds before recording a new candidate, then run `make verify` and `make bench` with the correct emulator directory.
+To try a new version before a manifest exists, run `python3 firmware/build.py build --candidate 0.8.6-rc4` with the intended RC number. Only development builds accept this option. It writes the package, SHA-256 and memory report under `build/`. It does not change a reference hash. Retain earlier packages and checksums separately. Compare independent builds before recording a new candidate, then run `make verify` and `make bench` with the correct emulator directory.
 
 ## Reproduce the build
 

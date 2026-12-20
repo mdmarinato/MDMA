@@ -1,6 +1,6 @@
 # MDMA Studio and project guide
 
-**Testing 0.8.6-rc3** · [Use the matching editor](../downloads/v0.8.6-rc3/README.md) in normal instrument mode. The city backup format follows 0.8.5. Router and Wi-Fi settings are separate and excluded from project exports.
+**Testing 0.8.6-rc4** · [Use the matching editor](../downloads/v0.8.6-rc4/README.md) in normal instrument mode. The city backup format follows 0.8.5. Router and Wi-Fi settings are separate and excluded from project exports.
 
 [Download 0.8.5](../downloads/v0.8.5/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
 

@@ -1,8 +1,8 @@
 # Roadmap
 
-## 0.8.6-rc3 · before release
+## 0.8.6-rc4 · before release
 
-1. [Test the candidate](../downloads/v0.8.6-rc3/README.md) on a backed-up FM-1. Verify isolation, save recovery, navigation, recording, USB, Bluetooth, Wi-Fi and endurance in the [release review](release-review.md).
+1. [Test the candidate](../downloads/v0.8.6-rc4/README.md) on a backed-up FM-1. Verify isolation, save recovery, navigation, recording, USB, Wi-Fi scanning and endurance in the [release review](release-review.md).
 2. Resolve any reproducible failures in a separate candidate. Keep the raw link and checksum for each shared build fixed. Record hardware, negotiated codecs, test duration and unsupported cases.
 3. Obtain owner sign-off before preparing an official package. Rebuild, verify and retest the exact release image. Keep 0.8.5 public while testing.
 

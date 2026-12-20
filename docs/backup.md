@@ -1,6 +1,6 @@
 # City Designer, backups and restore
 
-**Testing 0.8.6-rc3** · [Use the matching editor](../downloads/v0.8.6-rc3/README.md) in normal instrument mode. The city backup format follows 0.8.5. Router and Wi-Fi settings are separate and excluded from project exports.
+**Testing 0.8.6-rc4** · [Use the matching editor](../downloads/v0.8.6-rc4/README.md) in normal instrument mode. The city backup format follows 0.8.5. Router and Wi-Fi settings are separate and excluded from project exports.
 
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 

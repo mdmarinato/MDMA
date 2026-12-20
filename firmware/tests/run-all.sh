@@ -20,6 +20,8 @@ run_sanitized lab
 run_sanitized project
 run_sanitized studio
 run_sanitized advanced
+cc -O1 -std=gnu11 -fsanitize=undefined,address -fno-sanitize-recover -I"$package/tests/scan-fixture" "$package/tests/test-scan.c" -o "$tmp/scan"
+"$tmp/scan"
 run_sanitized wifi
 cc -O2 -std=gnu11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-response.c" -lm -o "$tmp/response"
 "$tmp/response"

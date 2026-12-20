@@ -2,8 +2,8 @@
 
 ## Resume
 
-- Start with [retomada.md](../retomada.md). RC3 is native only. RC2 preserves the separate wireless runtimes.
-- Next step is an in-session Wi-Fi scan. Hardware approval remains open.
+- Start with [retomada.md](../retomada.md). RC4 adds experimental in-session Wi-Fi scanning. RC2 preserves the separate wireless runtimes.
+- Check calibration, scan, cancel and audio recovery on hardware before network association.
 
 ## Integration notes
 

@@ -40,7 +40,7 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 ## Development
 
-[Resume native Advanced](retomada.md) · [0.8.6-rc3 test firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/be5e557d6dbbb9fca179e3fe39967584286d5fcf/downloads/v0.8.6-rc3/mdma-0.8.6-rc3.fwsc) · [Limitations and checks](downloads/v0.8.6-rc3/README.md)
+[Resume native Advanced](retomada.md) · [0.8.6-rc4 test firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/c4bfd0c6cd3abc8c580b9780f6c7a9d77c619f5c/downloads/v0.8.6-rc4/mdma-0.8.6-rc4.fwsc) · [Limitations and checks](downloads/v0.8.6-rc4/README.md)
 
 Run `make resume` for the current status, `make check` to verify downloads and guides, and `make quick` for offline tests.
 

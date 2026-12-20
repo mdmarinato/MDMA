@@ -1,8 +1,10 @@
-# Native build · 0.8.6-rc3
+# Native build · 0.8.6-rc4
 
-[Image and checksum](../downloads/v0.8.6-rc3/README.md) · [Handoff](../retomada.md)
+[Image and checksum](../downloads/v0.8.6-rc4/README.md) · [Handoff](../retomada.md)
 
-SHA-256 `71064702e88651a74cb158486f950446b7bf719ecf562499618f8803831a8ea3`. The ten quick checks passed. The host display harness checked 2,680 frames without text collisions or out-of-bounds runs. All ten Advanced pages returned to their menu row in FM-1 Emu and preserved five save pairs. The full RC3 LCD tour passed on both skins. Physical tests and a fresh full verify run remain open.
+SHA-256 `a808826106c5556079d2e24a08101c2422cb15c653dd58b33c733ae27aeaad7b`.
+
+All ten quick checks passed. The emulator returned from all eleven Advanced pages to the selected row with five save pairs unchanged. Both scan attempts reported RADIO ERROR. Physical reception, calibration, power use and post-scan playback need [device checks](hardware.md). The timed LCD tour passed in Prisma and Classic. The host checked 2,740 panel and help frames without text collisions or out-of-bounds runs. The verification build matched the packaged checksum and passed the host suite. A separate [receive loop test](../firmware/tests/test-scan.c) used synthetic beacons, short frames and a simulated DMA failure.
 
 ## Archived RC1 evidence
 

@@ -1,5 +1,10 @@
 # Release history
 
+## 0.8.6-rc4 · development
+
+- Add [Wi-Fi scanning](docs/advanced.md#wireless-status) to GLO → ADVANCED in both skins. Open the page without interrupting playback. Stop explicitly before scanning.
+- Browse up to 12 advertised names with SELECT. Network reception still needs an FM-1 test.
+
 ## 0.8.6-rc3 · development
 
 - Keep [Advanced](docs/advanced.md) in the instrument. Add Files for City Designer USB transfers. Remove the separate wireless runtimes pending native integration.

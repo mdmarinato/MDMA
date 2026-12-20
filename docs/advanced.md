@@ -25,4 +25,8 @@ USB Out sends the post-MASTER mix to a recording host. Choose stereo, mono sum, 
 
 ## Wireless status
 
-RC3 has no secondary runtime. See [the handoff](../retomada.md) for the native radio port and [RC1](https://github.com/mdmarinato/MDMA/blob/f4600c1/docs/advanced.md) for the earlier restart-based design.
+Open **GLO → ADVANCED → WI-FI** in either skin. Opening the page keeps playback running. If playing, press **OCT+** to stop, then **OCT+** again to scan. Playback stays stopped. During the scan, **OCT-** cancels. Otherwise it returns to the menu. Turn **SELECT** to browse results.
+
+RC4 listens for 2.4 GHz beacons on channels 1–13 for about 2.3 seconds plus calibration time. It shows up to 12 distinct names, strongest first. Hidden networks are skipped. Characters outside printable ASCII appear as question marks. No credentials are collected. There is no connection, internet audio or wireless file transfer yet.
+
+**RADIO ERROR** means initialization or receive DMA failed. The emulator reaches this path. Reception on an FM-1 remains unverified. See [the handoff](../retomada.md) for the native radio port and [RC1](https://github.com/mdmarinato/MDMA/blob/f4600c1/docs/advanced.md) for the earlier restart-based design.
