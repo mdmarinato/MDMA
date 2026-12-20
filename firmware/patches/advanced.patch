@@ -272,3 +272,26 @@ index 2bad0e7..485b661 100644
  #include "announce.c"             /* the screen as text for a screen reader (fm1-reader) */
  #if FM1B_BACKUP
  static uint8_t backup_streaming(void);
+diff --git a/src/device/wifi_own.c b/src/device/wifi_own.c
+index 83b079c..c0b128f 100644
+--- a/src/device/wifi_own.c
++++ b/src/device/wifi_own.c
+@@ -123,13 +123,17 @@ static void own_store_changed(void)
+     app_wifi_store_dirty();
+ #endif
+ }
++/* MDMA displays a persistent warning after a rejected network write.
++ * Forgetting a network in RAM alone does not remove it from flash. */
++static int mdma_wifi_store_failed;
++int mdma_wifi_storage_error(void) { return mdma_wifi_store_failed; }
+ static void own_store_poll(void)                 /* a change saved from the main loop (a flash write) */
+ {
+ #ifndef APP_WIFI_STORE
+     if (own_store_dirty) {
+         uint8_t raw[WN_STORE_SIZE];
+         wn_save(&wn_st, raw);
+-        (void)plat_store_save(OBJ_WIFI, raw, sizeof raw);
++        mdma_wifi_store_failed = plat_store_save(OBJ_WIFI, raw, sizeof raw) != 0;
+     }
+ #endif
+     own_store_dirty = 0;

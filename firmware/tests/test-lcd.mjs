@@ -567,9 +567,9 @@ for (const skin of ['prisma', 'classic']) {
     if(row===13){
       const settings=box(40,168);
       tap(3);shot('advanced');
-      const mixer=box(40,168);assert.notDeepEqual(mixer,settings);
-      turn(0,-1);shot('advanced-wifi');
-      assert.notDeepEqual(box(40,168),mixer);
+      const wireless=box(40,168);assert.notDeepEqual(wireless,settings);
+      turn(0,1);shot('advanced-wifi');
+      assert.notDeepEqual(box(40,168),wireless);
       tap(0);assert.deepEqual(box(40,168),settings);
     }
     if(row===11){

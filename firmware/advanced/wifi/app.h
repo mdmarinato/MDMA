@@ -12,6 +12,7 @@
 #define APP_BLE_AT_BOOT 0
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_WIFI, OBJ_NOBJ };
 #define APP_STORE_MAP {0xD0000u, 0xDC000u, 0xDA000u, 0xD2000u}
+int mdma_wifi_storage_error(void);
 void app_init(void);
 void app_render(int32_t *, uint32_t, uint32_t);
 void app_panic(void);

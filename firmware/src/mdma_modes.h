@@ -4,7 +4,7 @@
 
 /* One request, consumed before any SRAM is reused. The linker keeps these
  * three words outside both applications' crash logs and the ROM mailbox. */
-enum { ADV_MIXER, ADV_USB, ADV_BT, ADV_EQ, ADV_DYNAMICS, ADV_MIDI, ADV_VISUAL, ADV_WIFI, ADV_COUNT };
+enum { ADV_BT, ADV_WIFI, ADV_MIXER, ADV_USB, ADV_EQ, ADV_DYNAMICS, ADV_MIDI, ADV_VISUAL, ADV_COUNT };
 typedef struct { uint32_t magic, inverse, page; } ModeRequest;
 extern volatile ModeRequest mdma_request;
 #define MODE_MAGIC 0x4D444D41u

@@ -2,18 +2,18 @@
 // Test the actual compressed SRAM images through the FM-1 emulator, including
 // both soft resets. This does not simulate an RF peer or a USB audio host.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {flashPair} from './emulator-flash.mjs';
 
-const [dist, path]=process.argv.slice(2);
-assert(dist && path,'Usage: node test-modes.mjs EMULATOR FIRMWARE.fwsc');
+const [dist, path, captures]=process.argv.slice(2);
+assert(dist && path,'Usage: node test-modes.mjs EMULATOR FIRMWARE.fwsc [SCREENSHOTS]');
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 const binary=readFileSync(path);
 const wasm=await WebAssembly.compile(readFileSync(resolve(dist,'fm1_web.wasm')));
-const pages=['Mixer','USB output','Bluetooth','EQ','Dynamics','MIDI','Visualizers','Wi-Fi'];
+const pages=['Bluetooth','Wi-Fi','Mixer','USB output','EQ','Dynamics','MIDI','Visualizers'];
 const screens=new Set();
 
 for (const [row,name] of pages.entries()) {
@@ -36,14 +36,32 @@ for (const [row,name] of pages.entries()) {
   function screen() {
     return createHash('sha256').update(new Uint8Array(x.memory.buffer,x.fm1_lcd()+40*480,168*480)).digest('hex');
   }
+  function capture(stage) {
+    if(!captures)return;
+    mkdirSync(captures,{recursive:true});
+    const pixels=new Uint16Array(x.memory.buffer,x.fm1_lcd(),240*240);
+    const data=Buffer.alloc(3*pixels.length);
+    pixels.forEach((p,i)=>{
+      data[3*i]=(p>>11)*255/31;
+      data[3*i+1]=((p>>5)&63)*255/63;
+      data[3*i+2]=(p&31)*255/31;
+    });
+    writeFileSync(resolve(captures,`native-${stage}-${row}.ppm`),
+      Buffer.concat([Buffer.from('P6\n240 240\n255\n'),data]));
+  }
   const saves=()=>Array.from({length:5},(_,i)=>flashPair(x,i));
   advance(780);
   const home=screen(), before=saves();
   tap(7);x.fm1_enc(0,-1);advance(135);tap(3);
-  x.fm1_enc(0,row);advance(135);tap(3);
+  x.fm1_enc(0,row);advance(135);
+  if(captures){
+    x.fm1_key(7,1);advance(240);capture("help");
+    x.fm1_key(7,0);advance(45);
+  }
+  tap(3);capture("confirm");
   const confirmation=screen();
   tap(1);advance(500);
-  const entered=screen();
+  const entered=screen();capture("mode");
   assert(entered!==confirmation && entered!==home && !screens.has(entered),name+' did not open');
   screens.add(entered);
   x.fm1_key(8,1);x.fm1_key(7,1);advance(445);

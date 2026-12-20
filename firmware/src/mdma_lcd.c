@@ -489,37 +489,49 @@ static void panel_edit(void)
         panel_text(8,225,1,colour,ALIGN_LEFT,value);
     }else panel_fill_banner(8,225,ALIGN_LEFT);
     if(layer_origin[active_city][layer]!=active_city)panel_footer(225,true);
-    else if(!edit_until && !fill_active && !fill_queued)panel_hint("FX MIXER   SEL ENV   REC TOOLS",PANEL_OFF);
+    else if(!edit_until && !fill_active && !fill_queued)panel_hint("FX MIXER   SEL ENVELOPE   REC TOOLS",PANEL_OFF);
 }
 
 static void panel_advanced(void)
 {
-    static const char *const names[ADV_COUNT]={
-        "MIXER","USB OUTPUT","BLUETOOTH","FX CHAIN / EQ",
-        "DYNAMICS","MIDI CONTROLLER","VISUALIZERS","WI-FI"};
-    static const char *const detail[ADV_COUNT]={
-        "USB AND BLUETOOTH INPUTS","RAW OR AFTER FX","PAIR DEVICES AND CHOOSE CODECS",
-        "FIVE BANDS AND OUTPUT GAIN","PEAK LIMITER OR LM-MAXIMIZER",
-        "KNOBS AND KEYS OVER USB","METERS AND STEREO GRAPHS","JOIN A 2.4 GHZ NETWORK"};
+    static const struct {
+        const char *section,*name,*purpose,*action;
+    } modes[ADV_COUNT]={
+        [ADV_BT]       ={"WIRELESS","BLUETOOTH","PHONE AUDIO","HOLD OCT+ TO PAIR WHEN ENABLED"},
+        [ADV_WIFI]     ={0,"WI-FI","LOCAL AUDIO","JOIN 2.4 GHZ WI-FI THEN PRESS PLAY"},
+        [ADV_MIXER]    ={"AUDIO ROUTER","MIXER","USB AND BLUETOOTH","KNOBS 1 TO 3 SET INPUTS AND SEND"},
+        [ADV_USB]      ={0,"USB OUTPUT","RECORD TO COMPUTER","CHOOSE A SOURCE THEN PRESS SAVE"},
+        [ADV_EQ]       ={0,"FX CHAIN / EQ","FIVE BANDS","HOLD FX FOR CHAIN   SEL TO BYPASS"},
+        [ADV_DYNAMICS] ={0,"DYNAMICS","LIMITER","EDIT CHOOSES LIMITER OR MAXIMIZER"},
+        [ADV_MIDI]     ={"TOOLS","MIDI CONTROLLER","USB NOTES AND KNOBS","ENABLE MIDI THEN SAVE AND PRESS REC"},
+        [ADV_VISUAL]   ={0,"VISUALIZERS","STEREO METERS","HOME CHANGES VIEW   SELECT SOURCE"}
+    };
     const uint16_t ink=panel_city_colour(active_city);
     panel_header("ADVANCED",ink);
     if(advanced_confirm){
-        panel_row(53,149,true,ink);
-        panel_text(120,74,1,ink,ALIGN_CENTER,names[advanced_row]);
-        panel_text(120,91,1,C_WHITE,ALIGN_CENTER,detail[advanced_row]);
-        panel_text(120,113,1,C_WHITE,ALIGN_CENTER,"RESTART IN THIS MODE?");
-        panel_text(120,130,1,PANEL_OFF,ALIGN_CENTER,"SESSION SETTINGS WILL RESET");
-        panel_text(120,148,1,PANEL_OFF,ALIGN_CENTER,"HOLD HOME + GLO TO RETURN");
+        panel_row(49,154,true,ink);
+        panel_text(120,68,1,ink,ALIGN_CENTER,modes[advanced_row].name);
+        panel_text(120,86,1,C_WHITE,ALIGN_CENTER,modes[advanced_row].action);
+        panel_text(120,110,1,C_WHITE,ALIGN_CENTER,advanced_row==ADV_WIFI?
+                   "RESTART IN WI-FI MODE?":"RESTART IN AUDIO ROUTER?");
+        panel_text(120,128,1,PANEL_OFF,ALIGN_CENTER,"SAVED PROJECTS STAY ON THE FM-1");
+        panel_text(120,145,1,PANEL_OFF,ALIGN_CENTER,"SESSION SETTINGS WILL RESET");
         panel_confirm(false,ink);
-        panel_hint("RELEASE BOTH KEYS TO RETURN",PANEL_OFF);
+        panel_hint("HOLD HOME + GLO AND RELEASE TO EXIT",PANEL_OFF);
         return;
     }
+    /* Keep every destination visible, with no cursor stops on headings. */
+    int y=39;
     for(unsigned i=0;i<ADV_COUNT;i++){
-        int y=42+21*i;
+        if(modes[i].section){
+            panel_text(11,y+10,1,ink,ALIGN_LEFT,modes[i].section);
+            y+=14;
+        }
         bool selected=advanced_row==i;
-        panel_row(y,19,selected,ink);
-        panel_text(15,y+12,1,selected?ink:C_WHITE,ALIGN_LEFT,names[i]);
-        panel_text(222,y+12,1,PANEL_OFF,ALIGN_RIGHT,i==ADV_WIFI?"NETWORK":"ROUTER");
+        panel_row(y,15,selected,ink);
+        panel_text(14,y+10,1,selected?ink:C_WHITE,ALIGN_LEFT,modes[i].name);
+        panel_text(225,y+10,1,selected?C_WHITE:PANEL_OFF,ALIGN_RIGHT,modes[i].purpose);
+        y+=16;
     }
     panel_hint(advanced_block?advanced_block:"SELECT ROW   SEL REVIEW   OCT- BACK",
                advanced_block?ALERT:PANEL_OFF);
@@ -614,7 +626,7 @@ static void panel_global(void)
     }
     const char *hint="SELECT ROW    ALGORITHM VALUE";
     if(global_row==GLO_MONITOR)hint=record_monitor?"ALGORITHM   HEAR KEYS ON RECORD":"ALGORITHM   RECORD KEYS SILENTLY";
-    if(global_row==GLO_ADVANCED)hint="SEL AUDIO ROUTER AND WI-FI";
+    if(global_row==GLO_ADVANCED)hint="SEL BLUETOOTH   WI-FI   AUDIO ROUTER";
     if(global_row==GLO_MIDI)hint="SEL ASSIGN A MIDI KNOB";
     if(global_row==GLO_SYSTEM)hint="SEL OR OCT+ OPEN SYSTEM";
     if(global_row==GLO_CREATE)hint="OCT+ REVIEW NEW CITY";

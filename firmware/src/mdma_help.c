@@ -118,8 +118,38 @@ static void panel_help(void)
         TIP("SEL","REVIEW RESTART");
         TIP("OCT-","CANCEL OR GO BACK");
         TIP("OCT+","CONFIRM RESTART");
-        TIP("SAVE FIRST","KEEP PROJECT EDITS");
-        TIP("HOME + GLO","HOLD TO RETURN TO MDMA");
+        TIP("AFTER RESTART",advanced_row==ADV_WIFI?"WI-FI CONTROLS":"AUDIO ROUTER CONTROLS");
+        if(advanced_row==ADV_BT){
+            TIP("ALGORITHM","ENABLE BLUETOOTH");
+            TIP("SAVE","APPLY CHANGES");
+            TIP("HOLD OCT+","PAIR PHONE");
+        }else if(advanced_row==ADV_WIFI){
+            TIP("SEL","JOIN WPA2 NETWORK");
+            TIP("PLAY","LISTEN ON LOCAL WI-FI");
+            TIP("SAVE","REVIEW NETWORK REMOVAL");
+        }else if(advanced_row==ADV_MIXER){
+            TIP("KNOBS 1 / 2","USB / BLUETOOTH INPUT");
+            TIP("KNOB 3","USB OUTPUT LEVEL");
+            TIP("PLAY","MUTE MASTER");
+        }else if(advanced_row==ADV_USB){
+            TIP("ALGORITHM","CHOOSE USB SOURCE");
+            TIP("SAVE","APPLY ROUTING");
+            TIP("GLO","OPEN ROUTER MIXER");
+        }else if(advanced_row==ADV_EQ || advanced_row==ADV_DYNAMICS){
+            TIP("HOLD FX","TOGGLE WHOLE CHAIN");
+            TIP("SEL","BYPASS THIS EFFECT");
+            if(advanced_row==ADV_EQ)TIP("SELECT","CHOOSE BAND OR GAIN");
+            else TIP("EDIT","CHOOSE DYNAMICS MODE");
+        }else if(advanced_row==ADV_MIDI){
+            TIP("ALGORITHM","ENABLE MIDI");
+            TIP("SAVE","APPLY SETTINGS");
+            TIP("REC","START WITH USB CONNECTED");
+        }else{
+            TIP("HOME","NEXT VIEW");
+            TIP("SELECT","CHOOSE SOURCE");
+            TIP("EDIT","SCALE AND COLORS");
+        }
+        TIP("HOME + GLO","HOLD THEN RELEASE TO EXIT");
         break;
     case PAGE_GLO:
         title="GLOBAL";
@@ -136,7 +166,7 @@ static void panel_help(void)
         else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
             TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");
         if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW CHANGE");
-        TIP("GLOBAL","RETURN TO LIST");
+        TIP("GLO","RETURN TO LIST");
         break;
     case PAGE_SAVE:
         title="SAVE";
@@ -156,7 +186,7 @@ static void panel_help(void)
         TIP("KNOB 2","MAJOR OR MINOR");
         TIP("WHITE KEYS","SET ROOT NOTE");
         TIP("REC","FINE TUNING");
-        TIP("SELECT BUTTON","RETURN TO LIST");
+        TIP("SEL","RETURN TO LIST");
         break;
     case PAGE_LAB:
         title=lab_names[lab_tab];
@@ -189,7 +219,7 @@ static void panel_help(void)
             TIP("PEAK","MASTER LIMITER");
         }else if(lab_tab==LAB_SYSTEM){
             TIP("SELECT KNOB",system_details?"AUDIO TEST":"DEVICE DETAILS");
-            TIP("SEL BUTTON","RESET AUDIO METERS");
+            TIP("SEL","RESET AUDIO METERS");
             if(!system_details && !project_mode && !safe_boot){
                 TIP("KNOB 1 RIGHT","TEMPORARY STEPS");
                 TIP("KNOB 1 LEFT","SAVED STEPS ONLY");
@@ -198,7 +228,7 @@ static void panel_help(void)
                 TIP("HEADROOM","FREE AUDIO TIME");
                 TIP("LATE BLOCKS","MISSED DEADLINES");
             }
-            TIP("GLOBAL","GO BACK");
+            TIP("GLO","GO BACK");
             break;
         }else{
             TIP("TRACE","FULL MIX WAVEFORM");

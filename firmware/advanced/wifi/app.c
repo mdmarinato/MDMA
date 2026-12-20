@@ -23,6 +23,7 @@ static const char *status(void)
 {
     static const char *const names[]={"OFF","STARTING","READY","JOINING","GETTING ADDRESS","CONNECTED","FAILED"};
     if (notice) return notice;
+    if (mdma_wifi_storage_error()) return "SAVE FAILED";
     if (listening) return primed?"PLAYING":"LISTENING";
     if (pending_scan) return "SCANNING";
     if (plat_wifi_state()==WIFI_FAILED || plat_wifi_state()==WIFI_ADDRESS) {
@@ -94,7 +95,7 @@ static void join(const char *pass)
 
 static char key_char(unsigned k,unsigned buttons)
 {
-    /* F3..E5 type letters. OCT+ exposes digits and punctuation. */
+    /* F3..F#5 type letters. OCT+ exposes digits and punctuation. */
     if (buttons & DOWN(OCTUP)) return "0123456789 !@#$%&*-_.,?+/:"[k];
     return (char)((buttons & DOWN(OCTDN)?'A':'a')+k);
 }
@@ -136,10 +137,15 @@ static void controls(unsigned buttons,unsigned pressed,unsigned keys,int delta)
         }else if(pressed & (DOWN(OCTDN)|DOWN(HOME)))screen=BROWSE;
         return;
     }
+    if(delta)notice=0;
     if(delta)row=(row+count+2+(delta%(int)(count+2)))%(count+2);
     if(pressed & DOWN(PLAY)){
         if(plat_wifi_state()!=WIFI_CONNECTED)notice="JOIN FIRST";
-        else {listen_set(!listening);notice=0;}
+        else {
+            int enable=!listening;
+            listen_set(enable);
+            notice=enable && !listening?"PORT UNAVAILABLE":0;
+        }
         return;
     }
     if(pending_scan)return;
@@ -245,15 +251,19 @@ void app_frame(void)
     drawn=plat_ms();
     line(0,"MDMA / WI-FI",status(),1);
     if(screen==NAME || screen==PASSWORD){
-        char chars[27], masked[64];
+        char chars[27], masked[64], total[3];
         for(unsigned i=0;i<26;i++)chars[i]=key_char(i,previous);
         chars[26]=0;
         memset(masked,'*',length);masked[length]=0;
         line(1,screen==NAME?"NETWORK NAME":selected,"",0);
-        line(2,screen==NAME?input:masked,screen==NAME?"NAME":"PASSWORD",1);
-        line(3,screen==NAME?"1 TO 32 CHARACTERS":"8 TO 63 CHARACTERS","",0);
-        line(4,"F3 TO E5","G5 DELETE",0);
-        line(5,chars,"",1);
+        *octet(total,length)=0;
+        const char *value=screen==NAME?input:masked;
+        while(*value && text_w(&FONT_S,value)>188)++value;
+        line(2,value,total,1);
+        line(3,screen==NAME?"NAME 1 TO 32":"PASSWORD 8 TO 63","G5 DELETE",0);
+        line(5,chars+13,"KEYS 14 TO 26",1);
+        chars[13]=0;
+        line(4,chars,"KEYS 1 TO 13",1);
         line(6,"HOLD OCT-","CAPITALS",0);
         line(7,"HOLD OCT+","DIGITS AND SYMBOLS",0);
         line(8,"HOME CANCEL","SEL CONFIRM",0);
@@ -271,9 +281,12 @@ void app_frame(void)
             unsigned k=first+j;
             if(k>count+1)line(j+2,"","",0);
             else if(k<2)line(j+2,k?"ENTER NETWORK NAME":ip?"DISCONNECT AND SCAN":"SCAN NETWORKS","",row==k);
-            else line(j+2,network[k-2].ssid,network[k-2].saved>=0?"SAVED":"",row==k);
+            else line(j+2,network[k-2].ssid,network[k-2].saved>=0?(mdma_wifi_storage_error()?"IN MEMORY":"SAVED"):"",row==k);
         }
-        line(8,listening?"STEREO PCM / 44100 HZ":"EDIT PASSWORD",listening?"PORT 49152":"SAVE FORGET",0);
+        if(mdma_wifi_storage_error())line(8,"CHANGES NOT SAVED","",0);
+        else if(listening)line(8,"STEREO PCM / 44100 HZ","PORT 49152",0);
+        else if(row>=2 && network[row-2].saved>=0)line(8,"EDIT PASSWORD","SAVE FORGET",0);
+        else line(8,"SELECT NETWORK","SEL CHOOSE",0);
     }
     line(9,"HOLD HOME + GLO","RETURN TO MDMA",1);
 }

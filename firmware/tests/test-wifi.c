@@ -10,6 +10,8 @@ enum { WIFI_OFF,WIFI_STARTING,WIFI_ON,WIFI_JOINING,WIFI_ADDRESS,WIFI_CONNECTED,
        WIFI_FAILED,WIFI_STEP_FAIL,WIFI_MODE_MAN,PLAT_WIFI_SEC_PSK };
 struct plat_wifi_ap { unsigned sec,ssid_len; uint8_t ssid[33]; };
 static unsigned now_ms, connected, enrolled, port_open, lock_depth, bad_text;
+static int write_failed, port_busy;
+static int mdma_wifi_storage_error(void){return write_failed;}
 static int plat_wifi_state(void){return connected?WIFI_CONNECTED:WIFI_ON;}
 static const char *plat_wifi_why(void){return "";}
 static int plat_wifi_saved(int n,char *s){if(n || !enrolled)return 0;strcpy(s,"studio");return 1;}
@@ -33,7 +35,7 @@ static void plat_wifi_mode(int m){assert(m==WIFI_MODE_MAN);}
 static unsigned plat_lock(void){return lock_depth++;}
 static void plat_unlock(unsigned s){--lock_depth;assert(s==lock_depth);}
 static int plat_net_udp_open(uint16_t p,void(*f)(void*,uint32_t,uint16_t,const uint8_t*,uint32_t,int64_t),void *c){
-    assert(f && !c && !port_open);port_open=p;return 0;
+    assert(f && !c && !port_open);if(port_busy)return -1;port_open=p;return 0;
 }
 static void plat_net_udp_close(int p){assert(port_open==p);port_open=0;}
 static unsigned plat_ms(void){return now_ms;}
@@ -78,6 +80,17 @@ int main(void)
     app_loop();assert(count==1 && network[0].saved==0);
     controls(0,DOWN(PLAY),0,0);
     assert(port_open==AUDIO_PORT && listening);
+    controls(0,DOWN(PLAY),0,0);
+    port_busy=1;
+    controls(0,DOWN(PLAY),0,0);
+    assert(!listening && !port_open && !strcmp(status(),"PORT UNAVAILABLE"));
+    port_busy=0;
+    controls(0,DOWN(PLAY),0,0);
+    assert(listening && !notice);
+    write_failed=1;
+    assert(!strcmp(status(),"SAVE FAILED"));dirty=1;app_frame();
+    write_failed=0;
+    assert(!strcmp(status(),"LISTENING"));
     uint8_t packet[512];
     for(unsigned i=0;i<512;i+=4){
         packet[i]=packet[i+2]=0;packet[i+1]=127;packet[i+3]=128;
@@ -105,6 +118,9 @@ int main(void)
     screen=NAME;
     for(int i=0;i<100;i++)type_key(i%26,DOWN(OCTDN));
     assert(length==32 && input[0]=='A');
+    dirty=1;app_frame();
+    assert(key_char(25,0)=='z' && key_char(25,DOWN(OCTUP))==':');
+    type_key(26,0);assert(length==31);
     controls(0,DOWN(HOME),0,0);assert(!length && screen==BROWSE);
     puts("Wi-Fi browser, masked entry, join, forget and bounded stereo playback passed");
 }
