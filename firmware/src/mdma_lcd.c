@@ -198,11 +198,11 @@ static void panel_confirm(bool notice,uint16_t accent)
 {
     const int x=notice?69:15;
     panel_box(x,165,102,21,PANEL_OFF);
-    panel_text(x+51,178,1,C_WHITE,ALIGN_CENTER,notice?"OCTAVE - BACK":"OCTAVE - CANCEL");
+    panel_text(x+51,178,1,C_WHITE,ALIGN_CENTER,notice?"OCT- BACK":"OCT- CANCEL");
     if(notice)return;
     if(prisma)soft_rect(123,165,102,21,accent);
     else panel_box(123,165,102,21,accent);
-    panel_text(174,178,1,prisma?C_BLACK:accent,ALIGN_CENTER,"OCTAVE + CONFIRM");
+    panel_text(174,178,1,prisma?C_BLACK:accent,ALIGN_CENTER,"OCT+ CONFIRM");
 }
 
 static void panel_footer(int y, bool right)
@@ -215,7 +215,7 @@ static void panel_footer(int y, bool right)
     x = panel_text(x, y, 1, layer_ink[selected_layer], ALIGN_LEFT, "> ");
     x = panel_text(x, y, 1, layer_ink[selected_layer], ALIGN_LEFT, name);
     if (borrowed) {
-        x = panel_text(x, y, 1, layer_ink[selected_layer], ALIGN_LEFT, right ? " - " : " * ");
+        x = panel_text(x, y, 1, layer_ink[selected_layer], ALIGN_LEFT, right ? " - " : knob_bank==BANK_ENV?"*":" * ");
         panel_text(x, y, 1, panel_city_colour(origin), ALIGN_LEFT, panel_city_name(origin));
     }
 }
@@ -318,12 +318,18 @@ static int panel_cards_baseline(void)
     return page==PAGE_HOME || page==PAGE_FX?204:51;
 }
 
+/* The full envelope status needs extra width next to the beat pulse. */
+static int panel_pulse_x(void)
+{
+    return knob_bank==BANK_ENV && !gesture_active && !live_ready?120:134;
+}
+
 static void panel_cards(void)
 {
     const int y=panel_cards_baseline();
     if(page==PAGE_HOME && (take_active || panel_event)){
         panel_text(120,y,1,take_active?ALERT:C_WHITE,ALIGN_CENTER,
-            take_active?"REC   SEL KEEP   REC CANCEL":panel_event);
+            take_active?(record_monitor?"REC   SEL KEEP   REC CANCEL":"MONITOR OFF   SEL KEEP   REC CANCEL"):panel_event);
     }else if(gesture_active || live_ready){
         panel_text(8,y,1,C_WHITE,ALIGN_LEFT,gesture_active?"RELEASE EDIT TO END":"TURN KNOBS");
         panel_text(232,y,1,display_palette->accent,ALIGN_RIGHT,"LIVE MIX");
@@ -333,10 +339,10 @@ static void panel_cards(void)
         const char *name=bank_names[knob_bank];
         static const char *const slots[]={"LFO A","LFO B","LFO C","LFO D"};
         if(knob_bank==BANK_LFO)name=slots[lab_slot];
-        if(knob_bank==BANK_ENV && envelope_slot(selected_layer)==4)name="ENV OFF";
+        if(knob_bank==BANK_ENV && envelope_slot(selected_layer)==4)name="ENVELOPE OFF";
         panel_text(232,y,1,knob_bank==BANK_COLOR?C_WHITE:layer_ink[selected_layer],ALIGN_RIGHT,name);
     }
-    if(page!=PAGE_HOME || (!take_active && !panel_event))panel_pulse(134,y-6,visible_beat);
+    if(page!=PAGE_HOME || (!take_active && !panel_event))panel_pulse(panel_pulse_x(),y-6,visible_beat);
     for(unsigned i=0;i<4;i++)panel_card(i,8+56*i,210);
 }
 
@@ -487,7 +493,7 @@ static void panel_global(void)
 {
     static const char *const names[GLO_COUNT]={
         "BPM RELEASE","CLOCK","SWING","BASS MODE","LEAD MODE","SKIN","CITY COLOR",
-        "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","MIDI LEARN"};
+        "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","RECORD MONITOR","MIDI LEARN"};
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("GLOBAL", colour);
@@ -531,46 +537,53 @@ static void panel_global(void)
     const char *const values[GLO_COUNT]={
         tempo_manual[active_city]?"MANUAL":"AUTO",sources[qa_source],swing,
         city_bass_alien[active_city]?"ALIEN":"HOLD",city_lead_alien[active_city]?"ALIEN":"HOLD",
-        prisma?"PRISMA":"CLASSIC",palette,"OCTAVE +",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
-        reset_all_cities?"ALL CITIES":"CURRENT CITY","SEL"};
-    /* SELECT keeps the focus near the center. The rail and list end
-     * together, leaving a clear gap before the fixed hint at y=215. */
-    enum { VISIBLE=6, TOP=57, PITCH=26, HEIGHT=23, TRACK=(VISIBLE-1)*PITCH+HEIGHT };
+        prisma?"PRISMA":"CLASSIC",palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
+        reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF","SEL"};
+    /* Titles belong to the visible rows and never take a SELECT detent.
+     * Six settings span at most three groups, including a clipped first group. */
+    static const char *const titles[GLO_COUNT]={
+        [GLO_RELEASE]="TEMPO",[GLO_BASS]="SOUND",[GLO_SKIN]="DISPLAY AND SYSTEM",
+        [GLO_CREATE]="CITIES",[GLO_MONITOR]="PERFORMANCE"};
+    enum { VISIBLE=6, TOP=40, PITCH=21, HEIGHT=19, HEADING=14, TRACK=VISIBLE*PITCH+3*HEADING };
     _Static_assert(TOP+TRACK<215 && GLO_COUNT>VISIBLE,"GLOBAL viewport");
     unsigned first=global_row>2?global_row-2:0;
     if(first>GLO_COUNT-VISIBLE)first=GLO_COUNT-VISIBLE;
     const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET;
-    const char *section=global_row<GLO_BASS?"TEMPO":global_row<GLO_SKIN?"SOUND":
-        global_row<GLO_SYSTEM?"DISPLAY":(global_row==GLO_SYSTEM || global_row==GLO_MIDI)?"DEVICE":"CITIES";
     char position[12];
     char *end=panel_uint(position,global_row+1);
     *end++='/';
     panel_uint(end,GLO_COUNT);
-    panel_text(10,50,1,danger?ALERT:colour,ALIGN_LEFT,section);
-    panel_text(229,50,1,PANEL_OFF,ALIGN_RIGHT,position);
     const unsigned thumb=TRACK*VISIBLE/GLO_COUNT;
     cv_rect(235,TOP,3,TRACK,PANEL_DIM);
     cv_rect(235,TOP+first*(TRACK-thumb)/(GLO_COUNT-VISIBLE),3,thumb,colour);
-    for(unsigned line=0;line<VISIBLE;line++){
-        const unsigned i=first+line;
-        const int y=TOP+line*PITCH;
+    int y=TOP;
+    for(unsigned i=first;i<first+VISIBLE;i++){
+        if(i==first || titles[i]){
+            unsigned group=i;
+            while(group && !titles[group])--group;
+            panel_text(11,y+10,1,colour,ALIGN_LEFT,titles[group]);
+            if(i==first)panel_text(229,y+10,1,PANEL_OFF,ALIGN_RIGHT,position);
+            y+=HEADING;
+        }
         const bool selected=i==global_row;
         const uint16_t accent=(i==GLO_DELETE || i==GLO_RESET)?ALERT:colour;
         panel_row(y,HEIGHT,selected,accent);
-        panel_text(15,y+14,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
-        panel_text(214,y+14,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
+        panel_text(15,y+12,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
+        panel_text(214,y+12,1,selected?accent:PANEL_OFF,ALIGN_RIGHT,values[i]);
         if(selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_SYSTEM && i!=GLO_MIDI){
-            panel_text(204-6*panel_text_length(values[i]),y+14,1,accent,ALIGN_LEFT,"<");
-            panel_text(225,y+14,1,accent,ALIGN_RIGHT,">");
+            panel_text(204-6*panel_text_length(values[i]),y+12,1,accent,ALIGN_LEFT,"<");
+            panel_text(225,y+12,1,accent,ALIGN_RIGHT,">");
         }
+        y+=PITCH;
     }
     const char *hint="SELECT ROW    ALGORITHM VALUE";
+    if(global_row==GLO_MONITOR)hint=record_monitor?"ALGORITHM   HEAR KEYS ON RECORD":"ALGORITHM   RECORD KEYS SILENTLY";
     if(global_row==GLO_MIDI)hint="SEL ASSIGN A MIDI KNOB";
-    if(global_row==GLO_SYSTEM)hint="SEL OR OCT + OPEN SYSTEM";
-    if(global_row==GLO_CREATE)hint="OCTAVE + REVIEW NEW CITY";
+    if(global_row==GLO_SYSTEM)hint="SEL OR OCT+ OPEN SYSTEM";
+    if(global_row==GLO_CREATE)hint="OCT+ REVIEW NEW CITY";
     if(global_row==GLO_SKIN || global_row==GLO_PALETTE)hint="ALGORITHM CHANGE   RESETS ON BOOT";
-    if(global_row==GLO_DELETE)hint=active_city<FACTORY_COUNT?"FACTORY CITY PROTECTED":"OCTAVE + REVIEW DELETION";
-    if(global_row==GLO_RESET)hint="ALGORITHM SCOPE    OCTAVE + REVIEW";
+    if(global_row==GLO_DELETE)hint=active_city<FACTORY_COUNT?"FACTORY CITY PROTECTED":"OCT+ REVIEW DELETION";
+    if(global_row==GLO_RESET)hint="ALGORITHM SCOPE    OCT+ REVIEW";
     panel_hint(hint,danger?ALERT:PANEL_OFF);
 }
 
@@ -631,7 +644,7 @@ static void panel_save(void)
     if(extra_steps() && !project_mode)panel_text(120,204,1,ALERT,ALIGN_CENTER,"RAM STEPS EXCLUDED FROM SAVE");
     if(panel_notice)panel_hint(panel_notice,colour);
     else panel_hint(save_kind && !(present && writable)?
-        "OCTAVE + REVIEW":save_kind?"ALGORITHM ACTION    OCTAVE + REVIEW":legacy_main?"OCT + REVIEW SAVE ALL":"ALGO ONE / ALL   OCT + REVIEW",colour);
+        "OCT+ REVIEW":save_kind?"ALGORITHM ACTION    OCT+ REVIEW":legacy_main?"OCT+ REVIEW SAVE ALL":"ALGORITHM ONE / ALL   OCT+ REVIEW",colour);
 }
 
 static void panel_set_notice(const char *text)
@@ -753,7 +766,7 @@ static void panel_live(void)
             visible_beat=beat;
             cv_begin(38,7,PANEL_BG);
             panel_pulse(0,0,beat);
-            cv_blit(134,panel_cards_baseline()-6);
+            cv_blit(panel_pulse_x(),panel_cards_baseline()-6);
         }
     }
     if (page == PAGE_HOME || page == PAGE_FX) {
@@ -876,7 +889,7 @@ static void panel_tools(void)
         panel_text(222,y+12,1,selected?colour:PANEL_OFF,ALIGN_RIGHT,state);
     }
     panel_hint(panel_event?panel_event:midi?(learn_armed?"MOVE A MIDI KNOB    SEL CANCEL":
-        "SEL LEARN    ENV CLEAR    GLO BACK"):"SELECT   SEL OK   OCT +/- BPM",colour);
+        "SEL LEARN    ENV CLEAR    GLO BACK"):"SELECT   SEL OK   OCT- OCT+ BPM",colour);
 }
 
 #include "mdma_help.c"

@@ -12,7 +12,7 @@ Start in LIST with the layers off. Press PLAY for drums and bass. Turn SELECT to
 | --- | --- |
 | Tap EDIT | Shape the selected layer with the four SOUND knobs. Tap again to recover the previous bank. |
 | Hold EDIT and turn knobs 1–4 | Change Tone, Echo, Space and Drive across the mix. Release EDIT to return smoothly. |
-| Tap FX | Cycle MIX, EFFECTS and EQUALIZER. |
+| Tap FX | Cycle MIX, FX and EQ. |
 | Hold FX and turn SELECT | Choose a bank, including SOUND, ENV, LFO, COLOR or STUDIO. Release FX to enter it. |
 | Tap ENV or LFO | Open the compact envelope or modulation controls. Tap again to go back. In LFO, ALGORITHM selects slot A–D. |
 | Hold ENV or LFO | Mute or solo the selected layer after 220 ms. Release to restore the mix. |
@@ -22,6 +22,8 @@ Start in LIST with the layers off. Press PLAY for drums and bass. Turn SELECT to
 ## Record into the pattern
 
 In LIST, start playback and wait for the current bar. Select a layer and tap REC. Play white keys. **SEL keeps the take. REC cancels it.** Leaving LIST, stopping playback or changing the city, scene, selected layer, source or variation also discards an unconfirmed take. To undo after keeping, open SEQ, release all steps and press REC. SEL redoes it.
+
+**Record without hearing the keys.** Before recording, open GLO, select RECORD MONITOR and turn ALGORITHM to OFF. Return to LIST, start playback and tap REC. The pattern keeps playing while the white keys write steps silently. SEL keeps the take and REC cancels it. Local key sound returns immediately for new presses. MIDI output remains active, so an external instrument may still sound. This session setting returns to ON at power-up.
 
 The take overlays the current 16 steps. The keys repeat the six drum lanes in order. Multiple drums can land on one step. On Bass, Pluck, Lead and Sparks the last press on a step wins. Existing steps elsewhere stay in place. The keyboard records note starts only. Audio, note lengths, knob movements and the AMB drone stay out of the take. A full pattern store leaves the original intact. Use SAVE for a verified copy on flash.
 
@@ -35,7 +37,7 @@ The take overlays the current 16 steps. The keys repeat the six drum lanes in or
 | MIXER | REC | Jump to the A/B entries. REC leaves the mixer menu. |
 | Performance tools | Hold REC and turn SELECT | Release to choose a [tool](lab.md). Tap REC to advance one tool. |
 | SEQ on DRUMS | Hold SEQ and tap SEL | Mute groups. Finish any proposed rhythm first. |
-| SEQ | Hold SEQ and tap OCT− or OCT+ | Copy or paste. With all steps released, REC undoes and SEL redoes. |
+| SEQ | Hold SEQ and tap OCT- or OCT+ | Copy or paste. With all steps released, REC undoes and SEL redoes. |
 | GLO | Choose MIDI LEARN, press SEL | Turn SELECT to choose a target. Press SEL to arm it. Move one MIDI controller. ENV clears the assignment. |
 
 ## Stage views and keyboard
@@ -53,7 +55,7 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 | ALGORITHM | Cycle through eight variations of the selected layer on stage outside LFO or in SEQ. |
 | Hold EDIT and turn PRESETS | On stage, borrow the selected layer from another city. Hold EDIT briefly before turning. |
 | LFO / ENV | On stage, hold LFO to solo the selected layer or ENV to mute it. Release to return to the mix you had before holding the button. |
-| OCT− / OCT+ | In EDIT, the SOUND bank, ARP, ROUTES, ENVELOPE and SEQ, step through layers in LIST order. In SEQ release the step first. On other stage banks or in SCL, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in GLO determines what happens on release. |
+| OCT- / OCT+ | In EDIT, the SOUND bank, ARP, ROUTES, ENVELOPE, TUNING, MUTES, SCOPE and SEQ, step through layers in LIST order. In SEQ release the step first. On other stage banks or in SCL, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in GLO determines what happens on release. |
 | REC | In LIST, tap during playback to record or cancel a take. Hold for 600 ms to change skins. In MIXER, tap for mix A/B. |
 | ARP | Open [ARP](screens.md#arpeggiator) ready to play. Hold white keys. Release them to stop, or press ARP again to exit. |
 
@@ -73,9 +75,9 @@ In MIX and FX, a slow click moves one unit. Fast turns build up to ten units per
 
 ## EDIT · tone controls
 
-OCT− and OCT+ move through **DRUMS → BASS → AMB → PLUCK → LEAD → SPARKS** in either direction, wrapping at both ends. ROUTES and ENVELOPE follow the same layer as EDIT. The selected Mod Routes slot stays in place. TUNING, MUTES, SCOPE and SYSTEM operate across layers, so OCT and PRESETS leave the layer and tempo alone there.
+OCT- and OCT+ move through **DRUMS → BASS → AMB → PLUCK → LEAD → SPARKS** in either direction, wrapping at both ends. ROUTES, ENVELOPE, TUNING, MUTES and SCOPE share the selected layer with EDIT. The layer name appears beside the city unless a city change is queued. The selected slot, pitch class, mute group and tempo stay in place. Tuning affects all pitched layers, mute groups affect the drum lanes and Scope displays the full mix.
 
-Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previous view. Use OCT− or OCT+ to switch layers. Each knob adjusts one row. Turn SELECT to highlight a row and ALGORITHM to switch its mode. You can also hold EDIT and turn SELECT to switch layers.
+Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previous view. Use OCT- or OCT+ to switch layers. Each knob adjusts one row. Turn SELECT to highlight a row and ALGORITHM to switch its mode. You can also hold EDIT and turn SELECT to switch layers.
 
 | Layer | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
@@ -93,7 +95,7 @@ Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previ
 [Step rules, locks and the melodic sequencer](performance.md#edit-a-drum-step)
 
 - **Queue a live fill.** With DRUMS playing in LIST, MAP or MIXER, hold SEQ for about 0.35 seconds. FILL QUEUED means the fill is queued. Hold again before it starts to cancel. FILL appears while it plays.
-- **Open the grid.** Tap SEQ. With no step held, OCT−, OCT+ or knob 4 selects the layer. SEQ remembers its own layer independently of EDIT. In DRUMS, SELECT chooses KICK, HAT, OPEN, CLAP, PERC or NOISE. When a layer other than DRUMS is selected, turn SELECT to choose another layer. Tap SEQ to leave.
+- **Open the grid.** Tap SEQ. With no step held, OCT-, OCT+ or knob 4 selects the layer. SEQ remembers its own layer independently of EDIT. In DRUMS, SELECT chooses KICK, HAT, OPEN, CLAP, PERC or NOISE. When a layer other than DRUMS is selected, turn SELECT to choose another layer. Tap SEQ to leave.
 - **Edit a drum step.** The 16 white keys correspond to the 16 steps. Tap a key to toggle its step in the selected lane. The first bank lists velocity, timing, attack and release. Hold a step for about 0.3 seconds and turn knobs 1–4 to adjust velocity, timing offset, attack or release. Press ENVELOPE for rules and again for step effects. Editing an inactive step turns it on.
 - **Try a variation.** On DRUMS with the steps released, turn knob 1 to generate a rhythm. Turn knob 2 right to listen, knob 3 right to apply or either left to cancel. Leaving SEQ also cancels. Tap steps to revise proposed hits. Apply before editing velocity, rules or locks. REC undoes an applied rhythm. If DRUMS is off, listening brings it in for two bars, then leaves the rhythm pending. Existing lane mutes still apply. With external sync, send MIDI Start and clock.
 
@@ -105,7 +107,7 @@ From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose 
 
 ## GLO · tempo, modes and cities
 
-Press GLO to open or close the page. Turn SELECT to scroll through twelve rows. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT−/+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
+Press GLO to open or close the page. Turn SELECT to scroll through thirteen settings. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
 
 | Row | Setting |
 | --- | --- |
@@ -119,13 +121,14 @@ Press GLO to open or close the page. Turn SELECT to scroll through twelve rows. 
 | GENERATE CITY | Add one of 16 generated cities. The device holds up to eight cities, including the three factory cities. |
 | DELETE CITY | Delete the selected generated city. The factory cities Búzios, Rio and Ibiza are protected. |
 | RESET CITIES | Turn ALGORITHM to choose CURRENT CITY or ALL CITIES. CURRENT CITY resets the selected city’s settings and patterns. ALL CITIES restores the three factory cities to their defaults and removes every generated city. |
+| RECORD MONITOR | ON auditions local white keys during a take. OFF records silently. Playback and MIDI continue. |
 | MIDI LEARN | Press SEL to open the [controller assignments](performance.md#midi). GLO returns to settings. |
 
-To generate, delete or reset, press OCT+ to open the confirmation. Press OCT+ again to proceed or OCT− to cancel.
+To generate, delete or reset, press OCT+ to open the confirmation. Press OCT+ again to proceed or OCT- to cancel.
 
 ## SAVE · store and recall
 
-Press SAVE. Turn SELECT to choose a row and PRESETS to choose the city. Check the name on screen. Press OCT+ twice to confirm, or OCT− to cancel. Press SAVE to return to LIST.
+Press SAVE. Turn SELECT to choose a row and PRESETS to choose the city. Check the name on screen. Press OCT+ twice to confirm, or OCT- to cancel. Press SAVE to return to LIST.
 
 | Row | Action |
 | --- | --- |

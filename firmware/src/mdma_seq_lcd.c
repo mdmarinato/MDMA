@@ -50,7 +50,7 @@ static void panel_seq(void)
         return;
     }
     const char *transfer=seq_held && !seq_fired && held_seq_step==16?
-        seq_layer?"OCTAVE - COPY     OCTAVE + PASTE":"OCT- COPY   OCT+ PASTE   SEL MUTES":0;
+        seq_layer?"OCT- COPY     OCT+ PASTE":"OCT- COPY   OCT+ PASTE   SEL MUTES":0;
     if(seq_layer){
         for(unsigned i=0;i<16;i++){
             int x=8+56*(i%4), y=69+36*(i/4);

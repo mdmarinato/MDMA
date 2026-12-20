@@ -430,9 +430,7 @@ static void app_main(void)
                     note = 24u + lead_scale_degree(degree, harmonic_controls);
                     if(qa_save_pending || page==PAGE_SAVE) continue;
                     const unsigned layer=page==PAGE_SEQ?seq_layer:selected_layer;
-                    take_note(degree,note);
-                    direct_keys|=1u<<degree;
-                    key_press(k,layer,degree,groove_inc(note-24u));
+                    panel_play_key(k,layer,degree,note);
                     held[k]=(uint8_t)note;
                     midi_send(0x90u|out_ch,note,vel);
                     continue;

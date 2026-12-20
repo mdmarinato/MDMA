@@ -1,5 +1,11 @@
 # Release history
 
+## Unreleased
+
+- Use OCT- and OCT+ for layer selection in Tuning, Mutes and Scope on both skins.
+- Turn off RECORD MONITOR in GLO to record white keys without auditioning them over playback.
+- Group Global settings with inline headings. Keep FX, EQ, ENVELOPE and the physical octave button labels consistent.
+
 ## 0.8.5
 
 - Shape, mix and modulate the selected layer from all three stage views. Hold EDIT to perform a temporary transition across the mix.

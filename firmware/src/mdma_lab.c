@@ -83,7 +83,9 @@ static void envelope_link(void)
 
 static bool lab_uses_layer(void)
 {
-    return lab_tab==LAB_MATRIX || lab_tab==LAB_ENV;
+    /* The selection follows the player even when the tool acts on the mix. */
+    return lab_tab==LAB_MATRIX || lab_tab==LAB_ENV || lab_tab==LAB_TUNE ||
+        lab_tab==LAB_GROUPS || lab_tab==LAB_SCOPE;
 }
 
 /* The performance test is a view of the ISR counters. Keep the lifetime
@@ -170,7 +172,7 @@ static void lab_knobs(int sel)
                 if(scene_mutes[lab_scene]&64u){
                     drum_mutes=scene_mutes[lab_scene]&63u;
                     panel_feedback("MUTES RECALLED");
-                }else panel_feedback("EMPTY GROUP   K1 RIGHT TO STORE");
+                }else panel_feedback("EMPTY GROUP   KNOB 1 RIGHT TO STORE");
             }
         }else if(lab_tab==LAB_STUDIO){
             unsigned param=studio_page*4+k;

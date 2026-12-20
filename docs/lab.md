@@ -8,7 +8,7 @@ Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](
 
 ## First minute
 
-1. Start playback. Press EDIT + LFO for ROUTES. Use OCT− or OCT+ until BASS appears.
+1. Start playback. Press EDIT + LFO for ROUTES. Use OCT- or OCT+ until BASS appears.
 2. Select slot 1 with SELECT. Set knob 1 to SINE, knob 2 to FLT, knob 3 to +24 and knob 4 to 1.0 Hz. The cutoff moves at 1 Hz. Set knob 3 to zero to hear the base sound again.
 3. Tap REC to cycle through ENVELOPE, TUNING, MUTES, SCOPE, STUDIO, LEVELS and back to ROUTES. HOME exits to LIST. From MAP, REC opens SCOPE directly and leaves the stage modulation page.
 4. To check the overload protection during a set, open MIXER → SEL → ENCODER TEST. Check the late block counter in SYSTEM before and after the set.
@@ -21,7 +21,7 @@ Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](
 | --- | --- | --- |
 | ![Four drum mute groups](screens/prisma-groups.png) | ![Live stereo meters and spectrum](screens/prisma-scope.png) | ![Firmware and device diagnostics](screens/prisma-system.png) |
 
-**Jump to a tool.** From any of the seven tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. In ROUTES and ENVELOPE, use OCT− or OCT+ to change the layer without leaving the page or changing the tempo. PRESETS also works. In TUNING, MUTES, SCOPE and SYSTEM, OCT and PRESETS are inactive.
+**Jump to a tool.** From any of the seven tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. Use OCT- and OCT+ to change the selected layer in ROUTES, ENVELOPE, TUNING, MUTES and SCOPE. PRESETS also works. Changing the layer leaves the tempo and tool selection intact. The header identifies the layer you will play. Tuning still applies across pitched layers, Mutes controls drum lanes and Scope shows the full mix.
 
 ## Modulation and tuning
 
@@ -29,7 +29,7 @@ Each layer has four routes. In MGR6 these and the other tool settings are tempor
 
 | Control | Range or behavior |
 | --- | --- |
-| OCT− / OCT+ or PRESETS | Choose a layer. |
+| OCT- / OCT+ or PRESETS | Choose a layer. |
 | SELECT | Choose one of four slots on that layer. |
 | Knob 1 | OFF, sine LFO, triangle LFO, envelope or velocity. |
 | Knob 2 | Volume, pan, filter, resonance, reverb send, delay send, phaser, saturation or pitch. Pitch acts on pitched oscillators. Noise remains unpitched. |
@@ -63,7 +63,7 @@ Open **GLO → SYSTEM → OCT+**. Press GLO to return. Press **SEL** to start a 
 
 Turn **SELECT** for the peak block time, late blocks since boot, memory use, display time, MIDI statistics and save format. Resetting the audio meters leaves the lifetime count intact. MIDI Start resets the MIDI timing history. Continue excludes the paused interval. Rapid tempo changes can count as long intervals.
 
-**Safe boot.** Hold HOME while starting the emulator, then release it when SYSTEM appears. This bypasses city loading, blocks city saves, CITY BACKUP operations and USB city transfers, and leaves the existing flash contents intact. Restart normally to return. The platform's OCT− rescue path remains separate. The pinned Dinghy flash allow-list includes Puya P25Q80 and UC25HQ80. Unknown chips stay blocked.
+**Safe boot.** Hold HOME while starting the emulator, then release it when SYSTEM appears. This bypasses city loading, blocks city saves, CITY BACKUP operations and USB city transfers, and leaves the existing flash contents intact. Restart normally to return. The platform's OCT- rescue path remains separate. The pinned Dinghy flash allow-list includes Puya P25Q80 and UC25HQ80. Unknown chips stay blocked.
 
 ## Processing under pressure
 

@@ -217,9 +217,9 @@ const global = box(46, 185);
 capture('glo');
 turn(0, 2);
 assert.notDeepEqual(box(46,185), global, 'SELECT did not change the GLO row');
-const highlighted = box(109,23);
+const highlighted = box(96,19);
 turn(1, 1);
-assert.notDeepEqual(box(109,23), highlighted, 'ALGORITHM did not change the GLO setting');
+assert.notDeepEqual(box(96,19), highlighted, 'ALGORITHM did not change the GLO setting');
 tap(7);
 
 tap(3);
@@ -326,9 +326,9 @@ console.log('GHOST RATE/SYNC updated and restored on the emulated FM-1.');
 
 tap(7);
 turn(0, 3);
-const hold = box(109,23);
+const hold = box(110,19);
 turn(1, 1);
-assert.notDeepEqual(box(109,23), hold, 'BASS MODE did not switch to ALIEN');
+assert.notDeepEqual(box(110,19), hold, 'BASS MODE did not switch to ALIEN');
 turn(0, 5);
 const beforeCreate = headerCity();
 tap(1);
@@ -543,26 +543,44 @@ for (const skin of ['prisma', 'classic']) {
   reading('Edited K1',188,50,38,16);
   shortEdit();tap(3);shot('scale');tap(3);
   tap(7);shot('global');
-  const top=box(57,153);
-  const rail=()=>area(235,57,3,153);
+  const top=box(40,168);
+  const rail=()=>area(235,40,3,168);
   const start=rail();
-  for(let row=0;row<12;row++){
+  for(let row=0;row<13;row++){
     if(row)turn(0,1,.18);
     assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
     assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
+    // The first title always belongs to the visible group. The others
+    // precede group boundaries, never a separate selectable row.
+    const first=Math.min(7,Math.max(0,row-2));
+    let y=40;
+    for(let i=first;i<first+6;i++){
+      if(i===first || [3,5,8,11].includes(i)){
+        assert(area(10,y+3,95,9).some(Boolean),skin+' missing title above row '+i);
+        y+=14;
+      }
+      assert(area(14,y+4,96,10).some(Boolean),skin+' missing setting '+i);
+      y+=21;
+    }
+    assert(y<=208 && !box(y,215-y).some(Boolean),skin+' settings extend past viewport');
     if(row===5)shot('scroll');
+    if(row===11){
+      const on=box(40,168);turn(1,1);shot('record-monitor');
+      assert.notDeepEqual(box(40,168),on,'Record monitor did not change');
+      turn(1,-1);assert.deepEqual(box(40,168),on);
+    }
     if(row===10){
       assert.notDeepEqual(rail(),start);
-      assert.notDeepEqual(box(57,153),top);
+      assert.notDeepEqual(box(40,168),top);
     }
   }
   turn(0,1);
   assert.deepEqual(rail(),start);
-  assert.deepEqual(box(57,153),top);
+  assert.deepEqual(box(40,168),top);
   turn(0,5);
-  const skinRow=box(109,23);
-  turn(1,1);assert.notDeepEqual(box(109,23),skinRow,'GLO skin switch failed');
-  turn(1,-1);assert.deepEqual(box(109,23),skinRow);
+  const skinRow=box(110,19);
+  turn(1,1);assert.notDeepEqual(box(110,19),skinRow,'GLO skin switch failed');
+  turn(1,-1);assert.deepEqual(box(110,19),skinRow);
   turn(0,-5);tap(7);
   tap(9);shot('save');tap(1);shot('confirm');
   const dialog=box(82,104);
@@ -611,9 +629,11 @@ for(const skin of ['prisma','classic']){
   boot();level(1.5);
   if(skin==='classic')changeSkin();
   detail();tap(13);
-  for(const tool of ['Matrix','Contour']){
-    const before=box(0,38);
+  for(const tool of ['Matrix','Contour','Tuning','Mutes','Scope']){
+    const before=box(0,38),layer=area(74,24,43,12);
+    assert(layer.some(Boolean),tool+' missing layer');
     tap(1);
+    assert.notDeepEqual(area(74,24,43,12),layer,tool+' layer label did not follow OCT+');
     assert.notDeepEqual(box(0,38),before,tool+' did not change layer');
     tap(0);
     assert.deepEqual(box(0,38),before,tool+' did not restore layer and tempo');
@@ -756,7 +776,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
   x.fm1_key(14,0);level(.2);shot('markers');tap(8);
   tap(12);detail();tap(13);turn(2,1);turn(3,2);turn(4,24);
   for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
-    if(name==='system'){tap(7);turn(0,-4);tap(1)}
+    if(name==='system'){tap(7);turn(0,-5);tap(1)}
     if(name==='tuning')turn(2,-12);
     if(name==='groups')turn(2,1);
     level(.5);

@@ -18,7 +18,7 @@ static void panel_help(void)
         TIP("SEL / BLACK 11",arp_on?"PLAY DIRECT":"ENABLE ARP");
         TIP("KNOBS 1 / 2","ORDER / RATE");
         TIP("KNOBS 3 / 4","OCTAVES / GATE");
-        TIP("SELECT OR OCT +/-","CHOOSE LAYER");
+        TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
         TIP("BLACK 5 TO 10","TOGGLE LAYERS");
         TIP("ALGORITHM","FILL LENGTH");
         TIP("REC","QUEUE / CANCEL FILL");
@@ -27,7 +27,7 @@ static void panel_help(void)
         title="SEQ";
         if(seq_layer==4){
             TIP("WHITE KEYS","PLAY DRONE");
-            TIP("KNOB 4 / OCT +/-","CHOOSE LAYER");
+            TIP("KNOB 4 / OCT- OCT+","CHOOSE LAYER");
             TIP("SEQ","BACK TO LIST");
         }else if(!seq_layer && draft.ready){
             TIP("KNOB 1","NEW RHYTHM");
@@ -49,9 +49,9 @@ static void panel_help(void)
             if(held_seq_step<16)TIP("REC","CLEAR STEP EDIT");
             else{
                 TIP("REC / SEL","UNDO / REDO");
-                TIP("SEQ + OCT - / +","COPY / PASTE");
+                TIP("SEQ + OCT- OCT+","COPY / PASTE");
                 if(!seq_layer)TIP("SEQ + SEL","MUTE GROUPS");
-                else TIP("KNOB 4 / OCT +/-","CHOOSE LAYER");
+                else TIP("KNOB 4 / OCT- OCT+","CHOOSE LAYER");
             }
         }
         break;
@@ -80,7 +80,7 @@ static void panel_help(void)
             footer="VIEW ONLY    SOUND KEEPS MOVING";
         }else if(page==PAGE_MIX){
             TIP("SEL / REC","MIX MENU / MIX A B");
-            TIP("OCTAVE +/-",sound_bank()?"CHOOSE LAYER":"TEMPO");
+            TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
         }else{
             TIP("TAP / HOLD REC","TAKE / SKIN");
             TIP("SEL",take_active?"KEEP TAKE":"SCALE");
@@ -92,7 +92,7 @@ static void panel_help(void)
         TIP("SELECT KNOB","CHOOSE PARAMETER");
         TIP("KNOBS 1 TO 4","CHANGE VALUES");
         TIP("ALGORITHM","SWITCH MODE");
-        TIP("OCTAVE +/-","CHANGE LAYER");
+        TIP("OCT- OCT+","CHANGE LAYER");
         TIP("FX / SEL","MIXER / ENVELOPE");
         TIP("LFO / ENV","ROUTES / ENVELOPE");
         TIP("REC","OPEN TOOLS");
@@ -109,18 +109,23 @@ static void panel_help(void)
         title="MIX MENU";
         TIP("SELECT","CHOOSE TOOL");
         TIP("SEL","CONFIRM");
-        TIP("OCTAVE +/-","TEMPO");
+        TIP("OCT- OCT+","TEMPO");
         TIP("REC","BACK TO MIXER");
         break;
     case PAGE_GLO:
         title="GLOBAL";
         TIP("SELECT KNOB","SCROLL THROUGH ROWS");
         TIP("PRESETS","CHANGE CITY");
-        if(global_row==GLO_MIDI)TIP("SEL","LEARN MIDI KNOB");
-        else if(global_row==GLO_SYSTEM)TIP("OCTAVE +","OPEN SYSTEM");
+        if(global_row==GLO_MONITOR){
+            TIP("ALGORITHM","TOGGLE KEY MONITOR");
+            TIP("OFF","RECORD WITHOUT PREVIEW");
+            TIP("PLAYBACK","STAYS AUDIBLE");
+            TIP("POWER ON","MONITOR ON");
+        }else if(global_row==GLO_MIDI)TIP("SEL","LEARN MIDI KNOB");
+        else if(global_row==GLO_SYSTEM)TIP("OCT+","OPEN SYSTEM");
         else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
             TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");
-        if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCTAVE +","REVIEW CHANGE");
+        if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW CHANGE");
         TIP("GLOBAL","RETURN TO LIST");
         break;
     case PAGE_SAVE:
@@ -130,7 +135,7 @@ static void panel_help(void)
         if(save_row==SAVE_MAIN && !legacy_main)TIP("ALGORITHM","ONE OR ALL CITIES");
         if(save_row==SAVE_POINT && point_present[RETURN_POINT_KIND] && point_available[RETURN_POINT_KIND])
             TIP("ALGORITHM","CHOOSE ACTION");
-        TIP("OCTAVE +","REVIEW ACTION");
+        TIP("OCT+","REVIEW ACTION");
         if(legacy_main)TIP("SAVE ALL","CONVERT TO MGR7");
         else TIP("SAVE ALL","RESUME AUTOSAVE");
         TIP("SAVE","RETURN TO LIST");
@@ -145,13 +150,12 @@ static void panel_help(void)
         break;
     case PAGE_LAB:
         title=lab_names[lab_tab];
+        if(lab_uses_layer())TIP("OCT- OCT+","CHANGE LAYER");
         if(lab_tab==LAB_MATRIX){
             TIP("SELECT KNOB","CHOOSE SLOT");
-            TIP("OCTAVE +/-","CHANGE LAYER");
             TIP("KNOBS 1 / 2","SOURCE / TARGET");
             TIP("KNOBS 3 / 4","DEPTH / RATE");
         }else if(lab_tab==LAB_ENV){
-            TIP("OCTAVE +/-","CHANGE LAYER");
             TIP("KNOBS 1 TO 4","SHAPE ENVELOPE");
             TIP("SELECT KNOB","CHANGE CURVE");
             TIP("ALGORITHM","CHANGE AMOUNT");
@@ -159,11 +163,13 @@ static void panel_help(void)
         }else if(lab_tab==LAB_TUNE){
             TIP("SELECT KNOB","CHOOSE NOTE");
             TIP("KNOB 1","TUNE IN CENTS");
+            TIP("TUNING","ALL PITCHED LAYERS");
         }else if(lab_tab==LAB_GROUPS){
             TIP("SELECT KNOB","CHOOSE SCENE");
             TIP("KNOB 1 RIGHT","STORE MUTES");
             TIP("KNOB 1 LEFT","CLEAR GROUP");
             TIP("KNOB 2","RECALL MUTES");
+            TIP("MUTES","DRUM LANES ONLY");
         }else if(lab_tab==LAB_STUDIO){
             TIP("SELECT KNOB","CHANGE BANK");
             TIP("KNOBS 1 TO 4","CHANGE VALUES");
@@ -185,7 +191,7 @@ static void panel_help(void)
             TIP("GLOBAL","GO BACK");
             break;
         }else{
-            TIP("TRACE","WAVEFORM");
+            TIP("TRACE","FULL MIX WAVEFORM");
             TIP("BARS","FREQUENCY SPECTRUM");
             TIP("LEFT / RIGHT","PEAK LEVELS");
         }

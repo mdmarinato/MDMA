@@ -13,7 +13,7 @@ static const char *const layer_label[6]={"DRUMS","BASS","PLUCK","LEAD","AMB","SP
 static const char *const mix_label[] = {"VOLUME", "PAN", "FILTER", "RESONANCE"};
 enum { BANK_MIX, BANK_FX, BANK_EQ, BANK_SOUND, BANK_ENV, BANK_LFO, BANK_COLOR, BANK_COUNT };
 static const char *const bank_names[BANK_COUNT+1]={
-    "MIX","EFFECTS","EQUALIZER","SOUND","ENV","LFO","COLOR","STUDIO"};
+    "MIX","FX","EQ","SOUND","ENVELOPE","LFO","COLOR","STUDIO"};
 static unsigned knob_bank,bank_return[BANK_COUNT],detail_return;
 static unsigned fx_choice;
 static bool fx_held,fx_picker,glo_held,live_ready;
@@ -31,7 +31,7 @@ static uint32_t audition_at;
 static bool audition_held;
 static unsigned card_updates;
 static unsigned audition_buttons;
-static bool take_active;
+static bool take_active,record_monitor=true;
 static uint16_t take_steps;
 static bool map_static;
 static uint32_t knob_previous_ms[4];
@@ -43,7 +43,7 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_MIDI, GLO_COUNT };
+enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_MONITOR, GLO_MIDI, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
@@ -267,6 +267,7 @@ static void panel_adjust_global(int32_t direction)
     }
     case GLO_SKIN: if(direction&1)prisma=!prisma; break;
     case GLO_CLOCK: panel_clock(direction); break;
+    case GLO_MONITOR: if(direction&1)record_monitor=!record_monitor; break;
     case GLO_RESET: reset_all_cities ^= (unsigned)direction & 1u; break;
     default: return;
     }
@@ -883,7 +884,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(seq_layer==4)panel_feedback("DRONE HAS NO PATTERN");
         else if(octave==(1u<<BTN_OCT_DOWN))seq_copy();
         else if(octave==(1u<<BTN_OCT_UP))seq_paste();
-        else panel_feedback("USE ONE OCTAVE KEY");
+        else panel_feedback("PRESS ONLY OCT- OR OCT+");
         return false;
     }
     if (seq_held && seq_fill_gesture && !seq_fired &&
