@@ -1,6 +1,6 @@
 # MDMA guides
 
-[Home](../README.md) · [Downloads](../downloads/README.md) · [Security and privacy](../.github/SECURITY.md)
+[Home](../README.md) · [Source and licenses](licenses.md) · [Downloads](../downloads/README.md) · [Security and privacy](../.github/SECURITY.md)
 
 | Goal | Guide |
 | --- | --- |
