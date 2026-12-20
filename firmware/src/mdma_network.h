@@ -262,7 +262,7 @@ static bool network_buttons(uint32_t b)
 #else
         network_start();
 #endif
-    }else if(net.scan)net.notice="SCANNING";
+    }else if(net.scan)return true;
     else if(net.row==0){
         if(network_start()){
 #if MDMA_NETWORK

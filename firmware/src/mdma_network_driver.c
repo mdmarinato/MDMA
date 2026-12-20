@@ -32,17 +32,26 @@ enum { OBJ_WIFI=3, OBJ_NOBJ=4 };
 static int st_read(uint32_t at,void *dst,uint32_t n){return mdma_radio_read(at,dst,n);}
 static int st_erase(uint32_t at){return mdma_network_erase(at);}
 static int st_prog(uint32_t at,const void *p,uint32_t n){return mdma_network_program(at,p,n);}
-static uint8_t pending_record[PLAT_WIFI_STORE_SIZE];
+#include "wifi_nets.h"
+static struct wn_store pending_record, saved_record;
 static int save_pending,save_error;
 static int net_load(uint32_t obj,void *dst,uint32_t n)
 {
-    return obj==OBJ_WIFI?st_load(obj,dst,n):-1;
+    if(obj!=OBJ_WIFI || n!=sizeof saved_record)return -1;
+    int size=st_load(obj,dst,n);
+    if(size!=(int)n || !wn_load(&saved_record,dst))wn_reset(&saved_record);
+    saved_record.mode=WN_MODE_MAN;
+    return size;
 }
 static int net_stage(uint32_t obj,const void *src,uint32_t n)
 {
     if(obj!=OBJ_WIFI || n!=sizeof pending_record)return -1;
-    memcpy(pending_record,src,n);
-    save_pending=1;
+    /* Power is session-local. A scan or toggling the shared radio
+     * must never erase a sector or compete with the synth's autosave. */
+    memcpy(&pending_record,src,n);
+    pending_record.mode=WN_MODE_MAN;
+    save_pending=memcmp(&pending_record,&saved_record,n)!=0;
+    if(!save_pending)save_error=0;
     return 0;
 }
 #define plat_store_load net_load
@@ -59,8 +68,9 @@ int mdma_network_service(int quiet)
     wifi_poll();
     if(listening && plat_wifi_state()!=WIFI_CONNECTED)listen_set(0);
     if(save_pending && quiet && !listening){
-        save_error=st_save(OBJ_WIFI,pending_record,sizeof pending_record)!=0;
-        memset(pending_record,0,sizeof pending_record);
+        save_error=st_save(OBJ_WIFI,&pending_record,sizeof pending_record)!=0;
+        if(!save_error)saved_record=pending_record;
+        memset(&pending_record,0,sizeof pending_record);
         save_pending=0;
     }
     return save_pending?1:save_error?-1:0;
