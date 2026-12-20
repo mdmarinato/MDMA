@@ -1,4 +1,22 @@
-# Software checks · MDMA 0.8.6-rc5
+# Software checks · MDMA 0.8.6-rc7
+
+[Hardware test](../downloads/v0.8.6-rc7/README.md) · [Memory report](../downloads/v0.8.6-rc7/memory.json)
+
+SHA-256 `b2ede5980db7d19e04aacbc540e782e74c616d3a9439907ab77ae24fd66673fa`. Application 486,852 of 581,564 bytes. Static data 83,344 of 98,304 bytes. The buffer pool uses 323,764 of 344,064 bytes, leaving 20,300 bytes. This is a linker measurement. It does not establish runtime audio headroom.
+
+## Radio crash report
+
+The owner opened the page and heard the first seconds of audio on RC5. The device reported vector `00000001`, RETI `00000470` and RETS `02011DD2`. A byte-identical RC5 rebuild shows RETI outside the application and RETS inside a multiword instruction. These values do not identify the failing call. The browser timeout follows a lost device connection. The original cause remains unconfirmed.
+
+RC7 defers TCP processing until the station receive pass returns, bounds the queue to six packets and keeps the transmit staging array off the stack. It validates datagram lengths and defers automatic writes while receiving audio. The crash display now shows the vector, return registers, EMU, DEBUG, stack and four trace words. If a fault recurs, collect the display and exact build hash. No network identifiers or passwords are required.
+
+## Verification
+
+- The host suite exercises browser requests over an in-memory IPv4 link, 2,048 stereo blocks, malformed lengths, queue saturation, expiry and shutdown. A separate mixer test covers overrun, underflow, counter wraparound and repeated restarts.
+- Chromium sent a WAV and live Nightride and FIP audio to a local test receiver. Search, wrong code, stop, theme changes and small viewports were checked. The browser tests and the TCP test use distinct receivers. Neither reproduces the physical RF path.
+- Verify the crash and the RC2 keyboard and MIDI Learn reports on a backed-up FM-1. Check real USB, timing and [accessibility](accessibility.md) before release. See the [device checklist](hardware.md).
+
+## Archived MDMA 0.8.6-rc5
 
 [Native build](../downloads/v0.8.6-rc5/README.md) · [Memory report](../downloads/v0.8.6-rc5/memory.json)
 

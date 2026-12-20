@@ -1,14 +1,14 @@
 # Roadmap
 
-## Testing 0.8.6-rc5
+## Testing 0.8.6-rc7
 
-1. Prioritize the two reported RC2 resets. Test MIDI Learn and the Wi-Fi keyboard while connected and playing a groove. Check both skins and note any red screen or audio gap. Repeat with Radio closed and streaming.
+1. Retest the RC5 Radio crash with the [RC7 checklist](hardware.md). Start with a local file, then a live station, then a groove. Record any fault codes. Repeat MIDI Learn and the Wi-Fi keyboard, which had separate reset reports on RC2.
 2. Verify each [native section](advanced.md#sections) on the device. Track missing functions separately from features awaiting physical tests. Recheck memory and audio deadlines under load.
 3. Compare the new build with the RC1 feature list before release. Document any remaining gaps and obtain owner sign-off on the exact package.
 
-## Accessibility before the next candidate
+## Accessibility on hardware
 
-The [USB accessibility preview](accessibility.md) is separate from RC5. Test Reader speech, repeat, confirmation prompts and single-control updates with a screen reader user. Test Big Screen in both skins while playing and recording. Confirm that wireless credentials and codes stay private. Check audio timing and memory under load before including these changes in RC7. Wait for device feedback and owner approval before packaging.
+The [USB accessibility tools](accessibility.md) are in RC7. Test Reader speech, repeat, confirmation prompts and single-control updates with a screen reader user. Test Big Screen in both skins while playing and recording. Confirm that wireless credentials and codes stay private. Check audio timing and memory under load before release.
 
 ## RC1 test plan
 

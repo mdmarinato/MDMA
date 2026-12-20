@@ -1,6 +1,14 @@
 # Release history
 
-## 0.8.6-rc5 · hardware testing
+## 0.8.6-rc7 · hardware testing
+
+- Open a local browser login from Wi-Fi or Radio. Show one address and code. Keep direct UDP audio in a separate row. The local page uses the boot artwork, active skin and city accent.
+- Limit pending TCP input to a station batch and process it after the Wi-Fi receive callbacks return. Bound browser audio buffering. Defer automatic saves while receiving network audio. Expand the red screen with exception registers and execution traces. The RC5 crash needs a physical retest.
+- Switch cities with ALGORITHM and PRESETS in the Advanced list, its sections and MIDI Learn. Keep editable Global settings on ALGORITHM.
+- Include [FM-1 Reader and Big Screen](docs/accessibility.md) from the internal RC6 build. Keep private wireless pages out of USB mirroring and speech.
+- Keep the existing project format and stable 0.8.5. [Download RC7](downloads/v0.8.6-rc7/README.md).
+
+## 0.8.6-rc5 · archived
 
 - Add an optional [Radio page](docs/advanced.md#radio) served on the local network. The browser decodes a station or file. The instrument receives stereo PCM and can request station changes.
 - Share the Global viewport with Advanced, correct OCT+ prompts and give ALGORITHM city control in Mixer, FX, EQ and Dynamics.

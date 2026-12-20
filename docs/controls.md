@@ -125,7 +125,7 @@ Press GLO to open or close the page. Turn SELECT to scroll through fourteen sett
 | RESET CITIES | Turn ALGORITHM to choose CURRENT CITY or ALL CITIES. CURRENT CITY resets the selected city’s settings and patterns. ALL CITIES restores the three factory cities to their defaults and removes every generated city. |
 | RECORD MONITOR | ON auditions local white keys during a take. OFF records silently. Playback and MIDI continue. |
 | MIDI LEARN | Press OCT+ to open the [controller assignments](performance.md#midi). OCT- cancels learning or returns to settings. |
-| ADVANCED | Press OCT+ to open [Advanced](advanced.md). Turn SELECT to highlight a section. OCT+ enters or accepts, OCT- cancels or returns. HOME goes to LIST. ALGORITHM changes city in Mixer, FX, EQ and Dynamics. [Radio](advanced.md#radio) links a browser on the same private Wi-Fi network. |
+| ADVANCED | Turn ALGORITHM to change city here, on MIDI LEARN and throughout Advanced. Press OCT+ to open [Advanced](advanced.md). Turn SELECT to highlight a section. OCT+ enters or accepts, OCT- cancels or returns. HOME goes to LIST. ALGORITHM changes city in Mixer, FX, EQ and Dynamics. [Radio](advanced.md#radio) links a browser on the same private Wi-Fi network. |
 
 To generate, delete or reset, press OCT+ to open the confirmation. Press OCT+ again to proceed or OCT- to cancel.
 

@@ -1,6 +1,6 @@
 # Advanced inside the instrument
 
-**Development source.** The [0.8.6-rc1 download](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
+**[MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The official 0.8.5 firmware has no Advanced menu.
 
 1. Tap **GLO**, turn **SELECT** to **ADVANCED** and press **OCT+**.
 2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. Pressing the encoder button **SEL** has no navigation action.
@@ -10,7 +10,7 @@ Advanced uses the current Prisma or Classic skin. The synth keeps running when y
 
 ## Sections
 
-Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn SELECT to pick a layer. In Mixer, FX, EQ and Dynamics, turn ALGORITHM to change city. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global.
+Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn SELECT to pick a layer. Turn ALGORITHM or PRESETS to change city in the Advanced list, each section and MIDI Learn. ALGORITHM also changes city on the MIDI LEARN and ADVANCED rows in Global. It still edits values on adjustable Global rows. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global.
 
 | Section | Controls and scope |
 | --- | --- |
@@ -37,23 +37,25 @@ Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn
 
 ## Radio
 
-1. Disable Bluetooth and join a trusted private network in **Advanced → Wi-Fi**. Return with OCT-. If the UDP receiver is running, select **STOP LOCAL AUDIO** first.
-2. Open **Advanced → Radio** and press **OCT+** to start the page. Type the displayed `http://` address into a browser on the same network. Use the six-digit code shown on the FM-1. Client isolation on a guest network can block this connection.
+1. Disable Bluetooth and join a trusted private network in **Advanced → Wi-Fi**. If the UDP receiver is running, select **STOP UDP AUDIO** first.
+2. Highlight **OPEN WEB LOGIN** and press **OCT+**, or start **Advanced → Radio** with **OCT+**. Both show the same temporary address and six digits. Type the full `http://` address in a browser on the same Wi-Fi, without an extra port. Client isolation on a guest network can block this connection. On RC5, use the Radio entry only.
+   - **OCT-** hides the login without stopping playback. **SHOW WEB LOGIN** brings it back. **ENV** closes it and clears the code from either the pop-up or the Radio screen.
+   - The browser reuses the splash artwork. After login it follows the skin and active city color. The browser receives a skin flag and RGB565 accent, without the name of the city or network.
 3. Start with MASTER low. Select **Nightride** or **FIP** and press **Play**. Try a local audio file if the network has no internet. **Find** sends a station name to Radio Browser. Only direct HTTPS streams appear. Some stations restrict regions, block browser audio or change their stream address. The experimental Full Radio address returned a web page during review.
 4. Keep the browser tab in the foreground. The phone or computer decodes the audio and sends 44.1 kHz, 16-bit stereo PCM. The FM-1 plays it with the synth and can send it to USB via MIX or RADIO. No companion install is required. A browser that suspends audio in the background interrupts playback.
 5. On the FM-1, turn SELECT and press OCT+ to request a preset or STOP AUDIO. BROWSER returns source selection to the page. For the first playback, tap Play in your browser. OCT- leaves playback running. **ENV** closes Radio, clears its code and stops the browser stream. Changing network or losing Wi-Fi closes the page.
 
-The local HTTP service starts only on request. One browser address at a time can send audio. After six seconds without valid requests it releases the address. After two minutes without valid requests it closes. The page polls while connected. HTTP is unencrypted. Keep the code private, never expose port 80 to the internet and use ENV when finished. This page has no firmware update, project write or Wi-Fi credential endpoint. Station names and file labels are temporary. Bluetooth, UDP audio and browser audio cannot play together.
+Network audio pauses the automatic save timer. Stop audio and allow 33 seconds of silence for autosave. The local HTTP service starts only on request. One browser address at a time can send audio. After six seconds without valid requests it releases the address. After two minutes without valid requests it closes. The page polls while connected. HTTP is unencrypted. Keep the code private, never expose port 80 to the internet and use ENV when finished. This page has no firmware update, project write or Wi-Fi credential endpoint. Station names and file labels are temporary. Bluetooth, UDP audio and browser audio cannot play together.
 
 ## Direct PCM input
 
-**Local playback.** After joining, select RECEIVE PCM FROM COMPUTER and use OCT+ to open UDP port 49152. Send 44.1 kHz stereo PCM in packets of up to 512 bytes. On a trusted computer, replace `FM1_IP` with the displayed address and run the following command.
+**Local playback.** After joining, close the web session with ENV, then choose RECEIVE UDP AUDIO and press OCT+ to open UDP port 49152. This port is for a PCM sender such as FFmpeg. Web browsers use the login address above. Send 44.1 kHz stereo PCM in packets of up to 512 bytes. On a trusted computer, replace `FM1_IP` with the displayed address and run the following command.
 
 ```sh
 ffmpeg -re -i "song.mp3" -ac 2 -ar 44100 -f s16le "udp://FM1_IP:49152?pkt_size=512"
 ```
 
-Select STOP LOCAL AUDIO to end listening. This stream has no authentication or encryption. Keep it on a private network. Wait for pending settings writes before powering off.
+Select STOP UDP AUDIO to end listening. This stream has no authentication or encryption. Keep it on a private network. Wait for pending settings writes before powering off.
 
 ## RC1 archive
 

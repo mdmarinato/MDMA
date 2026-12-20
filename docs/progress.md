@@ -2,8 +2,8 @@
 
 ## Resume
 
-- [Accessibility preview](accessibility.md) is isolated from the RC5 test. Verify speech and screen mirroring over USB on real hardware. Keep RC7 on hold for RC5 feedback and owner approval.
-- [Test build 0.8.6-rc5](../downloads/v0.8.6-rc5/README.md) includes the unified menus, Radio page and newer display initialization. Stable remains 0.8.5. Test the RC2 restart reports first on a backed-up unit.
+- [MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) combines the [Reader and Big Screen work](accessibility.md) with [Radio and city navigation changes](advanced.md). RC6 remained internal. Stable stays at 0.8.5.
+- The RC5 Radio playback crash is a release blocker. The CPU report is in [software checks](qualification.md). Test the same path on RC7, review the separate RC2 reset reports and obtain owner approval before release.
 - Current source work keeps the instrument running in [Advanced](advanced.md). Run the [unified checks](release-review.md) against a fresh build. Identify the firmware by its own digest.
 
 ## RC1 evidence
