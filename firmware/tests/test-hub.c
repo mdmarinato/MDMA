@@ -39,6 +39,7 @@ static void pump(void)
         while(start!=end){
             unsigned k=start++%128;
             assert(hub_input(wire[k].bytes,wire[k].size)==0);
+            if((start%6)==0 || start==end)hub_drain();
         }
         now+=80;
         hub_poll(LOCAL);
@@ -86,7 +87,7 @@ int main(void)
     assert(hub_active() && !hub_connected() && strlen(hub_code())==6);
     const char *get="GET / HTTP/1.1\r\nHost: 192.0.2.1\r\n\r\n";
     request(get,strlen(get));
-    assert(strstr(response,"200 OK") && strstr(response,"<title>MDMA") && !browser);
+    assert(strstr(response,"200 OK") && strstr(response,"Content-Encoding: gzip") && strstr(response,"\r\n\r\n\x1f\x8b") && !browser);
     const char *bad="POST /poll HTTP/1.1\r\nX-MDMA: 000000\r\n\r\n";
     request(bad,strlen(bad));
     assert(strstr(response,"403") && !hub_connected() && !browser);
@@ -97,15 +98,16 @@ int main(void)
     request(buf+7,n-7);
     assert(hub_connected() && !strcmp(hub_title(),"Test") && strstr(response,"200 OK"));
     hub_command(HUB_FIP);
+    hub_theme(1,0x47f5);
     n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8192\r\n\r\n",hub_code());
     for(unsigned i=0;i<8192;i++)buf[n+i]=(char)i;
-    for(unsigned i=0;i<20;i++){
+    for(unsigned i=0;i<2048;i++){
         request(buf,n+8192);
-        assert(strstr(response,"\r\n\r\n012") && blocks==i+1);
+        assert(strstr(response,"\r\n\r\n012147F5") && blocks==i+1);
     }
     n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8193\r\n\r\n",hub_code());
     request(buf,n);
-    assert(!browser && strstr(response,"403") && blocks==20);
+    assert(!browser && strstr(response,"403") && blocks==2048);
     now+=6100;
     hub_poll(LOCAL);
     assert(!hub_connected() && hub_active());
@@ -113,7 +115,14 @@ int main(void)
     hub_poll(LOCAL);
     assert(!hub_active() && !*hub_code() && !*hub_title());
     assert(!hub_open(LOCAL));
+    /* Reject inconsistent lengths, then close a full receive queue. */
+    uint8_t frame[600]={0x45,0,0,40,[9]=6,[32]=0x50};
+    assert(hub_input(frame,39)<0);
+    frame[3]=39;assert(hub_input(frame,sizeof frame)<0);
+    frame[3]=40;
+    for(unsigned i=0;i<6;i++)assert(!hub_input(frame,sizeof frame));
+    assert(hub_input(frame,sizeof frame)<0);
     hub_poll(0);
     assert(!hub_active());
-    puts("Radio HTTP page, pairing, station command, 20 stereo blocks, limits and teardown passed");
+    puts("Radio HTTP page, pairing, station command, 2048 stereo blocks, limits and teardown passed");
 }

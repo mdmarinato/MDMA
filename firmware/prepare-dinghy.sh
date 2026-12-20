@@ -19,6 +19,7 @@ git fetch --quiet --depth=1 https://github.com/zvenson/dinghy.git "$revision"
 git checkout --quiet --detach FETCH_HEAD
 git apply "$package/patches/dinghy.patch"
 git apply "$package/patches/usb.patch"
+git apply "$package/patches/fault-report.patch"
 git apply "$package/patches/lcd-st7789v.patch"
 cp "$package"/src/*.c "$package"/src/*.h firmware/src/
 cp "$package"/tools/*.py "$package"/tools/*.cjs tools/

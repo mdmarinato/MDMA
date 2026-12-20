@@ -6,7 +6,7 @@
 
 enum { AUDIO_PORT=49152, FRAMES=8192, START_FRAMES=2048 };
 typedef struct { int16_t l, r; } Frame;
-static Frame samples[FRAMES] __attribute__((section(".pool")));
+static Frame samples[FRAMES] __attribute__((aligned(4),section(".pool")));
 static volatile uint32_t write_at, read_at;
 static volatile unsigned primed;
 static uint32_t phase, source_ip, last_packet;

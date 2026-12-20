@@ -86,7 +86,10 @@ int hub_output(uint32_t ip,const uint8_t *data,uint32_t length)
     uint8_t mac[6],*tx=own_frame();
     if(!wl.on || !wl.ip.ip || length>544 || !arp_lookup(&wl.ip,ip,mac))return -1;
     uint32_t offset=build_80211_data_hdr(&wl.ip,mac,0x0800u,tx);
+    if(offset+length+6u>sizeof wifi_txb-FM1_WIFI_TX_HDR)return -1;
     memcpy(tx+offset,data,length);
+    /* The WDMA length includes six bytes beyond the MAC frame. */
+    memset(tx+offset+length,0,6);
     wl_send(offset+length);
     return 0;
 }
@@ -100,6 +103,7 @@ void mdma_network_idle(void)
     if(now-last<4u)return;
     last=now;
     wl_poll();
+    hub_drain();
 }
 
 int mdma_network_service(int quiet)
@@ -107,7 +111,7 @@ int mdma_network_service(int quiet)
     wifi_poll();
     hub_poll(plat_wifi_state()==WIFI_CONNECTED?plat_wifi_addr():0);
     if(listening && plat_wifi_state()!=WIFI_CONNECTED)listen_set(0);
-    if(save_pending && quiet && !listening){
+    if(save_pending && quiet && !listening && !hub_active()){
         save_error=st_save(OBJ_WIFI,&pending_record,sizeof pending_record)!=0;
         if(!save_error)saved_record=pending_record;
         memset(&pending_record,0,sizeof pending_record);

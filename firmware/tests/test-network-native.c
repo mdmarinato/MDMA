@@ -112,6 +112,25 @@ int main(void)
     mdma_network_mix(audio,1,2048);
     assert(primed && write_at-read_at==4096);
     hub_audio(0,0);assert(!listening && write_at==read_at);
+    /* Exercise wraparound, underflow, a stalled DAC and stop/start during
+     * a long HTTP stream at the same 128-frame quantum as the FM-1. */
+    read_at=write_at=UINT32_MAX-1000;
+    for(unsigned k=0;k<sizeof block;k+=sizeof packet)memcpy(block+k,packet,sizeof packet);
+    unsigned played=0;
+    for(unsigned t=0;t<2048;t++){
+        hub_audio(block,sizeof block);
+        assert(write_at-read_at<=FRAMES);
+        if(t%89==0)hub_audio(0,0);
+        unsigned chunks=t%37==0?0:t%41==0?48:16;
+        for(unsigned j=0;j<chunks;j++){
+            int32_t mix[258]={[256]=12,[257]=13};
+            mdma_network_mix(mix,128,2048);
+            if(mix[0]){assert(mix[0]==16383 && mix[1]==-16384);played++;}
+            assert(mix[256]==12 && mix[257]==13 && write_at-read_at<=FRAMES);
+        }
+    }
+    assert(played>29000);
+    hub_audio(0,0);assert(!primed && !listening && write_at==read_at);
     network_enter();network_turn(5);accept();assert(net.screen==NET_ACTION);
     network_turn(2);accept();assert(net.screen==NET_FORGET);
     assert(back() && saved && net.screen==NET_ACTION);

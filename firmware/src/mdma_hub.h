@@ -14,6 +14,8 @@ const char *hub_title(void);
 int hub_active(void);
 int hub_connected(void);
 int hub_input(const uint8_t *ip,uint32_t length);
+void hub_drain(void);
+void hub_theme(unsigned prisma,uint16_t colour);
 int hub_output(uint32_t ip,const uint8_t *data,uint32_t length);
 void hub_audio(const uint8_t *data,uint32_t size);
 #else

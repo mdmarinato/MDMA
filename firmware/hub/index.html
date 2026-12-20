@@ -3,66 +3,113 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>MDMA · Radio</title>
+<title>MDMA · FM-1 Radio</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
-body{background:#0b0e14;color:#f6f6f8;font:16px system-ui;margin:auto;max-width:540px;padding:24px 16px;--ink:#63f2c3;color-scheme:dark}
-header,form,.row{display:flex;align-items:center;gap:10px}
-header{justify-content:space-between;margin:6px 0 26px;font-weight:850;letter-spacing:2px}
-small,label,header span{font:12px monospace;letter-spacing:1px;color:#aebacb}
-section{background:#171c26;border:1px solid #29313e;border-radius:16px;padding:18px;margin-bottom:14px}
-h1{font-size:28px;letter-spacing:-1px;margin:8px 0;overflow-wrap:anywhere}
-p{margin:8px 0 14px;color:#bfcbdb;font-size:14px;line-height:1.5}
-#status,a,.on{color:var(--ink)}
-button,input,select{min-width:0;border-radius:9px;border:1px solid #374351;padding:12px;background:#0d111a;color:inherit;font:inherit}
-button{cursor:pointer;font-weight:650}
-button:disabled{opacity:.5}
-input,select,.row>*{flex:1}
-select{display:block;width:100%;margin:10px 0}
-.primary{background:var(--ink);color:#0a2625;border-color:transparent}
-meter{display:block;width:100%;height:15px;margin:14px 0 20px;accent-color:var(--ink)}
-form{margin-top:12px}
-#file{display:block;width:100%;font-size:14px;margin-top:12px}
-footer{font-size:12px;line-height:1.6;text-align:center;color:#acb9c8}
+:root{color-scheme:dark;--ink:#40fca8;--dim:#b8bfc0;--row:#171d1d;--line:#37403e;--radius:9px;--mono:ui-monospace,"Courier New",monospace}
+body{margin:0;background:#050505;color:#faf8ff;font:16px/1.45 system-ui}
+main{width:min(100%,560px);margin:auto;padding:clamp(16px,5vh,54px) 16px 24px}
+header,.bar,.row,form,.strip{display:flex;align-items:center;gap:10px}
+header,.bar,.strip{justify-content:space-between}
+header{margin:0 0 16px}
+header img{width:clamp(112px,31vw,164px);height:auto}
+header div{text-align:right}
+header strong{display:block;color:var(--ink);font:900 clamp(26px,6vw,40px)/1 var(--mono);letter-spacing:-.05em}
+small,label,header span,.strip,.bar,footer{font:700 12px/1.5 var(--mono);letter-spacing:.06em}
+header span,.bar,label,a{color:var(--ink)}
+header span{display:block;margin-top:6px;color:var(--dim)}
+section{padding:18px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;background:#0c0d0d}
+.strip{padding:10px 2px;border-block:1px solid var(--line);color:var(--dim);margin-bottom:14px}
+#link{color:var(--ink)}
+#link:before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;margin-right:8px}
+#link.on:before{border-radius:50%;box-shadow:0 0 9px var(--ink)}
+#link.error{color:#ff88a6}
+h1{font:800 clamp(23px,5vw,30px)/1.15 var(--mono);letter-spacing:-.04em;margin:2px 0 10px;overflow-wrap:anywhere}
+p{font-size:15px;color:var(--dim);margin:0 0 16px;line-height:1.5}
+button,input,select,::file-selector-button{border:1px solid var(--line);border-radius:var(--radius);min-width:0;min-height:46px;background:var(--row);color:inherit;padding:11px;font:600 15px var(--mono)}
+button,select,::file-selector-button{cursor:pointer}
+button:hover,input:hover,select:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid #fff600;outline-offset:3px}
+input,.row>*{flex:1}
+#code{letter-spacing:.25em;font-size:18px}
+#code::placeholder{font-size:14px;letter-spacing:0}
+.primary{background:var(--ink);color:#090a0b;border-color:transparent;padding-inline:20px}
+.primary:hover{filter:brightness(1.1)}
+#level{display:block;width:100%;height:15px;margin:6px 0 19px;appearance:none;background:var(--row);border:0}
+meter::-webkit-meter-bar{background:var(--row);border:none;height:10px}
+meter::-webkit-meter-optimum-value{background:var(--ink)}
+meter::-moz-meter-bar{background:var(--ink)}
+select,#file{display:block;width:100%;margin:6px 0 10px}
+#results{margin:12px 0}
+#file{padding:0 8px 0 0;line-height:44px;margin-bottom:0;font-size:13px}
+::file-selector-button{margin-right:10px;color:var(--ink);background:#090909;border:none}
+footer{text-align:center;color:var(--dim);font-weight:400;letter-spacing:0}
+footer nav{margin-top:10px}
+footer a{display:inline-block;padding:5px}
+body.live main{padding-top:12px}
+.live header img{width:94px}
+.live header{margin-bottom:4px}
+.classic{--row:#101010;--radius:0;--line:#484848}
+.classic section{background:#000;border-color:var(--ink)}
+.classic header strong{font-weight:500;letter-spacing:0}
+@media(max-width:380px){section{padding:13px}form{gap:6px}.primary{padding-inline:12px}small,.strip,header span{font-size:11px}input{padding:8px}}
 [hidden]{display:none}
 </style>
-<header>MDMA <span>FM-1 / RADIO</span></header>
+<main>
+<header>
+<img src="data:image/png;base64,MDMA_SPLASH" alt="MDMA Firmware" width="240" height="180">
+<div><strong>FM-1 RADIO</strong><span id="skin">LOCAL NETWORK</span></div>
+</header>
+<div class="strip"><span id="link">WEB LOGIN</span><span>44.1 kHz · STEREO</span></div>
 <section>
-<small id="link">LOCAL CONNECTION</small>
-<h1 id="title">Connect to your FM-1</h1>
-<p id="status" role="status">Enter the code on the Radio screen. Keep this tab open and the master volume low.</p>
+<h1 id="title" tabindex="-1">Connect to your FM-1</h1>
+<p id="status" role="status">On the FM-1, open Wi-Fi → Web Login or start Radio. Enter the six digits shown on the display.</p>
 <form id="pair">
-<input id="code" type="password" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" maxlength="6" aria-label="Radio code" placeholder="6-digit code" required>
+<input id="code" type="password" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" maxlength="6" aria-label="Six-digit login code" placeholder="6-digit code" required>
 <button class="primary">Connect</button>
 </form>
 <div id="transport" hidden>
-<meter id="level" max="1" aria-label="Audio sent"></meter>
-<div class="row"><button class="primary" id="play">Play</button><button id="stop">Stop</button></div>
+<div class="bar"><label for="level">OUTPUT TO FM-1</label><small>16-BIT PCM</small></div>
+<meter id="level" max="1"></meter>
+<div class="row"><button class="primary" id="play">▶ Play</button><button id="stop">■ Stop</button></div>
 </div>
 </section>
 <section id="library" hidden>
-<label for="stations">STATIONS</label>
+<label for="stations">RADIO STATIONS</label>
 <select id="stations">
 <option value="https://stream.nightride.fm/nightride.mp3">Nightride</option>
 <option value="https://icecast.radiofrance.fr/fip-midfi.mp3">FIP</option>
 <option value="https://radio.referencias.xyz/listen/full_radio/radio.mp3">Full Radio · experimental</option>
 </select>
-<form id="search"><input id="query" aria-label="Station name" placeholder="Search Radio Browser" required maxlength="64"><button>Find</button></form>
+<form id="search"><input id="query" aria-label="Station name" placeholder="Search stations" required maxlength="64"><button>Find</button></form>
 <p id="results" role="status"></p>
-<label for="file">OR PLAY A LOCAL AUDIO FILE</label>
+<label for="file">LOCAL AUDIO FILE</label>
 <input type="file" id="file" accept="audio/*">
 </section>
-<footer>44.1 kHz · Stereo · 16-bit PCM<br>Audio travels over your private Wi-Fi. ENV on the FM-1 closes Radio.<br>
-<a href="https://referencias.xyz/radio/" target="_blank" rel="noopener">Full Radio</a> ·
-<a href="https://nightride.fm/" target="_blank" rel="noopener">Nightride</a> · <a href="https://www.radiofrance.fr/fip" target="_blank" rel="noopener">FIP</a> ·
-<a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a></footer>
+<footer>Keep this tab open and start at low volume.<br>Press ENV on the login or Radio screen to disconnect.
+<nav aria-label="Audio sources"><a href="https://referencias.xyz/radio/" target="_blank" rel="noopener">Full Radio</a>
+<a href="https://nightride.fm/" target="_blank" rel="noopener">Nightride</a> <a href="https://www.radiofrance.fr/fip" target="_blank" rel="noopener">FIP</a>
+<a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a></nav></footer>
+</main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), list=$('stations'), file=$('file');
 const say=t=>$('status').textContent=t;
+let theme='',waiting;
+function applyTheme(state){
+  if(theme===state)return;
+  theme=state;
+  const classic=state[0]==='0', c=parseInt(state.slice(1),16);
+  const rgb=[(c>>11)*255/31,((c>>5)&63)*255/63,(c&31)*255/31].map(Math.round);
+  document.body.classList.toggle('classic',classic);
+  document.body.style.setProperty('--ink','rgb('+rgb+')');
+  document.body.style.setProperty('--row',classic?'#101010':'rgb('+rgb.map(n=>20+Math.floor(n/28))+')');
+  $('skin').textContent=(classic?'CLASSIC':'PRISMA')+' / WI-FI';
+}
 let code='',generation=0,serial='',busy=false,paired=false,ctx,node,player,local='',lastPoll=0;
 function halt(){
-  generation++;
+  generation++;waiting=null;
   if(player){player.onerror=player.onended=null;player.pause();player.removeAttribute('src');player.load();player=null}
   if(node){node.disconnect();node.onaudioprocess=null;node=null}
   if(local){URL.revokeObjectURL(local);local=''}
@@ -74,6 +121,8 @@ function selected(){
 function fail(msg){
   halt();paired=false;serial='';code='';
   $('pair').hidden=false;$('transport').hidden=$('library').hidden=true;
+  document.body.classList.remove('live');
+  $('link').className='error';$('code').value='';$('code').focus();
   $('link').textContent='OFFLINE';$('title').textContent='Reconnect';say(msg);
 }
 async function send(route,data){
@@ -92,13 +141,13 @@ async function send(route,data){
     const r=await fetch('/'+route,{method:'POST',body:data,headers:{'X-MDMA':code},signal:ctl.signal});
     if(!r.ok)throw Error('Check the code and disconnect any other browser.');
     const state=await r.text();
-    if(!/^[0-9A-F]{2}[0-4]$/.test(state))throw Error('Unexpected reply');
-    lastPoll=Date.now();
+    if(!/^[0-9A-F]{2}[0-4][01][0-9A-F]{4}$/.test(state))throw Error('Unexpected reply');
+    lastPoll=Date.now();applyTheme(state.slice(3));
     if(!paired){
-      paired=true;$('code').value='';$('pair').hidden=true;
+      document.body.classList.add('live');paired=true;$('code').value='';$('pair').hidden=true;
       $('transport').hidden=$('library').hidden=false;
       $('link').textContent='CONNECTED TO FM-1';$('link').className='on';
-      $('title').textContent=selected();say('Select a source, then press Play.');
+      $('title').textContent=selected();say('Select a source, then press Play.');$('play').focus();
     }
     if(serial!==state.slice(0,2)){
       serial=state.slice(0,2);
@@ -112,7 +161,12 @@ async function send(route,data){
       }
     }
   }catch(e){fail(e.name==='Error'?e.message:'Check Wi-Fi and reopen Radio on your FM-1.')}
-  finally{clearTimeout(timer);busy=false}
+  finally{
+    clearTimeout(timer);busy=false;
+    if(waiting&&paired){
+      const block=waiting;waiting=null;send('pcm',block);
+    }
+  }
 }
 $('pair').onsubmit=e=>{e.preventDefault();if(!busy){code=$('code').value;send('poll')}};
 setInterval(()=>{if(paired&&Date.now()-lastPoll>650)send('poll')},400);
@@ -146,7 +200,7 @@ async function play(){
     if(token!==generation)return;
     say('Sending audio to FM-1');
     node.onaudioprocess=e=>{
-      if(busy||token!==generation||!paired)return;
+      if(token!==generation||!paired)return;
       const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.getChannelData(1);
       const pcm=new DataView(new ArrayBuffer(8192));
       let peak=0;
@@ -156,7 +210,9 @@ async function play(){
         peak=Math.max(peak,Math.abs(l),Math.abs(r));
       }
       $('level').value=peak;
-      send('pcm',pcm.buffer);
+      // Only one HTTP request and one recent audio block may be outstanding.
+      if(busy)waiting=pcm.buffer;
+      else send('pcm',pcm.buffer);
     };
   }catch(e){if(token===generation)stop('Cannot play this source. Check browser support or try a local file.')}
 }

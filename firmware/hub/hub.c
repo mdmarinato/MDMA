@@ -24,7 +24,7 @@ typedef struct {
     uint32_t seen;
     unsigned used,needed,received,route;
     char header[HEADER_MAX+1];
-    uint8_t body[BLOCK];
+    uint8_t body[BLOCK] __attribute__((aligned(4)));
 } Client;
 static Client clients[CLIENTS] __attribute__((section(".pool")));
 static struct tcp_pcb *listener;
@@ -32,6 +32,19 @@ static struct netif station;
 static uint32_t address,owner,last_ms,tick,denied_at;
 static unsigned initialized,denied,command,serial;
 static char pin[7],title[TITLE_MAX+1];
+static unsigned appearance;
+void hub_theme(unsigned prisma,uint16_t colour)
+{
+    appearance=(!!prisma<<16)|colour;
+}
+
+/* A station poll hands off at most six frames. Keep TCP callbacks, reply
+ * generation and PCM publication out of the radio driver receive stack.
+ * Use the existing lwIP heap. If it fills, TCP will retransmit the loss. */
+enum { BATCH=6, MAX_IP=576 };
+static struct pbuf *pending[BATCH];
+static unsigned queued;
+static uint8_t tx_packet[538] __attribute__((aligned(4),section(".pool")));
 
 int hub_active(void){return listener!=0;}
 int hub_connected(void){return owner!=0;}
@@ -152,10 +165,12 @@ static err_t reply(Client *c)
     }else if(c->route==PCM)hub_audio(c->body,c->needed);
     else if(c->route==STOP){hub_audio(0,0);title[0]=0;}
     static const char hex[]="0123456789ABCDEF";
-    char msg[]="HTTP/1.1 200 OK\r\nContent-Length: 3\r\nCache-Control: no-store\r\n\r\n000";
-    msg[sizeof msg-4]=hex[serial>>4];
-    msg[sizeof msg-3]=hex[serial&15];
-    msg[sizeof msg-2]='0'+command;
+    char msg[]="HTTP/1.1 200 OK\r\nContent-Length: 8\r\nCache-Control: no-store\r\n\r\n00000000";
+    char *state=msg+sizeof msg-9;
+    state[0]=hex[serial>>4];
+    state[1]=hex[serial&15];
+    state[2]='0'+command;
+    for(unsigned i=0;i<5;i++)state[3+i]=hex[(appearance>>(16-4*i))&15];
     reset_request(c);
     if(tcp_write(pcb,msg,sizeof msg-1,TCP_WRITE_FLAG_COPY)!=ERR_OK)return finish(c,1);
     tcp_output(pcb);
@@ -209,31 +224,48 @@ static err_t accepted(void *arg,struct tcp_pcb *pcb,err_t err)
 static err_t send_ip(struct netif *iface,struct pbuf *p,const ip4_addr_t *ip)
 {
     (void)iface;
-    uint8_t packet[544];
-    if(p->tot_len>sizeof packet || pbuf_copy_partial(p,packet,p->tot_len,0)!=p->tot_len)return ERR_BUF;
-    return hub_output(lwip_ntohl(ip->addr),packet,p->tot_len)?ERR_IF:ERR_OK;
+    if(p->tot_len>sizeof tx_packet)return ERR_BUF;
+    const uint8_t *bytes=p->payload;
+    if(p->next){
+        if(pbuf_copy_partial(p,tx_packet,p->tot_len,0)!=p->tot_len)return ERR_BUF;
+        bytes=tx_packet;
+    }
+    return hub_output(lwip_ntohl(ip->addr),bytes,p->tot_len)?ERR_IF:ERR_OK;
 }
 static err_t setup(struct netif *iface)
 {
-    iface->mtu=544;
+    iface->mtu=sizeof tx_packet;
     iface->output=send_ip;
     iface->name[0]='m';iface->name[1]='d';
     return ERR_OK;
 }
 int hub_input(const uint8_t *ip,uint32_t length)
 {
-    if(!listener || length<40 || length>1500)return -1;
+    if(!listener || !ip || queued>=BATCH || length<40 || ip[0]!=0x45 || ip[9]!=6)return -1;
+    /* The MAC can include padding beyond the IP datagram. Never copy it. */
+    unsigned total=((unsigned)ip[2]<<8)|ip[3];
+    unsigned tcp_header=(ip[32]>>4)*4u;
+    if(total>length || total>MAX_IP || tcp_header<20 || 20+tcp_header>total)return -1;
+    length=total;
     struct pbuf *p=pbuf_alloc(PBUF_RAW,(uint16_t)length,PBUF_RAM);
     if(!p)return -1;
-    if(pbuf_take(p,ip,(uint16_t)length)!=ERR_OK || ip4_input(p,&station)!=ERR_OK){
+    if(pbuf_take(p,ip,(uint16_t)length)!=ERR_OK){
         pbuf_free(p);
         return -1;
     }
+    pending[queued++]=p;
     return 0;
+}
+void hub_drain(void)
+{
+    for(unsigned i=0;i<queued;i++)
+        if(ip4_input(pending[i],&station)!=ERR_OK)pbuf_free(pending[i]);
+    queued=0;
 }
 void hub_close(void)
 {
     if(!listener)return;
+    while(queued)pbuf_free(pending[--queued]);
     tcp_close(listener);
     listener=0;
     /* This private stack has no other users. Drop incomplete handshakes
@@ -277,6 +309,7 @@ void hub_poll(uint32_t ip)
     if(!listener)return;
     uint32_t now=plat_ms();
     if(ip!=address || now-last_ms>120000u){hub_close();return;}
+    hub_drain();
     if(now-tick<TCP_TMR_INTERVAL)return;
     tick=now;
     tcp_tmr();

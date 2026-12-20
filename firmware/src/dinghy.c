@@ -2,6 +2,7 @@
 /* MDMA for the M-VAVE FM-1 by mdmarinato, built on Dinghy.
  * The display and panel run on the main thread. The audio interrupt uses
  * fixed-point arithmetic. See the pinned Dinghy docs/API.md and RULES.md. */
+static volatile unsigned idle_ok;
 static void app_idle(void);
 static void access_drain(void);
 #define LCD_IDLE app_idle                       /* while the screen's DMA runs: MIDI in (platform.c) */
@@ -160,7 +161,7 @@ static void draw_midi(uint32_t src, uint32_t bpm, uint32_t running)   /* where n
 
 /* ---- MIDI in: from the main loop, and from app_idle while the screen draws (idle_ok) */
 static struct { uint8_t oct, ch; } set = {0, 0};   /* what survives a power-off (add yours, up to SECTOR_MAX bytes) */
-static uint32_t idle_ok, midi_src, clk_n, clk_t0, clk_bpm, clk_run, clk_beat_ms;
+static uint32_t midi_src, clk_n, clk_t0, clk_bpm, clk_run, clk_beat_ms;
 
 static unsigned qa_clock_count;
 
@@ -359,6 +360,7 @@ static void app_main(void)
         platform_poll();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
         mdma_bt_poll();
+        if(hub_active())hub_theme(prisma,city_palette(active_city)->accent);
         network_poll();
         arp_poll();
         static uint32_t seen_event[5];

@@ -711,7 +711,15 @@ static void groove_autosave(void)
 {
     if(safe_boot || autosave_suspended)return;
     const uint32_t now=fm1_ms, activity=audio_activity_serial;
-    if(!quiet() || fm1_in.notes || qa_running || activity!=autosave_serial){
+    /* Synth silence alone cannot establish an idle flash window while
+     * the station is filling the stereo ring. Start a fresh quiet period. */
+#if MDMA_NETWORK
+    extern int mdma_network_audio(void);
+    bool streaming=mdma_network_audio()!=0;
+#else
+    bool streaming=false;
+#endif
+    if(streaming || !quiet() || fm1_in.notes || qa_running || activity!=autosave_serial){
         autosave_quiet_at=now;autosave_serial=activity;autosave_done_check=false;return;
     }
     if(now-autosave_quiet_at<AUTOSAVE_SILENCE_MS || !groove_save_ready || qa_save_pending ||
