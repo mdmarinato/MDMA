@@ -1,6 +1,6 @@
 # Install MDMA on the M-VAVE FM-1
 
-[Firmware 0.8.5](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc) · [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html)
+**[Download mdma-0.8.5.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · Stable 0.8.5 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [Install over USB](#install-over-usb) · [Recovery](#recovery)
 
 [Back up your cities](backup.md) before updating. Keep the original JSON and previous firmware. CITY BACKUP is stored separately. If you are upgrading from 0.6.2, read the [reset warning](backup.md#reset-warning-for-062).
 
@@ -32,6 +32,8 @@ sha256sum -c SHA256SUMS
 On macOS and Linux, look for the firmware filename followed by `OK`. **Stop if verification fails** on any system. Download both files again using the links above.
 
 ### Verify City Designer
+
+Optional download · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html)
 
 The release file `SHA256SUMS` covers the firmware. Before opening `MDMA-City-Designer-0.8.5.html`, compare its SHA-256 with the digest below.
 
