@@ -72,6 +72,7 @@ int mdma_network_program(uint32_t at,const void *src,uint32_t n)
     return fl_write(at,src,n);
 }
 #endif
+extern int mdma_radio_power_ready(void);
 extern int mdma_network_service(int),mdma_network_audio(void),mdma_network_listen(void);
 extern void mdma_network_start(void),mdma_network_disconnect(void);
 extern int mdma_network_found(int,char *);
@@ -175,6 +176,7 @@ static bool network_start(void)
 #if MDMA_RADIO
     if(mdma_bt_enabled() || mdma_bt_busy()){net.notice="DISABLE BLUETOOTH";return false;}
 #endif
+    if(!mdma_radio_power_ready()){net.notice="RADIO POWER CHECK FAILED";return false;}
     mdma_network_start();
     net.active=true;
     network_refresh();

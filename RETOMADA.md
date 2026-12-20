@@ -8,7 +8,7 @@ The owner heard FIP briefly. Nightride failed near startup. Both photos show vec
 
 ## RC8 work
 
-- [ ] Check the FM-1 supply setup before either wireless mode starts. Test successful and failed readback.
+- [x] Check the FM-1 supply setup before either wireless mode starts. Test successful and failed readback.
 - [ ] Recheck station endpoints, replace the unavailable preset and test browser audio through the firmware receiver.
 - [ ] Add the MDMA GitHub link and contextual help for mouse, keyboard and touch.
 - [ ] Test two quick GLO taps, single-tap navigation, held help, LED feedback and shared layer labels in both skins.

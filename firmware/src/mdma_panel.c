@@ -733,7 +733,8 @@ static void panel_advanced_buttons(uint32_t b)
             }
         }else if(advanced_row==ADV_BT){
             if(!mdma_bt_enabled()){
-                if(mdma_bt_enable(1))panel_feedback("CHECK WI-FI OR RADIO BUSY");
+                int state=mdma_bt_enable(1);
+                if(state)panel_feedback(state==-2?"RADIO POWER CHECK FAILED":"CHECK WI-FI OR RADIO BUSY");
             }
             else if(!mdma_bt_connected())mdma_bt_pair(!mdma_bt_pairing());
         }

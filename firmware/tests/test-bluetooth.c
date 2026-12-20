@@ -27,6 +27,20 @@ static int plat_bt_receiver_pairing(void){return pairing;}
 static int plat_bt_receiver_connected(void){return connected;}
 static void bti_poll(void){}
 static void own_bta_poll(void){}
+static unsigned supply,core,locked,attempts,stuck;
+static uint32_t plat_lock(void){assert(!locked);locked=1;return 512;}
+static void plat_unlock(uint32_t flags){assert(flags==512 && locked);locked=0;}
+static void fm1_vdc14_raise(unsigned level){
+    assert(locked && level==7);
+    if(++attempts>stuck)supply=level;
+}
+static unsigned fm1_vdc14(void){return supply;}
+static void fm1_sysvdd_raise(unsigned level){
+    assert(locked && supply==7 && level==15);
+    if(!fail)core=level;
+}
+static unsigned fm1_sysvdd(void){return core;}
+#include "../src/mdma_radio_power.h"
 #include "../src/mdma_bluetooth_service.h"
 
 int main(void){
@@ -34,7 +48,14 @@ int main(void){
     assert(!strcmp(mdma_bt_status(),"OFF"));
     wifi=1;
     assert(mdma_bt_enable(1)<0 && !own_bta_attached);
+    assert(!attempts);
     wifi=0;
+    stuck=3;
+    assert(mdma_bt_enable(1)==-2 && !locked && attempts==3 && !core && !own_bta_attached);
+    fail=1;
+    assert(mdma_bt_enable(1)==-2 && !locked && attempts==6 && supply==7 && !own_bta_attached);
+    fail=0;stuck=7;supply=0;
+    assert(mdma_radio_power_ready() && attempts==8 && !locked && core==15);
     fail=1;
     assert(mdma_bt_enable(1)<0 && !mdma_bt_enabled());
     fail=0;

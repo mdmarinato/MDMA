@@ -17,6 +17,8 @@ static int mdma_bt_busy(void){return bt;}
 static int quiet(void){return !muted;}
 static void panel_show(void){}
 #include "mdma_network.h"
+static int powered;
+int mdma_radio_power_ready(void){return powered;}
 int hub_active(void){return web;}
 int hub_open(uint32_t ip){assert(ip==0xc0000201u);web=1;return 0;}
 void hub_close(void){web=0;}
@@ -68,7 +70,8 @@ int main(void)
     network_enter();
     safe_boot=1;accept();assert(!starts);
     safe_boot=0;bt=1;accept();assert(!starts);
-    bt=0;accept();assert(starts==1 && net.active && net.scan==1);
+    bt=0;accept();assert(!starts && !net.active && !strcmp(net.notice,"RADIO POWER CHECK FAILED"));
+    powered=1;accept();assert(starts==1 && net.active && net.scan==1);
     network_poll();assert(net.state==NET_START);
     radio=NET_READY;network_poll();assert(net.scan==2);
     scans++;network_poll();assert(!net.scan && net.count==2);

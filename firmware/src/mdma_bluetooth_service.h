@@ -30,6 +30,7 @@ int mdma_bt_enable(int on)
     extern int mdma_network_active(void);
     if(mdma_network_active())return -1;
 #endif
+    if(!mdma_radio_power_ready())return -2;
     plat_bt_receiver_codecs(1);
     if(plat_bt_receiver_on(1)){
         plat_bt_receiver_on(0);

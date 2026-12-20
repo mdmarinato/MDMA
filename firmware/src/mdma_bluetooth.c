@@ -30,6 +30,7 @@ static char *put_dec(char *d,unsigned v){if(v>=10)d=put_dec(d,v/10);*d++=(char)(
 /* The optional VM path is unused. RF calibration runs on first use. */
 #define flash_ok 0
 #define st_read(...) 0
+#include "mdma_radio_power.h"
 #include "rf_share.h"
 #define fm1_ms plat_ms()
 #define irq_save plat_lock
