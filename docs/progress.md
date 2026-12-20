@@ -2,6 +2,8 @@
 
 ## Resume
 
+Current development and remaining checks are tracked in [Advanced modes](advanced.md).
+
 MDMA 0.8.5 uses one firmware for Prisma and Classic. See [controls](controls.md), [software checks](qualification.md) and [build instructions](build.md).
 Next, repeat the [device checklist](hardware.md) on the final package before making further changes.
 
