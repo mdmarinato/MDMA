@@ -44,7 +44,9 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 The RC1 download above restarts into Audio Router or Wi-Fi. Follow the [RC1 controls](docs/advanced.md#rc1-archive) for that file. Keep 0.8.5 for a live set.
 
-**Development source** brings [Advanced](docs/advanced.md) into the instrument. Turn SELECT to highlight a section, press OCT+ to open and OCT- to return. Prisma and Classic follow your current selection. Check [feature availability](docs/advanced.md#sections) before testing. The RC1 measurements apply only to the older binary.
+**[0.8.6-rc2 hardware test build](downloads/v0.8.6-rc2/mdma-0.8.6-rc2.fwsc)** · [SHA-256](downloads/v0.8.6-rc2/SHA256SUMS) · [Hardware checklist](docs/hardware.md)
+
+RC2 brings [Advanced](docs/advanced.md) into the instrument. Turn SELECT to highlight a section, press OCT+ to open and OCT- to return. Prisma and Classic follow your current selection. Check [feature availability](docs/advanced.md#sections) before testing. The RC1 measurements apply only to the older binary.
 
 Run `make resume` for the current status, `make check` to verify downloads and guides, and `make quick` for offline tests.
 

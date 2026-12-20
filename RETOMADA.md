@@ -14,3 +14,7 @@ O pedido é manter o sintetizador ativo em Advanced, com Prisma e Classic, ENV c
 ## Estado final do checkpoint
 
 Compilação concluída com o helper USB e todos os drivers nativos. Ajuste final do Wi-Fi compilado. Buscar redes e alternar o rádio não devem gravar na flash. Arquivo, SHA256SUMS e memória em [downloads/v0.8.6-rc2](downloads/v0.8.6-rc2). SHA-256 `022c1c94c442bacad9b157df989f86b93ecdf8202abd995a467c42bb4a04e453`. Imagem 450552 de 581564 bytes. Após as correções, Advanced e USB passaram novamente, assim como o novo teste network-native com rádio simulado. As 14 suítes passaram em rodadas separadas. Os testes no FM-1 continuam pendentes. Não houve publicação. O manifesto candidate.sha256 mantém a RC1 histórica. Para recompilar a RC2, usar o comando explícito acima.
+
+## Retomada após PR 31
+
+A branch local unified incorpora o PR 29 (f4600c1) e main até df1baf5 (PR 31, documentação). O ajuste final do Wi-Fi e a imagem com hash iniciado por 022c1c94 substituem a compilação anterior. A verificação de links e checksums passou. Próxima etapa é a validação física. Nenhum push ou lançamento foi feito.
