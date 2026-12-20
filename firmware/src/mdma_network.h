@@ -3,7 +3,7 @@
 #include "mdma_hub.h"
 /* UI state lives in the instrument. The main loop owns the station even
  * after closing the page. No passwords in the project or panel feedback. */
-enum { NET_LIST, NET_NAME, NET_PASS, NET_ACTION, NET_FORGET };
+enum { NET_LIST, NET_NAME, NET_PASS, NET_ACTION, NET_FORGET, NET_WEB };
 enum { NET_OFF, NET_START, NET_READY, NET_JOIN, NET_ADDRESS, NET_CONNECTED, NET_FAILED };
 static struct {
     unsigned screen,row,count,index,len,key;
@@ -14,6 +14,8 @@ static struct {
     uint32_t sweep,ip;
     bool active;
 } net;
+enum { NET_WEB_ROW=3, NET_UDP_ROW=4 };
+static unsigned network_first_ssid(void){return net.state==NET_CONNECTED?5u:3u;}
 static const char network_chars[]="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
 enum { NET_DONE=sizeof network_chars-1, NET_DEL=NET_DONE+1 };
 #if MDMA_NETWORK
@@ -97,14 +99,21 @@ static void network_refresh(void)
         }
         if(k==net.count)net.items[net.count++].slot=-1;
     }
-    if(net.row>=net.count+3+(net.state==NET_CONNECTED))net.row=0;
+    if(net.row>=net.count+network_first_ssid())net.row=0;
 }
 static void network_poll(void)
 {
     if(safe_boot || (!net.active && net.state==NET_OFF && net.save<=0))return;
     int save=mdma_network_service(quiet() && !take_active);
     int state=plat_wifi_state(),audio=mdma_network_audio();
+    uint32_t ip=state==NET_CONNECTED?plat_wifi_addr():0;
     bool refresh=false;
+    if(net.screen==NET_WEB && !hub_active()){
+        net.screen=NET_LIST;
+        net.notice="WEB SESSION CLOSED";
+        net.row=0;
+        refresh=true;
+    }
     if(net.scan==1 && !plat_wifi_scan()){
         net.sweep=plat_wifi_scans();
         net.scan=2;
@@ -113,11 +122,11 @@ static void network_poll(void)
         net.scan=0;
         refresh=true;
     }
-    if(state!=net.state || net.save!=save || net.audio!=audio || refresh){
+    if(ip!=net.ip || state!=net.state || net.save!=save || net.audio!=audio || refresh){
         if(net.screen==NET_LIST && (state==NET_CONNECTED)!=(net.state==NET_CONNECTED))net.row=0;
         net.state=state;
         net.save=save;
-        net.ip=plat_wifi_addr();
+        net.ip=ip;
         net.audio=audio;
         if(net.screen==NET_LIST && (refresh || state==NET_CONNECTED))network_refresh();
         if(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_WIFI)panel_show();
@@ -148,8 +157,8 @@ static unsigned network_choices(void)
 {
     if(net.screen==NET_NAME || net.screen==NET_PASS)return NET_DEL+1;
     if(net.screen==NET_ACTION)return 3;
-    if(net.screen==NET_FORGET)return 1;
-    return net.count+3+(net.state==NET_CONNECTED);
+    if(net.screen==NET_FORGET || net.screen==NET_WEB)return 1;
+    return net.count+network_first_ssid();
 }
 static void network_turn(int delta)
 {
@@ -195,6 +204,19 @@ static void network_join(const char *password)
     net.screen=NET_LIST;
     net.row=0;
 }
+#if MDMA_NETWORK
+/* The browser and direct PCM input are two different transports. Both
+ * entry points share the same short-lived listener and pairing code. */
+static const char *network_web_start(void)
+{
+    if(safe_boot || net.state!=NET_CONNECTED || !net.ip)return "CHECK WI-FI";
+    if(hub_active())return 0;
+    if(mdma_network_audio())return "STOP UDP AUDIO IN WI-FI FIRST";
+    if(hub_open(net.ip))return "WEB PAGE UNAVAILABLE";
+    radio_choice=HUB_BROWSER;
+    return 0;
+}
+#endif
 static bool network_buttons(uint32_t b)
 {
     if(b&(1u<<BTN_OCT_DOWN)){
@@ -204,6 +226,15 @@ static bool network_buttons(uint32_t b)
         net.screen=next;
 #if MDMA_NETWORK
         if(next==NET_LIST && net.active)network_refresh();
+#endif
+        return true;
+    }
+    if(net.screen==NET_WEB){
+#if MDMA_NETWORK
+        if(b==(1u<<BTN_ENV)){
+            hub_close();
+            network_close();
+        }
 #endif
         return true;
     }
@@ -272,13 +303,18 @@ static bool network_buttons(uint32_t b)
 #endif
         }
     }else if(net.row==1){network_clear();net.screen=NET_NAME;}
-    else if(net.state==NET_CONNECTED && net.row==3){
+    else if(net.state==NET_CONNECTED && net.row==NET_WEB_ROW){
 #if MDMA_NETWORK
-        if(hub_active())hub_close();
+        net.notice=network_web_start();
+        if(!net.notice)net.screen=NET_WEB;
+#endif
+    }else if(net.state==NET_CONNECTED && net.row==NET_UDP_ROW){
+#if MDMA_NETWORK
+        if(hub_active())net.notice="CLOSE WEB LOGIN WITH ENV FIRST";
         else if(mdma_network_listen())net.notice="PORT UNAVAILABLE";
 #endif
     }else{
-        net.index=net.row-3-(net.state==NET_CONNECTED);
+        net.index=net.row-network_first_ssid();
         if(net.index<net.count){
             memcpy(net.ssid,net.items[net.index].ssid,33);
             network_clear();

@@ -158,7 +158,8 @@ static void panel_header(const char *title, uint16_t colour)
 {
     reader_begin(title);
     if(!help_visible && (page==PAGE_HOME || page==PAGE_MIX || page==PAGE_STAGE ||
-                         (page==PAGE_ADVANCED && advanced_detail && advanced_row>=ADV_MIXER))){
+                         page==PAGE_ADVANCED || page==PAGE_MIDI ||
+                         (page==PAGE_GLO && (global_row==GLO_MIDI || global_row==GLO_ADVANCED)))){
         reader_word(queued_city<CITY_COUNT?"Next city":"City");
         reader_word(panel_city_name(queued_city<CITY_COUNT?queued_city:active_city));
     }

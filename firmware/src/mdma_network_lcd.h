@@ -7,6 +7,7 @@ static const char *network_status(void)
     if(net.scan)return "SCANNING";
     if(net.save<0)return "SAVE FAILED";
     if(net.save>0)return "SAVE PENDING";
+    if(hub_active())return hub_connected()?"WEB CONNECTED":"WEB LOGIN OPEN";
     if(net.audio)return net.audio==2?"PLAYING":"LISTENING";
 #if MDMA_NETWORK
     if(net.state==NET_FAILED || net.state==NET_ADDRESS){
@@ -27,6 +28,19 @@ static void network_draw(void)
 {
     const uint16_t ink=panel_city_colour(active_city);
     panel_header("WI-FI",ink);
+    if(net.screen==NET_WEB){
+        char link[24]="http://";
+        network_address(link+7);
+        panel_text(120,57,1,ink,ALIGN_CENTER,"LOCAL WEB LOGIN");
+        panel_row(69,83,true,ink);
+        panel_text(120,88,1,C_WHITE,ALIGN_CENTER,link);
+        panel_text(120,109,1,PANEL_OFF,ALIGN_CENTER,"BROWSER CODE");
+        panel_text(120,137,2,ink,ALIGN_CENTER,hub_code());
+        panel_text(120,174,1,C_WHITE,ALIGN_CENTER,hub_connected()?"BROWSER CONNECTED":"OPEN ON THE SAME WI-FI");
+        panel_text(120,195,1,PANEL_OFF,ALIGN_CENTER,"OCT- KEEPS THE PAGE OPEN");
+        panel_hint("ENV CLOSE PAGE    OCT- BACK",PANEL_OFF);
+        return;
+    }
     panel_text(120,55,1,ink,ALIGN_CENTER,network_status());
     if(net.screen==NET_NAME || net.screen==NET_PASS){
         bool name=net.screen==NET_NAME;
@@ -65,7 +79,7 @@ static void network_draw(void)
         char ip[16];
         network_address(ip);
         panel_text(14,73,1,C_WHITE,ALIGN_LEFT,net.ip?ip:"2.4 GHZ / WPA2");
-        if(hub_active())panel_text(222,73,1,ink,ALIGN_RIGHT,"RADIO");
+        if(hub_active())panel_text(222,73,1,ink,ALIGN_RIGHT,"WEB");
         else if(net.audio)panel_text(222,73,1,ink,ALIGN_RIGHT,"UDP 49152");
         const unsigned first=net.row>5?net.row-5:0;
         for(unsigned k=first;k<network_choices() && k<first+6;++k){
@@ -76,15 +90,17 @@ static void network_draw(void)
             if(k==0)label=net.ip?"DISCONNECT AND SCAN":"SCAN NETWORKS";
             else if(k==1)label="ENTER NETWORK NAME";
             else if(k==2)label=net.active?"TURN WI-FI OFF":"TURN WI-FI ON";
-            else if(k==3 && net.state==NET_CONNECTED)label=hub_active()?"CLOSE RADIO":net.audio?"STOP LOCAL AUDIO":"RECEIVE PCM FROM COMPUTER";
+            else if(k==NET_WEB_ROW && net.state==NET_CONNECTED)label=hub_active()?"SHOW WEB LOGIN":"OPEN WEB LOGIN";
+            else if(k==NET_UDP_ROW && net.state==NET_CONNECTED)label=!hub_active() && net.audio?"STOP UDP AUDIO":"RECEIVE UDP AUDIO";
             else {
-                unsigned i=k-3-(net.state==NET_CONNECTED);
+                unsigned i=k-network_first_ssid();
                 label=net.items[i].ssid;
                 if(net.items[i].slot>=0)panel_text(222,y+13,1,ink,ALIGN_RIGHT,"+");
             }
             panel_text(15,y+13,1,selected?ink:C_WHITE,ALIGN_LEFT,label);
         }
-        panel_hint(!hub_active() && net.audio==1?"WAITING FOR 44.1 KHZ STEREO PCM":
+        panel_hint(net.state==NET_CONNECTED && net.row==NET_WEB_ROW?"OCT+ SHOW LINK AND CODE":
+                   net.state==NET_CONNECTED && net.row==NET_UDP_ROW?"UDP AUDIO ONLY / NO WEB PAGE":
                    "TURN SELECT   OCT+ OPEN   OCT- BACK",PANEL_OFF);
     }
 }

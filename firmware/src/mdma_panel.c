@@ -375,6 +375,15 @@ static void panel_begin_fx(void)
     fx_held=true;fx_choice=knob_bank;fx_at=fm1_ms;
 }
 
+/* The hardware PRESETS knob remains a city shortcut. ALGORITHM has
+ * the same role throughout Advanced and MIDI Learn. */
+static void panel_scan_city(void)
+{
+    const int32_t algorithm=fm1_enc_take(ENC_ALGORITHM);
+    const int32_t presets=fm1_enc_take(ENC_PRESETS);
+    if(algorithm || presets)panel_turn_city(algorithm?algorithm:presets);
+}
+
 static void panel_scan_knobs(void)
 {
     const int32_t select=fm1_enc_take(ENC_SELECT);
@@ -391,16 +400,14 @@ static void panel_scan_knobs(void)
     if(page==PAGE_ADVANCED && advanced_detail){
         if(select){
             if(advanced_row==ADV_WIFI)network_turn(select);
-            else if(advanced_row==ADV_RADIO && hub_active())
-                radio_choice=panel_cycle(radio_choice,select,HUB_COUNT);
+            else if(advanced_row==ADV_RADIO){
+                if(hub_active())radio_choice=panel_cycle(radio_choice,select,HUB_COUNT);
+            }
             else if(advanced_row!=ADV_BT && advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS)
                 panel_select_layer(panel_layer_turn(selected_layer,select));
             panel_show();
         }
-        int city=fm1_enc_take(ENC_ALGORITHM);
-        fm1_enc_take(ENC_PRESETS);
-        if(city && advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
-            panel_turn_city(city);
+        panel_scan_city();
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(!delta)continue;
@@ -425,7 +432,8 @@ static void panel_scan_knobs(void)
             else mix_tool=panel_cycle(mix_tool,select,MIX_TOOL_COUNT);
             panel_event=0;panel_show();
         }
-        fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
+        if(page==PAGE_MIX_TOOLS){fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);}
+        else panel_scan_city();
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
         return;
     }
@@ -507,7 +515,9 @@ static void panel_scan_knobs(void)
     }
     if (page == PAGE_GLO && variation) {
         global_confirmation = 0;
-        panel_adjust_global(variation);
+        if(global_row==GLO_MIDI || global_row==GLO_ADVANCED){
+            if(!preset)panel_turn_city(variation);
+        }else panel_adjust_global(variation);
     }
     if ((page == PAGE_GLO || page == PAGE_SAVE) && preset) {
         /* An immediate choice supersedes any pending stage change. */
@@ -717,9 +727,8 @@ static void panel_advanced_buttons(uint32_t b)
                 network_enter();
             }else{
 #if MDMA_NETWORK
-                if(net.audio)panel_feedback("STOP LOCAL AUDIO IN WI-FI FIRST");
-                else if(safe_boot || hub_open(net.ip))panel_feedback("RADIO UNAVAILABLE");
-                else radio_choice=HUB_BROWSER;
+                const char *error=network_web_start();
+                if(error)panel_feedback(error);
 #endif
             }
         }else if(advanced_row==ADV_BT){

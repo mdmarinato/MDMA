@@ -97,7 +97,7 @@ int main(void)
         global_row=GLO_MIDI;draw();
         assert(!strstr(spoken,"Octave plus Octave plus"));
         global_row=GLO_ADVANCED;draw();
-        assert(!strcmp(spoken,"GLOBAL ADVANCED Octave plus OPEN ADVANCED"));
+        assert(!strcmp(spoken,"GLOBAL City Buzios ADVANCED Octave plus OPEN ADVANCED"));
         global_confirmation=GLO_RESET+1;draw();
         assert(strstr(spoken,"RESET") && strstr(spoken,"Octave plus CONFIRM"));
         global_confirmation=0;
@@ -138,6 +138,8 @@ int main(void)
     strcpy(net.input,"privatepass");net.len=11;draw();
     assert(strstr(spoken,"Private password") && !strstr(spoken,"PRIVATE NAME") && !strstr(spoken,"privatepass"));
     for(unsigned i=0;i<240*240;i++)assert(!remote[i]);
+    net.ip=0xC0000201u;net.screen=NET_WEB;draw();
+    assert(strstr(spoken,"Web login") && !strstr(spoken,"192.0.2.1"));
     before=rectangles;advanced_row=ADV_RADIO;draw();
     assert(rectangles==before && strstr(spoken,"Radio"));
     advanced_detail=false;draw();assert(rectangles>before);

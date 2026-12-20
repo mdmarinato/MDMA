@@ -101,6 +101,7 @@ static void panel_help(void)
     case PAGE_MIDI:
         title="MIDI";
         TIP("SELECT","CHOOSE TARGET");
+        TIP("ALGORITHM","CHANGE CITY");
         TIP("OCT+","LEARN");
         TIP("OCT-","CANCEL OR GO BACK");
         TIP("ENV","CLEAR ASSIGNMENT");
@@ -117,12 +118,14 @@ static void panel_help(void)
         TIP("SELECT KNOB","CHOOSE SECTION");
         TIP("OCT+","OPEN SECTION");
         TIP("OCT-","CANCEL OR GO BACK");
+        TIP("ALGORITHM","CHANGE CITY");
         if(advanced_row==ADV_BT){
             TIP("OCT+","ENABLE OR PAIR");
             TIP("ENV","DISABLE BLUETOOTH");
         }else if(advanced_row==ADV_WIFI){
-            TIP("SELECT","CHOOSE ITEM");
-            TIP("OCT+","ACCEPT");
+            TIP("WEB LOGIN","LINK AND CODE");
+            TIP("ENV","CLOSE WEB LOGIN");
+            TIP("UDP AUDIO","NO WEB PAGE");
         }else if(advanced_row==ADV_RADIO){
             TIP("OCT+","START LOCAL PAGE");
             TIP("BROWSER","ENTER DISPLAY CODE");
@@ -137,7 +140,6 @@ static void panel_help(void)
         }else{
             if(advanced_row!=ADV_DYNAMICS)TIP("SELECT","CHOOSE LAYER");
             if(advanced_row!=ADV_VISUAL){
-                TIP("ALGORITHM","CHANGE CITY");
                 TIP("KNOBS 1-4","ADJUST TOP TO BOTTOM");
             }
         }
@@ -147,6 +149,7 @@ static void panel_help(void)
         title="GLOBAL";
         TIP("SELECT KNOB","SCROLL THROUGH ROWS");
         TIP("PRESETS","CHANGE CITY");
+        if(global_row==GLO_MIDI || global_row==GLO_ADVANCED)TIP("ALGORITHM","CHANGE CITY");
         if(global_row==GLO_MONITOR){
             TIP("ALGORITHM","TOGGLE KEY MONITOR");
             TIP("OFF","RECORD WITHOUT PREVIEW");

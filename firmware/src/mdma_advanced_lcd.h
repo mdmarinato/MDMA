@@ -71,7 +71,7 @@ static void panel_advanced(void)
             [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=layer
         };
         panel_settings(names,values,titles,advanced_row,ADV_COUNT,ink,false);
-        panel_hint("TURN SELECT   OCT+ OPEN   OCT- BACK",PANEL_OFF);
+        panel_hint("ALGORITHM CITY   OCT+ OPEN  OCT- BACK",PANEL_OFF);
         return;
     }
     if(advanced_row==ADV_WIFI){network_draw();return;}
@@ -112,6 +112,5 @@ static void panel_advanced(void)
     for(unsigned k=0;k<4;k++)
         advanced_strip(k,router_label(advanced_row,k),router_value(advanced_row,k),
                        router_min(advanced_row,k),router_max(advanced_row,k),accent);
-    panel_hint(advanced_row==ADV_VISUAL?"SELECT LAYER    OCT- BACK":
-               layer?"SELECT LAYER  ALGORITHM CITY  OCT-":"ALGORITHM CITY   KNOBS 1-4   OCT-",PANEL_OFF);
+    panel_hint(layer?"SELECT LAYER  ALGORITHM CITY  OCT-":"ALGORITHM CITY   KNOBS 1-4   OCT-",PANEL_OFF);
 }

@@ -7,17 +7,19 @@
 #define MDMA_NETWORK_TEST 1
 #define MDMA_NETWORK 1
 #define MDMA_RADIO 1
-enum { BTN_OCT_DOWN,BTN_OCT_UP,PAGE_ADVANCED,ADV_WIFI };
+enum { BTN_OCT_DOWN,BTN_OCT_UP,BTN_ENV,PAGE_ADVANCED,ADV_WIFI };
 static int page=PAGE_ADVANCED,advanced_detail=1,advanced_row=ADV_WIFI;
 static int bt, safe_boot, take_active, radio, starts, saved=1, connection, muted;
 static uint32_t scans;
+static unsigned radio_choice,web;
 static int mdma_bt_enabled(void){return bt;}
 static int mdma_bt_busy(void){return bt;}
 static int quiet(void){return !muted;}
 static void panel_show(void){}
 #include "mdma_network.h"
-int hub_active(void){return 0;}
-void hub_close(void){}
+int hub_active(void){return web;}
+int hub_open(uint32_t ip){assert(ip==0xc0000201u);web=1;return 0;}
+void hub_close(void){web=0;}
 static uint32_t plat_ms(void){return 10;}
 static uint32_t plat_lock(void){return 0;}
 static void plat_unlock(uint32_t x){(void)x;}
@@ -77,7 +79,16 @@ int main(void)
     assert(connection==1 && !net.input[0] && !net.len);
     radio=NET_CONNECTED;muted=1;network_poll();assert(net.ip && net.save);
     muted=0;network_poll();assert(!net.save);
-    network_turn(3);accept();network_poll();assert(net.audio);
+    network_turn(3);accept();network_poll();
+    assert(net.screen==NET_WEB && web && !net.audio);
+    assert(back() && net.screen==NET_LIST && web && net.row==NET_WEB_ROW);
+    network_turn(1);accept();assert(net.notice && !listening && web);
+    network_turn(-1);accept();assert(net.screen==NET_WEB && web);
+    assert(network_buttons(1u<<BTN_ENV) && !web && net.screen==NET_LIST);
+    accept();assert(web);web=0;network_poll();
+    assert(net.screen==NET_LIST && net.notice);
+    network_turn(4);accept();network_poll();assert(net.audio);
+    network_turn(-1);accept();assert(net.notice && !web && listening);
     network_close();assert(mdma_network_active() && listening);
     int32_t audio[2]={30000,-30000};
     mdma_network_mix(audio,1,2048);
@@ -101,7 +112,7 @@ int main(void)
     mdma_network_mix(audio,1,2048);
     assert(primed && write_at-read_at==4096);
     hub_audio(0,0);assert(!listening && write_at==read_at);
-    network_enter();network_turn(4);accept();assert(net.screen==NET_ACTION);
+    network_enter();network_turn(5);accept();assert(net.screen==NET_ACTION);
     network_turn(2);accept();assert(net.screen==NET_FORGET);
     assert(back() && saved && net.screen==NET_ACTION);
     network_turn(2);accept();accept();assert(!saved && !listening);

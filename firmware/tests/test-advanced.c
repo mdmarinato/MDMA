@@ -60,7 +60,12 @@ static void tour(void)
             for(advanced_row=0;advanced_row<ADV_COUNT;advanced_row++){
                 review();advanced_detail=true;review();advanced_detail=false;
             }
-            advanced_row=0;
+            advanced_row=ADV_WIFI;advanced_detail=true;
+            net.state=NET_CONNECTED;net.ip=0xc0a8ffff;net.row=NET_WEB_ROW;
+            review();net.screen=NET_WEB;review();
+            net.screen=NET_LIST;net.row=NET_UDP_ROW;net.audio=1;review();
+            memset(&net,0,sizeof net);
+            advanced_detail=false;advanced_row=0;
         }else if(page==PAGE_SEQ){
             for(seq_layer=0;seq_layer<LAYER_COUNT;seq_layer++){
                 review();
@@ -88,15 +93,23 @@ static void switching(void)
     groove_enabled=groove_sounding=0;
     project_mode=live_expand=true;
     groove_autosave_boot();
+    for(global_row=GLO_MIDI;global_row<=GLO_ADVANCED;global_row++){
+        unsigned old=active_city;
+        enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(active_city==city_turn(old,1));
+        enc[ENC_ALGORITHM]=-1;panel_scan_knobs();assert(active_city==old);
+    }
+    global_row=GLO_ADVANCED;
     press(BTN_SEL);assert(page==PAGE_GLO);
     press(BTN_OCT_UP);
     assert(page==PAGE_ADVANCED);
     groove_enabled=3;
     for(unsigned i=0;i<ADV_COUNT;i++){
         assert(advanced_row==i);
+        enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(queued_city==city_turn(active_city,1));
+        enc[ENC_PRESETS]=-1;panel_scan_knobs();assert(queued_city==CITY_COUNT && advanced_row==i);
         press(BTN_SEL);assert(!advanced_detail);
         press(BTN_OCT_UP);
-        if(i>=ADV_MIXER && i<=ADV_DYNAMICS){
+        {
             unsigned layer=selected_layer;
             enc[ENC_ALGORITHM]=1;panel_scan_knobs();
             assert(queued_city==city_turn(active_city,1) && selected_layer==layer);
@@ -123,6 +136,8 @@ static void switching(void)
                 enc[ENC_SELECT]=1;panel_scan_knobs();review();
             }
             press(BTN_OCT_UP);assert(learn_armed);
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(learn_armed && queued_city<CITY_COUNT);
+            enc[ENC_ALGORITHM]=-1;panel_scan_knobs();assert(learn_armed && queued_city==CITY_COUNT);
             press(BTN_OCT_DOWN);assert(!learn_armed && page==PAGE_MIDI);
         }else assert(advanced_detail);
         press(BTN_OCT_DOWN);

@@ -78,7 +78,10 @@ static void reader_private_summary(void)
         }
     }else{
         reader_word("Wi-Fi");
-        if(net.screen==NET_PASS || net.screen==NET_NAME){
+        if(net.screen==NET_WEB){
+            reader_word(hub_connected()?"Browser connected.":"Web login. Address and code hidden.");
+            reader_word("Envelope closes the page.");
+        }else if(net.screen==NET_PASS || net.screen==NET_NAME){
             reader_word(net.screen==NET_PASS?"Private password entry":"Private network name entry");
             reader_word(net.key==NET_DONE?"Done":net.key==NET_DEL?"Delete":"Character hidden");
             reader_word("Length");reader_number(net.len);
@@ -90,10 +93,12 @@ static void reader_private_summary(void)
             if(net.row==0)reader_word("Scan networks");
             else if(net.row==1)reader_word("Enter network name");
             else if(net.row==2)reader_word(net.active?"Turn off":"Turn on");
-            else if(net.row==3 && net.state==NET_CONNECTED)
-                reader_word(hub_active()?"Close Radio":net.audio?"Stop audio":"Receive computer audio");
+            else if(net.state==NET_CONNECTED && net.row==NET_WEB_ROW)
+                reader_word(hub_active()?"Show web login":"Open web login");
+            else if(net.state==NET_CONNECTED && net.row==NET_UDP_ROW)
+                reader_word(!hub_active() && net.audio?"Stop UDP audio":"Receive UDP audio. No web page.");
             else{
-                unsigned i=net.row-3-(net.state==NET_CONNECTED);
+                unsigned i=net.row-network_first_ssid();
                 if(i<net.count){
                     reader_word(net.items[i].slot>=0?"Saved network":"Available network");
                     reader_number(i+1);
@@ -101,6 +106,7 @@ static void reader_private_summary(void)
             }
         }
     }
+    if(advanced_row==ADV_WIFI && net.notice)reader_word(net.notice);
     reader_word("Octave minus back.");
     reader.collect=false;
 }
