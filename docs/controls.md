@@ -6,9 +6,9 @@ Use the controls for the installed version. [0.8.5](https://github.com/mdmarinat
 
 ## Play, shape and mix
 
-Start in LIST with the layers off. Press PLAY for drums and bass. Turn SELECT to choose a layer and play the white keys. Use MASTER for overall volume.
+Start in LIST with the layers off. Press PLAY/STOP for drums and bass. Turn SELECT to choose a layer and play the white keys. Use MASTER for overall volume.
 
-**Hold GLO for half a second** to see the controls for the current page. Release to return. A short press opens or closes Global. Finish any confirmation first. SELECT means the encoder and SEL means its button.
+**Hold GLO for half a second** to see the controls for the current page. Release to return. A short press opens or closes Global. Finish any confirmation first. Turn the **SELECT** encoder. Press the separate **SEL** button. The four knobs are **KNOB1** through **KNOB4**.
 
 | In LIST, MAP or MIXER | What you hear or see |
 | --- | --- |

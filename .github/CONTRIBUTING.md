@@ -1,5 +1,9 @@
 # Contributing to MDMA
 
+[Developer setup](../docs/build.md#short-edit-cycle) · [CI checks](workflows/ci.yml) · [Security reports](SECURITY.md) · [License](../LICENSE)
+
+For documentation changes, stage new files and run `make check` and `git diff --cached --check` from the repository root.
+
 ## Report a problem or suggest a feature
 
 Use [Discussions](https://github.com/mdmarinato/MDMA/discussions) for questions about installation, controls and live performance. For unexpected behavior, [open a firmware bug report](https://github.com/mdmarinato/MDMA/issues/new?template=bug_report.md) with your firmware version, starting view and the shortest steps to reproduce the issue.

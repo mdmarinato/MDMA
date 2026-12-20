@@ -3,3 +3,9 @@ contact_links:
   - name: Setup and performance questions
     url: https://github.com/mdmarinato/MDMA/discussions
     about: Ask about installation, controls and live performance.
+  - name: Report a vulnerability privately
+    url: https://github.com/mdmarinato/MDMA/security/advisories/new
+    about: Share sensitive details with the maintainers through GitHub.
+  - name: Documentation
+    url: https://github.com/mdmarinato/MDMA/blob/main/docs/README.md
+    about: Find installation, usage and development guides.
