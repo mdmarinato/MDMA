@@ -12,17 +12,10 @@ static volatile unsigned primed;
 static uint32_t phase, source_ip, last_packet;
 static volatile unsigned listening;
 
-static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *p,
-                          uint32_t n, int64_t stamp)
+static void audio_write(const uint8_t *p,uint32_t n)
 {
-    (void)ctx; (void)port; (void)stamp;
-    if (!listening || !n || n>512 || (n&3u)) return;
-    uint32_t now=plat_ms();
-    if (source_ip && source_ip!=ip && now-last_packet<2000) return;
     uint32_t w=write_at;
     if (w-read_at>FRAMES-n/4u) return;
-    source_ip=ip;
-    last_packet=now;
     for (uint32_t i=0; i<n; i+=4) {
         samples[w++ & (FRAMES-1)] = (Frame){
             (int16_t)(p[i] | p[i+1]<<8), (int16_t)(p[i+2] | p[i+3]<<8)};
@@ -33,9 +26,21 @@ static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *
     plat_unlock(mask);
 }
 
+static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *p,
+                          uint32_t n, int64_t stamp)
+{
+    (void)ctx; (void)port; (void)stamp;
+    if (listening!=1 || !n || n>512 || (n&3u)) return;
+    uint32_t now=plat_ms();
+    if (source_ip && source_ip!=ip && now-last_packet<2000) return;
+    source_ip=ip;
+    last_packet=now;
+    audio_write(p,n);
+}
+
 static void listen_set(int enabled)
 {
-    if (listening) plat_net_udp_close(AUDIO_PORT);
+    if (listening==1) plat_net_udp_close(AUDIO_PORT);
     uint32_t mask=plat_lock();
     read_at=write_at;
     phase=primed=source_ip=listening=0;
@@ -43,15 +48,30 @@ static void listen_set(int enabled)
     if (enabled) listening=plat_net_udp_open(AUDIO_PORT,receive_audio,0)==0;
 }
 
+/* HTTP and UDP never own the ring together. A zero-length write discards
+ * the old station on Stop, disconnect, or a change of source. */
+void hub_audio(const uint8_t *data,uint32_t size)
+{
+    if(!size){
+        if(listening==2)listen_set(0);
+    }else if(listening!=1 && size<=8192 && !(size&3)){
+        listening=2;
+        audio_write(data,size);
+    }
+}
+
 void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
 {
     if(!listening)return;
     if(gain>4096)gain=4096;
     uint32_t r=read_at, fill=write_at-r;
-    if (!primed && fill>=START_FRAMES) primed=1;
+    /* The browser sends one block every 46 ms. Keep a full block in
+     * reserve to absorb Wi-Fi jitter and avoid restarting at every edge. */
+    unsigned target=listening==2?2*START_FRAMES:START_FRAMES;
+    if (!primed && fill>=target) primed=1;
     /* The DAC clock and sender drift independently. Slowly steer the read
      * rate around 44.1 kHz, without duplicating or skipping whole packets. */
-    int correction=((int)fill-START_FRAMES)/4;
+    int correction=((int)fill-(int)target)/4;
     if (correction>256) correction=256;
     if (correction< -256) correction= -256;
     uint32_t step=65510+correction;

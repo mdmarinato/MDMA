@@ -55,7 +55,7 @@ static bool prisma=true;
 static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
-static unsigned advanced_row;
+static unsigned advanced_row,radio_choice;
 static bool advanced_detail;
 static unsigned global_row, seq_layer, drum_lane, edit_row;
 static bool edit_held, edit_used, help_visible;
@@ -391,6 +391,8 @@ static void panel_scan_knobs(void)
     if(page==PAGE_ADVANCED && advanced_detail){
         if(select){
             if(advanced_row==ADV_WIFI)network_turn(select);
+            else if(advanced_row==ADV_RADIO && hub_active())
+                radio_choice=panel_cycle(radio_choice,select,HUB_COUNT);
             else if(advanced_row!=ADV_BT && advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS)
                 panel_select_layer(panel_layer_turn(selected_layer,select));
             panel_show();
@@ -701,12 +703,28 @@ static void panel_advanced_buttons(uint32_t b)
                 advanced_detail=true;
                 if(advanced_row==ADV_WIFI)network_enter();
             }
+        }else if(advanced_row==ADV_RADIO){
+            if(hub_active())hub_command(radio_choice);
+            else if(net.state!=NET_CONNECTED || !net.ip){
+                advanced_row=ADV_WIFI;
+                network_enter();
+            }else{
+#if MDMA_NETWORK
+                if(net.audio)panel_feedback("STOP LOCAL AUDIO IN WI-FI FIRST");
+                else if(safe_boot || hub_open(net.ip))panel_feedback("RADIO UNAVAILABLE");
+                else radio_choice=HUB_BROWSER;
+#endif
+            }
         }else if(advanced_row==ADV_BT){
             if(!mdma_bt_enabled()){
                 if(mdma_bt_enable(1))panel_feedback("CHECK WI-FI OR RADIO BUSY");
             }
             else if(!mdma_bt_connected())mdma_bt_pair(!mdma_bt_pairing());
         }
+    }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_ENV)){
+#if MDMA_NETWORK
+        hub_close();
+#endif
     }else if(advanced_detail && advanced_row==ADV_BT && b==(1u<<BTN_ENV)){
         mdma_bt_enable(0);
     }

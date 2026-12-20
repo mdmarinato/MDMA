@@ -16,6 +16,8 @@ static int mdma_bt_busy(void){return bt;}
 static int quiet(void){return !muted;}
 static void panel_show(void){}
 #include "mdma_network.h"
+int hub_active(void){return 0;}
+void hub_close(void){}
 static uint32_t plat_ms(void){return 10;}
 static uint32_t plat_lock(void){return 0;}
 static void plat_unlock(uint32_t x){(void)x;}
@@ -87,6 +89,18 @@ int main(void)
     for(int i=0;i<16;i++)receive_audio(NULL,1,1,packet,sizeof packet,0);
     mdma_network_mix(audio,1,2048);
     assert(audio[0]==32767 && audio[1]==-32768);
+    listen_set(0);
+    uint8_t block[8192]={0};
+    hub_audio(block,sizeof block);
+    assert(listening==2 && write_at-read_at==2048);
+    receive_audio(NULL,1,1,packet,sizeof packet,0);
+    assert(write_at-read_at==2048);
+    mdma_network_mix(audio,1,2048);
+    assert(!primed);
+    hub_audio(block,sizeof block);
+    mdma_network_mix(audio,1,2048);
+    assert(primed && write_at-read_at==4096);
+    hub_audio(0,0);assert(!listening && write_at==read_at);
     network_enter();network_turn(4);accept();assert(net.screen==NET_ACTION);
     network_turn(2);accept();assert(net.screen==NET_FORGET);
     assert(back() && saved && net.screen==NET_ACTION);

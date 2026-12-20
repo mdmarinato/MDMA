@@ -60,12 +60,52 @@ static int net_stage(uint32_t obj,const void *src,uint32_t n)
 #define fm1_rf_cal_wifi_iq mdma_wifi_iq
 #define fm1_bbp_win_wr mdma_wifi_bbp
 #define flash_ok 1
+#include "mdma_hub.h"
+static int mdma_hub_frame(const uint8_t *,uint32_t,uint32_t);
 #include "wifi_own.c"
+
+/* Hand off only unfragmented TCP to our station on the local network.
+ * Keep the existing ARP, DHCP, UDP and EAPOL handlers unchanged. */
+static int mdma_hub_frame(const uint8_t *f,uint32_t len,uint32_t hl)
+{
+    static const uint8_t ipv4[]={0xaa,0xaa,3,0,0,0,8,0};
+    if(!hub_active() || len<hl+48 || memcmp(f+hl,ipv4,8) ||
+       memcmp(f+4,wl.sta.mac,6) || memcmp(f+10,wl.sta.bssid,6))return 0;
+    const uint8_t *ip=f+hl+8;
+    if(ip[9]!=6)return 0;
+    uint32_t src=wip_read_u32_be(ip+12),mask=wl.ip.netmask;
+    if(!mask || !src || src==wl.ip.ip || ((src^wl.ip.ip)&mask) ||
+       wip_read_u32_be(ip+16)!=wl.ip.ip || ip[0]!=0x45 ||
+       (wip_read_u16_be(ip+6)&0x3fff) || wip_read_u16_be(ip+22)!=80)return 1;
+    wifi_ip_arp_learn(&wl.ip,src,f+16);
+    hub_input(ip,len-hl-8);
+    return 1;
+}
+int hub_output(uint32_t ip,const uint8_t *data,uint32_t length)
+{
+    uint8_t mac[6],*tx=own_frame();
+    if(!wl.on || !wl.ip.ip || length>544 || !arp_lookup(&wl.ip,ip,mac))return -1;
+    uint32_t offset=build_80211_data_hdr(&wl.ip,mac,0x0800u,tx);
+    memcpy(tx+offset,data,length);
+    wl_send(offset+length);
+    return 0;
+}
 #include "mdma_network_listen.h"
+
+void mdma_network_idle(void)
+{
+    static uint32_t last;
+    if(!wl.on || !wl.ip.ip || (!listening && !hub_active()))return;
+    uint32_t now=plat_ms();
+    if(now-last<4u)return;
+    last=now;
+    wl_poll();
+}
 
 int mdma_network_service(int quiet)
 {
     wifi_poll();
+    hub_poll(plat_wifi_state()==WIFI_CONNECTED?plat_wifi_addr():0);
     if(listening && plat_wifi_state()!=WIFI_CONNECTED)listen_set(0);
     if(save_pending && quiet && !listening){
         save_error=st_save(OBJ_WIFI,&pending_record,sizeof pending_record)!=0;
@@ -78,6 +118,7 @@ int mdma_network_service(int quiet)
 void mdma_network_start(void){plat_wifi_mode(WIFI_MODE_MAN);}
 void mdma_network_disconnect(void)
 {
+    hub_close();
     listen_set(0);
     /* Leaving in WIFI_STARTING would skip the shared radio initialization. */
     if(plat_wifi_state()!=WIFI_STARTING)plat_wifi_leave();
@@ -85,6 +126,7 @@ void mdma_network_disconnect(void)
 int mdma_network_audio(void){return listening?(primed?2:1):0;}
 int mdma_network_listen(void)
 {
+    if(hub_active())return -1;
     if(listening){listen_set(0);return 0;}
     if(plat_wifi_state()!=WIFI_CONNECTED)return -1;
     listen_set(1);

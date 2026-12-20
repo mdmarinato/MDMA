@@ -1,0 +1,12 @@
+diff --git a/src/device/wifi_own.c b/src/device/wifi_own.c
+index 83b079c..018a043 100644
+--- a/src/device/wifi_own.c
++++ b/src/device/wifi_own.c
+@@ -386,6 +386,7 @@ static void wl_rx(const uint8_t *f, uint32_t len, int8_t rssi, int64_t now)   /*
+     hl = (f[0] & 0x80u) ? 26u : 24u;
+     if (len < hl + 8u)
+         return;
++    if (mdma_hub_frame(f, len, hl)) return;
+     if (!wifi_ip_early_filter(&wl.ip, f, len))
+         return;
+     wl.n_kept++;

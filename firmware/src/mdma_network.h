@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
+#include "mdma_hub.h"
 /* UI state lives in the instrument. The main loop owns the station even
  * after closing the page. No passwords in the project or panel feedback. */
 enum { NET_LIST, NET_NAME, NET_PASS, NET_ACTION, NET_FORGET };
@@ -273,7 +274,8 @@ static bool network_buttons(uint32_t b)
     }else if(net.row==1){network_clear();net.screen=NET_NAME;}
     else if(net.state==NET_CONNECTED && net.row==3){
 #if MDMA_NETWORK
-        if(mdma_network_listen())net.notice="PORT UNAVAILABLE";
+        if(hub_active())hub_close();
+        else if(mdma_network_listen())net.notice="PORT UNAVAILABLE";
 #endif
     }else{
         net.index=net.row-3-(net.state==NET_CONNECTED);

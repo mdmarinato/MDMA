@@ -269,7 +269,12 @@ static void app_idle(void)
     if (idle_ok) {
         midi_in();
 #ifdef MDMA_PANEL_LCD
-        /* DMA is independent. Keep reading MIDI during a large transfer. */
+        /* A full 240x240 frame takes about 77 ms at 12 MHz. Drain the
+         * station between strips without UI work or flash commits. */
+#if MDMA_NETWORK
+        extern void mdma_network_idle(void);
+        mdma_network_idle();
+#endif
         if (!fm1_lcd_done()) fm1_delay_us(20);
 #endif
     }

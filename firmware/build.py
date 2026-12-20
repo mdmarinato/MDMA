@@ -134,6 +134,7 @@ def prepare_radio(source):
     # protection. No app sources, linker scripts or launch code are applied.
     subprocess.run(["git", "apply", "--include=src/device/storage.c",
                     FIRMWARE / "patches/advanced.patch"], cwd=root, check=True)
+    subprocess.run(["git", "apply", FIRMWARE / "patches/hub.patch"], cwd=root, check=True)
     shutil.copyfile(root / "src/bsp/chip/ble_rf_tables_v15.h",
                     source / "firmware/gen/ble_rf_tables.h")
 
@@ -173,6 +174,7 @@ def main():
         tests = [FIRMWARE / "tests/run-all.sh"]
         if mode != "test":
             prepare_radio(source)
+            subprocess.run([sys.executable, FIRMWARE / "hub/prepare.py", source], check=True)
             env = dict(os.environ, JIELI_TOOLCHAIN=str(compiler), AC79_SDK=str(sdk),
                        PYTHON=sys.executable, BOARD="fm1", MODEL="pro",
                        DINGHY_DEFS=os.environ.get("DINGHY_DEFS", "") + " -Werror=implicit-function-declaration")

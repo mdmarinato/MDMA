@@ -16,10 +16,42 @@ static void advanced_strip(unsigned k,const char *name,int value,int low,int hig
     if(low<0)cv_rect(17-206*low/(high-low),y+21,1,8,C_WHITE);
 }
 
+static void panel_radio(uint16_t ink)
+{
+    static const char *const choices[HUB_COUNT]={
+        "BROWSER","NIGHTRIDE","FIP","FULL RADIO","STOP AUDIO"
+    };
+    panel_header("RADIO",ink);
+    if(!hub_active()){
+        bool ready=net.state==NET_CONNECTED && net.ip;
+        panel_row(57,64,true,ink);
+        panel_text(120,81,1,C_WHITE,ALIGN_CENTER,"PHONE OR COMPUTER");
+        panel_text(120,104,1,ink,ALIGN_CENTER,ready?"OCT+ START RADIO":"OCT+ OPEN WI-FI");
+        panel_text(120,149,1,C_WHITE,ALIGN_CENTER,"USE THE SAME PRIVATE NETWORK");
+        panel_text(120,172,1,PANEL_OFF,ALIGN_CENTER,"KEEP THE BROWSER OPEN FOR AUDIO");
+        panel_hint(panel_event?panel_event:"OCT- BACK",panel_event?ALERT:PANEL_OFF);
+        return;
+    }
+    char url[24]="http://";
+    network_address(url+7);
+    panel_text(120,55,1,ink,ALIGN_CENTER,hub_connected()?"BROWSER CONNECTED":"OPEN IN YOUR BROWSER");
+    panel_row(63,46,false,ink);
+    panel_text(120,80,1,C_WHITE,ALIGN_CENTER,url);
+    panel_text(111,99,1,PANEL_OFF,ALIGN_RIGHT,"CODE");
+    panel_text(120,99,1,C_WHITE,ALIGN_LEFT,hub_code());
+    panel_text(120,127,1,ink,ALIGN_CENTER,net.audio==2?"PLAYING":
+               hub_connected()?"PRESS PLAY IN BROWSER":"WAITING FOR BROWSER");
+    panel_text(120,145,1,C_WHITE,ALIGN_CENTER,hub_title());
+    panel_row(157,25,true,ink);
+    panel_text(120,173,1,ink,ALIGN_CENTER,choices[radio_choice]);
+    panel_text(120,201,1,PANEL_OFF,ALIGN_CENTER,"SELECT STATION    OCT+ CHOOSE");
+    panel_hint("ENV CLOSE RADIO    OCT- BACK",PANEL_OFF);
+}
+
 static void panel_advanced(void)
 {
     static const char *const names[ADV_COUNT]={
-        [ADV_BT]="BLUETOOTH",[ADV_WIFI]="WI-FI",[ADV_USB]="USB AUDIO",
+        [ADV_BT]="BLUETOOTH",[ADV_WIFI]="WI-FI",[ADV_RADIO]="RADIO",[ADV_USB]="USB AUDIO",
         [ADV_MIXER]="MIXER",[ADV_FX]="FX",[ADV_EQ]="EQ",
         [ADV_DYNAMICS]="DYNAMICS",[ADV_MIDI]="MIDI",[ADV_VISUAL]="METERS"
     };
@@ -32,6 +64,7 @@ static void panel_advanced(void)
         const char *layer=layer_label[selected_layer];
         const char *const values[ADV_COUNT]={
             [ADV_BT]=mdma_bt_status(),[ADV_WIFI]=net.state==NET_CONNECTED?"CONNECTED":net.active?"ON":"OFF",
+            [ADV_RADIO]=hub_active()?hub_connected()?"LINKED":"OPEN":"OFF",
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
             [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=layer
         };
@@ -40,6 +73,7 @@ static void panel_advanced(void)
         return;
     }
     if(advanced_row==ADV_WIFI){network_draw();return;}
+    if(advanced_row==ADV_RADIO){panel_radio(ink);return;}
     panel_header(advanced_row==ADV_BT?"BT AUDIO":names[advanced_row],ink);
     if(advanced_row==ADV_BT || advanced_row==ADV_USB){
         bool bt=advanced_row==ADV_BT;

@@ -61,7 +61,7 @@ static int panel_text(int x, int baseline, unsigned scale, uint16_t colour, unsi
     for (; *text; ++text, x += 6 * (int)scale) {
         const unsigned letter = (uint8_t)*text;
         /* City names encode accents. Network names use literal ASCII. */
-        const bool literal=page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_WIFI;
+        const bool literal=page==PAGE_ADVANCED && advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO);
         static const uint8_t at[]={0x3e,0x41,0x5d,0x55,0x1e},caret[]={4,2,1,2,4},star[]={0x14,8,0x3e,8,0x14};
         const unsigned base = literal ? letter : letter == '~' || letter == '`' ? 'A' : letter == '^' ? 'O' : letter;
         const uint8_t *bits = lcd_glyphs[(base >= 32 && base <= 126 ? base : '?') - 32];

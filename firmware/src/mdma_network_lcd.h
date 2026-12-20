@@ -16,6 +16,13 @@ static const char *network_status(void)
 #endif
     return (unsigned)net.state<=NET_FAILED?status[net.state]:"UNAVAILABLE";
 }
+static void network_address(char *p)
+{
+    for(int i=3;i>=0;--i){
+        p=panel_uint(p,(net.ip>>(8*i))&255u);
+        if(i)*p++='.';
+    }
+}
 static void network_draw(void)
 {
     const uint16_t ink=panel_city_colour(active_city);
@@ -55,13 +62,11 @@ static void network_draw(void)
             panel_hint("OCT+ CHOOSE    OCT- BACK",PANEL_OFF);
         }
     }else{
-        char ip[16],*p=ip;
-        for(int i=3;i>=0;--i){
-            p=panel_uint(p,(net.ip>>(8*i))&255u);
-            if(i)*p++='.';
-        }
+        char ip[16];
+        network_address(ip);
         panel_text(14,73,1,C_WHITE,ALIGN_LEFT,net.ip?ip:"2.4 GHZ / WPA2");
-        if(net.audio)panel_text(222,73,1,ink,ALIGN_RIGHT,"UDP 49152");
+        if(hub_active())panel_text(222,73,1,ink,ALIGN_RIGHT,"RADIO");
+        else if(net.audio)panel_text(222,73,1,ink,ALIGN_RIGHT,"UDP 49152");
         const unsigned first=net.row>5?net.row-5:0;
         for(unsigned k=first;k<network_choices() && k<first+6;++k){
             bool selected=net.row==k;
@@ -71,7 +76,7 @@ static void network_draw(void)
             if(k==0)label=net.ip?"DISCONNECT AND SCAN":"SCAN NETWORKS";
             else if(k==1)label="ENTER NETWORK NAME";
             else if(k==2)label=net.active?"TURN WI-FI OFF":"TURN WI-FI ON";
-            else if(k==3 && net.state==NET_CONNECTED)label=net.audio?"STOP LOCAL AUDIO":"RECEIVE PCM FROM COMPUTER";
+            else if(k==3 && net.state==NET_CONNECTED)label=hub_active()?"CLOSE RADIO":net.audio?"STOP LOCAL AUDIO":"RECEIVE PCM FROM COMPUTER";
             else {
                 unsigned i=k-3-(net.state==NET_CONNECTED);
                 label=net.items[i].ssid;
@@ -79,7 +84,7 @@ static void network_draw(void)
             }
             panel_text(15,y+13,1,selected?ink:C_WHITE,ALIGN_LEFT,label);
         }
-        panel_hint(net.audio==1?"WAITING FOR 44.1 KHZ STEREO PCM":
+        panel_hint(!hub_active() && net.audio==1?"WAITING FOR 44.1 KHZ STEREO PCM":
                    "TURN SELECT   OCT+ OPEN   OCT- BACK",PANEL_OFF);
     }
 }

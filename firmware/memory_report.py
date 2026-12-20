@@ -16,7 +16,7 @@ def measure(compiler, build):
 
     # Catch a host-only stub or a discarded radio interrupt handler before
     # promoting the package. Both mixers must be reachable in this same ELF.
-    required = {"isr_bti_bt", "isr_bti_slot", "mdma_bt_mix", "mdma_network_mix"}
+    required = {"isr_bti_bt", "isr_bti_slot", "mdma_bt_mix", "mdma_network_mix", "hub_open", "hub_input", "mdma_network_idle"}
     if not required.issubset(addresses):
         raise ValueError(f"Missing native radio symbols: {sorted(required - addresses.keys())}")
     for name in ("wifi_rxb", "wifi_txb", "mdma_usb_dma"):

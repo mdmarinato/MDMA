@@ -123,6 +123,11 @@ static void panel_help(void)
         }else if(advanced_row==ADV_WIFI){
             TIP("SELECT","CHOOSE ITEM");
             TIP("OCT+","ACCEPT");
+        }else if(advanced_row==ADV_RADIO){
+            TIP("OCT+","START LOCAL PAGE");
+            TIP("BROWSER","ENTER DISPLAY CODE");
+            TIP("SELECT","CHOOSE STATION");
+            TIP("ENV","CLOSE RADIO");
         }else if(advanced_row==ADV_USB){
             TIP("KNOB 1","USB PLAYBACK LEVEL");
             TIP("KNOB 2","USB RECORD SOURCE");

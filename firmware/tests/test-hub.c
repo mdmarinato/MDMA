@@ -1,0 +1,119 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* An in-memory IPv4 wire. Run both TCP endpoints through the pinned stack.
+ * Swapping the addresses preserves IP and TCP pseudo-header checksums. */
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "lwip/tcp.h"
+#include "mdma_hub.h"
+
+enum { LOCAL=0xc0000201u, REMOTE=0xc0000202u };
+static uint32_t now,start,end,blocks;
+static struct {uint8_t bytes[544];unsigned size;} wire[128];
+static char response[12000];
+static unsigned received,ready;
+static struct tcp_pcb *browser;
+uint32_t plat_ms(void){return now;}
+void mdma_radio_random(uint8_t *p,uint8_t n){memset(p,27,n);}
+void hub_audio(const uint8_t *data,uint32_t n)
+{
+    if(!n)return;
+    assert(n==8192);
+    for(unsigned i=0;i<n;i++)assert(data[i]==(uint8_t)i);
+    ++blocks;
+}
+int hub_output(uint32_t ip,const uint8_t *data,uint32_t length)
+{
+    assert(ip==REMOTE && end-start<128 && length<=544);
+    unsigned k=end++%128;
+    uint8_t *p=wire[k].bytes;
+    wire[k].size=length;
+    memcpy(p,data,length);
+    memcpy(p+12,data+16,4);
+    memcpy(p+16,data+12,4);
+    return 0;
+}
+static void pump(void)
+{
+    for(unsigned i=0;i<8;i++){
+        while(start!=end){
+            unsigned k=start++%128;
+            assert(hub_input(wire[k].bytes,wire[k].size)==0);
+        }
+        now+=80;
+        hub_poll(LOCAL);
+    }
+}
+static err_t read_reply(void *arg,struct tcp_pcb *pcb,struct pbuf *p,err_t err)
+{
+    (void)arg;
+    assert(err==ERR_OK);
+    if(!p){browser=0;return tcp_close(pcb);}
+    assert(received+p->tot_len<sizeof response);
+    received+=pbuf_copy_partial(p,response+received,p->tot_len,0);
+    response[received]=0;
+    tcp_recved(pcb,p->tot_len);
+    pbuf_free(p);
+    return ERR_OK;
+}
+static err_t connected(void *arg,struct tcp_pcb *pcb,err_t err)
+{
+    (void)arg;
+    assert(err==ERR_OK);
+    tcp_recv(pcb,read_reply);
+    ready=1;
+    return ERR_OK;
+}
+static void request(const char *text,unsigned size)
+{
+    received=0;
+    response[0]=0;
+    if(!browser){
+        ip4_addr_t remote={lwip_htonl(REMOTE)};
+        browser=tcp_new();
+        ready=0;
+        assert(browser && tcp_connect(browser,&remote,80,connected)==ERR_OK);
+        pump();
+        assert(ready);
+    }
+    assert(tcp_write(browser,text,size,TCP_WRITE_FLAG_COPY)==ERR_OK);
+    tcp_output(browser);
+    pump();
+}
+int main(void)
+{
+    assert(!hub_active() && hub_open(0)<0 && !hub_open(LOCAL));
+    assert(hub_active() && !hub_connected() && strlen(hub_code())==6);
+    const char *get="GET / HTTP/1.1\r\nHost: 192.0.2.1\r\n\r\n";
+    request(get,strlen(get));
+    assert(strstr(response,"200 OK") && strstr(response,"<title>MDMA") && !browser);
+    const char *bad="POST /poll HTTP/1.1\r\nX-MDMA: 000000\r\n\r\n";
+    request(bad,strlen(bad));
+    assert(strstr(response,"403") && !hub_connected() && !browser);
+    char buf[10000];
+    int n=snprintf(buf,sizeof buf,"POST /title HTTP/1.1\r\nx-mdma: %s\r\nContent-Length: 4\r\n\r\nTest",hub_code());
+    request(buf,7);
+    assert(!received);
+    request(buf+7,n-7);
+    assert(hub_connected() && !strcmp(hub_title(),"Test") && strstr(response,"200 OK"));
+    hub_command(HUB_FIP);
+    n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8192\r\n\r\n",hub_code());
+    for(unsigned i=0;i<8192;i++)buf[n+i]=(char)i;
+    for(unsigned i=0;i<20;i++){
+        request(buf,n+8192);
+        assert(strstr(response,"\r\n\r\n012") && blocks==i+1);
+    }
+    n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8193\r\n\r\n",hub_code());
+    request(buf,n);
+    assert(!browser && strstr(response,"403") && blocks==20);
+    now+=6100;
+    hub_poll(LOCAL);
+    assert(!hub_connected() && hub_active());
+    now+=120001;
+    hub_poll(LOCAL);
+    assert(!hub_active() && !*hub_code() && !*hub_title());
+    assert(!hub_open(LOCAL));
+    hub_poll(0);
+    assert(!hub_active());
+    puts("Radio HTTP page, pairing, station command, 20 stereo blocks, limits and teardown passed");
+}
