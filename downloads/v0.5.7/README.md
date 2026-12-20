@@ -1,6 +1,6 @@
-# MDMA 0.5.7 for FM-1
+# MDMA 0.5.7 for FM-1 · Historical release
 
-**Historical release.** This build has six layers, four scenes per city and a 16-step drum sequencer. For a new installation see the [current release](https://github.com/mdmarinato/MDMA/releases/latest).
+Six layers, four scenes per city and a 16-step drum sequencer. For new installations, use the [current release](https://github.com/mdmarinato/MDMA/releases/latest).
 
 [Download firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/mdma-0.5.7.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.5.7/SHA256SUMS) · [Original backup tool](https://raw.githubusercontent.com/mdmarinato/MDMA/2a4f244e9c49fee200760ffb3f3569806b5b1e02/docs/backup.html)
 
