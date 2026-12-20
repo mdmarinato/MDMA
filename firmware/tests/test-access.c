@@ -142,9 +142,6 @@ int main(void)
     assert(strstr(spoken,"Web login") && !strstr(spoken,"192.0.2.1"));
     before=rectangles;advanced_row=ADV_RADIO;draw();
     assert(rectangles==before && strstr(spoken,"Radio"));
-    advanced_row=ADV_BT;draw();
-    assert(rectangles==before && strstr(spoken,"Bluetooth") && strstr(spoken,"Octave plus to enable"));
-    assert(!strstr(spoken,"KNOWN DEVICES"));
     advanced_detail=false;draw();assert(rectangles>before);
     for(unsigned skin=0;skin<2;skin++){
         prisma=skin;

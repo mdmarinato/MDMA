@@ -66,12 +66,7 @@ static void reader_private_summary(void)
     if(advanced_row==ADV_BT){
         reader_word("Bluetooth");
         reader_word(mdma_bt_status());
-        if(!mdma_bt_enabled())reader_word("Octave plus to enable.");
-        else{
-            if(mdma_bt_pairing())reader_word("Choose FM1 BT Receiver. Octave plus stops pairing.");
-            else if(!mdma_bt_connected())reader_word("Octave plus to pair for 60 seconds.");
-            reader_word("Envelope disables.");
-        }
+        reader_word("Octave plus enable or pair. Envelope disables.");
     }else if(advanced_row==ADV_RADIO){
         static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio"};
         reader_word("Radio");

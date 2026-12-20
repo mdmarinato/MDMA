@@ -120,8 +120,7 @@ static void panel_help(void)
         TIP("OCT-","CANCEL OR GO BACK");
         TIP("ALGORITHM","CHANGE CITY");
         if(advanced_row==ADV_BT){
-            TIP("OCT+","TURN ON");
-            TIP("OCT+ AGAIN","PAIR FOR 60 SEC");
+            TIP("OCT+","ENABLE OR PAIR");
             TIP("ENV","DISABLE BLUETOOTH");
         }else if(advanced_row==ADV_WIFI){
             TIP("RADIO LOGIN","WEB LINK AND CODE");

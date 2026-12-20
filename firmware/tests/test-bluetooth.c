@@ -59,7 +59,7 @@ int main(void){
     fail=1;
     assert(mdma_bt_enable(1)<0 && !mdma_bt_enabled());
     fail=0;
-    assert(mdma_bt_enable(1)==0 && !strcmp(mdma_bt_status(),"ON - IDLE"));
+    assert(mdma_bt_enable(1)==0 && !strcmp(mdma_bt_status(),"READY"));
     now=UINT32_MAX-100;
     mdma_bt_pair(1);
     assert(!strcmp(mdma_bt_status(),"PAIRING"));
@@ -68,7 +68,7 @@ int main(void){
     assert(mdma_bt_pairing());
     ++now;
     mdma_bt_poll();
-    assert(!mdma_bt_pairing() && !strcmp(mdma_bt_status(),"ON - IDLE"));
+    assert(!mdma_bt_pairing() && !strcmp(mdma_bt_status(),"READY"));
     mdma_bt_pair(1);
     connected=1;
     mdma_bt_poll();
