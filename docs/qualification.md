@@ -1,3 +1,11 @@
+# Native build · 0.8.6-rc3
+
+[Image and checksum](../downloads/v0.8.6-rc3/README.md) · [Handoff](../retomada.md)
+
+SHA-256 `71064702e88651a74cb158486f950446b7bf719ecf562499618f8803831a8ea3`. The ten quick checks passed. The host display harness checked 2,680 frames without text collisions or out-of-bounds runs. All ten Advanced pages returned to their menu row in FM-1 Emu and preserved five save pairs. The full RC3 LCD tour passed on both skins. Physical tests and a fresh full verify run remain open.
+
+## Archived RC1 evidence
+
 # Software checks · MDMA 0.8.6-rc1
 
 [Candidate](../downloads/v0.8.6-rc1/README.md) · [Reproduce the checks](build.md) · [Release review](release-review.md) · [0.8.5 results](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/qualification.md)

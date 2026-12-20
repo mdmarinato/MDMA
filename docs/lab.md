@@ -9,7 +9,7 @@ Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](
 ## First minute
 
 1. Start playback. Press EDIT + LFO for ROUTES. Use OCT- or OCT+ until BASS appears.
-2. Select slot 1 with SELECT. Set knob 1 to SINE, knob 2 to FLT, knob 3 to +24 and knob 4 to 1.0 Hz. The cutoff moves at 1 Hz. Set knob 3 to zero to hear the base sound again.
+2. Select slot 1 with SELECT. Tap LFO until SINE appears, then set KNOB2 to FLT, KNOB3 to +24 and KNOB4 to 1.0 Hz. The cutoff moves at 1 Hz. Set KNOB3 to zero to hear the base sound again.
 3. Tap REC to cycle through ENVELOPE, TUNING, MUTES, SCOPE, STUDIO, LEVELS and back to ROUTES. HOME exits to LIST. From MAP, REC opens SCOPE directly and leaves the stage modulation page.
 4. To check the overload protection during a set, open MIXER → SEL → ENCODER TEST. Check the late block counter in SYSTEM before and after the set.
 
@@ -21,7 +21,7 @@ Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](
 | --- | --- | --- |
 | ![Four drum mute groups](screens/prisma-groups.png) | ![Live stereo meters and spectrum](screens/prisma-scope.png) | ![Firmware and device diagnostics](screens/prisma-system.png) |
 
-**Jump to a tool.** From any of the seven tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. Use OCT- and OCT+ to change the selected layer in ROUTES, ENVELOPE, TUNING, MUTES and SCOPE. PRESETS also works. Changing the layer leaves the tempo and tool selection intact. The header identifies the layer you will play. Tuning still applies across pitched layers, Mutes controls drum lanes and Scope shows the full mix.
+**Jump to a tool.** From any of the seven tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. Use OCT- and OCT+ to change the selected layer in ROUTES, ENV, TUNING, MUTES and SCOPE. PRESETS also works. Changing the layer leaves the tempo and tool selection intact. The header identifies the layer you will play. Tuning still applies across pitched layers, Mutes controls drum lanes and Scope shows the full mix.
 
 ## Modulation and tuning
 
@@ -31,28 +31,29 @@ Each layer has four routes. In MGR6 these and the other tool settings are tempor
 | --- | --- |
 | OCT- / OCT+ or PRESETS | Choose a layer. |
 | SELECT | Choose one of four slots on that layer. |
-| Knob 1 | OFF, sine LFO, triangle LFO, envelope or velocity. |
-| Knob 2 | Volume, pan, filter, resonance, reverb send, delay send, phaser, saturation or pitch. Pitch acts on pitched oscillators. Noise remains unpitched. |
-| Knob 3 | Signed depth from −127 to +127. The mixer sums the routes and clamps each control. Pitch is limited to approximately ±11.6% in frequency. |
-| Knob 4 | LFO rate from 0.1 to 12.0 Hz in 0.1 Hz steps. Envelope and velocity ignore rate. |
+| LFO | Cycle OFF, SINE, TRI, ENV, VEL and HOLD. |
+| KNOB1 | Choose a route A–D. |
+| KNOB2 | Volume, pan, filter, resonance, reverb send, delay send, phaser, saturation or pitch. Pitch acts on pitched oscillators. Noise remains unpitched. |
+| KNOB3 | Signed depth from −127 to +127. The mixer sums the routes and clamps each control. Pitch is limited to approximately ±11.6% in frequency. |
+| KNOB4 | LFO rate from 0.1 to 12.0 Hz in 0.1 Hz steps. Envelope and velocity ignore rate. |
 
-In ENVELOPE, knobs 1–4 set attack, decay, sustain and release. SELECT sets curvature and ALGORITHM sets amount. From LIST, press EDIT + ENV. SEL shows an existing active envelope route or connects the envelope to Filter in a free slot. Edit a route with LFO if all four slots are occupied. A time setting specifies the number of control blocks for a full-range ramp, plus one block. Shorter level changes finish sooner. Manual gates sustain while held. Percussive triggers have a bounded hold. The graph is a schematic of the control envelope.
+In ENV, KNOB1–KNOB4 set attack, decay, sustain and release. SELECT sets curvature and ALGORITHM sets amount. From LIST, press EDIT + ENV. SEL shows an existing active envelope route or connects the envelope to Filter in a free slot. Edit a route with LFO if all four slots are occupied. A time setting specifies the number of control blocks for a full-range ramp, plus one block. Shorter level changes finish sooner. Manual gates sustain while held. Percussive triggers have a bounded hold. The graph is a schematic of the control envelope.
 
-In TUNING, SELECT chooses one of twelve pitch classes and knob 1 adjusts it by up to 50 cents in either direction. Offsets repeat by octave. Incoming notes keep their MIDI note numbers. The outgoing MIDI stream does not transmit a tuning table.
+In TUNING, SELECT chooses one of twelve pitch classes and KNOB1 adjusts it by up to 50 cents in either direction. Offsets repeat by octave. Incoming notes keep their MIDI note numbers. The outgoing MIDI stream does not transmit a tuning table.
 
 ## Live edits
 
-- **Mute groups.** Set lane mutes on drum SEQ. Hold SEQ and tap SEL. In MUTES, SELECT chooses a scene. Turn knob 1 clockwise to capture its six mute bits, counterclockwise to forget the group, or turn knob 2 to recall immediately. Stored groups apply at the start of each bar for the manually selected scene. EMPTY leaves the current mutes in place. Drum Mutes follow the four scene names across cities during the session.
+- **Mute groups.** Set lane mutes on drum SEQ. Hold SEQ and tap SEL. In MUTES, SELECT chooses a scene. Turn KNOB1 clockwise to capture its six mute bits, counterclockwise to forget the group, or turn KNOB2 to recall immediately. Stored groups apply at the start of each bar for the manually selected scene. EMPTY leaves the current mutes in place. Drum Mutes follow the four scene names across cities during the session.
 - **Undo.** In SEQ, release the steps and press REC to undo or SEL to redo. The history stores six edits including kept takes, applied rhythms, pattern pastes and variation changes. A load or reset invalidates undo. REC on a held step clears its current edit bank.
 - **Step memory in 0.8.5.** PROJECT offers 64 shared records. The count marked FREE shows remaining records. An older MGR6 save opens with automatic writes paused. [Back up the original before converting](production.md#step-memory-and-migration).
-- **Step memory through RC2.** MGR6 still reserves 16 persistent records across all cities. In SYSTEM turn knob 1 clockwise to enable 48 additional records in RAM. The first 16 slots remain persistent. RAM+ appears in SEQ. The number on SYSTEM counts overflow records. Clear those records before disabling expansion. Edits that toggle drum hits can still change the persistent pattern mask.
+- **Step memory through RC2.** MGR6 still reserves 16 persistent records across all cities. In SYSTEM turn KNOB1 clockwise to enable 48 additional records in RAM. The first 16 slots remain persistent. RAM+ appears in SEQ. The number on SYSTEM counts overflow records. Clear those records before disabling expansion. Edits that toggle drum hits can still change the persistent pattern mask.
 - **Session limits.** MGR6 excludes the 48 extra records from saves and backups. MGR7 can store all 64 records. Undo history and uncommitted drafts are always temporary.
 
 ## Scope and diagnostics
 
 SCOPE takes a 512-frame mono average before the device master control. The audio service publishes a complete snapshot, then stops writing until the panel consumes it. The panel draws 216 samples from a rising zero crossing when available. Twelve triangular-window Goertzel measurements cover selected frequencies from 86 Hz to 11.6 kHz. L and R show the individual channel peaks. These are relative digital indicators. Opposite-polarity channels can cancel in the trace.
 
-Open **GLO → SYSTEM → OCT+**. Press GLO to return. Press **SEL** to start a new audio measurement. The timer continues on other pages. Opening encoder calibration in MIXER also restarts the measurement.
+Open **GLO → SYSTEM → OCT+**. Press OCT- to return. Press **OCT+** to start a new audio measurement. The timer continues on other pages. Opening encoder calibration in MIXER also restarts the measurement.
 
 | Readout | What to check |
 | --- | --- |

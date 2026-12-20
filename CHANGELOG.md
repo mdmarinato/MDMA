@@ -1,5 +1,14 @@
 # Release history
 
+## 0.8.6-rc3 · development
+
+- Keep [Advanced](docs/advanced.md) in the instrument. Add Files for City Designer USB transfers. Remove the separate wireless runtimes pending native integration.
+- Share melody rows in flash to free 126,464 bytes of the audio pool.
+
+## 0.8.6-rc2 · archived test
+
+- Add in-session monitoring, USB capture routes, layer editing, dynamics and MIDI CC. Use OCT+ and OCT- in GLO. Cycle modulation sources with LFO.
+
 ## 0.8.6-rc1 · testing
 
 - Enter Bluetooth, Wi-Fi, Mixer, USB output, FX chain / EQ, Dynamics, MIDI controller and Visualizers from [GLO → Advanced](docs/advanced.md). Review the restart and hold HOME + GLO for one second, then release to return.

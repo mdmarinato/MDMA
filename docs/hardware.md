@@ -1,4 +1,4 @@
-# FM-1 device checklist · 0.8.6-rc1
+# FM-1 device checklist · 0.8.6-rc3
 
 Start with the [candidate review](release-review.md). Also repeat the instrument checks below. Record device ID, firmware digest and any failure, with personal data removed.
 

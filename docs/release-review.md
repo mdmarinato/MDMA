@@ -1,3 +1,9 @@
+# Native development review · 0.8.6-rc3
+
+**Hold release.** [Resume here](../retomada.md). Verify project recovery, audio, USB and navigation on physical hardware. Wireless features from RC1 are absent in RC3.
+
+## Archive · the following checks apply to RC1 only
+
 # Final review · MDMA 0.8.6-rc1
 
 [Candidate and matching editor](../downloads/v0.8.6-rc1/README.md) · [Measurements](qualification.md) · [Controls](controls.md) · [Additional modes](advanced.md) · [Recovery](install.md#recovery)

@@ -4,13 +4,13 @@
 
 ## Play a transition
 
-1. Start PLAY. Count four beats. Hold EDIT and turn knob 1 to the left to soften the mix.
-2. Turn knob 2 up on the last beat. Release EDIT on beat one. The mix comes back and the echo decays. Try knob 3 for space or knob 4 for drive. The four knobs affect all sounding layers. [Both skins](screens.md#playing-live)
+1. Start PLAY/STOP. Count four beats. Hold EDIT and turn KNOB1 to the left to soften the mix.
+2. Turn KNOB2 up on the last beat. Release EDIT on beat one. The mix comes back and the echo decays. Try KNOB3 for space or KNOB4 for drive. The four knobs affect all sounding layers. [Both skins](screens.md#playing-live)
 3. In SEQ hold SEQ and tap OCT-. Choose a new variation. Hold SEQ and tap OCT+ to paste. Try REC to undo, then SEL to redo. [What gets copied](production.md#move-a-pattern)
 
 ## Choose any combination of drums
 
-Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with knob 4. Count the black keys from the left.
+Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with KNOB4. Count the black keys from the left.
 
 | Black key | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with knob
 
 SELECT picks the lane. The 16 white keys toggle hits. The footer lists the four active parameters. Press ENVELOPE to cycle through the following banks. Hold a white key for 275 ms, then turn a knob.
 
-| Bank | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
+| Bank | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
 | --- | --- | --- | --- | --- |
 | Dynamics | Velocity | Timing | Attack | Release |
 | Rules | Hit probability, 0–100% | Every 1–4 bars | 1–4 strikes | Tone |
@@ -36,7 +36,7 @@ Dynamics and rules enable the hit when you edit it. Rules belong to a lane, step
 
 ## Edit a melody
 
-In SEQ, release all steps and use OCT- and OCT+, or turn knob 4, to choose BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. A dash marks an AUTO step that follows the built-in phrase. Hold the step to see its full value. Hold the key and use knob 1 for MIDI pitch 24–96, knob 2 for mode, knob 3 for octave or knob 4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
+In SEQ, release all steps and use OCT- and OCT+, or turn KNOB4, to choose BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. A dash marks an AUTO step that follows the built-in phrase. Hold the step to see its full value. Hold the key and use KNOB1 for MIDI pitch 24–96, KNOB2 for mode, KNOB3 for octave or KNOB4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
 
 Step memory holds **16 shared records** in MGR6 or **64** in [MGR7](production.md#step-memory-and-migration). A group of four adjacent melodic steps costs one record. Each edited drum shape, rule or bus lock costs one record. A full set of 64 edited melodic steps uses all 16 records. Returning all values in a record to neutral frees it. Back up before upgrading. Older firmware can reject saves with the new step types.
 
@@ -44,7 +44,7 @@ Step memory holds **16 shared records** in MGR6 or **64** in [MGR7](production.m
 
 1. Tap **ARP**. It opens enabled. Choose a layer with **OCT- and OCT+**. PRESETS changes the city. READY means the arpeggiator is enabled. MIDI WAIT means the external clock is stopped.
 2. Hold a chord on the white keys, even with all six layers off. While PLAYING, colored bars mark held keys and a white bar marks the sounding step. Release the keys to stop. With an external clock, start the MIDI transport on the source.
-3. Turn knob 1 for note order, knob 2 for speed, knob 3 for octaves and knob 4 for note length. Percussive sounds still decay naturally.
+3. Turn KNOB1 for note order, KNOB2 for speed, KNOB3 for octaves and KNOB4 for note length. Percussive sounds still decay naturally.
 4. Tap the last black key for DIRECT play. Tap it again to resume arpeggiation. Press **ARP** to exit.
 
 Hold **GLO** for the [current controls](screens.md#arpeggiator). The full shortcut list follows. Black keys count from the left.
@@ -63,7 +63,7 @@ Hold **GLO** for the [current controls](screens.md#arpeggiator). The full shortc
 
 ## MIDI
 
-**Learn a controller.** Open GLO → MIDI LEARN with SEL. Turn SELECT to a target, press SEL and move one controller. SEL cancels learning. ENV clears the selected mapping. FREE means there is no assignment. Leaving this page disarms learning.
+**Learn a controller.** Open GLO → MIDI LEARN with OCT+. Turn SELECT to a target, press OCT+ and move one controller. OCT- cancels learning. ENV clears the selected mapping. FREE means there is no assignment. Leaving this page disarms learning.
 
 MIDI Continue preserves the position and starts a new tempo measurement so the pause does not affect BPM. Start resets the position.
 

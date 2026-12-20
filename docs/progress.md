@@ -2,9 +2,8 @@
 
 ## Resume
 
-- Test package **0.8.6-rc1** at [da372f4](https://github.com/mdmarinato/MDMA/commit/da372f4451f1e553d934e78250d12660f542e406). [Draft PR #29](https://github.com/mdmarinato/MDMA/pull/29) keeps stable 0.8.5 unchanged.
-- Start with the [release review](release-review.md) and the [hardware checklist](hardware.md). Test only on a backed-up FM-1. No physical sign-off yet.
-- Use [build and test](build.md) to reproduce the [software results](qualification.md). Record any device failures before choosing the next candidate or requesting release approval.
+- Start with [retomada.md](../retomada.md). RC3 is native only. RC2 preserves the separate wireless runtimes.
+- Next step is an in-session Wi-Fi scan. Hardware approval remains open.
 
 ## Integration notes
 

@@ -1,6 +1,6 @@
 # MDMA Studio and project guide
 
-**Testing 0.8.6-rc1** · [Use the matching editor](../downloads/v0.8.6-rc1/README.md) in normal instrument mode. The city backup format follows 0.8.5. Router and Wi-Fi settings are separate and excluded from project exports.
+**Testing 0.8.6-rc3** · [Use the matching editor](../downloads/v0.8.6-rc3/README.md) in normal instrument mode. The city backup format follows 0.8.5. Router and Wi-Fi settings are separate and excluded from project exports.
 
 [Download 0.8.5](../downloads/v0.8.5/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
 
@@ -12,7 +12,7 @@ Use the [control guide](controls.md) to play, shape the selected instrument, swi
 
 ### Shape a phrase while it plays
 
-Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Space or 4 for Drive. Try adding echo on the last two beats, then release EDIT on the downbeat. The four controls act together across the mix. Release EDIT or stop to return smoothly to your current settings. The gesture is temporary and leaves saved controls alone. The same gesture works on MAP and MIX in either skin.
+Start playback in LIST. Hold EDIT and turn KNOB1 for Tone, 2 for Echo, 3 for Space or 4 for Drive. Try adding echo on the last two beats, then release EDIT on the downbeat. The four controls act together across the mix. Release EDIT or stop to return smoothly to your current settings. The gesture is temporary and leaves saved controls alone. The same gesture works on MAP and MIX in either skin.
 
 ### Move a pattern
 
@@ -30,7 +30,7 @@ Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Sp
 | Prisma | ![Prisma Lead](screens/prisma-city-lead.png) | ![Prisma Bass](screens/prisma-city-bass.png) |
 | Classic | ![Classic Lead](screens/classic-city-lead.png) | ![Classic Bass](screens/classic-city-bass.png) |
 
-1. Start with a disposable copy of your project. Hold FX, turn SELECT to STUDIO and release FX. Select bank 13 for Lead or 14 for Bass. Turn knob 1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
+1. Start with a disposable copy of your project. Hold FX, turn SELECT to STUDIO and release FX. Select bank 13 for Lead or 14 for Bass. Turn KNOB1 past the original cycles to **CITY 4**, **CITY 8** or **CITY 16**. The number counts bars. Each layer can use its own length.
 2. Try Lead with density 0, accent 86 and Pluck reply 85. Add Bass with glide 72, body 82 and Lead triangle 88. Manual steps and Alien voices retain priority. The Bass cycle accents existing percussion. The Lead cycle adjusts the generated ambience and Sparks.
 3. In Babilônia and São Paulo compare Groove with Tension. Listen for the second-bar answer and the final pickup. Intro leaves space, Groove settles, Tension anticipates the beat and Peak doubles the pickup. Chains keep moving through the phrase. A queued city starts its own call at the bar line.
 4. In the offline editor, enable MGR7 on a copy and click **Try City 8 bars**. Compare scenes over four bars or export the full eight bars. Try the colour controls one at a time. Compare the two Bass filters with the same notes. Listen for changes in the attack of Pluck and Sparks. The Smooth setting adds one output frame.
@@ -47,7 +47,7 @@ The table follows 0.8.5. For an older installation, use its [matching guide](../
 | LIST, MAP or MIXER | Press black keys 1–4. | Choose the Intro, Groove, Tension or Peak drum scene directly. |
 | ARP | Hold white keys. Use OCT- / OCT+ for layers and PRESETS for cities. | Play even if every layer was off. A city change during playback waits for the bar. |
 | ARP · Scenes | Select Peak on the fourth black key and hold a chord for several bars. | Peak stays selected. Keys 5–10 toggle layers. SEL switches to Direct. |
-| GLO → MIDI LEARN | Open with SEL. Turn SELECT to a target, press SEL and move a MIDI controller. | SEL cancels learning. ENV clears the selected assignment. |
+| GLO → MIDI LEARN | Open with OCT+. Turn SELECT to a target, press OCT+ and move a MIDI controller. | OCT- cancels learning. ENV clears the selected assignment. |
 | ARP · Fill | Start drums, turn ALGORITHM and tap REC. | A two-step fill plays on the last two steps of the next bar. Tap REC again before the bar to cancel. |
 | SEQ · Drums | Press ALL with no lanes muted, then press it again. | All lanes mute together. If any are muted, ALL clears the mutes. |
 | MAP | Press SEL for STATIC VIEW. Tap REC to open Scope. | Audio continues. Press SEL again for LIVE VIEW. |
@@ -72,16 +72,16 @@ Open the standalone [City Designer](backup.html) in a modern browser. Save the r
 | --- | --- |
 | ![Prisma Phrase](screens/prisma-phrase.png) | ![Classic Phrase](screens/classic-phrase.png) |
 
-**On the FM-1** hold FX and turn SELECT to STUDIO, then turn SELECT to **13 · PHRASE**. Start with an unused variation. Enable the Lead and Pluck layers and select Groove. Start with knob 1 on **4 BAR**, knob 2 on **AUTO**, knob 3 at **86** and knob 4 at **85**. The settings are temporary in MGR6.
+**On the FM-1** hold FX and turn SELECT to STUDIO, then turn SELECT to **13 · PHRASE**. Start with an unused variation. Enable the Lead and Pluck layers and select Groove. Start with KNOB1 on **4 BAR**, KNOB2 on **AUTO**, KNOB3 at **86** and KNOB4 at **85**. The settings are temporary in MGR6.
 
 **In City Designer** enable MGR7 in a local copy. Select **Try Lead**, then **Compare off / on**. This renders two mixes without touching the device. Play either loop. Starting the other player moves its playhead to the current position. The score follows the active loop, with Bass in blue, Lead in mint and Pluck in amber. Bass and Lead bars show gate duration and Pluck marks show attacks. New edits take effect on the next render. **Reset phrasing** clears all four settings. Undo restores them.
 
 | Control | What to listen for |
 | --- | --- |
-| Knob 1 · Lead cycle | Off keeps the existing generator. Choose 4, 2 or 1 bar. The full cycle plays a motif, answers it, varies it and resolves to the root. |
-| Knob 2 · Density | Auto or 100 plays the scored pattern. At 1–99%, repeatable thinning leaves more space and keeps downbeats and the final resolution. |
-| Knob 3 · Accent | Turn up to soften weaker subdivisions relative to the downbeat. |
-| Knob 4 · Pluck reply | Turn up to answer Lead gaps on steps 7 and 15. The reply can replace an automatic Pluck hit. Zero preserves the original Pluck pattern. |
+| KNOB1 · Lead cycle | Off keeps the existing generator. Choose 4, 2 or 1 bar. The full cycle plays a motif, answers it, varies it and resolves to the root. |
+| KNOB2 · Density | Auto or 100 plays the scored pattern. At 1–99%, repeatable thinning leaves more space and keeps downbeats and the final resolution. |
+| KNOB3 · Accent | Turn up to soften weaker subdivisions relative to the downbeat. |
+| KNOB4 · Pluck reply | Turn up to answer Lead gaps on steps 7 and 15. The reply can replace an automatic Pluck hit. Zero preserves the original Pluck pattern. |
 
 The Lead sound origin selects the motif. Intro thins it, Tension adds an anticipation and Peak adds pickup notes. A manual note, rest or tie overrides Auto on its lane. Alien Lead retains its own generator. These controls apply across the set. No extra step records are allocated.
 
@@ -95,16 +95,16 @@ The Lead sound origin selects the motif. Intro thins it, Tension adds an anticip
 
 | Control | Starting value | Listen for |
 | --- | ---: | --- |
-| Knob 1 · Bass cycle | 4 BAR | The sound origin selects one of 19 motifs. A cycle of four, two or one bar follows the scene. OFF restores the previous generator. |
-| Knob 2 · Glide | 72 | Connected attacks glide. A rest breaks the slide. |
-| Knob 3 · Bass body | 82 | Blend in the fundamental. Compare with zero on the same pattern. |
-| Knob 4 · Lead triangle | 88 | Soften the Lead waveform without changing its note sequence. |
+| KNOB1 · Bass cycle | 4 BAR | The sound origin selects one of 19 motifs. A cycle of four, two or one bar follows the scene. OFF restores the previous generator. |
+| KNOB2 · Glide | 72 | Connected attacks glide. A rest breaks the slide. |
+| KNOB3 · Bass body | 82 | Blend in the fundamental. Compare with zero on the same pattern. |
+| KNOB4 · Lead triangle | 88 | Soften the Lead waveform without changing its note sequence. |
 
 **In City Designer** choose **Try Lead**, **Try Bass / Synth**, then **Compare both banks**. The first four-bar take bypasses banks 13 and 14. The second uses the current settings. Each bank also has its own comparison button that leaves the other bank unchanged. Both takes share the city, scene, swing, tempo and step edits. Start the other player to follow the same position in the loop. The score and caption follow playback.
 
 **Compare scenes** works on both MGR6 and MGR7. In Offline export, choose different scenes for A and B, then render. Both use the full mix for four bars. Changing the comparison leaves the selected scene, saved patterns and project format untouched. Start with Groove and Tension in Babilônia or São Paulo. Listen for differences in drums and accents when the Bass attacks line up.
 
-**Match loop levels** attenuates the louder player to the lower RMS at render time. Uncheck and render again to compare original levels. WAV downloads always contain the original levels. All comparisons run locally and leave the open set unchanged. The project controls show the bank and knobs 1–4 numbers used by the FM-1.
+**Match loop levels** attenuates the louder player to the lower RMS at render time. Uncheck and render again to compare original levels. WAV downloads always contain the original levels. All comparisons run locally and leave the open set unchanged. The project controls show the bank and KNOB1–KNOB4 numbers used by the FM-1.
 
 ## Install and verify
 
@@ -114,9 +114,9 @@ Follow the [installation and recovery guide](install.md). Keep the original back
 
 **0.8.5.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
 
-**0.8.2.** This older version starts in MGR6 with 16 records. SYSTEM knob 1 enables 48 additional temporary records. Knob 2 arms MGR7 and pauses autosave until a full save.
+**0.8.2.** This older version starts in MGR6 with 16 records. SYSTEM KNOB1 enables 48 additional temporary records. KNOB2 arms MGR7 and pauses autosave until a full save.
 
-**RC2 labels.** CITIES means MGR6. PROJECT means MGR7. Turn SELECT for the format identifier. On RC2, knob 2 arms project mode and pauses autosave until you save all cities. RC3 opens in project mode automatically on writable flash.
+**RC2 labels.** CITIES means MGR6. PROJECT means MGR7. Turn SELECT for the format identifier. On RC2, KNOB2 arms project mode and pauses autosave until you save all cities. RC3 opens in project mode automatically on writable flash.
 
 A melodic record holds four adjacent steps. A drum shape, rule or lock uses one record. Toggling drum hits only changes masks. MGR7 includes 24 routes, six envelopes, twelve tuning offsets, four mute groups and 56 Studio values. SYSTEM shows free records in 0.8.5. The sequencer has 16 steps.
 
@@ -144,7 +144,7 @@ If an autosave is already writing, stop playback and let it finish before trying
 
 Hold FX and turn SELECT to COLOR or choose **MIXER → SEL → SPACE / FX** for Space. In Studio, SELECT changes bank and knobs 1 through 4 edit the row values. Studio settings apply across the set. In MGR6 these are session controls.
 
-| Bank | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
+| Bank | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
 | --- | --- | --- | --- | --- |
 | Duck | Depth | Attack | Release | Curve |
 | Dynamics | Trigger lane | Target | MIDI response | Drum transient |
@@ -163,8 +163,8 @@ Hold FX and turn SELECT to COLOR or choose **MIXER → SEL → SPACE / FX** for 
 
 - **Ducking.** Trigger 0–5 selects Kick, Hat, Open, Clap, Perc or Noise. 6 disables triggering. Targets 0–3 select bass and synth, bass, synth or off. Zero depth, attack and release retain the original response. MIDI response acts on Bass, Lead and Amb with neutral velocity 100.
 - **Motion.** Use MAP for XY motion. Paths 0–5 select the original behavior, circle, ellipse, pendulum, smooth random or Lissajous. X destinations 0–3 select pan, filter, reverb or delay. Y swaps the first two. CYCLES counts complete paths in eight beats. Choose a custom path to hear the motion settings. Morph interpolates pan, filter, resonance and sends at scene or city changes. Pattern changes stay on bar boundaries.
-- **Energy.** In Studio, knobs 1–4 set the extra intensity for Intro, Groove, Tension and Peak respectively. At zero there is no extra effect. Raising a value opens the filter, adds reverb and drive across all six layers and can add hat and percussion hits. Each drum scene has one shared value. Some generated parts also follow the scene.
-- **Rhythm.** For a Euclidean draft try lane 4, five pulses, length 16 and rotation 2. In SEQ on Drums turn knob 1 to draft, knob 2 clockwise to preview and knob 3 clockwise to apply. Turn knob 2 left to cancel. Length zero restores the original draft. Accent and chance affect that lane during playback. Zero chance control leaves all hits eligible.
+- **Energy.** In Studio, KNOB1–KNOB4 set the extra intensity for Intro, Groove, Tension and Peak respectively. At zero there is no extra effect. Raising a value opens the filter, adds reverb and drive across all six layers and can add hat and percussion hits. Each drum scene has one shared value. Some generated parts also follow the scene.
+- **Rhythm.** For a Euclidean draft try lane 4, five pulses, length 16 and rotation 2. In SEQ on Drums turn KNOB1 to draft, KNOB2 clockwise to preview and KNOB3 clockwise to apply. Turn KNOB2 left to cancel. Length zero restores the original draft. Accent and chance affect that lane during playback. Zero chance control leaves all hits eligible.
 - **Editing.** In SEQ release the step, then tap REC to undo and SEL to redo while redo history is available. Six gestures are retained. Switching sets invalidates history. The editor keeps up to 32 changes per loaded set.
 - **Sound.** Filter 0–2 selects classic, TPT or four-pole ladder. Room 1 selects a four-delay feedback network. HOLD uses its own deterministic sequence. Sync sets one cycle per 1–8 beats across periodic modulation routes. Zero restores per-route rates in tenths of a hertz. Lookahead adds 44 or 88 frames at 44.1 kHz.
 - **Levels.** The bar counter follows the audible step through step 16. LAYER AT FULL SCALE flags an individual layer at its meter limit. MASTER LIMITER ACTIVE signals soft limiting on the combined output. Check the processor guard in the mixer for reduced processing. Under load the firmware may reduce drum rate, fade the room, simplify EQ and modulation updates, and bypass optional smoothing and dither. With lookahead it retains the selected delay and uses fixed attenuation. The emergency tier suspends Amb widening and master tone controls while retaining trim.
