@@ -1,15 +1,17 @@
-# MDMA accessibility preview
+# MDMA 0.8.6-rc8 test handoff
 
-The [USB preview](docs/accessibility.md) is isolated from the current RC5 trial. Its internal build is labeled 0.8.6-rc6. The public test package stays on PR 29. Review RC5 feedback and obtain owner approval before staging RC7. Remove firmware/preview.sha256 during promotion.
+Stable firmware stays at 0.8.5. Keep [RC7](downloads/v0.8.6-rc7/README.md) available for comparison. Do not promote this test until the owner confirms the physical FM-1 results.
 
-## MDMA 0.8.6-rc5 handoff
+## RC7 reports
 
-[Draft PR 29](https://github.com/mdmarinato/MDMA/pull/29) · [Firmware and editor](downloads/v0.8.6-rc5/README.md) · [Software checks](docs/qualification.md) · [Device tests](docs/hardware.md)
+The owner heard FIP briefly. Nightride failed near startup. Both photos show vector 1, RETI 00000470, RETS 020148E8, DEBUG 00080000, STACK 01C7BFFC and trace 0000046F, 020138A0, 02013898, 020138A0. The matching RC7 rebuild locates the timer interrupt at 0200046E. The application was painting a rectangle. Investigate the radio supply before changing the drawing code. Full Radio has a separate upstream stream issue.
 
-**Status.** Stable firmware is 0.8.5. RC5 continues the unified RC3 branch. RC4 was used on a separate experimental branch. Keep the old packages pinned. Wait for the owner to test this exact image and approve publication.
+## RC8 work
 
-- GLO and Advanced share the same scrolling list and OCT navigation. ALGORITHM selects a city in the four editing sections. The Bluetooth page shows session peers by short identifier.
-- [Radio](docs/advanced.md#radio) hosts a local HTML page on demand. Keep the browser open to decode the file or station. Nightride and FIP worked with a Chromium test receiver. Full Radio redirected to HTML. Recheck its endpoint before promoting it.
-- The pinned display setup now includes the Dinghy 0.6.1 fix. The two RC2 resets have no confirmed cause. Retest the MIDI and keyboard paths with Wi-Fi active, then check simultaneous USB recording and audio load on real hardware.
-
-Run `make check`, `make quick` and `python3 firmware/build.py verify`. The host tests now include a TCP loopback test for Radio. Reproduce display navigation with the pinned FM-1 emulator using the commands in the [build guide](docs/build.md).
+- [ ] Check the FM-1 supply setup before either wireless mode starts. Test successful and failed readback.
+- [ ] Recheck station endpoints, replace the unavailable preset and test browser audio through the firmware receiver.
+- [ ] Add the MDMA GitHub link and contextual help for mouse, keyboard and touch.
+- [ ] Test two quick GLO taps, single-tap navigation, held help, LED feedback and shared layer labels in both skins.
+- [ ] Distinguish the shared Radio login from direct UDP input in the list, help, Reader and guide.
+- [ ] Rebuild, verify the package, run host and emulator checks and publish pinned test links.
+- [ ] On the FM-1, test cold start, local file, live stations, switching, playback with a groove, USB, LEDs and controls. Note any fault screen and version. Keep codes and network names private.
