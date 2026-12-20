@@ -20,7 +20,7 @@ index dbd8b68..2f6414c 100644
  
  void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) */
  {
-@@ -370,33 +374,47 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+@@ -370,33 +374,54 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
      p = fm1_audio_pending();
      fm1_audio_ack_aux(p);
      if (p & FM1_AUDIO_HALF) {
@@ -38,8 +38,15 @@ index dbd8b68..2f6414c 100644
 +            int32_t v = (o[i] * level) >> 12;
              o[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : v;
          }
++#if defined(MDMA_TARGET) && FELUCCA_UAC
++        const unsigned capture_route=usb_route;
++        if(uac.feed)
++            for(b=0;b<HALF_FRAMES;b+=32u)
++                uac_tap(usb_capture_pair_block(o+2u*b,capture_route),32u);
++#else
          for (b = 0; b < HALF_FRAMES; b += 32u)
              UAC_ONLY(uac_tap(o + 2u * b, 32u));   /* the computer records what the speaker plays */
++#endif
 +#pragma clang loop unroll_count(4)
          for (i = 0; i < HALF_WORDS; i++)
              o[i] <<= 7;

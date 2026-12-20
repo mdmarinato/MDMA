@@ -67,14 +67,19 @@ int main(void)
     sweep=0;app_loop();
     assert(!pending_scan);
     controls(0,0,0,-1);
-    controls(0,DOWN(SEL),0,0);
+    controls(DOWN(OCTUP),DOWN(OCTUP),0,0);controls(0,0,0,0);
     assert(screen==PASSWORD);
+    controls(DOWN(OCTUP),DOWN(OCTUP),1,0);controls(0,0,0,0);
+    assert(length==1 && input[0]=='0' && screen==PASSWORD);
+    controls(DOWN(OCTDN),DOWN(OCTDN),1,0);controls(0,0,0,0);
+    assert(length==2 && input[1]=='A' && screen==PASSWORD);
+    clear_input();
     controls(0,0,127,0);
-    controls(0,DOWN(SEL),0,0);
+    controls(DOWN(OCTUP),DOWN(OCTUP),0,0);controls(0,0,0,0);
     assert(!connected && length==7);
     type_key(7,0);dirty=1;app_frame();
     assert(!bad_text && !strcmp(input,"abcdefgh"));
-    controls(0,DOWN(SEL),0,0);
+    controls(DOWN(OCTUP),DOWN(OCTUP),0,0);controls(0,0,0,0);
     assert(connected && !length);
     for (unsigned i=0;i<sizeof input;i++)assert(!input[i]);
     app_loop();assert(count==1 && network[0].saved==0);
@@ -121,6 +126,6 @@ int main(void)
     dirty=1;app_frame();
     assert(key_char(25,0)=='z' && key_char(25,DOWN(OCTUP))==':');
     type_key(26,0);assert(length==31);
-    controls(0,DOWN(HOME),0,0);assert(!length && screen==BROWSE);
+    controls(DOWN(OCTDN),DOWN(OCTDN),0,0);controls(0,0,0,0);assert(!length && screen==BROWSE);
     puts("Wi-Fi browser, masked entry, join, forget and bounded stereo playback passed");
 }

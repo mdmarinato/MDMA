@@ -52,13 +52,14 @@ for (const [row,name] of pages.entries()) {
   const saves=()=>Array.from({length:5},(_,i)=>flashPair(x,i));
   advance(780);
   const home=screen(), before=saves();
-  tap(7);x.fm1_enc(0,-1);advance(135);tap(3);
+  tap(7);x.fm1_enc(0,-1);advance(135);tap(1);
+  x.fm1_enc(0,-1);advance(135);tap(1);
   x.fm1_enc(0,row);advance(135);
   if(captures){
     x.fm1_key(7,1);advance(240);capture("help");
     x.fm1_key(7,0);advance(45);
   }
-  tap(3);capture("confirm");
+  tap(1);capture("confirm");
   const confirmation=screen();
   tap(1);advance(500);
   const entered=screen();capture("mode");

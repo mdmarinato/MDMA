@@ -44,7 +44,7 @@ static const char *motion_value(unsigned param,char *number)
 
 static void panel_motion(void)
 {
-    static const char *const controls[]={"SELECT","ALGORITHM","KNOB 1","KNOB 2","KNOB 3","KNOB 4"};
+    static const char *const controls[]={"SELECT","ALGORITHM","KNOB1","KNOB2","KNOB3","KNOB4"};
     static const char *const names[]={"X","Y","PATH","CYCLES","SIZE","REVERB"};
     const uint16_t ink=display_palette->accent;
     panel_header("MOTION",ink);
@@ -56,8 +56,8 @@ static void panel_motion(void)
         panel_text(81,y+15,1,PANEL_OFF,ALIGN_LEFT,names[i]);
         panel_text(226,y+15,1,C_WHITE,ALIGN_RIGHT,motion_value(motion_control[i],digits));
     }
-    panel_text(120,214,1,ink,ALIGN_CENTER,studio[XY_PATH]?"CYCLES PER EIGHT BEATS":"TURN KNOB 1 TO USE CUSTOM SETTINGS");
-    panel_text(120,232,1,PANEL_OFF,ALIGN_CENTER,project_mode?"RELEASE RECORD TO RETURN":"TEMPORARY UNTIL SAVED AS A PROJECT");
+    panel_text(120,214,1,ink,ALIGN_CENTER,studio[XY_PATH]?"CYCLES PER EIGHT BEATS":"TURN KNOB1 TO USE CUSTOM SETTINGS");
+    panel_text(120,232,1,PANEL_OFF,ALIGN_CENTER,project_mode?"RELEASE REC TO RETURN":"TEMPORARY UNTIL SAVED AS A PROJECT");
 }
 
 static int axis_value(unsigned axis,uint32_t mix,uint32_t fx)

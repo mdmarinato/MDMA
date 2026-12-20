@@ -213,8 +213,8 @@ static void navigation(void)
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(perf_focus==PERF_FILL);
     fm1_ms+=2700;panel_render();assert(perf_focus==PERF_PLAY);
     press(BTN_SEL);assert(!arp_on && !learn_armed);
-    press(BTN_GLO);release(BTN_GLO);global_row=GLO_MIDI;press(BTN_SEL);assert(page==PAGE_MIDI);
-    press(BTN_SEL);fm1_ms+=4000;panel_render();assert(learn_armed);
+    press(BTN_GLO);release(BTN_GLO);global_row=GLO_MIDI;press(BTN_OCT_UP);assert(page==PAGE_MIDI);
+    press(BTN_OCT_UP);fm1_ms+=4000;panel_render();assert(learn_armed);
     learned_cc[learn_target]=12;press(BTN_ENV);assert(!learn_armed && !learned_cc[learn_target]);
     press(BTN_HOME);arp_poll();panel_key(25);
     assert(qa_ready_mask==3 && groove_enabled==3 && !mix_break);
@@ -417,7 +417,19 @@ static void recording_and_shortcuts(void)
     routes[1][2].source=MOD_OFF;press(BTN_SEL);
     assert(envelope_slot(1)==2 && routes[1][2].target==MIX_FLT);
     press(BTN_SEL);assert(lab_tab==LAB_MATRIX && lab_slot==2);
-    press(BTN_LFO);assert(page==PAGE_HOME);
+    press(BTN_LFO);assert(page==PAGE_LAB && routes[1][2].source==MOD_VEL);
+    press(BTN_SEL);assert(page==PAGE_HOME);
+    knob_bank=BANK_MIX;
+    press(BTN_LFO);release(BTN_LFO);assert(knob_bank==BANK_LFO);
+    for(unsigned i=0;i<MOD_SOURCES;i++){
+        unsigned old=routes[1][2].source;
+        press(BTN_LFO);release(BTN_LFO);
+        assert(routes[1][2].source==(old+1)%MOD_SOURCES);
+    }
+    enc[ENC_KNOB1]=1;panel_scan_knobs();
+    assert(lab_slot==3 && routes[1][2].source==MOD_VEL);
+    press(BTN_LFO);fm1_ms+=240;release(BTN_LFO);
+    assert(routes[1][3].source==MOD_ENV && listen_mask==63u);
     puts("LIST takes, overdub, cancellation, undo, full memory, draft isolation and envelope linking passed");
 }
 

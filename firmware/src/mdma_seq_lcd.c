@@ -145,15 +145,15 @@ static void panel_seq(void)
                 panel_text(x+27,223,1,pending && (i==1 || i==2)?C_WHITE:colour,ALIGN_CENTER,actions[i]);
             }
             panel_text(120,236,1,pending?colour:PANEL_OFF,ALIGN_CENTER,pending?
-                (draft.preview?"LISTENING   KNOB 2 OR 3 LEFT CANCEL":"NEW RHYTHM   KNOB 2 OR 3 LEFT CANCEL"):
+                (draft.preview?"LISTENING   KNOB2/KNOB3 LEFT CANCEL":"NEW   KNOB2/KNOB3 LEFT CANCEL"):
                 (drum_mutes==63?"ALL DRUMS MUTED":"HOLD STEP TO EDIT"));
         }
         else if(draft_matches(active_city,slot)){
-            panel_text(120,221,1,colour,ALIGN_CENTER,draft.preview?"LISTENING TO NEW RHYTHM":"NEW RHYTHM   KNOB 2 RIGHT LISTEN");
-            panel_text(120,234,1,C_WHITE,ALIGN_CENTER,"KNOB 3 APPLY   2 OR 3 LEFT CANCEL");
+            panel_text(120,221,1,colour,ALIGN_CENTER,draft.preview?"LISTENING TO NEW RHYTHM":"NEW RHYTHM   KNOB2 RIGHT LISTEN");
+            panel_text(120,234,1,C_WHITE,ALIGN_CENTER,"KNOB3 APPLY   KNOB2/KNOB3 LEFT CANCEL");
         }else{
-            panel_text(120,221,1,colour,ALIGN_CENTER,"KNOBS   1 GENERATE  2 LISTEN  3 APPLY");
-            panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,drum_mutes==63?"ALL DRUMS MUTED   KNOB 4 LAYER":"KNOB 4 LAYER    HOLD STEP TO EDIT");
+            panel_text(120,221,1,colour,ALIGN_CENTER,"KNOB1 NEW  KNOB2 HEAR  KNOB3 APPLY");
+            panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,drum_mutes==63?"ALL DRUMS MUTED   KNOB4 LAYER":"KNOB4 LAYER    HOLD STEP TO EDIT");
         }
     }
 }

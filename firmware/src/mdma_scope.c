@@ -5,6 +5,7 @@ enum { SCOPE_N=512, SCOPE_BANDS=12 };
 static volatile struct {
     unsigned count,peak[2];
     int16_t mono[SCOPE_N];
+    int8_t side[SCOPE_N/4];
 } scope;
 static volatile bool scope_active;
 
@@ -15,6 +16,7 @@ static void scope_capture(const int32_t *pcm,unsigned frames)
     unsigned left=at?scope.peak[0]:0,right=at?scope.peak[1]:0;
     for(unsigned i=0;i<frames && at<SCOPE_N;++i){
         int l=qa_clip16(pcm[2*i]),r=qa_clip16(pcm[2*i+1]);
+        if(!(at&3u))scope.side[at/4]=(int8_t)((l-r)/512);
         scope.mono[at++]=(int16_t)((l+r)/2);
         unsigned a=l<0?-l:l,b=r<0?-r:r;
         if(a>left)left=a;

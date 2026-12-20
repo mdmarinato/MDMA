@@ -128,7 +128,8 @@ static void edit_modulation(unsigned tab,unsigned k,int motion)
     volatile ModContour *c=contours+l;
     if(tab==LAB_MATRIX){
         volatile ModRoute *r=&routes[l][lab_slot];
-        if(k==0)r->source=panel_cycle(r->source,motion,MOD_SOURCES);
+        if(k==0){lab_slot=panel_cycle(lab_slot,motion,4);return;}
+        if(k==4)r->source=panel_cycle(r->source,1,MOD_SOURCES);
         if(k==1)r->target=panel_cycle(r->target,motion,MOD_TARGETS);
         if(k==2)r->depth=(int)groove_adjust(r->depth+127,motion,0,254)-127;
         if(k==3)r->rate=groove_adjust(r->rate,motion,1,120);
@@ -172,7 +173,7 @@ static void lab_knobs(int sel)
                 if(scene_mutes[lab_scene]&64u){
                     drum_mutes=scene_mutes[lab_scene]&63u;
                     panel_feedback("MUTES RECALLED");
-                }else panel_feedback("EMPTY GROUP   KNOB 1 RIGHT TO STORE");
+                }else panel_feedback("EMPTY GROUP   KNOB1 RIGHT TO STORE");
             }
         }else if(lab_tab==LAB_STUDIO){
             unsigned param=studio_page*4+k;

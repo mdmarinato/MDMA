@@ -45,7 +45,8 @@ async function capture(file, six, enabled=false) {
     x.fm1_key(5,0);render(42);x.fm1_key(6,0);render(100);
     const turn=(k,steps)=>{if(steps)x.fm1_enc(k,steps);render(70)};
     for(const [source,dest,depth,rate] of [[1,2,47,-4],[2,1,42,-7],[3,7,98,0],[1,8,9,25]]){
-      turn(2,source);turn(3,dest);turn(4,enabled?depth:0);turn(5,rate);turn(0,1);
+      for(let i=0;i<source;i++){x.fm1_key(5,1);render(42);x.fm1_key(5,0);render(42)}
+      turn(3,dest);turn(4,enabled?depth:0);turn(5,rate);turn(0,1);
     }
   }
   for(const key of six?[12,29,31,34,36]:[12]){

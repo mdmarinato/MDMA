@@ -15,11 +15,11 @@ static void panel_help(void)
     case PAGE_PERF:
         title="ARP";
         TIP("WHITE KEYS",arp_on?"HOLD A CHORD":"PLAY NOTES");
-        TIP("SEL / BLACK 11",arp_on?"PLAY DIRECT":"ENABLE ARP");
-        TIP("KNOBS 1 / 2","ORDER / RATE");
-        TIP("KNOBS 3 / 4","OCTAVES / GATE");
+        TIP("SEL / LAST BLACK",arp_on?"PLAY DIRECT":"ENABLE ARP");
+        TIP("KNOB1 / KNOB2","ORDER / RATE");
+        TIP("KNOB3 / KNOB4","OCTAVES / GATE");
         TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
-        TIP("BLACK 5 TO 10","TOGGLE LAYERS");
+        TIP("OP5 TO POLY","TOGGLE LAYERS");
         TIP("ALGORITHM","FILL LENGTH");
         TIP("REC","QUEUE / CANCEL FILL");
         break;
@@ -27,22 +27,22 @@ static void panel_help(void)
         title="SEQ";
         if(seq_layer==4){
             TIP("WHITE KEYS","PLAY DRONE");
-            TIP("KNOB 4 / OCT- OCT+","CHOOSE LAYER");
+            TIP("KNOB4 / OCT- OCT+","CHOOSE LAYER");
             TIP("SEQ","BACK TO LIST");
         }else if(!seq_layer && draft.ready){
-            TIP("KNOB 1","NEW RHYTHM");
-            TIP("KNOB 2 RIGHT",groove_enabled&GROOVE_DRUMS?"LISTEN IN MIX":"HEAR TWO BARS");
-            TIP("KNOB 3 RIGHT","APPLY RHYTHM");
-            TIP("KNOB 2 OR 3 LEFT","CANCEL");
+            TIP("KNOB1","NEW RHYTHM");
+            TIP("KNOB2 RIGHT",groove_enabled&GROOVE_DRUMS?"LISTEN IN MIX":"HEAR TWO BARS");
+            TIP("KNOB3 RIGHT","APPLY RHYTHM");
+            TIP("KNOB2/KNOB3 LEFT","CANCEL");
             TIP("TAP STEP","CHANGE HIT");
             TIP("LEAVE SEQ","DISCARD PREVIEW");
             TIP("REC AFTER APPLY","UNDO");
         }else{
             TIP("TAP STEP",seq_layer?"NOTE / REST / TIE":"TOGGLE HIT");
-            TIP("HOLD STEP","TURN KNOBS TO EDIT");
+            TIP("HOLD STEP","TURN KNOB1-KNOB4");
             if(!seq_layer){
                 TIP("SELECT","CHOOSE DRUM");
-                TIP("BLACK 5 TO 10","MUTE LANES");
+                TIP("OP5 TO POLY","MUTE LANES");
                 TIP("LFO + BLACK KEY","SOLO LANE");
                 TIP("ENV","NEXT STEP BANK");
             }
@@ -51,29 +51,29 @@ static void panel_help(void)
                 TIP("REC / SEL","UNDO / REDO");
                 TIP("SEQ + OCT- OCT+","COPY / PASTE");
                 if(!seq_layer)TIP("SEQ + SEL","MUTE GROUPS");
-                else TIP("KNOB 4 / OCT- OCT+","CHOOSE LAYER");
+                else TIP("KNOB4 / OCT- OCT+","CHOOSE LAYER");
             }
         }
         break;
     case PAGE_HOME: case PAGE_STAGE: case PAGE_MIX: case PAGE_FX:
         if(page==PAGE_MIX && mix_calibration){
             title="ENCODERS";
-            TIP("KNOBS 1 TO 4","COUNT CLICKS");
+            TIP("KNOB1-KNOB4","COUNT CLICKS");
             TIP("AUDIO MAX","PEAK BLOCK TIME");
             TIP("REC / SEL","BACK TO MIXER");
             break;
         }
         title=page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST";
         TIP("EDIT",sound_bank()?"PREVIOUS BANK":"SOUND BANK");
-        TIP("EDIT + KNOBS","TEMPORARY MIX");
+        TIP("EDIT + KNOB1-KNOB4","TEMPORARY MIX");
         TIP("EDIT + FX","DETAILED EDIT");
         TIP("FX / FX + SELECT","CYCLE / PICK BANK");
-        TIP("TAP LFO / ENV","ROUTES / ENVELOPE");
+        TIP("LFO / ENV","LFO TYPE / ENV");
         TIP("HOLD LFO / ENV","SOLO / MUTE");
-        if(knob_bank==BANK_LFO)TIP("ALGORITHM","ROUTE A TO D");
+        if(knob_bank==BANK_LFO)TIP("KNOB1-KNOB4","ROUTE DEST DEPTH RATE");
         else if(knob_bank==BANK_ENV)TIP("EDIT + ENV","LINK / EDIT ENV");
         else if(knob_bank==BANK_COLOR)TIP("COLOR","GLOBAL TONE");
-        else TIP("BLACK 1-4 / 5-10","SCENE / LAYERS");
+        else TIP("OP1-OP4","CHOOSE SCENE");
         if(page==PAGE_STAGE){
             TIP("SEL",map_static?"SHOW LIVE VIEW":"SHOW STATIC VIEW");
             TIP("TAP / HOLD REC","SCOPE / MOTION");
@@ -89,21 +89,21 @@ static void panel_help(void)
         break;
     case PAGE_EDIT:
         title="EDIT";
-        TIP("SELECT KNOB","CHOOSE PARAMETER");
-        TIP("KNOBS 1 TO 4","CHANGE VALUES");
+        TIP("SELECT","CHOOSE PARAMETER");
+        TIP("KNOB1-KNOB4","CHANGE VALUES");
         TIP("ALGORITHM","SWITCH MODE");
         TIP("OCT- OCT+","CHANGE LAYER");
-        TIP("FX / SEL","MIXER / ENVELOPE");
-        TIP("LFO / ENV","ROUTES / ENVELOPE");
+        TIP("FX / SEL","MIXER / ENV");
+        TIP("LFO / ENV","ROUTES / ENV");
         TIP("REC","OPEN TOOLS");
         TIP("EDIT","RETURN TO PLAY");
         break;
     case PAGE_MIDI:
         title="MIDI";
         TIP("SELECT","CHOOSE TARGET");
-        TIP("SEL","LEARN / CANCEL");
+        TIP("OCT+","LEARN");
         TIP("ENV","CLEAR ASSIGNMENT");
-        TIP("GLO","GO BACK");
+        TIP("OCT-","CANCEL OR BACK");
         break;
     case PAGE_MIX_TOOLS:
         title="MIX MENU";
@@ -114,23 +114,43 @@ static void panel_help(void)
         break;
     case PAGE_ADVANCED:
         title="ADVANCED";
-        TIP("SELECT KNOB","CHOOSE A MODE");
-        TIP("SEL","REVIEW RESTART");
-        TIP("OCT-","CANCEL OR GO BACK");
-        TIP("OCT+","CONFIRM RESTART");
+        if(native_tab){
+            if(!native_view){
+                TIP("SELECT","CHOOSE TOOL");
+                TIP("OCT+","OPEN");
+                TIP("OCT-","BACK TO GLO");
+                TIP("RC1 MODES","RESTART REQUIRED");
+            }else if(native_row==NATIVE_USB){
+                TIP("SELECT","CHOOSE USB ROUTE");
+                TIP("OCT+","APPLY");
+                TIP("OCT-","CANCEL OR BACK");
+                TIP("MASTER","SETS USB LEVEL");
+                TIP("MUTE USB","SPEAKERS STAY ON");
+            }else{
+                if(native_row<NATIVE_MIX)TIP("SELECT","CHANGE VIEW");
+                else if(native_row<NATIVE_MIDI)TIP("SELECT","CHOOSE LAYER");
+                if(native_row>=NATIVE_MIX)TIP("KNOB1-KNOB4",native_row==NATIVE_MIDI?"SEND CC 16 TO 19":"EDIT VALUES");
+                if(native_row==NATIVE_PHASE)TIP("MONO","VERTICAL");
+                TIP("OCT-","BACK TO ADVANCED");
+            }
+            break;
+        }
+        TIP("SELECT","CHOOSE MODE");
+        TIP("OCT-","CANCEL OR BACK");
+        TIP("OCT+",advanced_confirm?"CONFIRM RESTART":"REVIEW RESTART");
         TIP("AFTER RESTART",advanced_row==ADV_WIFI?"WI-FI CONTROLS":"AUDIO ROUTER CONTROLS");
         if(advanced_row==ADV_BT){
             TIP("ALGORITHM","ENABLE BLUETOOTH");
             TIP("SAVE","APPLY CHANGES");
             TIP("HOLD OCT+","PAIR PHONE");
         }else if(advanced_row==ADV_WIFI){
-            TIP("SEL","JOIN WPA2 NETWORK");
-            TIP("PLAY","LISTEN ON LOCAL WI-FI");
+            TIP("OCT+","JOIN WPA2 NETWORK");
+            TIP("PLAY/STOP","LISTEN ON LOCAL WI-FI");
             TIP("SAVE","REVIEW NETWORK REMOVAL");
         }else if(advanced_row==ADV_MIXER){
-            TIP("KNOBS 1 / 2","USB / BLUETOOTH INPUT");
-            TIP("KNOB 3","USB OUTPUT LEVEL");
-            TIP("PLAY","MUTE MASTER");
+            TIP("KNOB1 / KNOB2","USB / BLUETOOTH INPUT");
+            TIP("KNOB3","USB OUTPUT LEVEL");
+            TIP("PLAY/STOP","MUTE MASTER");
         }else if(advanced_row==ADV_USB){
             TIP("ALGORITHM","CHOOSE USB SOURCE");
             TIP("SAVE","APPLY ROUTING");
@@ -153,24 +173,24 @@ static void panel_help(void)
         break;
     case PAGE_GLO:
         title="GLOBAL";
-        TIP("SELECT KNOB","SCROLL THROUGH ROWS");
+        TIP("SELECT","CHOOSE ROW");
+        TIP("OCT-",global_confirmation?"CANCEL":"BACK TO LIST");
         TIP("PRESETS","CHANGE CITY");
         if(global_row==GLO_MONITOR){
             TIP("ALGORITHM","TOGGLE KEY MONITOR");
             TIP("OFF","RECORD WITHOUT PREVIEW");
             TIP("PLAYBACK","STAYS AUDIBLE");
             TIP("POWER ON","MONITOR ON");
-        }else if(global_row==GLO_ADVANCED)TIP("SEL","AUDIO ROUTER AND WI-FI");
-        else if(global_row==GLO_MIDI)TIP("SEL","LEARN MIDI KNOB");
+        }else if(global_row==GLO_ADVANCED)TIP("OCT+","OPEN ADVANCED");
+        else if(global_row==GLO_MIDI)TIP("OCT+","OPEN MIDI LEARN");
         else if(global_row==GLO_SYSTEM)TIP("OCT+","OPEN SYSTEM");
         else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
             TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");
-        if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW CHANGE");
-        TIP("GLO","RETURN TO LIST");
+        if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+",global_confirmation?"CONFIRM":"REVIEW");
         break;
     case PAGE_SAVE:
         title="SAVE";
-        TIP("SELECT KNOB","CHOOSE ROW");
+        TIP("SELECT","CHOOSE ROW");
         TIP("PRESETS","CHANGE CITY");
         if(save_row==SAVE_MAIN && !legacy_main)TIP("ALGORITHM","ONE OR ALL CITIES");
         if(save_row==SAVE_POINT && point_present[RETURN_POINT_KIND] && point_available[RETURN_POINT_KIND])
@@ -182,8 +202,8 @@ static void panel_help(void)
         break;
     case PAGE_SCL:
         title="SCALE";
-        TIP("KNOB 1","SET ROOT NOTE");
-        TIP("KNOB 2","MAJOR OR MINOR");
+        TIP("KNOB1","SET ROOT NOTE");
+        TIP("KNOB2","MAJOR OR MINOR");
         TIP("WHITE KEYS","SET ROOT NOTE");
         TIP("REC","FINE TUNING");
         TIP("SEL","RETURN TO LIST");
@@ -192,43 +212,44 @@ static void panel_help(void)
         title=lab_names[lab_tab];
         if(lab_uses_layer())TIP("OCT- OCT+","CHANGE LAYER");
         if(lab_tab==LAB_MATRIX){
-            TIP("SELECT KNOB","CHOOSE SLOT");
-            TIP("KNOBS 1 / 2","SOURCE / TARGET");
-            TIP("KNOBS 3 / 4","DEPTH / RATE");
+            TIP("SELECT","CHOOSE SLOT");
+            TIP("LFO","NEXT SOURCE");
+            TIP("KNOB1 / KNOB2","ROUTE / TARGET");
+            TIP("KNOB3 / KNOB4","DEPTH / RATE");
         }else if(lab_tab==LAB_ENV){
-            TIP("KNOBS 1 TO 4","SHAPE ENVELOPE");
-            TIP("SELECT KNOB","CHANGE CURVE");
+            TIP("KNOB1-KNOB4","SHAPE ENVELOPE");
+            TIP("SELECT","CHANGE CURVE");
             TIP("ALGORITHM","CHANGE AMOUNT");
             TIP("SEL","LINK / VIEW ROUTE");
         }else if(lab_tab==LAB_TUNE){
-            TIP("SELECT KNOB","CHOOSE NOTE");
-            TIP("KNOB 1","TUNE IN CENTS");
+            TIP("SELECT","CHOOSE NOTE");
+            TIP("KNOB1","TUNE IN CENTS");
             TIP("TUNING","ALL PITCHED LAYERS");
         }else if(lab_tab==LAB_GROUPS){
-            TIP("SELECT KNOB","CHOOSE SCENE");
-            TIP("KNOB 1 RIGHT","STORE MUTES");
-            TIP("KNOB 1 LEFT","CLEAR GROUP");
-            TIP("KNOB 2","RECALL MUTES");
+            TIP("SELECT","CHOOSE SCENE");
+            TIP("KNOB1 RIGHT","STORE MUTES");
+            TIP("KNOB1 LEFT","CLEAR GROUP");
+            TIP("KNOB2","RECALL MUTES");
             TIP("MUTES","DRUM LANES ONLY");
         }else if(lab_tab==LAB_STUDIO){
-            TIP("SELECT KNOB","CHANGE BANK");
-            TIP("KNOBS 1 TO 4","CHANGE VALUES");
+            TIP("SELECT","CHANGE BANK");
+            TIP("KNOB1-KNOB4","CHANGE VALUES");
             TIP("SETTINGS","WHOLE PROJECT");
         }else if(lab_tab==LAB_LIVE){
             TIP("METERS","LAYER LEVELS");
             TIP("PEAK","MASTER LIMITER");
         }else if(lab_tab==LAB_SYSTEM){
-            TIP("SELECT KNOB",system_details?"AUDIO TEST":"DEVICE DETAILS");
-            TIP("SEL","RESET AUDIO METERS");
+            TIP("SELECT",system_details?"AUDIO TEST":"DEVICE DETAILS");
+            TIP("OCT+","RESET AUDIO METERS");
             if(!system_details && !project_mode && !safe_boot){
-                TIP("KNOB 1 RIGHT","TEMPORARY STEPS");
-                TIP("KNOB 1 LEFT","SAVED STEPS ONLY");
-                TIP("KNOB 2 RIGHT","ENABLE PROJECT");
+                TIP("KNOB1 RIGHT","TEMPORARY STEPS");
+                TIP("KNOB1 LEFT","SAVED STEPS ONLY");
+                TIP("KNOB2 RIGHT","ENABLE PROJECT");
             }else{
                 TIP("HEADROOM","FREE AUDIO TIME");
                 TIP("LATE BLOCKS","MISSED DEADLINES");
             }
-            TIP("GLO","GO BACK");
+            TIP("OCT-","BACK TO GLO");
             break;
         }else{
             TIP("TRACE","FULL MIX WAVEFORM");

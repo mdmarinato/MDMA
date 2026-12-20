@@ -3,6 +3,8 @@
 #include <string.h>
 static void bounds(int,int,int,int,const char *);
 #define MDMA_TEXT_BOUNDS bounds
+static unsigned cc_number,cc_value;
+#define MDMA_TEST_CC(n,v) do{cc_number=(n);cc_value=(v);}while(0)
 #define main previous_panel_suite
 #include "test-panel.c"
 #undef main
@@ -59,6 +61,7 @@ static void tour(void)
             }
             global_row=0;
         }else if(page==PAGE_ADVANCED){
+            native_tab=false;
             for(advanced_row=0;advanced_row<ADV_COUNT;advanced_row++){
                 review();advanced_confirm=true;review();advanced_confirm=false;
             }
@@ -90,21 +93,24 @@ static void switching(void)
     groove_enabled=groove_sounding=0;
     project_mode=live_expand=true;
     groove_autosave_boot();
-    press(BTN_SEL);
-    assert(page==PAGE_ADVANCED);
+    press(BTN_SEL);assert(page==PAGE_GLO);
+    press(BTN_OCT_UP);
+    assert(page==PAGE_ADVANCED && native_tab);
+    enc[ENC_SELECT]=-1;panel_scan_knobs();
+    press(BTN_OCT_UP);assert(!native_tab);
     for(unsigned i=0;i<ADV_COUNT;i++){
         assert(advanced_row==i);
-        press(BTN_OCT_UP);assert(mode_consume()==ADV_COUNT);
-        press(BTN_SEL);assert(advanced_confirm && !advanced_block);
+        press(BTN_SEL);assert(!advanced_confirm && mode_consume()==ADV_COUNT);
+        press(BTN_OCT_UP);assert(advanced_confirm && !advanced_block);
         press(BTN_OCT_DOWN);assert(!advanced_confirm && page==PAGE_ADVANCED);
-        press(BTN_SEL);
+        press(BTN_OCT_UP);
         qa_running=1;
         press(BTN_OCT_UP);assert(!advanced_confirm && advanced_block && mode_consume()==ADV_COUNT);
         qa_running=0;
-        qa_save_pending=true;press(BTN_SEL);assert(advanced_block);qa_save_pending=false;
+        qa_save_pending=true;press(BTN_OCT_UP);assert(advanced_block);qa_save_pending=false;
         take_active=true;assert(mode_blocked());take_active=false;
-        groove_enabled=3;press(BTN_SEL);assert(advanced_block);groove_enabled=0;
-        press(BTN_SEL);press(BTN_OCT_UP);
+        groove_enabled=3;press(BTN_OCT_UP);assert(advanced_block);groove_enabled=0;
+        press(BTN_OCT_UP);press(BTN_OCT_UP);
         assert(mode_consume()==i && mode_consume()==ADV_COUNT);
         enc[ENC_SELECT]=1;panel_scan_knobs();
     }
@@ -115,7 +121,66 @@ static void switching(void)
     assert(mode_exit(1,1500)==EXIT_WAIT && mode_exit(0,1510)==EXIT_READY);
     assert(mode_exit(0,1520)==EXIT_NONE);
     ++groove_edits[0].bpm;
-    press(BTN_SEL);assert(advanced_block && !advanced_confirm);
+    press(BTN_OCT_UP);assert(advanced_block && !advanced_confirm);
+    press(BTN_OCT_DOWN);press(BTN_OCT_DOWN);
+    unsigned bpm=groove_edits[0].bpm;
+    qa_running=1;groove_enabled=3;
+    for(unsigned skin=0;skin<2;skin++){
+        prisma=skin;
+        enc[ENC_SELECT]=1;panel_scan_knobs();
+        assert(native_tab && !advanced_block);
+        for(unsigned i=0;i<NATIVE_LEGACY;i++){
+            assert(native_row==i && !native_view);
+            review();
+            press(BTN_OCT_UP);
+            assert(native_open());
+            press(BTN_SEL);assert(native_open());
+            if(i==NATIVE_USB){
+                int32_t src[64]={2000,-1000};
+                const int32_t expect[][2]={{2000,-1000},{500,500},{2000,2000},{-1000,-1000},{-1000,2000},{0,0}};
+                for(unsigned j=0;j<USB_ROUTES;j++){
+                    const int32_t *out=usb_capture_pair_block(src,j);
+                    assert(out[0]==expect[j][0] && out[1]==expect[j][1]);
+                    assert(src[0]==2000 && src[1]==-1000);
+                }
+                enc[ENC_SELECT]=-1;panel_scan_knobs();
+                assert(usb_choice==USB_MUTE && usb_route==USB_STEREO);
+                press(BTN_OCT_DOWN);press(BTN_OCT_UP);assert(usb_choice==USB_STEREO);
+                enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);assert(usb_route==USB_MUTE);
+                enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);assert(usb_route==USB_STEREO);
+            }else if(i==NATIVE_DYNAMICS){
+                unsigned before=studio[LIMITER];
+                enc[ENC_KNOB4]=before?-1:1;panel_scan_knobs();
+                assert(studio[LIMITER]!=before);
+                studio[LIMITER]=before;
+            }else if(i>=NATIVE_MIX){
+                volatile uint8_t *v=native_values();
+                unsigned before=v[1];
+                int delta=before?-1:1;
+                enc[ENC_KNOB2]=delta;panel_scan_knobs();
+                assert(v[1]==before+delta);
+                if(i==NATIVE_MIDI)assert(cc_number==17 && cc_value==v[1]);
+                enc[ENC_KNOB2]=-delta;panel_scan_knobs();
+                assert(v[1]==before);
+            }
+            if(i==NATIVE_PHASE){
+                int32_t samples[SCOPE_N*2]={32767,32767};
+                samples[8]=32767;samples[9]=-32768;
+                scope.count=0;
+                scope_capture(samples,SCOPE_N);
+                assert(scope.side[0]==0 && scope.mono[0]==32767);
+                assert(scope.side[1]==127 && scope.mono[4]==0);
+            }
+            review();
+            if(i==NATIVE_PHASE)assert(!scope.count);
+            press(BTN_OCT_DOWN);
+            assert(!native_view && native_tab && page==PAGE_ADVANCED);
+            assert(mode_consume()==ADV_COUNT && qa_running && groove_enabled==3);
+            assert(groove_edits[0].bpm==bpm);
+            enc[ENC_SELECT]=1;panel_scan_knobs();
+        }
+        assert(native_row==NATIVE_LEGACY);review();
+    }
 }
 
 int main(void)

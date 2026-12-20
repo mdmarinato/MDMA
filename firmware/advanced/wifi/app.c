@@ -10,6 +10,7 @@
 enum { BROWSE, NAME, PASSWORD, FORGET };
 enum { MAX_NETWORKS=12, ROWS=6 };
 static struct { char ssid[33]; int saved; } network[MAX_NETWORKS+4];
+static unsigned text_octave;
 static unsigned count, row, screen, length, pending_scan, previous, held;
 static uint32_t sweep, drawn;
 static char selected[33], input[64];
@@ -113,9 +114,17 @@ static void type_key(unsigned k,unsigned buttons)
 static void controls(unsigned buttons,unsigned pressed,unsigned keys,int delta)
 {
     if (screen==NAME || screen==PASSWORD) {
-        if(pressed & DOWN(HOME)){clear_input();screen=BROWSE;return;}
+        /* A chord types a symbol. Only a clean tap navigates on release. */
+        unsigned oct=buttons & (DOWN(OCTUP)|DOWN(OCTDN));
+        if(pressed & (DOWN(OCTUP)|DOWN(OCTDN)))text_octave=oct;
+        if(keys || held || oct==(DOWN(OCTUP)|DOWN(OCTDN)))text_octave=0;
+        unsigned tap=oct?0:text_octave;
+        if(!oct)text_octave=0;
+        if((pressed & DOWN(HOME)) || tap==DOWN(OCTDN)){
+            text_octave=0;clear_input();screen=BROWSE;return;
+        }
         for(unsigned k=0;k<27;++k)if(keys&(1u<<k))type_key(k,buttons);
-        if(pressed & DOWN(SEL)){
+        if(tap==DOWN(OCTUP)){
             if(screen==NAME && length){
                 memcpy(selected,input,33);
                 clear_input();
@@ -149,10 +158,10 @@ static void controls(unsigned buttons,unsigned pressed,unsigned keys,int delta)
         return;
     }
     if(pending_scan)return;
-    if(pressed & (DOWN(SEL)|DOWN(EDIT)|DOWN(SAVE))){
+    if(pressed & (DOWN(OCTUP)|DOWN(EDIT)|DOWN(SAVE))){
         notice=0;
         if(row<2){
-            if(!(pressed & DOWN(SEL)))return;
+            if(!(pressed & DOWN(OCTUP)))return;
             if(!row)start_scan();
             else {clear_input();screen=NAME;}
             return;
@@ -175,7 +184,7 @@ void app_input_only(void)
     held=keys;
     int exit_state=mode_exit(b,plat_ms());
     if(exit_state==EXIT_READY){clear_input();plat_restart();}
-    if(exit_state!=EXIT_NONE)return;
+    if(exit_state!=EXIT_NONE){text_octave=0;return;}
     controls(b,pressed,fresh,d);
 }
 
@@ -266,7 +275,7 @@ void app_frame(void)
         line(4,chars,"KEYS 1 TO 13",1);
         line(6,"HOLD OCT-","CAPITALS",0);
         line(7,"HOLD OCT+","DIGITS AND SYMBOLS",0);
-        line(8,"HOME CANCEL","SEL CONFIRM",0);
+        line(8,"OCT- CANCEL","OCT+ CONFIRM",0);
     }else if(screen==FORGET){
         for(unsigned i=1;i<9;i++)
             line(i,i==3?"FORGET THIS NETWORK?":i==4?selected:i==6?"OCT- CANCEL   OCT+ FORGET":"","",i==4);
@@ -275,7 +284,7 @@ void app_frame(void)
         uint32_t ip=plat_wifi_addr();
         char *at=address;
         for(int i=3;i>=0;--i){at=octet(at,(ip>>(8*i))&255);*at++=i?'.':0;}
-        line(1,ip?address:"2.4 GHZ / WPA2",ip?(listening?"PLAY STOP":"PLAY LISTEN"):"SEL CHOOSE",0);
+        line(1,ip?address:"2.4 GHZ / WPA2",ip?(listening?"PLAY/STOP OFF":"PLAY/STOP ON"):"OCT+ CHOOSE",0);
         unsigned first=row<ROWS?0:row-ROWS+1;
         for(unsigned j=0;j<ROWS;j++){
             unsigned k=first+j;
@@ -286,7 +295,7 @@ void app_frame(void)
         if(mdma_wifi_storage_error())line(8,"CHANGES NOT SAVED","",0);
         else if(listening)line(8,"STEREO PCM / 44100 HZ","PORT 49152",0);
         else if(row>=2 && network[row-2].saved>=0)line(8,"EDIT PASSWORD","SAVE FORGET",0);
-        else line(8,"SELECT NETWORK","SEL CHOOSE",0);
+        else line(8,"SELECT NETWORK","OCT+ CHOOSE",0);
     }
     line(9,"HOLD HOME + GLO","RETURN TO MDMA",1);
 }

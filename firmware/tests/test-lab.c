@@ -88,7 +88,8 @@ static void modulate(void)
 {
     page=PAGE_EDIT;selected_layer=1;press(BTN_REC);
     assert(page==PAGE_LAB && lab_tab==LAB_MATRIX);
-    input(ENC_KNOB1,MOD_VEL);input(ENC_KNOB2,2);input(ENC_KNOB3,127);
+    for(unsigned i=0;i<MOD_VEL;i++)press(BTN_LFO);
+    input(ENC_KNOB2,2);input(ENC_KNOB3,127);
     key_press_velocity(2,1,36,1000000,41);keys_audio();
     mod_advance(2,256);
     assert(mod_delta[1][2]==41);
@@ -175,7 +176,7 @@ int main(void)
     const bool mode=project_mode;
     input(ENC_KNOB2,1);assert(project_mode==mode);
     mdma_audio_max_ticks=budget;
-    press(BTN_SEL);release(BTN_SEL);
+    press(BTN_OCT_UP);release(BTN_OCT_UP);
     assert(page==PAGE_LAB && lab_tab==LAB_SYSTEM && !system_details && !mdma_audio_max_ticks);
     press(BTN_GLO);release(BTN_GLO);
     assert(page==PAGE_GLO && global_row==GLO_SYSTEM);

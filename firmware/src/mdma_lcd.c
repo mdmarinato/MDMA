@@ -236,7 +236,7 @@ static const char *stage_label(unsigned i)
     static const char *const eq[]={"LOW","LOW MID","HIGH MID","HIGH"};
     static const char *const env[]={"ATTACK","DECAY","SUSTAIN","RELEASE"};
     static const char *const color[]={"DRUMS","BASS","PLUCK","LEAD"};
-    static const char *const lfo[]={"SOURCE","TARGET","DEPTH","RATE"};
+    static const char *const lfo[]={"ROUTE","TARGET","DEPTH","RATE"};
     return knob_bank==BANK_SOUND?tone_labels[selected_layer][i]:knob_bank==BANK_ENV?env[i]:
         knob_bank==BANK_LFO?lfo[i]:knob_bank==BANK_COLOR?color[i]:
         knob_bank==BANK_EQ?eq[i]:knob_bank==BANK_FX?fx_label[i]:mix_label[i];
@@ -267,7 +267,8 @@ static void panel_card(unsigned i,int x,int y)
     else if(lfo){
         ModRoute r=routes[l][lab_slot];
         if(i<2){
-            panel_text(x+27,y+21,1,C_WHITE,ALIGN_CENTER,i?mod_targets[r.target]:mod_sources[r.source]);
+            static const char *const slots[]={"A","B","C","D"};
+            panel_text(x+27,y+21,1,C_WHITE,ALIGN_CENTER,i?mod_targets[r.target]:slots[lab_slot]);
             return;
         }
         amount=i==2?r.depth:r.rate;
@@ -321,10 +322,10 @@ static int panel_cards_baseline(void)
     return page==PAGE_HOME || page==PAGE_FX?204:51;
 }
 
-/* The full envelope status needs extra width next to the beat pulse. */
+/* Keep the pulse aligned across all performance banks. */
 static int panel_pulse_x(void)
 {
-    return knob_bank==BANK_ENV && !gesture_active && !live_ready?120:134;
+    return 134;
 }
 
 static void panel_cards(void)
@@ -334,15 +335,15 @@ static void panel_cards(void)
         panel_text(120,y,1,take_active?ALERT:C_WHITE,ALIGN_CENTER,
             take_active?(record_monitor?"REC   SEL KEEP   REC CANCEL":"MONITOR OFF   SEL KEEP   REC CANCEL"):panel_event);
     }else if(gesture_active || live_ready){
-        panel_text(8,y,1,C_WHITE,ALIGN_LEFT,gesture_active?"RELEASE EDIT TO END":"TURN KNOBS");
+        panel_text(8,y,1,C_WHITE,ALIGN_LEFT,gesture_active?"RELEASE EDIT TO END":"TURN KNOB1-KNOB4");
         panel_text(232,y,1,display_palette->accent,ALIGN_RIGHT,"LIVE MIX");
     }else{
         if(knob_bank==BANK_COLOR)panel_text(8,y,1,C_WHITE,ALIGN_LEFT,"GLOBAL");
         else panel_footer(y,false);
         const char *name=bank_names[knob_bank];
-        static const char *const slots[]={"LFO A","LFO B","LFO C","LFO D"};
-        if(knob_bank==BANK_LFO)name=slots[lab_slot];
-        if(knob_bank==BANK_ENV && envelope_slot(selected_layer)==4)name="ENVELOPE OFF";
+        static const char *const sources[]={"LFO OFF","LFO SINE","LFO TRI","LFO ENV","LFO VEL","LFO HOLD"};
+        if(knob_bank==BANK_LFO)name=sources[routes[selected_layer][lab_slot].source];
+        if(knob_bank==BANK_ENV && envelope_slot(selected_layer)==4)name="ENV OFF";
         panel_text(232,y,1,knob_bank==BANK_COLOR?C_WHITE:layer_ink[selected_layer],ALIGN_RIGHT,name);
     }
     if(page!=PAGE_HOME || (!take_active && !panel_event))panel_pulse(panel_pulse_x(),y-6,visible_beat);
@@ -381,7 +382,7 @@ static void panel_home(void)
     const unsigned scene=panel_scene();
     panel_header(scene_names[scene],layer_ink[0]);
     panel_play_context(take_active?(take_steps?"RECORDING":"PLAY KEYS"):
-        sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":knob_bank==BANK_MIX?"HOLD GLO":"");
+        sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"LFO TYPE":knob_bank==BANK_MIX?"HOLD GLO":"");
     for (unsigned i = 0; i < LAYER_COUNT; ++i) {
         const unsigned layer = layer_order[i];
         const int y = 42 + 25 * (int)i;
@@ -426,7 +427,7 @@ static void panel_scl(void)
     const unsigned root = city_tonic[active_city], major = city_major[active_city];
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("SCALE", colour);
-    panel_hint("KNOB 1 ROOT  KNOB 2 MODE  REC TUNING",PANEL_OFF);
+    panel_hint("KNOB1 ROOT  KNOB2 MODE  REC TUNING",PANEL_OFF);
     char heading[20];
     const unsigned prefix = panel_text_length(note_names[root]);
     memcpy(heading, note_names[root], prefix);
@@ -471,8 +472,8 @@ static void panel_edit(void)
         panel_row(y,38,selected,colour);
         char number[5];
         panel_uint(number,value);
-        char knob[]="KNOB 1";
-        knob[5]+=(char)i;
+        char knob[]="KNOB1";
+        knob[4]+=(char)i;
         panel_text(15,y+11,1,selected?colour:PANEL_OFF,ALIGN_LEFT,knob);
         panel_text(15,y+22,1,C_WHITE,ALIGN_LEFT,label);
         panel_text(179,y+22,1,selected?colour:PANEL_OFF,ALIGN_RIGHT,mode);
@@ -489,7 +490,96 @@ static void panel_edit(void)
         panel_text(8,225,1,colour,ALIGN_LEFT,value);
     }else panel_fill_banner(8,225,ALIGN_LEFT);
     if(layer_origin[active_city][layer]!=active_city)panel_footer(225,true);
-    else if(!edit_until && !fill_active && !fill_queued)panel_hint("FX MIXER   SEL ENVELOPE   REC TOOLS",PANEL_OFF);
+    else if(!edit_until && !fill_active && !fill_queued)panel_hint("FX MIXER   SEL ENV   REC TOOLS",PANEL_OFF);
+}
+
+static void lab_scope(uint16_t ink);
+static void live_draw(uint16_t ink);
+
+static void native_phase(uint16_t ink)
+{
+    /* The display reads only complete frames. Mono is vertical. */
+    static int8_t x[SCOPE_N/4],y[SCOPE_N/4];
+    if(scope.count==SCOPE_N){
+        for(unsigned i=0;i<SCOPE_N/4;i++){
+            x[i]=scope.side[i];
+            y[i]=scope.mono[4*i]/256;
+        }
+        scope.count=0;
+    }
+    cv_rect(33,42,174,174,PANEL_ROW);
+    cv_rect(120,44,1,170,PANEL_DIM);
+    cv_rect(35,129,170,1,PANEL_DIM);
+    cv_line(60,69,180,189,PANEL_DIM);
+    cv_line(60,189,180,69,PANEL_DIM);
+    for(unsigned i=0;i<SCOPE_N/4;i++)
+        cv_rect(119+x[i]*2/3,128-y[i]*2/3,2,2,ink);
+    panel_hint("MONO UP   SIDE ACROSS   OCT- BACK",PANEL_OFF);
+}
+
+static void native_controls(uint16_t ink)
+{
+    static const char *eq[]={"LOW","LOW MID","HIGH MID","HIGH"};
+    static const char *cc[]={"CC 16","CC 17","CC 18","CC 19"};
+    static const char *dyn[]={"DUCK DEPTH","ATTACK","RELEASE","LIMIT MS"};
+    const volatile uint8_t *values=native_values();
+    for(unsigned i=0;i<4;i++){
+        int y=47+42*i;
+        bool dynamics=native_row==NATIVE_DYNAMICS;
+        unsigned value=dynamics?studio[dynamics_params[i]]:values[i];
+        const char *label=dynamics?dyn[i]:native_row==NATIVE_MIDI?cc[i]:native_row==NATIVE_EQ?eq[i]:
+                          native_row==NATIVE_FX?fx_label[i]:mix_label[i];
+        char number[12];
+        panel_uint(number,value);
+        panel_row(y,37,false,ink);
+        panel_text(14,y+16,1,C_WHITE,ALIGN_LEFT,label);
+        panel_text(225,y+16,1,ink,ALIGN_RIGHT,number);
+        cv_rect(14,y+23,211,5,PANEL_DIM);
+        int w=211*value/(dynamics?studio_limit[dynamics_params[i]]:native_row==NATIVE_EQ?15:127);
+        if(w)cv_rect(14,y+23,w,5,ink);
+    }
+    panel_hint(native_row==NATIVE_DYNAMICS?"KNOB1-KNOB4 EDIT   OCT- BACK":native_row==NATIVE_MIDI?"KNOB1-KNOB4 SEND CC   OCT- BACK":"SELECT LAYER  KNOB1-KNOB4  OCT- BACK",PANEL_OFF);
+}
+
+static void native_usb(uint16_t ink)
+{
+    static const char *const names[USB_ROUTES]={"STEREO","MONO SUM","LEFT TO BOTH","RIGHT TO BOTH","SWAP L AND R","MUTE USB"};
+    const char *status="HOST IDLE";
+#if defined(MDMA_TARGET) && FELUCCA_UAC
+    if(uac.flowing)status=uac.r48?"48 KHZ":"44.1 KHZ";
+#endif
+    panel_text(12,52,1,ink,ALIGN_LEFT,"POST MASTER");
+    panel_text(228,52,1,C_WHITE,ALIGN_RIGHT,status);
+    for(unsigned i=0;i<USB_ROUTES;i++){
+        int y=60+25*i;
+        panel_row(y,23,i==usb_choice,ink);
+        panel_text(14,y+15,1,i==usb_choice?ink:C_WHITE,ALIGN_LEFT,names[i]);
+        if(i==usb_route)panel_text(225,y+15,1,ink,ALIGN_RIGHT,"ACTIVE");
+    }
+    panel_hint(usb_choice==usb_route?"SELECT ROUTE   OCT- BACK":"OCT+ APPLY   OCT- CANCEL",PANEL_OFF);
+}
+
+static void panel_native(uint16_t ink)
+{
+    static const char *names[NATIVE_COUNT]={"SCOPE","PHASE","LEVELS","MIXER","FX","EQ","MIDI CC","DYNAMICS","USB OUT","RC1 MODES"};
+    static const char *details[NATIVE_COUNT]={"WAVE + SPECTRUM","VECTORSCOPE","SIX LAYERS","LAYER MIX","LAYER SENDS","FOUR BANDS","KNOB1-KNOB4","DUCK + LIMIT","TO COMPUTER","RESTART"};
+    panel_header(native_view?names[native_row]:"ADVANCED",ink);
+    panel_context(native_view && native_row>=NATIVE_MIX && native_row<NATIVE_MIDI?layer_label[selected_layer]:"LIVE",ink);
+    if(native_view){
+        if(native_row==NATIVE_SCOPE)lab_scope(ink);
+        else if(native_row==NATIVE_PHASE)native_phase(ink);
+        else if(native_row==NATIVE_LEVELS)live_draw(ink);
+        else if(native_row==NATIVE_USB)native_usb(ink);
+        else native_controls(ink);
+        return;
+    }
+    for(unsigned i=0;i<NATIVE_COUNT;i++){
+        int y=40+17*i;
+        panel_row(y,16,i==native_row,ink);
+        panel_text(14,y+12,1,i==native_row?ink:C_WHITE,ALIGN_LEFT,names[i]);
+        panel_text(225,y+12,1,i==native_row?C_WHITE:PANEL_OFF,ALIGN_RIGHT,details[i]);
+    }
+    panel_hint("SELECT VIEW   OCT+ OPEN   OCT- BACK",PANEL_OFF);
 }
 
 static void panel_advanced(void)
@@ -498,8 +588,8 @@ static void panel_advanced(void)
         const char *section,*name,*purpose,*action;
     } modes[ADV_COUNT]={
         [ADV_BT]       ={"WIRELESS","BLUETOOTH","PHONE AUDIO","HOLD OCT+ TO PAIR WHEN ENABLED"},
-        [ADV_WIFI]     ={0,"WI-FI","LOCAL AUDIO","JOIN 2.4 GHZ WI-FI THEN PRESS PLAY"},
-        [ADV_MIXER]    ={"AUDIO ROUTER","MIXER","USB AND BLUETOOTH","KNOBS 1 TO 3 SET INPUTS AND SEND"},
+        [ADV_WIFI]     ={0,"WI-FI","LOCAL AUDIO","JOIN WI-FI THEN PRESS PLAY/STOP"},
+        [ADV_MIXER]    ={"AUDIO ROUTER","MIXER","USB AND BLUETOOTH","KNOB1-KNOB3 INPUTS AND SEND"},
         [ADV_USB]      ={0,"USB OUTPUT","RECORD TO COMPUTER","CHOOSE A SOURCE THEN PRESS SAVE"},
         [ADV_EQ]       ={0,"FX CHAIN / EQ","FIVE BANDS","HOLD FX FOR CHAIN   SEL TO BYPASS"},
         [ADV_DYNAMICS] ={0,"DYNAMICS","LIMITER","EDIT CHOOSES LIMITER OR MAXIMIZER"},
@@ -507,6 +597,7 @@ static void panel_advanced(void)
         [ADV_VISUAL]   ={0,"VISUALIZERS","STEREO METERS","HOME CHANGES VIEW   SELECT SOURCE"}
     };
     const uint16_t ink=panel_city_colour(active_city);
+    if(native_tab){panel_native(ink);return;}
     panel_header("ADVANCED",ink);
     if(advanced_confirm){
         panel_row(49,154,true,ink);
@@ -533,7 +624,7 @@ static void panel_advanced(void)
         panel_text(225,y+10,1,selected?C_WHITE:PANEL_OFF,ALIGN_RIGHT,modes[i].purpose);
         y+=16;
     }
-    panel_hint(advanced_block?advanced_block:"SELECT ROW   SEL REVIEW   OCT- BACK",
+    panel_hint(advanced_block?advanced_block:"SELECT   OCT+ REVIEW   OCT- BACK",
                advanced_block?ALERT:PANEL_OFF);
 }
 
@@ -586,7 +677,7 @@ static void panel_global(void)
         tempo_manual[active_city]?"MANUAL":"AUTO",sources[qa_source],swing,
         city_bass_alien[active_city]?"ALIEN":"HOLD",city_lead_alien[active_city]?"ALIEN":"HOLD",
         prisma?"PRISMA":"CLASSIC",palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
-        reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF","SEL","SEL"};
+        reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF","OCT+","OCT+"};
     /* Titles belong to the visible rows and never take a SELECT detent.
      * Six settings span at most three groups, including a clipped first group. */
     static const char *const titles[GLO_COUNT]={
@@ -626,9 +717,9 @@ static void panel_global(void)
     }
     const char *hint="SELECT ROW    ALGORITHM VALUE";
     if(global_row==GLO_MONITOR)hint=record_monitor?"ALGORITHM   HEAR KEYS ON RECORD":"ALGORITHM   RECORD KEYS SILENTLY";
-    if(global_row==GLO_ADVANCED)hint="SEL BLUETOOTH   WI-FI   AUDIO ROUTER";
-    if(global_row==GLO_MIDI)hint="SEL ASSIGN A MIDI KNOB";
-    if(global_row==GLO_SYSTEM)hint="SEL OR OCT+ OPEN SYSTEM";
+    if(global_row==GLO_ADVANCED)hint="OCT+ OPEN ADVANCED";
+    if(global_row==GLO_MIDI)hint="OCT+ OPEN MIDI LEARN";
+    if(global_row==GLO_SYSTEM)hint="OCT+ OPEN SYSTEM";
     if(global_row==GLO_CREATE)hint="OCT+ REVIEW NEW CITY";
     if(global_row==GLO_SKIN || global_row==GLO_PALETTE)hint="ALGORITHM CHANGE   RESETS ON BOOT";
     if(global_row==GLO_DELETE)hint=active_city<FACTORY_COUNT?"FACTORY CITY PROTECTED":"OCT+ REVIEW DELETION";
@@ -750,7 +841,7 @@ static void panel_mix_page(void)
         panel_text(108,92,1,PANEL_OFF,ALIGN_RIGHT,"CLICKS");
         panel_text(223,92,1,PANEL_OFF,ALIGN_RIGHT,"PEAK/SCAN");
         for(unsigned k=0;k<4;++k){
-            char name[]="K1",v[12],peak[12];name[1]+=(char)k;
+            char name[]="KNOB1",v[12],peak[12];name[4]+=(char)k;
             *panel_uint(v,knob_total[k])=0;*panel_uint(peak,knob_peak[k])=0;
             int y=114+(int)k*23;
             panel_row(y-13,20,false,layer_ink[selected_layer]);
@@ -937,8 +1028,8 @@ static void panel_tools(void)
         }
         panel_text(222,y+12,1,selected?colour:PANEL_OFF,ALIGN_RIGHT,state);
     }
-    panel_hint(panel_event?panel_event:midi?(learn_armed?"MOVE A MIDI KNOB    SEL CANCEL":
-        "SEL LEARN    ENV CLEAR    GLO BACK"):"SELECT   SEL OK   OCT- OCT+ BPM",colour);
+    panel_hint(panel_event?panel_event:midi?(learn_armed?"MOVE A MIDI KNOB    OCT- CANCEL":
+        "OCT+ LEARN   ENV CLEAR   OCT- BACK"):"SELECT   SEL OK   OCT- OCT+ BPM",colour);
 }
 
 #include "mdma_help.c"
@@ -995,6 +1086,8 @@ static void panel_render(void)
     const unsigned transport = (qa_running?2u:0u) | !!groove_enabled;
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
     const bool live_due = fm1_ms - panel_live_at >= interval;
+    if(native_open() && native_row==NATIVE_USB && fm1_ms-full_at>=500u)panel_dirty=true;
+    if(native_open() && native_row<NATIVE_MIX && fm1_ms-full_at>=interval*(native_row==NATIVE_LEVELS?1u:2u))panel_dirty=true;
     if(page==PAGE_LAB && !tool_menu && fm1_ms-full_at>=(lab_tab==LAB_LIVE?interval:lab_tab==LAB_SCOPE?interval*2:500u) &&
        (lab_tab==LAB_SCOPE || lab_tab==LAB_LIVE || lab_tab==LAB_SYSTEM))panel_dirty=true;
     if (panel_notice && !qa_save_pending && (int32_t)(fm1_ms - panel_notice_until) >= 0) {

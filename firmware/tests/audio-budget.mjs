@@ -83,7 +83,7 @@ if(mode==='studio' || mode==='city'){
   const turn=(encoder,by)=>{x.fm1_enc(encoder,by);render(.13)};
   for(let layer=0;layer<6;layer++){
     for(let slot=0;slot<4;slot++){
-      x.fm1_enc(2,slot+1);
+      for(let i=0;i<=slot;i++)tap(5);
       x.fm1_enc(3,[1,2,7,8][slot]);
       x.fm1_enc(4,24);
       render(.42);

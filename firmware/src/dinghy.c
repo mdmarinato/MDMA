@@ -8,6 +8,7 @@ static void app_idle(void);
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
 #define MDMA_PANEL_LCD
 #define MDMA_TARGET
+#include "mdma_usb.h"
 #define CV_MAX (240u * 240u)
 #endif
 #include "platform.c"
@@ -494,11 +495,12 @@ static void app_main(void)
         save_probe_poll(save_requested);
         groove_autosave();
         stage_enabled=page==PAGE_STAGE;
-        const bool viewing=page==PAGE_LAB && lab_tab==LAB_SCOPE;
+        const bool viewing=(page==PAGE_LAB && lab_tab==LAB_SCOPE) ||
+                           (native_open() && native_row<NATIVE_LEVELS);
         if(!viewing)scope.count=0;
         scope_active=viewing;
         if(page!=PAGE_SEQ){draft.ready=draft.preview=false;held_seq_step=16;}
-        panel_meter_active = (page==PAGE_LAB && lab_tab==LAB_LIVE) || page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
+        panel_meter_active = (native_open() && native_row==NATIVE_LEVELS) || (page==PAGE_LAB && lab_tab==LAB_LIVE) || page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
         if (qa_source && qa_running && qa_clock_seen && fm1_ms - qa_last_clock > 500u) {
             qa_running = groove_enabled = 0;
             panel_show();

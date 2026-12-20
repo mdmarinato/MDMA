@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "mdma_modes.h"
+#include "mdma_usb.h"
 enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI, PAGE_ADVANCED };
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
@@ -14,7 +15,7 @@ static const char *const layer_label[6]={"DRUMS","BASS","PLUCK","LEAD","AMB","SP
 static const char *const mix_label[] = {"VOLUME", "PAN", "FILTER", "RESONANCE"};
 enum { BANK_MIX, BANK_FX, BANK_EQ, BANK_SOUND, BANK_ENV, BANK_LFO, BANK_COLOR, BANK_COUNT };
 static const char *const bank_names[BANK_COUNT+1]={
-    "MIX","FX","EQ","SOUND","ENVELOPE","LFO","COLOR","STUDIO"};
+    "MIX","FX","EQ","SOUND","ENV","LFO","COLOR","STUDIO"};
 static unsigned knob_bank,bank_return[BANK_COUNT],detail_return;
 static unsigned fx_choice;
 static bool fx_held,fx_picker,glo_held,live_ready;
@@ -56,6 +57,22 @@ static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
 static unsigned advanced_row;
+enum { NATIVE_SCOPE, NATIVE_PHASE, NATIVE_LEVELS, NATIVE_MIX, NATIVE_FX, NATIVE_EQ, NATIVE_MIDI, NATIVE_DYNAMICS, NATIVE_USB, NATIVE_LEGACY, NATIVE_COUNT };
+static unsigned native_row;
+static bool native_tab=true, native_view;
+static uint8_t native_cc[4]={64,64,64,64};
+static const unsigned dynamics_params[4]={DUCK_DEPTH,DUCK_ATTACK,DUCK_RELEASE,LIMITER};
+static volatile uint8_t *native_values(void)
+{
+    if(native_row==NATIVE_MIDI)return native_cc;
+    if(native_row==NATIVE_EQ)return panel_eq[active_city][selected_layer];
+    if(native_row==NATIVE_FX)return panel_fx[active_city][selected_layer];
+    return panel_mix[active_city][selected_layer];
+}
+static bool native_open(void)
+{
+    return page==PAGE_ADVANCED && native_tab && native_view;
+}
 static bool advanced_confirm;
 static const char *advanced_block;
 static unsigned global_row, seq_layer, drum_lane, edit_row;
@@ -283,6 +300,7 @@ static void panel_global_press(int32_t direction)
 {
     if(global_row==GLO_ADVANCED){
         if(direction>0){
+            native_tab=true;native_view=false;
             advanced_confirm=false;
             advanced_block=0;
             page=PAGE_ADVANCED;
@@ -385,10 +403,53 @@ static void panel_scan_knobs(void)
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
         return;
     }
+    if(native_open() && native_row==NATIVE_USB){
+        if(select){usb_choice=panel_cycle(usb_choice,select,USB_ROUTES);panel_show();}
+        fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
+        for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
+        return;
+    }
+    if(native_open() && native_row>=NATIVE_MIX){
+        if(select && native_row<NATIVE_MIDI){
+            panel_select_layer(panel_layer_turn(selected_layer,select));
+            panel_show();
+        }
+        fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
+        volatile uint8_t *values=native_values();
+        for(unsigned k=0;k<4;k++){
+            int motion=fm1_enc_take(ENC_KNOB1+k);
+            if(!motion)continue;
+            if(native_row==NATIVE_DYNAMICS){
+                unsigned param=dynamics_params[k];
+                studio[param]=groove_adjust(studio[param],motion,0,studio_limit[param]);
+                panel_show();continue;
+            }
+            unsigned previous=values[k];
+            values[k]=groove_adjust(previous,motion,0,native_row==NATIVE_EQ?15:127);
+            if(values[k]==previous)continue;
+            if(native_row==NATIVE_MIDI){
+#ifdef MDMA_TARGET
+                midi_send(0xb0u|(set.ch?set.ch-1u:0u),16u+k,values[k]);
+#elif defined(MDMA_TEST_CC)
+                MDMA_TEST_CC(16u+k,values[k]);
+#endif
+            }else{
+                if(native_row==NATIVE_MIX && k==MIX_VOL){
+                    if(!values[k])panel_set_layers(qa_ready_mask & ~(1u<<selected_layer));
+                    else if(values[k]>previous && !all_layers_break)
+                        panel_set_layers(qa_ready_mask | (1u<<selected_layer));
+                }
+                panel_publish();
+            }
+            panel_show();
+        }
+        return;
+    }
     if(page==PAGE_MIX_TOOLS || page==PAGE_MIDI || page==PAGE_ADVANCED){
         if(select){
             if(page==PAGE_ADVANCED){
-                advanced_row=panel_cycle(advanced_row,select,ADV_COUNT);
+                if(native_tab)native_row=panel_cycle(native_row,select,native_view?NATIVE_MIX:NATIVE_COUNT);
+                else advanced_row=panel_cycle(advanced_row,select,ADV_COUNT);
                 advanced_confirm=false;
                 advanced_block=0;
             }
@@ -649,7 +710,10 @@ static bool audition_input(uint32_t b,uint32_t released)
     if(previous!=listen_mask)panel_show();
     if(open>=0){
         audition_buttons=0;listen_mask=63u;
-        toggle_bank((unsigned)open);
+        if(open==BANK_LFO && knob_bank==BANK_LFO){
+            edit_modulation(LAB_MATRIX,4,1);
+            panel_show();
+        }else toggle_bank((unsigned)open);
         return true;
     }
     return false;
@@ -675,13 +739,24 @@ static void panel_advanced_buttons(uint32_t b)
     if(!b)return;
     if(b & (1u<<BTN_HOME))page=PAGE_HOME;
     else if(b & (1u<<BTN_GLO))page=PAGE_GLO;
-    else if(b & (1u<<BTN_OCT_DOWN)){
-        if(!advanced_confirm)page=PAGE_GLO;
-        advanced_confirm=false;
-    }else if(b==(1u<<BTN_SEL) || (advanced_confirm && b==(1u<<BTN_OCT_UP))){
+    else if(b==(1u<<BTN_OCT_DOWN)){
+        if(advanced_confirm || advanced_block){advanced_confirm=false;advanced_block=0;}
+        else if(!native_tab)native_tab=true;
+        else if(native_view)native_view=false;
+        else page=PAGE_GLO;
+    }else if(b==(1u<<BTN_OCT_UP) && native_tab){
+        if(native_row==NATIVE_LEGACY)native_tab=false;
+        else{
+            if(native_row==NATIVE_USB){
+                if(native_view)usb_route=usb_choice;
+                else usb_choice=usb_route;
+            }
+            native_view=true;
+        }
+    }else if(b==(1u<<BTN_OCT_UP)){
         advanced_block=mode_blocked();
         if(advanced_block)advanced_confirm=false;
-        else if(b==(1u<<BTN_SEL))advanced_confirm=true;
+        else if(!advanced_confirm)advanced_confirm=true;
         else{
 #ifdef MDMA_TARGET
             mdma_launch(advanced_row);
@@ -777,7 +852,12 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(b&(1u<<BTN_SEL)){select_mix_tool();return false;}
     }
     if(page==PAGE_MIDI){
-        if(b&(1u<<BTN_SEL)){learn_armed=!learn_armed;panel_event=0;panel_show();return false;}
+        if(b&(1u<<BTN_SEL))return false;
+        if(b&(1u<<BTN_OCT_DOWN)){
+            if(!learn_armed)page=PAGE_GLO;
+            learn_armed=false;panel_event=0;panel_show();return false;
+        }
+        if(b&(1u<<BTN_OCT_UP)){learn_armed=true;panel_event=0;panel_show();return false;}
         if(b&(1u<<BTN_ENV)){
             if(learned_cc[learn_target])panel_feedback("MIDI MAPPING CLEARED");
             learned_cc[learn_target]=0;learn_armed=false;panel_show();return false;
@@ -805,7 +885,9 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if((page==PAGE_EDIT || (page==PAGE_LAB && lab_tab!=LAB_SYSTEM)) &&
         (b&((1u<<BTN_LFO)|(1u<<BTN_ENV)))){
         unsigned tab=b&(1u<<BTN_LFO)?LAB_MATRIX:LAB_ENV;
-        if(page==PAGE_LAB && lab_tab==tab){page=tool_return;panel_show();}
+        if(page==PAGE_LAB && lab_tab==LAB_MATRIX && tab==LAB_MATRIX){
+            edit_modulation(LAB_MATRIX,4,1);panel_show();
+        }else if(page==PAGE_LAB && lab_tab==tab){page=tool_return;panel_show();}
         else open_lab(tab,page==PAGE_EDIT?PAGE_EDIT:tool_return);
         return false;
     }
@@ -1001,17 +1083,13 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if (direction) panel_show();
         return false;
     }
+    if(page==PAGE_LAB && lab_tab==LAB_SYSTEM && (b&((1u<<BTN_OCT_DOWN)|(1u<<BTN_OCT_UP)))){
+        if(b&(1u<<BTN_OCT_DOWN)){page=PAGE_GLO;global_row=GLO_SYSTEM;}
+        else {reset_audio_meter();system_details=false;}
+        panel_show();return false;
+    }
     if (b & (1u << BTN_SEL)) {
-        if(page==PAGE_LAB && lab_tab==LAB_SYSTEM){
-            reset_audio_meter();
-            system_details=false;
-            panel_show();
-            return false;
-        }
-        if(page==PAGE_GLO){
-            if(global_row==GLO_MIDI || global_row==GLO_SYSTEM || global_row==GLO_ADVANCED)panel_global_press(1);
-            return false;
-        }
+        if(page==PAGE_GLO || (page==PAGE_LAB && lab_tab==LAB_SYSTEM))return false;
         if(page==PAGE_SEQ)return false;
         if(page==PAGE_STAGE)map_static=!map_static;
         else page = page == PAGE_SCL ? PAGE_HOME : PAGE_SCL;
@@ -1070,6 +1148,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     }
     tempo_direction = 0;
     if (!direction) return false;
-    panel_global_press(direction);
+    if(direction<0 && !global_confirmation){page=PAGE_HOME;panel_show();}
+    else panel_global_press(direction);
     return false;
 }

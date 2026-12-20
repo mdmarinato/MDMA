@@ -61,7 +61,7 @@ static void lab_system(uint16_t ink)
             if(i<8)lab_value(228,y,values[i],1,i==1 && late?ALERT:C_WHITE);
             else panel_text(228,y,1,C_WHITE,ALIGN_RIGHT,project_mode?"MGR7":"MGR6");
         }
-        panel_hint("TURN SELECT FOR AUDIO TEST",PANEL_OFF);
+        panel_hint("SELECT AUDIO TEST   OCT- BACK",PANEL_OFF);
         return;
     }
     const unsigned free=audio_headroom(ticks),missed=late-test_late_base;
@@ -89,11 +89,11 @@ static void lab_system(uint16_t ink)
     panel_text(228,175,1,C_WHITE,ALIGN_RIGHT,slots);
     const char *state=safe_boot?"SAFE MODE / WRITES OFF":!groove_save_ready?"SAVE PROTECTED":
         project_full?"PROJECT TOO LARGE":autosave_suspended?"AUTOSAVE PAUSED / SAVE ALL":
-        project_mode?"STUDIO SETTINGS INCLUDED":"KNOB 1 EXTRA STEPS   KNOB 2 PROJECT";
+        project_mode?"STUDIO SETTINGS INCLUDED":"KNOB1 EXTRA STEPS   KNOB2 PROJECT";
     panel_text(120,199,1,project_full || !groove_save_ready?ALERT:C_WHITE,ALIGN_CENTER,state);
-    panel_hint("SEL RESET METERS   SELECT DETAILS",PANEL_OFF);
+    panel_hint("OCT+ RESET METERS   OCT- BACK",PANEL_OFF);
 }
-static const char *const lab_names[]={"ROUTES","ENVELOPE","TUNING","MUTES","SCOPE","STUDIO","LEVELS","SYSTEM"};
+static const char *const lab_names[]={"ROUTES","ENV","TUNING","MUTES","SCOPE","STUDIO","LEVELS","SYSTEM"};
 static void panel_tool_menu(void)
 {
     const uint16_t ink=layer_ink[selected_layer];
@@ -141,7 +141,7 @@ static void studio_draw(uint16_t ink)
         unsigned p=studio_page*4+k;
         int y=66+33*k;
         panel_row(y,30,false,ink);
-        char number[]="KNOB 1"; number[5]+=(char)k;
+        char number[]="KNOB1"; number[4]+=(char)k;
         panel_text(15,y+18,1,ink,ALIGN_LEFT,number);
         panel_text(58,y+18,1,C_WHITE,ALIGN_LEFT,labels[p]);
         if((p>=XY_PATH && p<=XY_SIZE) || p==XY_X || p==XY_Y){
@@ -156,7 +156,7 @@ static void studio_draw(uint16_t ink)
     }
     if((studio_page==PHRASE_MODE/4 || studio_page==BASS_CYCLE/4) && studio[studio_page*4]>=4)
         panel_hint(project_mode?"SAVED CITY CYCLES NEED MDMA 0.8.5":"CITY CYCLE RESETS ON POWER OFF",PANEL_OFF);
-    else if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK  KNOBS 1-4 EDIT  SEL BACK",PANEL_OFF);
+    else if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK   KNOB1-KNOB4   SEL BACK",PANEL_OFF);
     else{
         panel_text(120,213,1,ink,ALIGN_CENTER,"EXTRA HATS AND PERCUSSION");
         panel_text(120,229,1,PANEL_OFF,ALIGN_CENTER,"ALL LAYERS  FILTER / REVERB / DRIVE");
@@ -191,7 +191,8 @@ static void live_draw(uint16_t ink)
         cv_rect(10+14*i,196,11,8,running && (position&15)==i?ink:PANEL_DIM);
     if(peak_hold)panel_hint("MASTER LIMITER ACTIVE",layer_ink[0]);
     else if(full_scale)panel_hint("LAYER AT FULL SCALE",layer_ink[0]);
-    else panel_hint(tool_return==PAGE_MIX?"SEL BACK TO MIXER":"RECORD FOR NEXT TOOL",PANEL_OFF);
+    else if(native_open())panel_hint("SELECT VIEW   OCT- BACK",PANEL_OFF);
+    else panel_hint(tool_return==PAGE_MIX?"SEL BACK TO MIXER":"REC FOR NEXT TOOL",PANEL_OFF);
 }
 
 static void panel_lab(void)
@@ -206,7 +207,7 @@ static void panel_lab(void)
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
     if(lab_tab==LAB_SYSTEM){lab_system(ink);return;}
     if(lab_tab==LAB_MATRIX){
-        panel_hint("SELECT SLOT   OCT- OCT+ LAYER",PANEL_OFF);
+        panel_hint("LFO SOURCE   KNOB1 ROUTE   SEL BACK",PANEL_OFF);
         panel_text(14,58,1,PANEL_OFF,ALIGN_LEFT,"FROM");
         panel_text(75,58,1,PANEL_OFF,ALIGN_LEFT,"TO");
         panel_text(171,58,1,PANEL_OFF,ALIGN_RIGHT,"DEPTH");
@@ -262,7 +263,7 @@ static void panel_lab(void)
             panel_text(x+6,y+13,1,i==lab_pitch?C_BLACK:ink,ALIGN_LEFT,note_names[i]);
             lab_value(x+43,y+36,cents[i],2,i==lab_pitch?C_BLACK:C_WHITE);
         }
-        panel_hint("GLOBAL TUNING   KNOB 1 CENTS",PANEL_OFF);
+        panel_hint("GLOBAL TUNING   KNOB1 CENTS",PANEL_OFF);
     }
     if(lab_tab==LAB_GROUPS){
         for(unsigned i=0;i<4;i++){
@@ -273,7 +274,7 @@ static void panel_lab(void)
             if(!(mask&64u))panel_text(216,y,1,PANEL_OFF,ALIGN_RIGHT,"EMPTY");
             else for(unsigned k=0;k<6;k++)cv_rect(106+k*19,y-9,14,9,mask&(1u<<k)?PANEL_DIM:ink);
         }
-        panel_hint(panel_event?panel_event:"DRUMS    KNOB 1 STORE    KNOB 2 LOAD",PANEL_OFF);
+        panel_hint(panel_event?panel_event:"DRUMS    KNOB1 STORE    KNOB2 LOAD",PANEL_OFF);
         for(unsigned k=0;k<6;k++){
             char name[3]={drum_names[k][0],drum_names[k][1],0};
             panel_text(113+19*k,54,1,ink,ALIGN_CENTER,name);

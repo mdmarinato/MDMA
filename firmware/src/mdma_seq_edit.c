@@ -110,7 +110,7 @@ static void seq_paste(void)
         panel_feedback(seq_layer?"SELECT DRUMS":"SELECT A MELODIC LAYER");return;
     }
     if(draft.ready){panel_feedback("KEEP OR CANCEL NEW RHYTHM");return;}
-    if(apply_pattern(seq_layer,&pattern_clip))panel_feedback("PASTED / RECORD TO UNDO");
+    if(apply_pattern(seq_layer,&pattern_clip))panel_feedback("PASTED / REC TO UNDO");
 }
 
 /* LIST overdubs are isolated from the clipboard and the live project.
@@ -133,7 +133,7 @@ static void take_toggle(void)
     take_city=active_city;take_generation=edit_generation;
     take_layer=selected_layer;take_origin=layer_origin[take_city][take_layer];
     take_slot=seq_current_slot();take_variation=layer_variation[take_city][take_layer];
-    if(!take_matches()){panel_feedback("START PLAY AND WAIT FOR THE BAR");return;}
+    if(!take_matches()){panel_feedback("PLAY/STOP THEN WAIT FOR THE BAR");return;}
     read_pattern(&take,take_layer,false);
     take_steps=0;take_active=true;panel_event=0;panel_show();
 }
@@ -200,7 +200,7 @@ static void panel_draft(unsigned knob,int direction)
         }
         draft.ready=true;
     }else if(!draft_matches(active_city,slot)){
-        panel_feedback("TURN KNOB 1 TO GENERATE FIRST");
+        panel_feedback("TURN KNOB1 TO GENERATE FIRST");
     }else{
         if(direction<0){
             draft.ready=draft.preview=false;
