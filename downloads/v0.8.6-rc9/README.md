@@ -4,6 +4,10 @@
 
 Use a [backup](../../docs/backup.md) and a spare project. Start with MASTER low. Follow [USB installation and recovery](../../docs/install.md). Stable firmware remains 0.8.5. The RC5 and RC7 Radio crashes still need a physical retest.
 
+## Verify before installing
+
+Save the firmware and checksum file. From the firmware folder, run `Get-FileHash .\mdma-0.8.6-rc9.fwsc` in PowerShell or `shasum -a 256 mdma-0.8.6-rc9.fwsc` on macOS or Linux. Compare the digest with the first field of SHA256SUMS. The RC9 image is 612,252 bytes and uses package ID `FM-1_63900001`. The stable package uses a different ID.
+
 ## What changed
 
 The player keeps Nightride, FIP and FIP Electro. It drops the Full Radio preset and link. The splash credit and motto sit beside the logo. The receiver, wireless startup and project format are unchanged from RC8.
