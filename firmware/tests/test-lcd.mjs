@@ -627,6 +627,8 @@ for (const skin of ['prisma', 'classic']) {
   tap(8);tap(8);tap(8);tap(13);
   const footer=box(215,20);
   tap(3);
+  assert.deepEqual(box(215,20),footer,'SEL unexpectedly stored a snapshot');
+  tap(1);
   assert.notDeepEqual(box(215,20),footer,'No snapshot feedback');
   level(2);
   assert.deepEqual(box(215,20),footer,'Stale snapshot feedback');

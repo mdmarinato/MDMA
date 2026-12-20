@@ -12,7 +12,7 @@ assert(dist && path,'Usage: node test-modes.mjs EMULATOR FIRMWARE.fwsc [SCREENSH
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 const binary=readFileSync(path);
 const wasm=await WebAssembly.compile(readFileSync(resolve(dist,'fm1_web.wasm')));
-const pages=['Bluetooth','Wi-Fi','USB audio','Mixer','FX','EQ','Dynamics','MIDI','Meters'];
+const pages=['Bluetooth','Wi-Fi','Radio','USB audio','Mixer','FX','EQ','Dynamics','MIDI','Meters'];
 const screens=new Set();
 
 for (const [row,name] of pages.entries()) {
@@ -63,6 +63,19 @@ for (const [row,name] of pages.entries()) {
   const entered=screen();capture("mode");
   assert(entered!==confirmation && entered!==home && !screens.has(entered),name+' did not open');
   screens.add(entered);
+  if(name==='Wi-Fi'){
+    x.fm1_enc(0,1);advance(90);tap(1);
+    const nameEntry=screen();
+    assert.notEqual(nameEntry,entered);
+    for(let i=0;i<16;i++){x.fm1_enc(0,6);advance(35);}
+    assert.notEqual(screen(),nameEntry);
+    tap(0);advance(80);
+  }
+  if(name==='MIDI'){
+    for(let i=0;i<8;i++){x.fm1_enc(0,1);advance(40);}
+    tap(1);assert.notEqual(screen(),entered);
+    tap(0);advance(80);assert.equal(screen(),entered);
+  }
   tap(0);advance(120);
   assert.equal(screen(),confirmation,name+' lost its row');
   tap(8);advance(120);
