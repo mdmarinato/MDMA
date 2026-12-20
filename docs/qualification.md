@@ -1,8 +1,8 @@
-# Software checks · MDMA 0.8.6-rc2
+# Software checks · MDMA 0.8.6-rc3
 
-[Native build](../downloads/v0.8.6-rc2/README.md) · [Memory report](../downloads/v0.8.6-rc2/memory.json)
+[Native build](../downloads/v0.8.6-rc3/README.md) · [Memory report](../downloads/v0.8.6-rc3/memory.json)
 
-SHA-256 `022c1c94c442bacad9b157df989f86b93ecdf8202abd995a467c42bb4a04e453`. The application uses 450,552 of 581,564 bytes. The host display tour covered 2,556 states with no text collisions. Physical radio, USB, recovery and real-time performance checks remain open.
+SHA-256 `d6a9982ac0545cb079f1808778327e7899c1325f325e657787a59f1222ddaca2`. The application uses 450,788 of 581,564 bytes. The host display tour covered 2,556 states with no text collisions. Physical radio, USB, recovery and real-time performance checks remain open.
 
 ## Archived MDMA 0.8.6-rc1
 

@@ -1,6 +1,6 @@
 # MDMA Studio and project guide
 
-**Testing 0.8.6-rc2** · [Use the matching editor](../downloads/v0.8.6-rc2/README.md). The backup format follows 0.8.5. Wi-Fi credentials stay outside project exports.
+**Testing 0.8.6-rc3** · [Use the matching editor](../downloads/v0.8.6-rc3/README.md). The backup format follows 0.8.5. Wi-Fi credentials stay outside project exports.
 
 [Download 0.8.5](../downloads/v0.8.5/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
 

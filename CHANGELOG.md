@@ -1,6 +1,10 @@
 # Release history
 
-## 0.8.6-rc2 · hardware testing
+## 0.8.6-rc3 · hardware testing
+
+USB Audio knob 2 selects MIX, SYNTH, RADIO or SILENT for recording. The host monitor stays out of the recording.
+
+## 0.8.6-rc2 · archived
 
 Advanced now runs inside the instrument with both skins. OCT+ accepts and OCT- returns. The ENV bank retains its short label. Bluetooth and Wi-Fi share one radio. See [test instructions](downloads/v0.8.6-rc2/README.md).
 

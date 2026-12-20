@@ -1,6 +1,6 @@
 # City Designer, backups and restore
 
-**Testing 0.8.6-rc2** · [Use the matching editor](../downloads/v0.8.6-rc2/README.md). The backup format follows 0.8.5. Wi-Fi credentials stay outside project exports.
+**Testing 0.8.6-rc3** · [Use the matching editor](../downloads/v0.8.6-rc3/README.md). The backup format follows 0.8.5. Wi-Fi credentials stay outside project exports.
 
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 

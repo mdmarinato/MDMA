@@ -1,6 +1,6 @@
 # Roadmap
 
-## Testing 0.8.6-rc2
+## Testing 0.8.6-rc3
 
 1. Keep the synth, session and active skin running while navigating Advanced. Retest ENV and OCT navigation in both skins.
 2. Verify each [native section](advanced.md#sections) on the device. Track missing functions separately from features awaiting physical tests. Recheck memory and audio deadlines under load.

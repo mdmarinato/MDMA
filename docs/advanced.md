@@ -16,7 +16,7 @@ Start with MASTER low and host monitoring off. In Mixer, FX, EQ and Meters, turn
 | --- | --- |
 | Bluetooth | OCT+ enables the receiver. Press OCT+ again to start or stop pairing. ENV disables Bluetooth. |
 | Wi-Fi | Turn SELECT to pick a network or enter a name. OCT+ accepts. OCT- cancels or backs out. |
-| USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. |
+| USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. In RC3 knob 2 selects the recording source. |
 | Mixer | Volume, pan, filter and resonance for the selected layer. Volume zero mutes the layer. Raising volume can start it again. |
 | FX | Reverb, delay, phaser and drive for the selected layer. |
 | EQ | Low, low mid, high mid and high, from −9 to +6 dB. |
