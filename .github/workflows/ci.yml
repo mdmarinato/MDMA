@@ -29,6 +29,17 @@ jobs:
           cd "$RUNNER_TEMP/dinghy"
           "$GITHUB_WORKSPACE/firmware/tests/run-all.sh"
 
+  advanced-storage:
+    name: Advanced storage recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check both flash writers against the pinned platform
+        run: python3 firmware/advanced/prepare.py --check-storage
+
   metadata:
     name: Documentation and package metadata
     runs-on: ubuntu-24.04

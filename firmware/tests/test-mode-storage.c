@@ -66,8 +66,25 @@ int main(void)
     }
     assert(!st_save(OBJ_SETTINGS,"new",4));
     assert(st_load(OBJ_SETTINGS,data,4)==4 && !memcmp(data,"new",4));
-    memcpy(flash+0xd8000,flash+0xd5000,4096);
+    memcpy(flash+0xda000,flash+0xd5000,4096);
     before=erases;
-    assert(st_save(OBJ_EXTRA,"bad",4)!=0 && erases==before);
+    assert(st_save(OBJ_BLE,"bad",4)!=0 && erases==before);
+    /* Match the router's three-page EQ and dynamics bank. */
+    uint8_t bank[522], loaded[522];
+    memset(bank,0x57,sizeof bank);
+    assert(!st_save(OBJ_EXTRA,bank,sizeof bank));
+    for(int i=0;i<5;i++){
+        bank[521]=0x62;
+        cut=i;
+        assert(st_save(OBJ_EXTRA,bank,sizeof bank)!=0);
+        cut=-1;
+        assert(st_load(OBJ_EXTRA,loaded,sizeof loaded)==sizeof loaded);
+        bank[521]=0x57;
+        assert(!memcmp(loaded,bank,sizeof bank));
+    }
+    bank[521]=0x62;
+    assert(!st_save(OBJ_EXTRA,bank,sizeof bank));
+    assert(st_load(OBJ_EXTRA,loaded,sizeof loaded)==sizeof loaded);
+    assert(!memcmp(loaded,bank,sizeof bank));
     puts("Advanced settings blocked foreign sectors and read failures, then recovered interrupted writes.");
 }

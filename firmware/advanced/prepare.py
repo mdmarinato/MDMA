@@ -23,12 +23,15 @@ def run(cwd, *args, **kwargs):
     subprocess.run(args, cwd=cwd, check=True, **kwargs)
 
 
-def checkout(root, cache):
+def checkout_sources(root):
     root.mkdir()
     run(root, 'git', 'init', '-q')
     run(root, 'git', 'fetch', '-q', '--depth=1', '--no-tags', URL, REV)
     run(root, 'git', 'checkout', '-q', '--detach', REV)
     run(root, 'git', 'apply', HERE.parent / 'patches/advanced.patch')
+
+
+def setup_tools(root, cache):
     for name in ('downloads', 'tools'):
         path = cache / name
         path.mkdir(exist_ok=True, parents=True)
@@ -87,8 +90,7 @@ def pack(root, dinghy):
     run(dinghy, 'git', 'apply', HERE.parent / 'patches/launch.patch')
 
 
-def build(root, dinghy, cache):
-    checkout(root, cache)
+def check_storage(root):
     # Exercise the same sector guards in the router's paged writer and
     # the Wi-Fi runtime's full-record writer before linking either mode.
     for bounce in (0, 1):
@@ -96,6 +98,12 @@ def build(root, dinghy, cache):
         run(root, 'cc', '-std=c11', '-O1', f'-DAPP_STORE_BOUNCE={bounce}',
             '-Isrc/device', HERE.parent / 'tests/test-mode-storage.c', '-o', test)
         run(root, test)
+
+
+def build(root, dinghy, cache):
+    checkout_sources(root)
+    check_storage(root)
+    setup_tools(root, cache)
     apps = root / 'src/apps'
     shutil.copy(HERE.parent / 'src/mdma_modes.h', apps / 'fm1-audio-gateway')
     shutil.copytree(HERE / 'wifi', apps / 'mdma-wifi')
@@ -106,3 +114,12 @@ def build(root, dinghy, cache):
         run(root, sys.executable, 'src/tools/build.py', 'src/apps/' + app,
             '--version-label', 'MDMA', env=env)
     pack(root, dinghy)
+
+if __name__ == '__main__':
+    from tempfile import TemporaryDirectory
+    if sys.argv[1:] != ['--check-storage']:
+        raise SystemExit('Usage: python3 firmware/advanced/prepare.py --check-storage')
+    with TemporaryDirectory() as folder:
+        root = Path(folder) / 'router'
+        checkout_sources(root)
+        check_storage(root)
