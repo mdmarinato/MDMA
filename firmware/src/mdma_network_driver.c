@@ -50,23 +50,23 @@ int mdma_startup_load(GlobalPreferences *prefs)
     int slot=st_current(OBJ_WIFI,&h);
     if(mdma_store_read_failed)return -1;
     startup_word=slot>=0?h.rsv[0]:0xffffffffu;
-    if((startup_word&~511u)==MDMA_PREF_TAG){
+    if(mdma_pref_header(startup_word)){
         if(st_read(st_sector(OBJ_WIFI,slot)+MDMA_PREF_OFFSET,&committed_prefs,sizeof committed_prefs) ||
            st_crc32(&committed_prefs,sizeof committed_prefs)!=h.rsv[1]){
             save_error=1;
             return -1;
         }
         *prefs=committed_prefs;
-        return (int)(startup_word&511u);
+        return (int)(startup_word&((startup_word&~511u)==MDMA_PREF_TAG?511u:MDMA_DISPLAY_VALUE_MASK));
     }
-    return (startup_word&~511u)==DISPLAY_TAG?(int)(startup_word&511u):512;
+    return (startup_word&~511u)==DISPLAY_TAG?(int)(startup_word&511u):MDMA_DISPLAY_UNSET;
 }
 
 /* Run only when idle. Reuse the existing A/B transaction, copy the
  * exact current payload and commit the updated header last. */
 int mdma_startup_save(int value,const GlobalPreferences *prefs)
 {
-    if(save_pending || save_error || (unsigned)value>511u)return -1;
+    if(save_pending || save_error || (unsigned)value>MDMA_DISPLAY_VALUE_MASK)return -1;
     st_hdr_t h;
     struct wn_store raw;
     mdma_store_read_failed=0;
@@ -78,7 +78,7 @@ int mdma_startup_save(int value,const GlobalPreferences *prefs)
     uint32_t old=startup_word;
     GlobalPreferences previous=committed_prefs;
     committed_prefs=*prefs;
-    startup_word=MDMA_PREF_TAG|(unsigned)value;
+    startup_word=(value<=511?MDMA_PREF_TAG:MDMA_PREF_V2_TAG)|(unsigned)value;
     int rc=st_save(OBJ_WIFI,&raw,sizeof raw);
     memset(&raw,0,sizeof raw);
     if(rc){startup_word=old;committed_prefs=previous;}
