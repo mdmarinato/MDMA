@@ -55,3 +55,51 @@ static Mix deck_frame(Deck *deck, const Input in[SOURCES], Stereo sample,
     }
     return out;
 }
+
+// Continuous controls for the host experiment. A full throw takes 64 frames
+// (~1.45 ms at 44.1 kHz). Reversals start from the current gain.
+typedef struct {
+    Deck deck;
+    unsigned x, monitor, wet;
+} DeckControls;
+
+static unsigned slew(unsigned current, unsigned target)
+{
+    const unsigned step = UNITY / FADE;
+    if (target > UNITY) target = UNITY;
+    if (current + step < target) return current + step;
+    if (target + step < current) return current - step;
+    return target;
+}
+
+static Stereo blend(Stereo dry, Stereo active, unsigned wet)
+{
+    for (int c = 0; c < 2; ++c)
+        dry.ch[c] = (dry.ch[c] * (UNITY - (int)wet) + active.ch[c] * (int)wet) / UNITY;
+    return dry;
+}
+
+// dry contains the original host send and monitor from this same frame.
+// Freeze faders during HOME so only the return to the original mix moves.
+static Mix deck_process(DeckControls *ctl, const Input in[SOURCES], Stereo sample,
+                        Mix dry, bool enabled, unsigned x, unsigned monitor)
+{
+    if (!ctl->wet && !enabled) return dry;
+    if (!ctl->wet) {
+        // Enter at the requested balance. Sweeping through A on entry
+        // would leak a muted deck even when both endpoints are silent.
+        ctl->x = x > UNITY ? UNITY : x;
+        ctl->monitor = monitor > UNITY ? UNITY : monitor;
+    } else if (enabled) {
+        ctl->x = slew(ctl->x, x);
+        ctl->monitor = slew(ctl->monitor, monitor);
+    }
+    ctl->wet = slew(ctl->wet, enabled ? UNITY : 0);
+    if (!ctl->wet) {
+        *ctl = (DeckControls){0}; // Require fresh B selection after bypass.
+        return dry;
+    }
+    Mix active = deck_frame(&ctl->deck, in, sample, ctl->x, ctl->monitor);
+    return (Mix){blend(dry.host, active.host, ctl->wet),
+                 blend(dry.phones, active.phones, ctl->wet)};
+}
