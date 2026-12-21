@@ -28,7 +28,7 @@ O [guia de estações](../stations.md), linha 23, orienta selecionar SAMPLE e pr
 | LOOP aguardando o compasso | Cancelar ou perder a fonte ainda preserva o clipe. O teste `firmware/tests/test-creative.c:149–166` verifica estado, revisão e extremos do PCM. |
 | Escrita iniciada | O primeiro processamento invalida a tomada anterior. OCT− descarta a gravação parcial. Ver `firmware/src/mdma_creative.h:198–209,368–375`. O teste `test-creative.c:242–250` exercita perda da fonte durante uma captura, sem recuperação do áudio anterior. |
 
-**Correção documental sugerida** — “Em CAPTURE, escolha o formato. Sem clipe, pressione REC para gravar. Com clipe, pressione REC e confira REC AGAIN TO REPLACE. Pressione REC novamente para substituir ou OCT− para desistir. Ao começar a escrita, a tomada anterior deixa de estar disponível.” Manter a proteção. Não alterar a lógica por causa desta divergência.
+**Correção documental sugerida** — “Em CAPTURE, escolha o formato. Sem clipe, pressione REC para gravar. Com clipe, pressione REC e confira REC AGAIN TO REPLACE. Pressione REC novamente para substituir ou OCT− para desistir. Ao começar a gravar, você perde a tomada anterior, mesmo se interromper.” Ver [limite de recuperação](investigacao.md#t09--preservar-o-estado-musical). Manter a proteção. Não alterar a lógica por causa desta divergência.
 
 ## P3 · Versão indicada no guia do Reader
 

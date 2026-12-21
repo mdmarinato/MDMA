@@ -50,3 +50,21 @@ Os protocolos T01–T10 da [Revisão 2](../mdma-revisao-2.md) estão distribuíd
 | Windows e macOS | Roteiro de compatibilidade | Enumeração simultânea, Reader, retorno e reconexão |
 
 **Retomada** — leia as [medições](medicoes.md) e a [auditoria](auditoria.md), compare o Git com a tag e escolha a primeira linha pendente da ficha. Sem aparelho, a próxima decisão útil é documentar a política de substituição. Qualquer correção, protótipo ou integração depende de um novo pedido. Atualize o [registro](README.md) com a evidência e o próximo passo.
+
+## T09 · preservar o estado musical
+
+Revisão de arquitetura sobre `e397300`, com segunda leitura independente. Evidência estática da v0.9.9. Nenhum ensaio novo em hardware ou emulação.
+
+**O que se perde e quando.** Em [clip_process](../../firmware/src/mdma_creative.h#L368), a primeira execução de captura após a espera invalida A, desativa CHOP e SOLO e muda o padrão para FREE. A escrita de PCM só ocorre após acumular frames em CHOP ou [LOOP](../../firmware/src/mdma_creative.h#L335). [Cancelar](../../firmware/src/mdma_creative.h#L198) ou [perder a fonte](../../firmware/src/mdma_network_listen.h#L60) depois dessa transição não restaura esses campos. A revisão do clipe só aumenta na conclusão. Logo, revisão inalterada também pode significar captura interrompida sem take válido. Isso não demonstra exclusão das notas USER ou alteração no projeto salvo.
+
+**Como evitar uma falsa aprovação.** O [painel](../../firmware/src/mdma_sample_panel.h#L41) pede espera de LOOP conforme o transporte selecionado. SOLO sozinho não satisfaz essa condição. Separar os ensaios abaixo, com material descartável, fonte de rede pronta e volume baixo. Recriar A antes de cada tentativa. Testar OCT− e perda de fonte em tentativas distintas.
+
+| Ensaio | Preparação | Evidência necessária |
+| --- | --- | --- |
+| 09a · espera | CHOP A com padrão USER identificável, groove interno ativo, armar LOOP B logo após o primeiro tempo | Confirmar WAITING antes do corte. Conferir retorno de A, padrão, foco e continuidade do groove. Sem WAITING observado, registrar inconclusivo. |
+| 09b · imediato | CHOP A em USER e SOLO interno, groove parado, confirmar LOOP B | Registrar se SOLO segue ativo até a confirmação, início de RECORDING, áudio das outras faixas, modo, fala e possibilidade de reproduzir A após interrupção. Não exigir WAITING. |
+| Controle | Mesma sequência até READY, depois retirar a fonte | Reproduzir B inteiro sem rede e verificar se reconectar inicia alguma gravação indevida. |
+
+Gravar LCD, fala e saída em sincronia. A tela não identifica o frame exato da primeira escrita. Se o painel impedir um estado, registrar o caminho bloqueado. Não inferir o conteúdo da memória pela fala ou pelo silêncio.
+
+**Política recomendada, pendente de decisão.** Manter um take e a confirmação já existente. Antes do segundo REC, avisar em texto e voz que iniciar a gravação substitui A sem desfazer. Durante WAITING, cancelar deve preservar A e o estado musical. Após o início, uma interrupção deve informar se há take utilizável e exigir nova ação para gravar. Nunca publicar áudio parcial como READY. A proteção até a primeira escrita em [DECK](deck.md) é uma proposta futura. Com 5.692 B livres no [pool](evidencias/memoria.json), não reservar outro LOOP de 20.480 B. Se a recuperação integral for requisito, bloquear substituição até validar cópia externa e restauração sem alterar o projeto original.
