@@ -37,8 +37,32 @@ def capture(page, audio):
         page.click("#sources")
         page.wait_for_selector("#audio option:nth-child(2)", state="attached")
         page.select_option("#audio", index=1)
+        page.evaluate("""() => {
+          navigator.mediaDevices.getUserMedia=async()=>{
+            const ctx=window.cueFixtureContext=new AudioContext();
+            await ctx.resume();
+            const destination=ctx.createMediaStreamDestination(),osc=ctx.createOscillator(),gain=ctx.createGain();
+            osc.connect(gain).connect(destination);
+            const t=ctx.currentTime;
+            gain.gain.setValueAtTime(0,t);
+            gain.gain.setValueAtTime(.7,t+.35);
+            gain.gain.setValueAtTime(0,t+.41);
+            osc.start(t);osc.stop(t+.45);
+            return destination.stream;
+          };
+        }""")
     page.click("#record")
     page.wait_for_selector("#mark:enabled")
+    if not audio:
+        page.evaluate("""() => {
+          const token=packets.findLast(p=>p[2]===77&&p[3]===80&&p[4]===0)[5];
+          const emit=(cmd,t,s,data)=>usb(240,125,77,80,cmd,t,...[0,1,2,3,4].map(i=>Math.floor(s/128**i)%128),...data,247);
+          emit(2,token,7,[0,9]);
+          emit(1,(token+1)&127,10,Array(92).fill(9));
+          emit(1,token,4294967294,Array.from({length:92},(_,i)=>i));
+          emit(2,token,1,[91,67,0,3]);
+          emit(2,token,3,[92,42]);
+        }""")
     page.evaluate("""() => {
       usb(144,60,110);
       usb(176,74,72);
@@ -85,6 +109,24 @@ def capture(page, audio):
     assert data["opus"] == audio
     log = json.loads(data["log"])
     assert log["audio"] == audio
+    if audio:
+        assert "map" not in log   # Old firmware / no telemetry response.
+        assert log["syncCue"]["suggested"] and 120 <= log["syncCue"]["ms"] <= 800,log.get("syncCue")
+    else:
+        mapping=log["map"]
+        assert mapping["version"]==1 and mapping["sampleRate"]==44100
+        assert len(mapping["fields"])==92 and mapping["fields"][-1]=="VOCAL.yHalf"
+        assert mapping["layers"][-2:]==["SAMPLE","VOCAL"]
+        full,delta=mapping["records"]
+        assert full["full"] and full["sample"]==4294967294 and full["values"]==list(range(92))
+        assert not delta["full"] and delta["sample"]==1 and delta["changes"]==[[91,67],[0,3]]
+        assert full["ms"]<=delta["ms"]
+    assert page.evaluate("""() => {
+      const starts=packets.filter(p=>p[2]===77&&p[3]===80&&p[4]===0);
+      const last=starts.at(-1);
+      return !!last&&packets.some(p=>p[2]===77&&p[3]===80&&p[4]===3&&p[5]===last[5]);
+    }""")
+
     events = log["events"]
     assert [e["ms"] for e in events] == sorted(e["ms"] for e in events)
     assert events[0]["type"] == "begin" and events[-1]["type"] == "end"
@@ -114,6 +156,7 @@ with sync_playwright() as pw:
     assert page.evaluate("ctx.getImageData(0,0,1,1).data[0]") == 255
     assert page.evaluate("ctx.getImageData(3,0,1,1).data[0]") == 255
     assert page.evaluate("ctx.getImageData(6,0,1,1).data[0]") == 255
+    assert page.evaluate("!packets.some(p=>p[2]===77&&p[3]===80)")
     capture(page, False)
     page.set_viewport_size({"width": 320, "height": 700})
     capture(page, True)

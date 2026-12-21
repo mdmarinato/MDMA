@@ -13,6 +13,7 @@ static bool access_send(const uint8_t *p,unsigned n)
 }
 #endif
 #include "mdma_mirror.h"
+#include "mdma_map_capture.h"
 
 enum { SAY_MAX=144, DESCRIPTION=640 };
 static struct {
@@ -284,7 +285,7 @@ static bool reader_send(void)
 
 static bool access_request(const uint8_t *p,unsigned n)
 {
-    if(mobile_request(p,n))return true;
+    if(mobile_request(p,n) || map_request(p,n))return true;
     if(n<4 || p[0]!=0x7d)return false;
     if(p[1]=='S' && p[2]=='R'){
         if(n==5 && p[3]==1 && p[4]==1){
@@ -329,6 +330,7 @@ static void access_poll(bool connected)
         reader.where=true;
         panel_show();
     }
+    if(map_send(connected,hidden))return;
     if(reader.active && reader_send())return;
     if(mirror.active)mirror_send();
 }

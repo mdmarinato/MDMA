@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "mdma_network_lcd.h"
+#include "mdma_battery.h"
 
 static void advanced_strip(unsigned k,const char *name,int value,int low,int high,uint16_t ink)
 {
@@ -172,6 +173,25 @@ static void panel_scenes(uint16_t ink)
 
 #include "mdma_monitor_lcd.h"
 
+static void panel_battery(uint16_t ink)
+{
+    static const char *const states[]={"NOT AVAILABLE","ON BATTERY","USB POWER","CHARGING","CHARGE FULL"};
+    char percent[8]="--";
+    if(battery_percent>=0)memcpy(panel_uint(percent,battery_percent),"%",2);
+    panel_header("BATTERY",ink);
+    panel_row(49,57,true,ink);
+    panel_text(16,68,1,ink,ALIGN_LEFT,"ESTIMATED LEVEL");
+    panel_text(221,75,2,C_WHITE,ALIGN_RIGHT,percent);
+    cv_rect(16,91,206,4,PANEL_DIM);
+    if(battery_percent>0)cv_rect(16,91,206*battery_percent/100,4,ink);
+    panel_row(120,42,false,ink);
+    panel_text(16,139,1,ink,ALIGN_LEFT,"POWER");
+    panel_text(220,139,1,C_WHITE,ALIGN_RIGHT,states[battery_supply]);
+    panel_text(120,181,1,PANEL_OFF,ALIGN_CENTER,battery_supply==BAT_USB?
+        "CHARGE NOT REPORTED":"LEVEL IS AN ESTIMATE");
+    panel_hint("OCT- BACK",PANEL_OFF);
+}
+
 static void panel_advanced(void)
 {
     static const char *const names[ADV_COUNT]={
@@ -179,13 +199,13 @@ static void panel_advanced(void)
         [ADV_MIXER]="MIXER",[ADV_FX]="FX",[ADV_EQ]="EQ",
         [ADV_DYNAMICS]="DYNAMICS",[ADV_MIDI]="MIDI",[ADV_VISUAL]="METERS",
         [ADV_SAMPLER]="SAMPLER",[ADV_SCENES]="SCENES",[ADV_MONITOR]="MIDI MONITOR",
-        [ADV_CITY_SOUND]="SOUND",[ADV_CITY_TEMPO]="TEMPO"
+        [ADV_CITY_SOUND]="SOUND",[ADV_CITY_TEMPO]="TEMPO",[ADV_BATTERY]="BATTERY"
     };
     const uint16_t ink=panel_city_colour(active_city);
     if(!advanced_detail){
         panel_header(advanced_fx_menu?"TOOLS":"ADVANCED",ink);
         static const char *const titles[ADV_COUNT]={
-            [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE",[ADV_SAMPLER]="CREATIVE TOOLS",[ADV_MONITOR]="DIAGNOSTICS"
+            [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE",[ADV_SAMPLER]="CREATIVE TOOLS",[ADV_MONITOR]="DIAGNOSTICS",[ADV_BATTERY]="DEVICE"
         };
         /* SELECT changes a shared strip. Meters also show the synth bus. */
         char layer[16]="LAYER ",meters[16]={0},tempo[9];
@@ -201,7 +221,7 @@ static void panel_advanced(void)
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
             [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters,
             [ADV_SAMPLER]=sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode],[ADV_MONITOR]="INPUT",
-            [ADV_CITY_SOUND]=layer,[ADV_CITY_TEMPO]=tempo
+            [ADV_CITY_SOUND]=layer,[ADV_CITY_TEMPO]=tempo,[ADV_BATTERY]="STATUS"
         };
         const uint8_t *rows=advanced_menu_rows();
         const unsigned count=advanced_menu_count();
@@ -231,6 +251,7 @@ static void panel_advanced(void)
         return;
     }
     if(advanced_row==ADV_MONITOR){panel_monitor(ink);return;}
+    if(advanced_row==ADV_BATTERY){panel_battery(ink);return;}
     if(advanced_row==ADV_SAMPLER || advanced_row==ADV_SCENES){
         if(advanced_row==ADV_SAMPLER)panel_sample(list_ink(LAYER_COUNT+POST_SAMPLE));else panel_scenes(ink);
         return;

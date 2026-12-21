@@ -23,6 +23,15 @@ static void panel_help(void)
         TIP("ALGORITHM","FILL LENGTH");
         TIP("REC","QUEUE / CANCEL FILL");
         break;
+    case PAGE_VOCAL_SEQ:
+        title="VOCAL";
+        TIP("ALGORITHM","ONCE / LOOP / BEAT");
+        TIP("SELECT","CHOOSE BEAT STEP");
+        TIP("OCT+ / WHITE KEY","TOGGLE BEAT HIT");
+        TIP("SEL","PREVIEW THE PHRASE");
+        TIP("PLAY","START / STOP GROOVE");
+        TIP("SEQ / OCT-","BACK TO LIST");
+        break;
     case PAGE_SEQ:
         title="SEQ";
         if(seq_layer==4){
@@ -72,7 +81,7 @@ static void panel_help(void)
             TIP("EDIT OR REC","TYPE A PHRASE");
             TIP("SEL","FULL PHRASE / STOP");
             TIP("KEYS","PITCH THE PHRASE");
-            TIP("SEQ","ONCE / LOOP / BEAT");
+            TIP("SEQ","OPEN VOCAL PATTERN");
             TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
             TIP("ALGORITHM","PLAYBACK MODE");
             TIP("PRESETS","CITY VOICE");
@@ -236,7 +245,11 @@ static void panel_help(void)
         }
         TIP("OCT-","CANCEL OR GO BACK");
         TIP("PRESETS","CHANGE CITY");
-        if(advanced_row==ADV_BT){
+        if(advanced_row==ADV_BATTERY){
+            TIP("LEVEL","ESTIMATED PERCENTAGE");
+            TIP("POWER","CHARGER STATUS");
+            TIP("USB POWER","CHARGE NOT REPORTED");
+        }else if(advanced_row==ADV_BT){
             TIP("SELECT","MODE WHEN OFF");
             TIP("OCT+",bt_role==BT_HEADPHONES?"SCAN OR CONNECT":bt_role==BT_MIDI?"ENABLE BLE MIDI":"ENABLE OR PAIR");
             TIP("ENV","DISABLE BLUETOOTH");
@@ -319,9 +332,10 @@ static void panel_help(void)
         }else if(global_row==GLO_ADVANCED)TIP("OCT+","OPEN ADVANCED");
         else if(global_row==GLO_MIDI)TIP("OCT+","LEARN MIDI KNOB");
         else if(global_row==GLO_SYSTEM)TIP("OCT+","OPEN SYSTEM");
-        else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
+        else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE && global_row!=GLO_FACTORY_RESET)
             TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");
         if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW CHANGE");
+        if(global_row==GLO_FACTORY_RESET)TIP("OCT+","REVIEW FULL ERASE");
         TIP("DOUBLE TAP GLO","OPEN ADVANCED");
         TIP("GLO","RETURN TO LIST");
         break;

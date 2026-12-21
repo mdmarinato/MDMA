@@ -1,19 +1,23 @@
 # FM-1 device checklist
 
-## First minutes on 0.9.6
+## 0.9.6 archive and 0.9.9 private candidate device checks
 
 - [ ] Start with MASTER low. Check “MDMA. Make music, not projects.” and listen separately for a click before the first syllable. Try a control to interrupt the intro.
 - [ ] Check Silent Startup and set Idle Time to one minute. Stop audio, turn wireless off, disconnect USB playback and wait for the save hint to clear. Reboot. Check the silent animation, the logo and the first GLO press. Restore the desired options.
 - [ ] Try all three skins and compare the step strip during playback. Check the Radio Hub's color and the selected city. Record any late blocks in System.
 - [ ] Enter HELLO WORLD on Vocal. Play a key, loop, try BEAT and return to ONCE. Test the Sample clip, reverse, Lorenz and both pattern modes. Confirm the session audio and text clear on reboot.
+- [ ] Open Advanced → Battery on battery power, then connect and disconnect USB. Verify the status transitions on the physical unit. The displayed percent is an estimate and should not be compared to a calibrated fuel gauge.
 - [ ] Verify MIDI Monitor with an external clock, cable removal and a released note. Check the [mobile mirror](accessibility.md) with a real adapter.
 
 - [ ] Use START SAVER with automatic activation disabled. Check wake-up and repeat with the one-minute timer. Change skin, clock and swing, wait for the save to finish, reboot and visit three cities.
+- [ ] Select VOCAL in LIST and press SEQ. In ONCE or LOOP the grid is read-only; choose BEAT and edit with OCT+ or white keys. Verify its word triggers and that SEQ still pastes while typing.
+- [ ] Play a Sample and a Vocal phrase, then reset Current City. Verify the Sample row disappears and only the current city returns to its defaults. Repeat Reset All Cities and verify the factory city list. Radio should be unaffected. On a backed-up test unit, verify Factory Reset cancellation and confirmed erase of MDMA user data, restart to defaults, and unchanged firmware identity.
 - [ ] Copy a two-word draft with FX, switch cities, paste with SEQ and apply with SEL. Verify manual speech over BEAT and distinct city settings. Compare Sample and Vocal meters with the actual audio.
 - [ ] Record separate FX values for two scenes, start WALK and listen across a bar. Monitor for late blocks. Clear the overrides with ENV.
 - [ ] Hold GLO and tap HOME, FX or SEL. Confirm each chord opens the Radio, Wi-Fi or Bluetooth detail without enabling the service. Verify GLO tap, double-tap and hold still work.
 - [ ] Play Radio over a groove. Sweep KNOB1 from full down to zero and back, then search on the FM-1. Check the result count, cancel, choose a result, and confirm audio continues while browsing.
 - [ ] Choose Light, Dark and Custom Wallpaper in each skin. Upload two different photos in the Hub. Verify Wallpaper and Screensaver independently. Clear each without affecting the other, then reboot after saving the choices. Photos intentionally clear at restart.
+- [ ] Open MAP and confirm Vocal is visible and Sample only appears after recording. Make a take in the matching 0.9.9 Live Visual: verify the initial MAP snapshot, Sample and Vocal entries, and subsequent knob or scene changes. With audio selected, make a short hit after silence and inspect the optional cue. Check the actual video/audio offset on the computer.
 - [ ] Try the first Radio command using OCT+ immediately after connecting. Record a [Live Visual](live.md) take and check marker timing, USB audio and protected screens.
 
 ## Wireless and performance

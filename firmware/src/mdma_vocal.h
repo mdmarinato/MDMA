@@ -16,6 +16,8 @@ static volatile uint8_t vocal_control[4]=VOCAL_DEFAULT_CONTROLS;
 static volatile uint32_t vocal_command;
 static const char intro_phones[]="em di em Ei  mEik myuzik  nat prajekts";
 static unsigned vocal_at;
+#define VOCAL_DEFAULT_STEPS 0x1111u
+static volatile uint16_t vocal_steps=VOCAL_DEFAULT_STEPS;
 static void vocal_send(unsigned action,unsigned note)
 {
     vocal_command=((vocal_command+256u)&~255u)|(note<<2)|action;

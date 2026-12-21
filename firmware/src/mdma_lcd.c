@@ -247,7 +247,7 @@ static bool panel_global_heading(void)
     if(page!=PAGE_ADVANCED || advanced_fx_menu)return false;
     return !advanced_detail || advanced_row==ADV_BT || advanced_row==ADV_WIFI ||
         advanced_row==ADV_RADIO || advanced_row==ADV_USB || advanced_row==ADV_DYNAMICS ||
-        advanced_row==ADV_SCENES || advanced_row==ADV_MONITOR;
+        advanced_row==ADV_SCENES || advanced_row==ADV_MONITOR || advanced_row==ADV_BATTERY;
 }
 
 static void panel_header(const char *title, uint16_t colour)
@@ -734,7 +734,7 @@ static void panel_settings(const char *const *names,const char *const *values,
             y+=heading;
         }
         const bool selected=i==row;
-        const uint16_t accent=global && (i==GLO_DELETE || i==GLO_RESET)?ALERT:colour;
+        const uint16_t accent=global && (i==GLO_DELETE || i==GLO_RESET || i==GLO_FACTORY_RESET)?ALERT:colour;
         panel_row(y,HEIGHT,selected,accent);
         panel_text(15,y+12,1,selected?accent:C_WHITE,ALIGN_LEFT,names[i]);
 #if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
@@ -745,7 +745,7 @@ static void panel_settings(const char *const *names,const char *const *values,
 #if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
         reader.selected=false; /* The next heading belongs to another group. */
 #endif
-        if(global && selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_SYSTEM && i!=GLO_LAUNCH && i!=GLO_MIDI && i!=GLO_ADVANCED){
+        if(global && selected && i!=GLO_CREATE && i!=GLO_DELETE && i!=GLO_FACTORY_RESET && i!=GLO_SYSTEM && i!=GLO_LAUNCH && i!=GLO_MIDI && i!=GLO_ADVANCED){
             panel_text(204-6*panel_text_length(values[i]),y+12,1,accent,ALIGN_LEFT,"<");
             panel_text(225,y+12,1,accent,ALIGN_RIGHT,">");
         }
@@ -759,12 +759,20 @@ static void panel_global(void)
 {
     static const char *const names[GLO_COUNT]={
         "CLOCK","BASS MODE","LEAD MODE","SKIN","CITY COLOR",
-        "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES",
+        "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","FACTORY RESET",
         "SCREEN SAVER","IDLE TIME","ANIMATION SPEED","COLORS","SAVER STYLE","WALLPAPER","SILENT STARTUP","START SAVER",
         "RECORD MONITOR","MIDI LEARN","ADVANCED"};
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("GLOBAL", colour);
+    if(global_confirmation==GLO_FACTORY_RESET+1u){
+        panel_row(67,132,true,ALERT);
+        panel_text(120,96,2,ALERT,ALIGN_CENTER,"FACTORY RESET?");
+        panel_text(120,122,1,C_WHITE,ALIGN_CENTER,"ERASE ALL MDMA USER DATA");
+        panel_text(120,143,1,PANEL_OFF,ALIGN_CENTER,"KEEP POWER ON UNTIL RESTART");
+        panel_hint("SEL ERASE   OCT- CANCEL",PANEL_OFF);
+        return;
+    }
     if (global_confirmation) {
         const bool notice = global_confirmation <= GLO_DIALOG_FACTORY;
         bool create=global_confirmation==GLO_CREATE+1u;
@@ -783,7 +791,9 @@ static void panel_global(void)
             create?"USE ONE FREE SLOT":remove || !reset_all_cities?panel_city_name(active_city):
             custom?detail:"DISCARD ALL CITY EDITS");
         if(!notice && !create)panel_text(120,140,1,PANEL_OFF,ALIGN_CENTER,remove?"REMOVE CITY AND EDITS":
-            reset_all_cities?"RESTORE 3 FACTORY CITIES":"DISCARD CITY EDITS");
+            reset_all_cities?"RESTORE 3 FACTORY CITIES":"RESTORE CITY DEFAULTS");
+        if(!notice && !create && !remove && !reset_all_cities)
+            panel_text(120,157,1,accent,ALIGN_CENTER,"CLEAR SESSION CLIP");
         if(!notice && !create && !remove && reset_all_cities && groove_save_ready)
             panel_text(120,157,1,accent,ALIGN_CENTER,autosave_suspended==AUTO_NEW_PROJECT?
                 "SAVE ALL TO KEEP RESET":"AUTOSAVE AFTER 33 SECONDS OF SILENCE");
@@ -808,7 +818,7 @@ static void panel_global(void)
         sources[qa_source],
         global_bass?"ALIEN":"HOLD",global_lead?"ALIEN":"HOLD",
         skin_names[panel_skin],palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
-        reset_all_cities?"ALL CITIES":"CURRENT CITY",
+        reset_all_cities?"ALL CITIES":"CURRENT CITY","OCT+",
         saver_on?"ON":"OFF",minutes,speed[saver_speed],colors[saver_color],styles[saver_style],walls[wallpaper_style],
         silent_startup?"[X] ON":"[ ] OFF","OCT+",
         record_monitor?"ON":"OFF","OCT+","OCT+"};
@@ -816,8 +826,8 @@ static void panel_global(void)
      * Six settings span at most three groups, including a clipped first group. */
     static const char *const titles[GLO_COUNT]={
         [GLO_CLOCK]="GLOBAL TIMING",[GLO_BASS]="GLOBAL SOUND",[GLO_SKIN]="SKIN AND SYSTEM",
-        [GLO_CREATE]="CITY ACTIONS",[GLO_MONITOR]="WORKFLOW",[GLO_SAVER]="DISPLAY"};
-    const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET;
+        [GLO_CREATE]="CITY ACTIONS",[GLO_FACTORY_RESET]="MAINTENANCE",[GLO_MONITOR]="WORKFLOW",[GLO_SAVER]="DISPLAY"};
+    const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET || global_row==GLO_FACTORY_RESET;
     panel_settings(names,values,titles,global_row,GLO_COUNT,colour,true);
     const char *hint="SELECT ROW    ALGORITHM VALUE";
     if(global_row>=GLO_SAVER && global_row<=GLO_SILENT){
@@ -842,13 +852,14 @@ static void panel_global(void)
     if(global_row==GLO_SKIN || global_row==GLO_PALETTE)hint="ALGORITHM CHANGE    ALL CITIES";
     if(global_row==GLO_DELETE)hint=active_city<FACTORY_COUNT?"FACTORY CITY PROTECTED":"OCT+ REVIEW DELETION";
     if(global_row==GLO_RESET)hint="ALGORITHM SCOPE    OCT+ REVIEW";
+    if(global_row==GLO_FACTORY_RESET)hint="OCT+ REVIEW FULL ERASE";
     if(global_row!=GLO_LAUNCH && global_row!=GLO_ADVANCED && global_row!=GLO_MIDI &&
        global_row!=GLO_SYSTEM && !(global_row>=GLO_CREATE && global_row<=GLO_RESET)){
         if(safe_boot)hint="SAFE BOOT    SETTINGS LOCKED";
         else if(display_error)hint="STORAGE ERROR    CHANGE TO RETRY";
         else if(preferences_pending)hint="SAVES WHEN IDLE WITH RADIOS OFF";
     }
-    panel_hint(hint,danger?ALERT:PANEL_OFF);
+    panel_hint(panel_event?panel_event:hint,danger?ALERT:PANEL_OFF);
 }
 
 static void panel_save(void)
@@ -1039,6 +1050,10 @@ static void panel_live(void)
             cv_rect(0,0,width,6,panel_skin!=SKIN_CLASSIC || list_selected(layer)?list_ink(layer):C_WHITE);
             panel_blit(171, 47 + 19 * i);
         }
+    } else if(page==PAGE_VOCAL_SEQ && vocal_mode==VOCAL_BEAT && vocal_grid_at!=panel_beat()){
+        cv_begin(224,23,PANEL_BG);
+        vocal_grid(0,0,list_ink(LAYER_COUNT+POST_VOCAL));
+        panel_blit(10,88);
     } else if(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_RADIO){
         radio_live_meter();
     } else if(page==PAGE_PERF && arp_display!=arp_activity()){
@@ -1214,10 +1229,12 @@ static void panel_render(void)
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
     /* Wi-Fi and Radio update on state changes. Repainting even a static
      * login would tie up the LCD for about 77 ms every half second. */
-    if((page==PAGE_HOME || page==PAGE_FX) && !vocal_typing &&
+    if((page==PAGE_HOME || page==PAGE_FX || (page==PAGE_STAGE && !motion_menu)) && !vocal_typing &&
        (shown_sample!=creative_state() || shown_sample_ready!=!!creative_ready() || shown_vocal!=vocal_list_active()))panel_dirty=true;
+    bool battery_view=page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_BATTERY;
+    if(battery_view && battery_poll(fm1_ms))panel_dirty=true;
     bool wireless_page=advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO);
-    if(page==PAGE_ADVANCED && !wireless_page && fm1_ms-full_at>=
+    if(page==PAGE_ADVANCED && !wireless_page && !battery_view && fm1_ms-full_at>=
        (advanced_detail && advanced_row==ADV_VISUAL?interval*2u:500u))panel_dirty=true;
     const bool live_due = fm1_ms - panel_live_at >= interval;
     if(page==PAGE_LAB && !tool_menu && fm1_ms-full_at>=(lab_tab==LAB_LIVE?interval:lab_tab==LAB_SCOPE?interval*2:500u) &&
@@ -1303,6 +1320,7 @@ static void panel_render(void)
     case PAGE_STAGE: panel_stage(); break;
     case PAGE_MIX: panel_mix_page(); break;
     case PAGE_SEQ: panel_seq(); break;
+    case PAGE_VOCAL_SEQ: panel_vocal_sequence(); break;
     case PAGE_EDIT: panel_edit(); break;
     case PAGE_PERF: panel_performance(header_only); break;
     case PAGE_GLO: panel_global(); break;

@@ -15,6 +15,8 @@ static uint16_t remote[240*240];
 static char spoken[1024];
 static unsigned speech,rectangles,frames,info,answers;
 static bool blocked;
+static uint8_t map_packet[120];
+static unsigned map_packets,map_bytes;
 static unsigned pair(const uint8_t *p){return p[0]+128*p[1];}
 static bool access_send(const uint8_t *p,unsigned n)
 {
@@ -30,6 +32,11 @@ static bool access_send(const uint8_t *p,unsigned n)
             strncat(spoken,(const char *)p+6,n-7);
             speech++;
         }
+        return true;
+    }
+    if(p[2]=='M' && p[3]=='P'){
+        assert(n<=sizeof map_packet);
+        memcpy(map_packet,p,n);map_packets++;map_bytes=n;
         return true;
     }
     assert(p[2]=='B' && p[3]=='S');
@@ -75,8 +82,41 @@ static void draw(void)
     panel_show();panel_render();
     fm1_ms+=125;drain();
 }
+static void capture_map(void)
+{
+    const uint8_t start[]={0x7d,'M','P',0,17},keep[]={0x7d,'M','P',4,17},stop[]={0x7d,'M','P',3,17};
+    page=PAGE_STAGE;advanced_detail=false;active_city=0;playing_city=2;live_scene=1;
+    fm1_ms=1000;mdma_audio_frame=0xfffffff0u;
+    assert(access_request(start,sizeof start));
+    blocked=true;access_poll(true);assert(!map_packets);
+    fm1_ms+=50;blocked=false;access_poll(true);
+    assert(map_packets==1 && map_bytes==104 && map_packet[4]==1 && map_packet[5]==17);
+    assert(map_packet[6]==112 && map_packet[10]==15);
+    assert(map_packet[11]==0 && map_packet[12]==2 && map_packet[13]==1);
+    assert(map_packet[19]==63 && map_packet[20]==1); /* Vocal present; empty Sample absent. */
+    fm1_ms+=50;access_poll(true);assert(map_packets==1);
+    panel_mix[0][0][MIX_PAN]=33;
+    fm1_ms+=50;mdma_audio_frame=12;
+    access_poll(true);
+    assert(map_packets==2 && map_packet[4]==2 && map_packet[6]==12 && map_packet[10]==0);
+    unsigned matched=0;
+    for(unsigned i=11;i<map_bytes-1;i+=2)matched|=map_packet[i]==12 && map_packet[i+1]==33;
+    assert(matched);
+    page=PAGE_ADVANCED;advanced_row=ADV_WIFI;advanced_detail=true;
+    fm1_ms+=50;access_poll(true);assert(map_packets==2);
+    assert(access_request(keep,sizeof keep));
+    page=PAGE_STAGE;advanced_detail=false;fm1_ms+=50;access_poll(true);
+    assert(map_packets==3 && map_packet[4]==1);
+    assert(access_request(stop,sizeof stop));
+    fm1_ms+=50;access_poll(true);assert(!map_capture.active && map_packets==3);
+    assert(access_request(start,sizeof start));fm1_ms+=MAP_LEASE;access_poll(true);
+    assert(!map_capture.active && map_packets==3);
+    page=PAGE_HOME;active_city=playing_city=live_scene=0;
+}
+
 int main(void)
 {
+    capture_map();
     panel_defaults();groove_publish();
     const uint8_t hello[]={125,'S','R',1,1},where[]={125,'S','R',3},bye[]={125,'S','R',2};
     const uint8_t view[]={125,'B','S',0,2,3},backup[]={125,'M','D','M','A',1};

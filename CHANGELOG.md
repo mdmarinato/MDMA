@@ -1,5 +1,19 @@
 # Release history
 
+The pinned download remains the 0.9.6 public test archive. Private hardware candidates do not replace it.
+
+## 0.9.9 · private hardware candidate
+
+- Add Vocal and recorded Sample to MAP, using the same strip controls as the instrument.
+- Record a MAP snapshot and subsequent parameter changes over USB MIDI with the instrument audio-frame clock. The matching Live Visual exports the track in JSON and suggests an optional transient cue without shifting audio. Existing video, audio and CSV capture remain available.
+
+## 0.9.8-final · private hardware candidate
+
+- Open the respective pattern with SEQ from a selected Sample or Vocal row. CHOP retains its existing modes; Vocal BEAT now has its own editable, per-city 16-step word pattern.
+- Reset Current City restores just that city; Reset All Cities restores the three factory cities. Both stop the session clip without changing global settings. Factory Reset is a separate, explicitly confirmed erase of MDMA-owned user records.
+- Retain the simplified Sample capture, independent Radio and Sample levels, and separate Hub Wallpaper, Screensaver and Backup panels.
+- Add Advanced → Battery with estimated percent and read-only power and charger status.
+
 ## 0.9.6 · test build
 
 [Download and test](downloads/v0.9.6/README.md) · [Device checklist](docs/hardware.md)

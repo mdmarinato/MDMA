@@ -109,6 +109,10 @@ static void panel_delete_city(void)
 static void panel_factory_reset(void)
 {
     panel_quiet_city_change();
+    /* The single session clip is not city storage. Either reset clears
+     * that clip without touching the global Radio input. */
+    creative_action(CREATIVE_CLEAR);
+    sample_focus=false;
     if (reset_all_cities) {
         /* There are no other city edits left to protect. A format change
          * still needs an explicit full save, even after a city reset. */
@@ -134,4 +138,78 @@ static void panel_factory_reset(void)
     groove_publish();
     panel_publish();
     ++lead_recall_serial;
+}
+
+
+/* This operation is distinct from resetting the current city or all city
+ * rows. Verify every user sector before erasing any. The next boot reloads
+ * built-in defaults instead of writing the old RAM settings back. */
+static void panel_factory_user_reset(void)
+{
+#ifdef MDMA_TARGET
+    if(safe_boot || !flash_ok){
+        panel_feedback("STORAGE UNAVAILABLE");
+        return;
+    }
+    if(qa_save_pending || mdma_store_pending(&groove_store)){
+        panel_feedback("WAIT FOR SAVE");
+        return;
+    }
+    if(!quiet() || qa_running || take_active || fm1_in.notes){
+        panel_feedback("STOP PLAYBACK FIRST");
+        return;
+    }
+    if(mdma_usb_alt){
+        panel_feedback("STOP USB AUDIO FIRST");
+        return;
+    }
+#if MDMA_NETWORK
+    if(net.active || net.save>0 || hub_active() || mdma_bt_busy() ||
+       mdma_ble_enabled() || mdma_source_busy()){
+        panel_feedback("TURN OFF WIRELESS FIRST");
+        return;
+    }
+#endif
+    uint32_t owned=0;
+    for(unsigned i=0;i<10;i++){
+        uint32_t seq;
+        /* MGR7 unpack uses project_work as its destination: the wire
+         * payload must not alias that buffer. */
+        unsigned state=groove_slot(i,storage_wire,&seq,0);
+        if(state==FLASH_READ_ERROR || (i<2 && state==FLASH_UNKNOWN)){
+            panel_feedback("DATA AREA BLOCKED");
+            return;
+        }
+        /* Some boards reserve a return-point sector for other data.
+         * An unowned optional slot stays untouched, just as on normal SAVE. */
+        if(state==FLASH_OWNED)owned|=1u<<i;
+    }
+#if MDMA_NETWORK
+    if(mdma_factory_wifi(0)){
+        panel_feedback("WI-FI AREA BLOCKED");
+        return;
+    }
+#endif
+    /* Prevent background writes if the operation fails partway through. */
+    groove_save_ready=false;
+    for(unsigned i=0;i<10;i++)if(owned>>i&1u){
+        uint32_t seq,ticks;
+        fm1_wdt_feed();
+        if(fl_erase4k(point_physical(GROOVE_BASE+i*GROOVE_SECTOR),&ticks) ||
+           groove_slot(i,storage_wire,&seq,0)!=FLASH_BLANK){
+            panel_feedback("ERASE FAILED. RETRY");
+            return;
+        }
+    }
+#if MDMA_NETWORK
+    if(mdma_factory_wifi(1)){
+        panel_feedback("ERASE FAILED. RETRY");
+        return;
+    }
+#endif
+    creative_action(CREATIVE_CLEAR);
+    fm1_reboot();
+#else
+    panel_feedback("RESET REQUIRES HARDWARE");
+#endif
 }

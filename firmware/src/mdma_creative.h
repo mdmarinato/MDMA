@@ -31,22 +31,39 @@ void creative_set(unsigned knob,unsigned value);
 #else
 /* The offline panel harness has no radio source or audio ISR. */
 static unsigned creative_preview[CREATIVE_KNOBS]=CLIP_DEFAULTS;
+#ifdef MDMA_CREATIVE_UI_TEST
+static bool creative_mock_ready,creative_mock_bar;
+static unsigned creative_mock_state;
+static inline int creative_action(unsigned action)
+{
+    if(action==CREATIVE_LIVE || action==CREATIVE_CLEAR){
+        if(action==CREATIVE_CLEAR)creative_mock_ready=creative_mock_bar=false;
+        creative_mock_state=CREATIVE_LIVE;
+        return 1;
+    }
+    if(creative_mock_ready && creative_playing(action)){
+        creative_mock_state=action;
+        return 1;
+    }
+    return 0;
+}
+#else
 static inline int creative_action(unsigned action){return action==CREATIVE_LIVE || action==CREATIVE_CLEAR;}
+#endif
 static inline int creative_capture_bar(unsigned bpm,int wait){(void)bpm;(void)wait;return 0;}
 #ifdef MDMA_CREATIVE_UI_TEST
-static bool creative_mock_bar;
 static inline int creative_bar(void){return creative_mock_bar;}
 #else
 static inline int creative_bar(void){return 0;}
 #endif
 static inline int creative_bar_waiting(void){return 0;}
 static inline int creative_midi_chop(unsigned note,unsigned velocity){(void)note;(void)velocity;return 0;}
-static inline unsigned creative_state(void){return CREATIVE_LIVE;}
 #ifdef MDMA_CREATIVE_UI_TEST
-static bool creative_mock_ready;
+static inline unsigned creative_state(void){return creative_mock_state;}
 static inline int creative_ready(void){return creative_mock_ready;}
 static inline unsigned creative_wave_revision(void){return 1;}
 #else
+static inline unsigned creative_state(void){return CREATIVE_LIVE;}
 static inline int creative_ready(void){return 0;}
 static inline unsigned creative_wave_revision(void){return 0;}
 #endif

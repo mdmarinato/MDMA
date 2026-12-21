@@ -77,6 +77,7 @@ int mdma_network_program(uint32_t at,const void *src,uint32_t n)
 }
 #endif
 #include "mdma_preferences.h"
+extern int mdma_factory_wifi(int);
 extern int mdma_startup_load(GlobalPreferences *),mdma_startup_save(int,const GlobalPreferences *);
 extern int mdma_radio_power_ready(void);
 extern int mdma_network_service(int),mdma_network_audio(void),mdma_network_listen(void);

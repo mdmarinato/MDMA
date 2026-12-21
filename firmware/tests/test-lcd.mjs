@@ -130,6 +130,56 @@ level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
 capture('home');
 const initialHome=box(0,238);
+if(process.env.MDMA_FACTORY_SMOKE){
+  // Make a real MDMA project record and a real preferences record first.
+  tap(9);tap(1);tap(1);level(2);
+  assert.equal(latestSave(flashPair(x),'MGR7').sequence,1);
+  tap(8);tap(9);turn(0,1);tap(1);tap(1);level(2);
+  assert.equal(latestSave(flashPair(x,2),'MGR7',2).sequence,1,'No internal backup to erase');
+  tap(8);
+  tap(7);turn(0,16);turn(1,1);level(2);
+  const block=(at,n)=>Buffer.from(new Uint8Array(x.memory.buffer,x.fm1_flash()+at,n));
+  assert(!block(0xd2000,8192).every(b=>b===255),'No preferences to erase');
+  turn(0,-7); // Factory Reset.
+  const before=x.fm1_flash_revision();
+  const firmwareBefore=block(0x200,4096);
+  tap(1);tap(1);assert.equal(x.fm1_flash_revision(),before,'OCT+ erased without SEL');
+  tap(0);assert.equal(x.fm1_flash_revision(),before,'Cancel wrote to flash');
+  if(process.env.MDMA_FACTORY_UNKNOWN){
+    const validMain=block(0xb1000,4096);
+    const other=new Uint8Array(x.memory.buffer,x.fm1_flash()+0xb2000,1);
+    other[0]=0x5a;
+    tap(1);tap(3);
+    assert.equal(block(0xb2000,1)[0],0x5a,'Unknown sector was erased');
+    assert.equal(x.fm1_flash_revision(),before,'Factory preflight wrote before checking every slot');
+    assert.deepEqual(block(0xb1000,4096),validMain);
+    console.log('Factory reset refused an unowned sector without writing to flash.');
+    process.exit(0);
+  }
+  const protectedTail=block(0xfa000,8192);
+  tap(1);capture('factory-confirm');
+  x.fm1_key(3,1);level(.18);capture("factory-after-sel");x.fm1_key(3,0);level(3.8);capture("factory-after-reboot");
+  for(const [at,n] of [[0xb1000,8192],[0xf4000,24576],[0xd2000,8192]])
+    assert(block(at,n).every(b=>b===255),'MDMA user area not erased: '+at.toString(16));
+  assert.deepEqual(block(0x200,4096),firmwareBefore,'Firmware sector changed during reset');
+  assert.deepEqual(block(0xfa000,8192),protectedTail,'Unowned return area changed during reset');
+  console.log('Factory Reset confirmation, cancellation, user sectors and firmware protection passed.');
+  process.exit(0);
+}
+if(process.env.MDMA_VOCAL_SEQ_SMOKE){
+  turn(0,-2);
+  const list=box(40,199);
+  tap(11);
+  const once=box(42,166);
+  assert.notDeepEqual(once,list);
+  const grid=()=>area(10,88,224,23);
+  const locked=grid();tap(1);assert.deepEqual(grid(),locked);
+  turn(1,2);
+  const first=grid();turn(0,1);tap(1);assert.notDeepEqual(grid(),first);
+  tap(11);assert.notDeepEqual(box(42,166),once);
+  console.log('Vocal SEQ entry, read-only ONCE, BEAT hit editing and return passed.');
+  process.exit(0);
+}
 if(process.env.MDMA_MASTER_FX_SMOKE){
   tap(12);
   for(const layer of ['synth','vocal']){

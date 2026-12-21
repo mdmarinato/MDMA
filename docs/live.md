@@ -2,6 +2,8 @@
 
 [Download MDMA-Live-Visual-0.9.6.html](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/live.html) · [FM-1 firmware](../downloads/v0.9.6/README.md) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
 
+For the private 0.9.9 telemetry test, open the matching `MDMA-Live-Visual-0.9.9.html` companion. The pinned Hub link remains on the existing public test archive until publication.
+
 Record the instrument's display and optional USB audio together. Download timestamped MIDI, Reader announcements and markers to line up edits after the set. All recording and processing run locally in the browser.
 
 ## Connect the instrument
@@ -29,10 +31,14 @@ Click **Record**. Keep the tab visible. Press **M** or click **Add marker** duri
 | File | Contents |
 | --- | --- |
 | WebM | The 240 × 240 LCD scaled to 720 × 720, VP8, up to 30 fps. Optional Opus audio uses the selected input. The image updates at the rate delivered by the instrument. |
-| JSON | Milliseconds from the start of the take, optional audio flag and ordered events. Use for scripts and preserving exact Reader strings. |
+| JSON | Milliseconds from the start of the take, optional audio flag and ordered events. Builds with MAP telemetry include its snapshots and changes under `map`. |
 | CSV | The same timeline for spreadsheets and edit decisions. Potential formula cells are prefixed with an apostrophe. |
 
 The `ms` column measures browser receipt time, with no compensation for USB or audio latency. For `CC`, `a` is the controller and `b` its value. For note events, they hold note number and velocity. Channels are numbered 1–16. A `marker` is a manual cue. A `frame` identifies a display update. Reader descriptions and continuation chunks are in `detail`.
+
+**Rebuild the MAP later.** The 0.9.9 firmware and matching Live Visual save a full MAP state at the start of a take, then send changes in city, scene, tempo, layer state, positions and mix/FX values. The JSON `map` object lists fields and layers in their playback order. Start with the full `values` array; each delta contains pairs of field indices and new values. On a later full record, replace your state. Coordinates ending in `Half` represent two pixels per unit; low/high pairs mean `low + 128 × high`. Flags mark running, moving MAP and static view. A sensitive Bluetooth, Wi-Fi or Radio page interrupts capture of MAP values until it is left; the next packet is a fresh snapshot. Video, audio and the event log remain separate. Older firmware still records video and normal events without a MAP track.
+
+**Align a take.** Use device sample indices at 44,100 Hz for timing differences between MAP changes; they wrap at 32 bits. The separate `ms` field is browser receipt time, useful as a rough anchor, not sample-accurate audio sync. When you select an audio input, the first second can suggest a transient after quiet. An exported `syncCue.ms` is a suggestion, not an applied offset. Leave a little silence, play one short hit near the start, and repeat near the end if audio was recorded separately. Match those hits by ear or by waveform to check the starting offset and drift.
 
 Only MIDI messages the FM-1 sends and changes announced by Reader are available. Reader waits for edits to settle and can group turns. The log cannot reconstruct every internal parameter, hidden page or automation curve. For precise edits check the synchronized screen and audio. The visual stream uses Big Screen v2. Bluetooth, Wi-Fi and Radio detail pages are blanked by firmware. Other imagery and text can contain project names or Vocal phrases. Review your files before sharing.
 

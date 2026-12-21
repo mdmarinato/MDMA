@@ -159,8 +159,8 @@ def main():
             parser.error("--candidate requires build and a version such as 0.8.5-rc1")
         version = args.candidate
     if args.stage_release is not None:
-        if mode != "build" or not re.fullmatch(r"\d\.\d\.\d", args.stage_release):
-            parser.error("--stage-release requires build and a version such as 0.9.2")
+        if mode != "build" or not re.fullmatch(r"\d\.\d\.\d(?:-final)?", args.stage_release):
+            parser.error("--stage-release requires build and a version such as 0.9.8 or 0.9.8-final")
         version = args.stage_release
     check_tools(mode)
     if mode == "doctor":

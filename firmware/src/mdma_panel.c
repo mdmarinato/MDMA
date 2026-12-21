@@ -3,7 +3,7 @@
 #include "mdma_creative.h"
 static unsigned scene_choice;
 static bool clear_armed;
-enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI, PAGE_ADVANCED };
+enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI, PAGE_ADVANCED, PAGE_VOCAL_SEQ };
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
 enum { REC_IDLE, REC_TAKE, REC_TOOL, REC_MAP };
@@ -52,7 +52,7 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_CLOCK, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_STYLE, GLO_WALLPAPER, GLO_SILENT, GLO_LAUNCH, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
+enum { GLO_CLOCK, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_FACTORY_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_STYLE, GLO_WALLPAPER, GLO_SILENT, GLO_LAUNCH, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
@@ -74,7 +74,7 @@ static bool advanced_detail,advanced_fx_menu;
 static unsigned fx_menu_return=PAGE_HOME;
 static unsigned advanced_selected[2]={ADV_BT,ADV_CITY_TEMPO};
 static const uint8_t advanced_global_rows[]={
-    ADV_BT,ADV_WIFI,ADV_RADIO,ADV_USB,ADV_DYNAMICS,ADV_MIDI,ADV_SCENES,ADV_MONITOR};
+    ADV_BT,ADV_WIFI,ADV_RADIO,ADV_USB,ADV_DYNAMICS,ADV_MIDI,ADV_SCENES,ADV_MONITOR,ADV_BATTERY};
 static const uint8_t advanced_fx_rows[]={
     ADV_CITY_TEMPO,ADV_CITY_SOUND,ADV_MIXER,ADV_EQ,ADV_FX,ADV_SAMPLER,ADV_VISUAL};
 
@@ -303,6 +303,13 @@ static void panel_select_layer(unsigned layer)
 static int panel_key(unsigned key)
 {
     glo_tapped=false;
+    if(page==PAGE_VOCAL_SEQ){
+        for(unsigned i=0;i<16;i++)if(sample_keys[i]==key){
+            vocal_seq_hit(i);
+            return 1;
+        }
+        return 1;
+    }
     if(vocal_list()){
         if(!vocal_typing)vocal_send(SAY_TEXT,key<25?key:24);
         return 1;
@@ -404,6 +411,12 @@ static void panel_adjust_global(int32_t direction)
 
 static void panel_global_press(int32_t direction)
 {
+    if(global_row==GLO_FACTORY_RESET){
+        if(direction>0)global_confirmation=GLO_FACTORY_RESET+1u;
+        else global_confirmation=0;
+        panel_show();
+        return;
+    }
     if(global_row==GLO_LAUNCH){
         if(direction>0){
             if(safe_boot)panel_feedback("SAFE BOOT");
@@ -529,6 +542,14 @@ static void panel_scan_knobs(void)
         return;
     }
     if(vocal_typing){vocal_knobs(select);return;}
+    if(page==PAGE_VOCAL_SEQ){
+        if(select && vocal_mode==VOCAL_BEAT){vocal_step=panel_cycle(vocal_step,select,16);panel_show();}
+        int mode=fm1_enc_take(ENC_ALGORITHM);
+        if(mode)vocal_change_mode(mode);
+        panel_preset_only();
+        vocal_knobs(0);
+        return;
+    }
     if(page==PAGE_ADVANCED && advanced_detail){
         if(select){
             if(advanced_row==ADV_MONITOR)monitor_view=panel_cycle(monitor_view,select,MON_END);
@@ -561,7 +582,7 @@ static void panel_scan_knobs(void)
                     bt_role=panel_cycle(bt_role,select,BT_ROLES);
                     bt_pick=0;
                 }else panel_feedback("ENV DISABLE FIRST");
-            }else if(advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS && advanced_row!=ADV_CITY_TEMPO){
+            }else if(advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS && advanced_row!=ADV_CITY_TEMPO && advanced_row!=ADV_BATTERY){
                 unsigned row=router_layer();
                 if(row<LAYER_COUNT)for(unsigned i=0;i<LAYER_COUNT;i++)
                     if(layer_order[i]==selected_layer){row=i;break;}
@@ -1218,6 +1239,26 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         return false;
     }
     if(vocal_typing){vocal_input(b);return false;}
+    if(page==PAGE_GLO && global_confirmation==GLO_FACTORY_RESET+1u &&
+       b==(1u<<BTN_SEL)){
+        global_confirmation=0;
+        panel_factory_user_reset();
+        panel_show();
+        return false;
+    }
+    if(page==PAGE_VOCAL_SEQ){
+        if(b&glo_key){page=PAGE_GLO;vocal_focus=false;panel_show();}
+        else if(b&((1u<<BTN_HOME)|(1u<<BTN_SEQ)|(1u<<BTN_OCT_DOWN))){
+            page=PAGE_HOME;vocal_focus=true;panel_show();
+        }else if(b==(1u<<BTN_OCT_UP))vocal_seq_hit(vocal_step);
+        else if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
+            panel_set_layers(qa_ready_mask^(GROOVE_DRUMS|GROOVE_BASS));
+        else if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
+            vocal_send(vocal_active==SAY_TEXT?SAY_STOP:SAY_TEXT,12);
+            panel_show();
+        }
+        return false;
+    }
     const bool session_layer=sample_list() || vocal_list();
     if(b==fx_key)panel_begin_fx();
     if(fx_held && (b&~fx_key)){
@@ -1260,7 +1301,9 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(!vocal_list())vocal_focus=false;
     if(vocal_list() && b){
         if(b==edit_key || b==(1u<<BTN_REC)){vocal_edit();return false;}
-        if(b==(1u<<BTN_SEQ)){vocal_change_mode(1);return false;}
+        if(b==(1u<<BTN_SEQ)){
+            page=PAGE_VOCAL_SEQ;vocal_step=0;panel_event=0;panel_show();return false;
+        }
         if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
             if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
                 panel_set_layers(qa_ready_mask^(GROOVE_DRUMS|GROOVE_BASS));
@@ -1277,6 +1320,9 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(b==(1u<<BTN_SEL)){
             sample_play();
             panel_show();return false;
+        }
+        if(b==(1u<<BTN_SEQ) && creative_bar()){
+            panel_feedback("SEQ IS FOR CHOP");return false;
         }
         if(b==edit_key || b==(1u<<BTN_REC) || b==(1u<<BTN_SEQ)){
             sample_open(b==(1u<<BTN_REC)?SAMPLE_CAPTURE:b==(1u<<BTN_SEQ)?SAMPLE_STEPS:SAMPLE_TRIM);

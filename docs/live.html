@@ -78,6 +78,7 @@ select{display:block;width:100%;margin-top:4px}
     <p>For sound, allow audio access and choose the FM-1 input. Check USB Record on the instrument. Keep this tab visible.</p>
     <div class="buttons"><button class="primary" id="record" disabled>Record</button><button id="mark" disabled>Add marker</button></div>
     <p id="take" role="status">Capture the screen, incoming MIDI and Reader text. Press M to mark a moment during a take.</p>
+    <p id="mapStatus" role="status">MAP telemetry is checked when a take starts.</p>
     <div id="downloads" class="buttons" hidden></div>
   </article>
   <p>Recordings stay in this tab until downloaded. Screen and Reader data can include project names and Vocal text. Review files before sharing.</p>
@@ -133,6 +134,97 @@ let recorder,stream,busy=false,start=0,events=[],urls=[],markers=0,frameTimer;
 const recording=()=>recorder?.state==='recording';
 const time=ms=>[Math.floor(ms/60000),Math.floor(ms/1000)%60].map(x=>String(x).padStart(2,'0')).join(':')+'.'+String(ms%1000).padStart(3,'0');
 const elapsed=()=>Math.max(0,Math.round(performance.now()-start));
+const mapLayers=['DRUMS','BASS','PLUCK','LEAD','AMB','SPARKS','SAMPLE','VOCAL'];
+const mapStrip=['pan','filter','reverb','delay','phaser','drive','volume','resonance','xHalf','yHalf'];
+const mapFields=['selectedCity','playingCity','scene','bpmLow','bpmHigh','flags',
+  'enabledLow','enabledHigh','presentLow','presentHigh','xAxis','yAxis',
+  ...mapLayers.flatMap(name=>mapStrip.map(field=>name+'.'+field))];
+let mapToken=0,mapSerial=0,mapStarted=0,mapRecords=[];
+function mapSend(command,token){
+  try{output.send([240,125,77,80,command,token,247]);return true}catch{return false}
+}
+function mapStart(){
+  mapRecords=[];
+  mapSerial=mapSerial%127+1;
+  mapToken=mapSerial;
+  mapStarted=performance.now();
+  $('mapStatus').textContent='MAP: waiting for FM-1 telemetry.';
+  if(!mapSend(0,mapToken)){
+    mapToken=0;
+    $('mapStatus').textContent='MAP unavailable. Other capture continues.';
+  }
+}
+function mapStop(){
+  const token=mapToken;
+  mapToken=0;
+  if(token)mapSend(3,token);
+}
+function mapKeep(){
+  if(!mapToken||!recording())return;
+  if(!mapRecords.length&&performance.now()-mapStarted>8000){
+    mapStop();
+    $('mapStatus').textContent='MAP unavailable on this connection. Other capture continues.';
+  }else mapSend(4,mapToken);
+}
+function mapReceive(d){
+  if(!mapToken||!recording()||d[5]!==mapToken)return;
+  const full=d[4]===1,n=d.length-12;
+  if(full?n!==mapFields.length:d[4]!==2||!mapRecords.length||n<2||n>mapFields.length||(n&1))return;
+  for(let i=6;i<d.length-1;i++)if(d[i]>127)return;
+  if(d[10]>15)return;
+  const sample=d[6]+128*d[7]+16384*d[8]+2097152*d[9]+268435456*d[10];
+  const ms=elapsed();
+  if(full){
+    if(!mapRecords.length)$('mapStatus').textContent='MAP telemetry is being recorded.';
+    mapRecords.push({sample,ms,full:true,values:Array.from(d.slice(11,-1))});
+  }else{
+    const changes=[];
+    for(let i=11;i<d.length-1;i+=2){
+      if(d[i]>=mapFields.length)return;
+      changes.push([d[i],d[i+1]]);
+    }
+    mapRecords.push({sample,ms,full:false,changes});
+  }
+}
+let cueContext,cueTimer,syncCue;
+function cueStop(){
+  clearInterval(cueTimer);
+  if(cueContext){cueContext.close().catch(()=>{});cueContext=null}
+}
+function cueStart(track){
+  if(!track||!window.AudioContext)return;
+  try{
+    const context=cueContext=new AudioContext(),meter=context.createAnalyser();
+    meter.fftSize=1024;
+    context.createMediaStreamSource(new MediaStream([track])).connect(meter);
+    context.resume().catch(()=>{});
+    const samples=new Float32Array(meter.fftSize);
+    let quiet=0;
+    cueTimer=setInterval(()=>{
+      const ms=elapsed();
+      if(ms>=1000||!recording()){cueStop();return}
+      if(context.state!=='running')return;
+      meter.getFloatTimeDomainData(samples);
+      let peak=0,first=-1;
+      for(let i=0;i<samples.length;i++){
+        const level=Math.abs(samples[i]);
+        if(level>peak)peak=level;
+        if(level>=.08&&first<0)first=i;
+      }
+      if(ms>=75&&quiet>=2&&first>=0){
+        syncCue={ms:Math.max(0,Math.round(ms-(samples.length-1-first)*1000/context.sampleRate)),method:'first-transient-after-quiet',suggested:true};
+        event('sync cue','Suggested transient at '+syncCue.ms+' ms');
+        cueStop();
+      }else quiet=peak<.018?quiet+1:0;
+    },16);
+  }catch{cueStop()}
+}
+function takeLog(audio){
+  const log={version:1,timebase:'ms',audio,events};
+  if(mapRecords.length)log.map={version:1,sampleRate:44100,fields:mapFields,layers:mapLayers,records:mapRecords};
+  if(syncCue)log.syncCue=syncCue;
+  return log;
+}
 function event(type,detail='',channel='',a='',b=''){
   const ms=recording()?elapsed():0;
   if(recording()){
@@ -174,6 +266,7 @@ function receive({data:d}){
     event(d[5]?'reader':'reader continued',String.fromCharCode(...d.slice(6,-1)));
     return;
   }
+  if(d[2]===77&&d[3]===80){mapReceive(d);return;}
   if(d[2]!==66||d[3]!==83)return;
   if(d[4]===1&&d.length===12&&d[5]===2&&pair(d,6)===240&&pair(d,8)===240){
     lastReply=performance.now();
@@ -195,6 +288,7 @@ function receive({data:d}){
 function disconnect(reason){
   clearInterval(heartbeat);
   if(recording())stop();
+  else mapStop();
   if(input){
     input.onmidimessage=null;
     try{output.send([240,125,83,82,2,247]);}catch{}
@@ -214,6 +308,7 @@ function poll(){
     full=false;
     output.send([240,125,66,83,0,2,reset?1:0,247]);
     output.send([240,125,83,82,1,1,247]);
+    mapKeep();
   }catch(e){disconnect(e.message);}
 }
 function list(){
@@ -270,12 +365,14 @@ function csvCell(value){
   return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
 }
 function closeStream(){
+  cueStop();
   clearInterval(frameTimer);
   stream?.getTracks().forEach(t=>t.stop());
   stream=null;
 }
 function stop(){
   if(!recording())return;
+  mapStop();
   event('end');
   $('time').textContent=time(elapsed());
   busy=true;
@@ -309,15 +406,17 @@ async function record(){
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
     recorder.onerror=()=>{$('take').textContent='Recording interrupted. Check the exported files.';};
     recorder.onstop=()=>{
+      mapStop();
       closeStream();
       const video=new Blob(chunks,{type:'video/webm'});
       if(video.size)download('WebM',video,name+'.webm');
-      download('JSON',new Blob([JSON.stringify({version:1,timebase:'ms',audio:!!deviceId,events})],{type:'application/json'}),name+'.json');
+      download('JSON',new Blob([JSON.stringify(takeLog(!!deviceId))],{type:'application/json'}),name+'.json');
       const keys=['ms','type','channel','a','b','detail'];
       const csv=[keys.join(','),...events.map(e=>keys.map(k=>csvCell(e[k])).join(','))].join('\r\n');
       download('CSV',new Blob([csv],{type:'text/csv'}),name+'.csv');
       $('downloads').hidden=false;
       $('take').textContent=video.size?'Download each file before closing this tab.':'Video failed. Download the event logs.';
+      $('mapStatus').textContent=mapRecords.length?'MAP telemetry is included in the JSON.':'This take has no MAP telemetry.';
       recorder=null;busy=false;controls();
     };
     recorder.start(1000);
@@ -326,6 +425,8 @@ async function record(){
     $('feed').replaceChildren();
     start=performance.now();events=[];markers=0;
     event('begin');
+    syncCue=null;mapStart();
+    cueStart(stream.getAudioTracks()[0]);
     paint();
     frameTimer=setInterval(()=>{
       paint();

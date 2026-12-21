@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 static bool vocal_focus,vocal_typing;
-static unsigned vocal_pick,vocal_len;
+static unsigned vocal_pick,vocal_len,vocal_step;
 static char vocal_draft[VOCAL_CHARS+1],vocal_clipboard[VOCAL_CHARS+1];
 static const char vocal_letters[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ -.";
 enum { VOCAL_DONE=sizeof vocal_letters-1,VOCAL_DELETE };
@@ -16,6 +16,15 @@ static void vocal_change_mode(int32_t turn)
     panel_show();
 }
 #include "mdma_city_session.h"
+static void vocal_seq_hit(unsigned step)
+{
+    if(vocal_mode!=VOCAL_BEAT)return;
+    vocal_step=step;
+    vocal_steps^=1u<<step;
+    panel_event=0;
+    panel_show();
+}
+
 static void vocal_edit(void)
 {
     vocal_typing=true;

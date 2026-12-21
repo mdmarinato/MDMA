@@ -124,6 +124,8 @@ static void sample_layer(void)
     press(BTN_HOME);panel_select_layer(layer_order[5]);
     enc[ENC_SELECT]=2;panel_scan_knobs();
     assert(sample_list() && sample_list_count()==8);
+    press(BTN_SEQ);assert(sample_editor() && sample_bank==SAMPLE_STEPS);
+    press(BTN_HOME);assert(sample_list());
     press(BTN_EDIT);assert(sample_editor() && sample_bank==SAMPLE_TRIM);review();
     press(BTN_EDIT);assert(sample_bank==SAMPLE_SOUND);review();
     press(BTN_SEQ);assert(sample_bank==SAMPLE_STEPS);review();
@@ -159,7 +161,15 @@ static void sample_layer(void)
     press(BTN_EDIT);press(BTN_REC);press(BTN_OCT_DOWN);assert(!strcmp(vocal_text,"AB"));
     unsigned pitch=vocal_control[0];
     enc[ENC_KNOB1]=1;panel_scan_knobs();assert(vocal_control[0]==pitch+1);
-    for(int i=1;i<=3;i++){press(BTN_SEQ);assert(vocal_mode==i%3);review();}
+    vocal_mode=VOCAL_ONCE;vocal_steps=VOCAL_DEFAULT_STEPS;
+    press(BTN_SEQ);assert(page==PAGE_VOCAL_SEQ);review();
+    press(BTN_OCT_UP);assert(vocal_steps==VOCAL_DEFAULT_STEPS);
+    enc[ENC_ALGORITHM]=2;panel_scan_knobs();assert(vocal_mode==VOCAL_BEAT);review();
+    enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);
+    assert(vocal_steps==(VOCAL_DEFAULT_STEPS|2));
+    assert(panel_key(sample_keys[1]) && vocal_steps==VOCAL_DEFAULT_STEPS);
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(vocal_mode==VOCAL_ONCE);
+    press(BTN_SEQ);assert(vocal_list());
     assert(panel_key(16) && ((vocal_command>>2)&31)==16);
     enc[ENC_SELECT]=2;panel_scan_knobs();
     assert(!vocal_focus && !sample_focus && selected_layer==layer_order[0]);
@@ -214,6 +224,7 @@ static void city_sessions(void)
     enc[ENC_PRESETS]=-1;panel_scan_knobs();
     assert(!active_city && !strcmp(vocal_draft,"A") && !vocal_pick);
     press(BTN_SEL);press(BTN_SEQ);
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     for(unsigned k=0;k<4;k++)enc[ENC_KNOB1+k]=1;
     panel_scan_knobs();
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
@@ -222,6 +233,7 @@ static void city_sessions(void)
     assert(!active_city && vocal_mode==VOCAL_LOOP);
     enc[ENC_PRESETS]=1;panel_scan_knobs();
     assert(active_city==2 && vocal_mode==VOCAL_ONCE && vocal_control[0]==60);
+    press(BTN_SEQ);assert(vocal_list());
     press(BTN_EDIT);
     assert(!strcmp(vocal_draft,"B") && vocal_pick==1);
     press(BTN_SEL);
@@ -274,7 +286,14 @@ static void city_sessions(void)
     }
     router_extra=0;
     press(BTN_HOME);sample_focus=false;
-    panel_reset_city(2);assert(!strcmp(vocal_text,VOCAL_DEFAULT_TEXT) && creative_get(0)==127);
+    creative_mock_ready=true;
+    creative_mock_state=CREATIVE_LOOP;
+    vocal_steps=3;sample_pattern.hits=7;
+    reset_all_cities=false;
+    panel_factory_reset();
+    assert(active_city==2 && !strcmp(vocal_text,VOCAL_DEFAULT_TEXT) &&
+           creative_get(0)==127 && !creative_ready() && creative_state()==CREATIVE_LIVE);
+    assert(vocal_steps==VOCAL_DEFAULT_STEPS && !sample_pattern.hits && (vocal_command&3)==SAY_STOP);
     panel_create_city();assert(active_city==3);
     panel_create_city();assert(active_city==4);
     strcpy(vocal_text,"FOUR");creative_set(0,54);
@@ -282,8 +301,47 @@ static void city_sessions(void)
     assert(city_count==4 && !active_city && !strcmp(vocal_text,"A"));
     city_select(3,false);assert(!strcmp(vocal_text,"FOUR") && creative_get(0)==54);
     panel_create_city();assert(active_city==4 && !strcmp(vocal_text,VOCAL_DEFAULT_TEXT));
+    creative_mock_ready=true;creative_mock_state=CREATIVE_LOOP;
     reset_all_cities=true;panel_factory_reset();reset_all_cities=false;
     assert(!active_city && city_count==FACTORY_COUNT && !strcmp(vocal_text,VOCAL_DEFAULT_TEXT));
+    assert(!creative_ready() && creative_state()==CREATIVE_LIVE && vocal_steps==VOCAL_DEFAULT_STEPS);
+    /* Fill every city slot, keep distinct Sample settings and voice data,
+     * and reject a ninth city without touching the active one. */
+    while(city_count<CITY_COUNT)panel_create_city();
+    assert(city_count==8 && active_city==7);
+    for(unsigned i=0;i<CITY_COUNT;i++){
+        city_select(i,false);
+        strcpy(vocal_text,"CITY A");
+        vocal_text[5]=(char)('A'+i);
+        vocal_steps=1u<<i;
+        sample_pattern.hits=256u+i;
+        creative_set(CREATIVE_MIX,100+i);
+    }
+    global_row=GLO_CREATE;page=PAGE_GLO;global_confirmation=0;
+    press(BTN_OCT_UP);
+    assert(global_confirmation==GLO_DIALOG_LIMIT && city_count==8 && active_city==7);
+    press(BTN_OCT_DOWN);
+    for(unsigned i=0;i<CITY_COUNT;i++){
+        city_select(i,false);
+        assert(vocal_text[5]=='A'+i && vocal_steps==(1u<<i));
+        assert(sample_pattern.hits==256u+i && creative_get(CREATIVE_MIX)==100+i);
+    }
+    creative_mock_ready=true;creative_mock_state=CREATIVE_LOOP;
+    panel_factory_reset();
+    assert(city_count==8 && active_city==7 && !creative_ready() &&
+           !strcmp(vocal_text,VOCAL_DEFAULT_TEXT) && vocal_steps==VOCAL_DEFAULT_STEPS);
+    for(unsigned i=0;i+1<CITY_COUNT;i++){
+        city_select(i,false);
+        assert(vocal_text[5]=='A'+i && vocal_steps==(1u<<i));
+        assert(sample_pattern.hits==256u+i && creative_get(CREATIVE_MIX)==100+i);
+    }
+    unsigned wallpaper_before=wallpaper_style,saver_before=saver_style,skin_before=panel_skin;
+    wallpaper_style=WALL_CUSTOM;saver_style=SAVER_LOGO;panel_skin=SKIN_FRACTAL;
+    reset_all_cities=true;panel_factory_reset();reset_all_cities=false;
+    assert(city_count==FACTORY_COUNT && !active_city && wallpaper_style==WALL_CUSTOM &&
+           saver_style==SAVER_LOGO && panel_skin==SKIN_FRACTAL);
+    wallpaper_style=wallpaper_before;saver_style=saver_before;panel_skin=skin_before;
+    creative_mock_ready=true; /* The following navigation tests use a captured clip. */
 }
 
 static void switching(void)
@@ -368,6 +426,18 @@ static void switching(void)
                 }
                 press(BTN_ENV);enc[ENC_KNOB1]=1;panel_scan_knobs();
             }
+        }
+        if(i==ADV_BATTERY){
+            assert(battery_estimate(0)<0 && battery_estimate(501)==0 &&
+                   battery_estimate(531)==25 && battery_estimate(561)==50 &&
+                   battery_estimate(591)==75 && battery_estimate(621)==100);
+            assert(battery_decode(0,1,0)==BAT_CELL && battery_decode(32,1,0)==BAT_CHARGING &&
+                   battery_decode(32,1,1)==BAT_FULL && battery_decode(32,0,0)==BAT_USB);
+            const unsigned layer=selected_layer;
+            enc[ENC_SELECT]=1;panel_scan_knobs();assert(selected_layer==layer);
+            battery_percent=100;battery_supply=BAT_CHARGING;review();
+            battery_percent=-1;battery_supply=BAT_USB;review();
+            battery_supply=BAT_UNKNOWN;
         }
         if(i==ADV_SAMPLER){
             assert(sample_bank==SAMPLE_TRIM);
@@ -615,9 +685,37 @@ static void keyboard_and_midi(void)
     assert(cv_px[240*38]==0x1234);
 }
 
+static void map_session_layers(void)
+{
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;page=PAGE_STAGE;selected_layer=1;
+        creative_mock_ready=false;used=0;help=0;panel_stage();
+        bool voice_present=false;
+        for(unsigned i=0;i<used;i++){
+            assert(strcmp(labels[i],"SAMPLE"));
+            voice_present|=!strcmp(labels[i],"VOCAL");
+        }
+        assert(voice_present);
+        creative_mock_ready=true;
+        for(unsigned value=0;value<=127;value+=127){
+            for(unsigned l=0;l<6;l++){panel_mix[active_city][l][MIX_PAN]=value;panel_mix[active_city][l][MIX_FLT]=value;}
+            for(unsigned p=0;p<POST_COUNT;p++){post_controls[p].mix[MIX_PAN]=value;post_controls[p].mix[MIX_FLT]=value;}
+            used=0;help=0;panel_stage();
+            bool sample=false,vocal=false;
+            for(unsigned i=0;i<used;i++){
+                sample|=!strcmp(labels[i],"SAMPLE");
+                vocal|=!strcmp(labels[i],"VOCAL");
+            }
+            assert(sample && vocal);
+        }
+    }
+    creative_mock_ready=false;panel_defaults();page=PAGE_HOME;
+}
+
 int main(void)
 {
     panel_defaults();groove_publish();
+    map_session_layers();
     for(unsigned i=0;i<3;i++){
         panel_skin=i;selected_layer=1;glo_shortcut();sample_layer();
         for(selected_layer=0;selected_layer<LAYER_COUNT;selected_layer++)tour();

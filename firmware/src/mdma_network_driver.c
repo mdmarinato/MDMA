@@ -42,6 +42,37 @@ static int st_prog(uint32_t at,const void *p,uint32_t n){return mdma_network_pro
 #include "wifi_nets.h"
 static struct wn_store pending_record, saved_record;
 static int save_pending,save_error;
+/* Factory reset owns only the two native MDMA Wi-Fi/preferences slots.
+ * An unrecognized sector blocks the reset before any erase is attempted. */
+static int wifi_factory_blank(uint32_t at)
+{
+    uint8_t bytes[64];
+    for(unsigned j=0;j<4096u;j+=sizeof bytes){
+        if(st_read(at+j,bytes,sizeof bytes))return 0;
+        for(unsigned k=0;k<sizeof bytes;k++)if(bytes[k]!=255)return 0;
+    }
+    return 1;
+}
+int mdma_factory_wifi(int erase)
+{
+    if(save_pending)return -1;
+    unsigned owned=0;
+    for(unsigned i=0;i<2;i++){
+        st_hdr_t h;
+        uint32_t at=st_sector(OBJ_WIFI,i);
+        if(!st_head(OBJ_WIFI,i,&h) && h.len==sizeof saved_record && !st_body(OBJ_WIFI,i,&h)){
+            owned|=1u<<i;
+            continue;
+        }
+        if(!wifi_factory_blank(at))return -1;
+    }
+    if(erase)
+        for(unsigned i=0;i<2;i++)if(owned>>i&1u){
+            const uint32_t at=st_sector(OBJ_WIFI,i);
+            if(st_erase(at) || !wifi_factory_blank(at))return -1;
+        }
+    return 0;
+}
 #define DISPLAY_TAG 0x44535000u
 int mdma_startup_load(GlobalPreferences *prefs)
 {

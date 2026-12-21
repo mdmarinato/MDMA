@@ -15,7 +15,7 @@ On LIST turn SELECT to **VOCAL**, directly below SAMPLE. EDIT opens a 40-charact
 ![Vocal controls](screens/v0.9.6/vocal.png) ![Vocal keyboard](screens/v0.9.6/vocal-editor.png)
 
 - **KNOB1–4** control pitch, speed, clarity and level. Play a keyboard note to retrigger the phrase at a different pitch.
-- **SEQ** cycles ONCE, LOOP and BEAT. ONCE plays through. LOOP repeats until stopped. BEAT starts one word per quarter note and can cut a long word short. With BEAT selected, PLAY/STOP toggles the drum and bass backing. Select ONCE to leave beat triggering.
+- **SEQ** opens the Vocal pattern from LIST. ALGORITHM selects ONCE, LOOP or BEAT. ONCE plays through, and LOOP repeats. In BEAT, SELECT chooses a step; OCT+ or a white key toggles it. Each lit step starts the next word. The default pattern starts one word per quarter note. SEL previews the full phrase; SEQ returns to LIST.
 - **SEL** plays the full phrase or stops a manual audition. Applying text and playing a keyboard note also play the whole phrase, even in BEAT. Automatic word triggers resume afterwards. While typing it applies text instead. The phone and computer can stay disconnected.
 - The local three-formant voice uses a short English pronunciation table and letter rules. Unfamiliar words may need phonetic spelling. Text, controls and mode last for this session. Editing the phrase leaves the spoken [startup message](skins.md#display) intact.
 

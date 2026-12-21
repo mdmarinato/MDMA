@@ -45,9 +45,13 @@ static void lead_cutoff_turn(int32_t detents)
 
 #include "mdma_groove.c"
 
+#ifdef MDMA_PANEL_LCD
+static volatile uint32_t mdma_audio_frame;
+#endif
 static void app_audio(int32_t *out, uint32_t n)
 {
 #ifdef MDMA_PANEL_LCD
+    mdma_audio_frame+=n;
 #if MDMA_NETWORK
     creative_transport(qa_source?qa_running:(groove_enabled || sample_pattern.solo));
 #endif
@@ -608,7 +612,7 @@ static void app_main(void)
         fm1_led_key(BTN_HOME, mix_page());
         fm1_led_key(BTN_FX, fx_held || (mix_page() && (knob_bank==BANK_FX || knob_bank==BANK_EQ || knob_bank==BANK_COLOR)) ||
                     (page==PAGE_ADVANCED && advanced_detail && (advanced_row==ADV_FX || advanced_row==ADV_EQ)));
-        fm1_led_key(BTN_SEQ, page == PAGE_SEQ || (sample_editor() && sample_bank==SAMPLE_STEPS) || fill_active || fill_queued);
+        fm1_led_key(BTN_SEQ, page == PAGE_SEQ || page==PAGE_VOCAL_SEQ || (sample_editor() && sample_bank==SAMPLE_STEPS) || fill_active || fill_queued);
         fm1_led_key(BTN_EDIT, page == PAGE_EDIT || sound_bank());
         fm1_led_key(BTN_REC,take_active || creative_state()==CREATIVE_CAPTURE);
         fm1_led_key(BTN_LFO,(page==PAGE_LAB && lab_tab==LAB_MATRIX) || (mix_page() && knob_bank==BANK_LFO));
@@ -618,8 +622,10 @@ static void app_main(void)
         fm1_led_key(BTN_GLO, page==PAGE_GLO || page==PAGE_ADVANCED || page==PAGE_MIDI ||
                     (page==PAGE_LAB && lab_tab==LAB_SYSTEM) || help_visible);
         fm1_led_key(BTN_SAVE, page == PAGE_SAVE);
-        if(sample_editor() && sample_bank==SAMPLE_STEPS)
-            for(unsigned j=0;j<16;j++)fm1_led_key(KEY_LED(sample_keys[j]),(sample_mask()>>j)&1);
+        if((sample_editor() && sample_bank==SAMPLE_STEPS) || page==PAGE_VOCAL_SEQ){
+            unsigned mask=page==PAGE_VOCAL_SEQ?(vocal_mode==VOCAL_BEAT?vocal_steps:0):sample_mask();
+            for(unsigned j=0;j<16;j++)fm1_led_key(KEY_LED(sample_keys[j]),(mask>>j)&1);
+        }
         static const uint8_t scene_keys[] = {1,3,5,8};
         static const uint8_t layer_keys[] = {10,13,15,17,20,22};
         const bool drum_page=(page==PAGE_SEQ && !seq_layer) || (page==PAGE_LAB && lab_tab==LAB_GROUPS);

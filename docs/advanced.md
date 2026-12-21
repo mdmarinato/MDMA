@@ -26,9 +26,10 @@ Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meter
 | Dynamics | Studio duck depth, attack, release and curve. These controls apply across the mix. |
 | MIDI | Turn SELECT to choose a target, press OCT+ to arm, then move a MIDI controller. OCT- cancels or goes back. ENV clears the mapping. |
 | Meters | Read the layer peak, left and right master peaks and limiting indicator. The knobs leave the mix unchanged. |
-| Sampler | [Capture and edit](creative-tools.md#sampler) a network clip. FX opens Lorenz from the Sample row in LIST. |
+| Sampler | [Capture and edit](creative-tools.md#sampler) a network clip. FX opens the selected Sample effect strip; NORMAL, GRAIN and LORENZ are playback choices in Sampler → SOUND. |
 | Scenes | [Walk or randomize scenes](creative-tools.md#scenes) on bar boundaries. |
 | MIDI Monitor | [Diagnose clock, sync, traffic and notes](midi-monitor.md) on USB, TRS or BLE. |
+| Battery | Read the estimated percentage and power state. CHARGING uses the charger registers. USB POWER means the supply is present but charge is not reported. The level is not a calibrated capacity reading. |
 
 **Scope.** Mixer, FX, EQ, Dynamics and Meters use the instrument's own signal path. The RC1 router's six output routes, separate effects presets and visualizers belong to the archived version. MIDI opens the same learn page as GLO → MIDI LEARN. Verify radio, USB and audio performance on a physical FM-1 using the [device test plan](hardware.md).
 
