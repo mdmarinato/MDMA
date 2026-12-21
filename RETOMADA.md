@@ -1,6 +1,6 @@
 # Entre Frequências · Revisão 2
 
-**Revisão 2 em teste · firmware a2ecca0** · [Bancos de áudio, LCD e rede](docs/revisao-2/bancos.md) · [PR 41](https://github.com/mdmarinato/MDMA/pull/41). Pool livre de 45.628 B. Próxima bancada T09 e T10 com material descartável. Beta pública preservada.
+**Revisão 2 em teste · firmware 3815f13** · [Bancos de áudio, LCD e rede](docs/revisao-2/bancos.md) · [PR 41](https://github.com/mdmarinato/MDMA/pull/41). Pool livre de 45.628 B. Próxima bancada de [retomada do áudio](docs/revisao-2/README.md#continuidade-do-áudio), T09 e T10 com material descartável. Beta pública preservada.
 
 [Prompt para Dots ou Codex](docs/revisao-2/retomar.md) · [Conclusões e ficha de bancada](docs/revisao-2/investigacao.md) · [Medições](docs/revisao-2/medicoes.md) · [Plano e registro](docs/revisao-2/README.md) · [Proposta](docs/mdma-revisao-2.md) · [Original](docs/revisao-2/original.md.txt)
 

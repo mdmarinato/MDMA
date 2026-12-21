@@ -64,3 +64,31 @@ Acrescente uma entrada por rodada ao final deste arquivo. Atualize o estado no t
 - Revisão sobre `e397300` — [T09 e estado musical](investigacao.md#t09--preservar-o-estado-musical). Separar transporte ativo de SOLO. Decidir a política de take único após 09a, 09b e 10a. Sem validação física nova.
 - PR 41 — [bancos e medições](bancos.md). Próxima bancada T09 e T10 no FM-1. Validar a rede antes de ativar novas fontes.
 - Checkpoints `95aeddd` e `a2ecca0` — [três faixas e alocação estática](bancos.md#checkpoints-do-pr-41). Salvar cada avanço validado em um commit no PR 41 e atualizar o registro com resultado, limite e próximo teste.
+
+## Continuidade do áudio
+
+[Skill de engenharia em tempo real](../../.agents/skills/fm1-realtime/SKILL.md) · [Medições](evidencias/retomada-audio.json) · [PR 41](https://github.com/mdmarinato/MDMA/pull/41)
+
+Para retomar, use o pedido abaixo.
+
+> Use $fm1-realtime no MDMA. Escolha a falha de maior impacto musical ainda sem cobertura. Reproduza antes de corrigir, obtenha uma revisão independente, compare com a imagem anterior e publique os checkpoints no PR 41. Diferencie testes no host, FM-1 Emu e aparelho.
+
+| Checkpoint | Resultado |
+| --- | --- |
+| `b4cd238` e `336ac1e` | Skill e critérios de performance de DJ. |
+| `3815f13` | Wi-Fi e Bluetooth deixam de tocar um frame antigo ao retomar depois de faltar áudio. O descarte acontece apenas quando o mixer em execução precisa de dois frames para interpolar e recebe menos. |
+| `d905d74` | Testes de reposição entre chamadas preservam a última amostra válida e a fase em UDP e Bluetooth. |
+| `3961513` | Comparação exata de PCM. Uma diferença injetada no índice 15 foi detectada no frame 7, canal direito, com saída 1. O modo baseline continua informativo. |
+
+**Host.** A regressão original foi reproduzida com sinais distinguíveis em HTTP e Bluetooth. A retomada real, a espera inicial e a reposição a tempo são casos distintos. Cobertura de Bluetooth a 44,1 e 48 kHz. Repetir com `make quick TESTS="network-native bluetooth creative access usb-playback"`.
+
+**Emulador.** Com a imagem de `904d6bc` preservada em build/pre-skill, execute os comandos abaixo após `make verify`. Use os hashes das medições para distinguir os arquivos. Os quatro cenários play e six reproduziram 1.411.072 frames estéreo idênticos. Nenhum prazo perdido nos 13.782 blocos de estresse. Sem alteração nas margens de CPU ou na RAM. A aplicação cresceu quatro bytes. Estes cenários verificam o DSP interno e não exercitam o enlace físico.
+
+```sh
+for mhz in 60 100; do
+  node firmware/tests/compare-audio.mjs "$EMU_DIR" build/pre-skill/mdma-0.9.9-rc2.fwsc build/mdma-0.9.9-rc2.fwsc "build/exact$mhz" exact "$mhz"
+  node firmware/tests/audio-budget.mjs "$EMU_DIR" build/mdma-0.9.9-rc2.fwsc "$mhz" stress
+done
+```
+
+**Próxima bancada.** Em volume baixo, transmitir um tom, interromper a fonte até a fila esvaziar e retomar com silêncio digital seguido de um ataque conhecido. Gravar os dois canais e conferir o primeiro frame, o atraso e a presença de cliques. Repetir com pausa curta sem esvaziamento e com groove ativo. Medir Wi-Fi e Bluetooth separadamente. A correção não recupera pacotes perdidos nem elimina o intervalo sem dados.
