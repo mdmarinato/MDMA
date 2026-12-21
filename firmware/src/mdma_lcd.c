@@ -118,6 +118,26 @@ static void fractal_stamp(int x,int y,uint16_t ink)
             if(!(col & (row-col)))cv_rect(x+7-row+col*2,y+2*row,1,2,ink);
 }
 
+/* An incident beam splits into three rays. Use a single ink on the
+ * highlighted strip so its layer tint remains legible on the LCD. */
+static void prisma_stamp(int x,int y,bool selected)
+{
+    uint16_t edge=selected?C_BLACK:C_WHITE;
+    for(int i=0;i<6;i++){
+        cv_rect(x+6-i,y+1+2*i,1,2,edge);
+        cv_rect(x+6+i,y+1+2*i,1,2,edge);
+    }
+    cv_rect(x+1,y+13,11,1,edge);
+    cv_rect(x,y+7,7,1,edge);
+    cv_rect(x+7,y+6,3,1,selected?edge:scene_ink[0]);
+    cv_rect(x+10,y+5,3,1,selected?edge:scene_ink[0]);
+    cv_rect(x+13,y+4,2,1,selected?edge:scene_ink[0]);
+    cv_rect(x+7,y+7,8,1,selected?edge:scene_ink[2]);
+    cv_rect(x+7,y+8,3,1,selected?edge:scene_ink[3]);
+    cv_rect(x+10,y+9,3,1,selected?edge:scene_ink[3]);
+    cv_rect(x+13,y+10,2,1,selected?edge:scene_ink[3]);
+}
+
 static void panel_row(int y, int height, bool selected, uint16_t colour)
 {
 #if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
@@ -235,10 +255,15 @@ static void panel_header(const char *title, uint16_t colour)
     }
 
     /* Fixed columns. Status replaces the BPM label, never the title. */
-    if(panel_skin==SKIN_FRACTAL){
+    if(panel_skin!=SKIN_CLASSIC){
         /* Leave the step strip, city and tempo columns unobstructed. */
         int x=12+16*(int)panel_text_length(title);
-        if(x+15<136)fractal_stamp(x,5,city);
+        if(x+15<136){
+            if(panel_skin==SKIN_FRACTAL)fractal_stamp(x,5,city);
+            else prisma_stamp(x,5,false);
+        }
+    }
+    if(panel_skin==SKIN_FRACTAL){
         cv_rect(0,4,3,18,colour);
         cv_rect(0,26,3,9,city);
     }
@@ -473,7 +498,10 @@ static void panel_home(void)
             const uint16_t tint=(accent>>2)&RGB(56,60,56);
             soft_rect(6,y,228,17,on && !muted?tint:PANEL_ROW);
             if(selected)soft_rect(6,y,79,17,accent);
-            if(panel_skin==SKIN_FRACTAL && selected)fractal_stamp(66,y,C_BLACK);
+            if(selected){
+                if(panel_skin==SKIN_FRACTAL)fractal_stamp(66,y,C_BLACK);
+                else prisma_stamp(66,y+1,true);
+            }
             prisma_word(15,y+5,layer_label[layer],1,selected?C_BLACK:ink);
             for(unsigned k=0;k<8;k++){
                 const bool here=k==layer_variation[active_city][layer];

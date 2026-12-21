@@ -78,6 +78,7 @@ with sync_playwright() as playwright:
                 page.wait_for_selector("#library")
                 assert page.locator("#skin").inner_text() == ("FRACTAL" if mobile else "PRISMA") + " / WI-FI"
                 assert page.locator("body").evaluate("el=>el.classList.contains('fractal')") == mobile
+                assert page.locator("header .prism").is_visible() == (not mobile)
             logo = page.locator("header img").bounding_box()
             credit = page.get_by_text("by mdmarinato", exact=True).bounding_box()
             assert credit["x"] >= logo["x"] + logo["width"]

@@ -130,6 +130,11 @@ const initialHome=box(0,238);
 // Use the real PI32v2 image and two reserved sectors for a short boot,
 // editing and wake-up check. The regular tour stays independent.
 if(process.env.MDMA_DISPLAY_SMOKE){
+  // The 15-pixel mark follows INTRO and repeats on the selected BASS row.
+  const mark=()=>area(92,5,15,16);
+  const prism=mark();
+  assert(prism.includes(0xffff) && new Set(prism).size>=5,'Missing prism or split rays');
+  assert.equal(pixel(66,67),0,'Missing prism on the selected strip');
   turn(0,-2);capture('vocal');
   tap(6);capture('vocal-editor');
   tap(13);tap(1);turn(0,1);tap(1);capture('vocal-ab');
@@ -138,7 +143,9 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   turn(0,2);
 
   changeSkin();capture('classic-home');
+  assert(mark().every(p=>!p),'Classic should have no skin icon');
   changeSkin();capture('fractal-home');
+  assert(mark().some(Boolean) && !mark().includes(0xffff),'Missing Fractal icon');
   tap(7);turn(0,-1);capture('fractal-display');
   const flashBefore=x.fm1_flash_revision();
   turn(1,1,.2);turn(0,-3,.2);turn(1,-2,.2);
