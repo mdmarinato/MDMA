@@ -1,5 +1,20 @@
 # Software checks · MDMA 0.9.9
 
+## Current preview · partial qualification
+
+The [preview manifest](../firmware/preview.sha256) records SHA-256 `b6b19129c546c60b3ad1f4f75f510c3211ecb2ce4d65d4bc63acf383b6450ced`. Rebuild the PR head and compare the binary before attributing any measurements to it. The [metadata check](https://github.com/mdmarinato/MDMA/actions/runs/50814738152/job/156821668530) exposed a stale qualification record.
+
+Follow the [user audit](ux/Protocolo-UX.md) on a disposable project. Two findings have source changes at `96fa87f` and await emulator retest.
+
+| ID | Setup and action | Pass condition |
+| --- | --- | --- |
+| MIDI-01 | Arm Learn, hold GLO until Help appears, turn SELECT, release GLO, send a test CC | Same target stays armed through Help and accepts the CC afterward |
+| WIFI-01 | Enter a network name, open Help, release, continue to password, repeat and cancel | Each form describes its own DONE action, preserves input through Help and exposes no credentials in evidence |
+
+Repeat both with transport running and stopped. Record image digest, skin, first mistaken gesture, expected action, observed result and evidence per ID. Reopen any failed ID and retest adjacent flows after each change. Hardware sign-off remains pending.
+
+## Historical results for the previous image only
+
 `mdma-0.9.9.fwsc` · 612,252 bytes · SHA-256 `328557d6a94feaf5047cf0439b01a0e2502e8b927787da1a86c321e69348e508`
 
 The [earlier checkpoint](review-0.9.9-ne.md) was reproduced before updating the Hub. Its digest and hardware observations do not qualify this build. Use the [device checklist](hardware.md) on the new image.
