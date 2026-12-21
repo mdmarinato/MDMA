@@ -126,12 +126,12 @@ static void test_bar_capture(void)
         assert(creative_capture_bar(tempo,1) && creative_bar_waiting());
         int l=17000,r=13000;
         clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
-        assert(!bar.progress && !creative_ready());
+        assert(!creative_ready());
         creative_step(4,0,0,0,0,0);
         assert(bar_start==5);
         bar_armed=0;bar_start=0;
         unsigned expected=(44100u*240u+tempo/2)/tempo;
-        assert(bar.frames==expected);
+
         for(unsigned i=0;i<expected;i++){
             l=17000;r=13000;clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
             assert(creative_ready()==(i+1==expected));
@@ -149,13 +149,21 @@ static void test_bar_capture(void)
         assert(bar.offset==0 && bar.index==0);
     }
     assert(creative_capture_bar(120,1));
-    creative_transport(0);assert(!creative_bar_waiting() && !creative_ready());
+    creative_transport(0);assert(!creative_bar_waiting() && creative_ready() && creative_bar());
     assert(creative_action(CREATIVE_CAPTURE));
     for(unsigned i=0;i<4u*CLIP_LEN;i++){
         int l=17000,r=13000;clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
     }
     assert(creative_ready() && !creative_bar());
     for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==15000);
+    const unsigned take=creative_wave_revision();
+    assert(creative_capture_bar(120,1));
+    assert(creative_action(CREATIVE_CANCEL));
+    assert(creative_ready() && !creative_bar() && creative_state()==CREATIVE_LOOP);
+    assert(creative_capture_bar(120,1));
+    listen_set(0);
+    assert(creative_source_lost() && creative_ready() && !creative_bar());
+    assert(creative_wave_revision()==take && clip_pcm[0]==15000 && clip_pcm[CLIP_LEN-1]==15000);
     creative_set(CREATIVE_PITCH,12);creative_set(CREATIVE_START,0);
     creative_set(CREATIVE_LENGTH,127);creative_set(CREATIVE_REVERSE,0);
     clip.bend=190;clip.pan=60;

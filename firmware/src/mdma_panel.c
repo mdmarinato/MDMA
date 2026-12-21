@@ -73,6 +73,7 @@ static unsigned radio_screen,radio_key,radio_len,radio_row;
 static bool advanced_detail,advanced_fx_menu;
 enum { RADIO_BACK_MENU,RADIO_BACK_WIFI,RADIO_BACK_LIST };
 static unsigned radio_back;
+static bool wifi_from_radio;
 static unsigned fx_menu_return=PAGE_HOME;
 static unsigned advanced_selected[2]={ADV_BT,ADV_CITY_TEMPO};
 static const uint8_t advanced_global_rows[]={
@@ -99,6 +100,7 @@ static void advanced_open_menu(bool city,unsigned back)
     advanced_selected[advanced_fx_menu]=advanced_menu_rows()[advanced_menu_index()];
     advanced_fx_menu=city;
     radio_back=RADIO_BACK_MENU;
+    wifi_from_radio=false;
     if(city)fx_menu_return=back;
     advanced_row=advanced_selected[city];
     advanced_detail=false;
@@ -119,6 +121,17 @@ static bool seq_held, seq_fill_gesture, seq_fired;
 static int tempo_direction, tempo_start;
 static uint32_t tempo_at;
 
+static void panel_show(void);
+static void tempo_cancel(void)
+{
+    if(tempo_direction && !global_release){
+        groove_edits[active_city].bpm=tempo_start;
+        groove_publish();
+        panel_show();
+    }
+    tempo_direction=0;
+}
+
 static void gesture_end(void);
 static unsigned city_turn(unsigned city, int32_t direction)
 {
@@ -134,7 +147,7 @@ static void panel_city_poll(void)
     if (city_switch_serial != observed_city_switch || (!groove_enabled && !qa_running)) {
         observed_city_switch = city_switch_serial;
         gesture_end();
-        city_select(queued_city,true);
+        tempo_cancel();city_select(queued_city,true);
         queued_city=CITY_COUNT;
         /* A review belongs to the city shown when it opened. */
         save_confirm=false;
@@ -224,6 +237,7 @@ static void panel_voice_edit(unsigned parameter, int32_t motion)
 /* Stage and ARP use the same bar-quantized city selection. */
 static void panel_turn_city(int32_t preset)
 {
+    tempo_cancel();
     const unsigned city=city_turn(queued_city<CITY_COUNT ? queued_city : active_city,preset);
     if(groove_enabled || qa_running)queued_city=city==active_city ? CITY_COUNT : city;
     else {gesture_end();city_select(city,true);}
@@ -251,8 +265,15 @@ static void panel_feedback(const char *message)
 #include "mdma_router.h"
 static unsigned session_effect_bank(void)
 {
-    return knob_bank==BANK_FX?ADV_FX:knob_bank==BANK_EQ?ADV_EQ:ADV_COUNT;
+    if(knob_bank==BANK_SOUND)return ADV_COUNT;
+    return knob_bank==BANK_FX?ADV_FX:knob_bank==BANK_EQ?ADV_EQ:ADV_MIXER;
 }
+static void session_fx_commit(void)
+{
+    session_fx_state=SESSION_FX_IDLE;
+    select_bank(knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_MIX);
+}
+
 static bool session_effect_turn(unsigned layer,unsigned knob,int detents)
 {
     unsigned section=session_effect_bank();
@@ -321,9 +342,26 @@ static unsigned panel_layer_turn(unsigned layer, int32_t turn)
 
 static void panel_select_layer(unsigned layer)
 {
+    if((sample_focus || vocal_focus) && knob_bank==BANK_SOUND)select_bank(BANK_MIX);
     sample_focus=vocal_focus=false;router_extra=0;
     if (layer != selected_layer) edit_row = 0;
     selected_layer = layer;
+}
+
+/* Keep the synth index in bounds while the two session strips have focus. */
+static void panel_strip_turn(int32_t delta,bool keep_sound)
+{
+    unsigned row=0;
+    while(row<LIST_COUNT && !list_selected(list_layer(row)))++row;
+    const unsigned layer=list_layer(panel_cycle(row,delta,LIST_COUNT));
+    if(layer<LAYER_COUNT)panel_select_layer(layer);
+    else{
+        vocal_focus=layer==LAYER_COUNT+POST_VOCAL;
+        sample_focus=!vocal_focus;
+        if(knob_bank>BANK_EQ)select_bank(BANK_MIX);
+    }
+    if(keep_sound)select_bank(BANK_SOUND);
+    tempo_cancel();panel_event=0;
 }
 
 /* The reference maps the eleven raised keys, left to right, to four
@@ -554,7 +592,7 @@ static void panel_scan_knobs(void)
         if(fx_held && select && !glo_held && !fx_used){
             fx_picker=true;live_ready=false;
             session_fx_state=SESSION_FX_IDLE;
-            fx_choice=panel_cycle(fx_choice,select,BANK_COUNT+1);
+            fx_choice=panel_cycle(fx_choice,select,(sample_list() || vocal_list())?BANK_SOUND+1:BANK_COUNT+1);
             panel_show();
         }
         fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
@@ -587,7 +625,7 @@ static void panel_scan_knobs(void)
                 else if(sample_bank==SAMPLE_CAPTURE && creative_state()!=CREATIVE_CAPTURE)
                     sample_capture_loop^=(unsigned)select&1u;
                 else if(sample_bank==SAMPLE_SOUND && !creative_bar()){
-                    unsigned next=CREATIVE_LOOP+panel_cycle(sample_last-CREATIVE_LOOP,select,3);
+                    unsigned next=CREATIVE_LOOP+panel_cycle(sample_sound_mode()-CREATIVE_LOOP,select,3);
                     if(creative_playing(creative_state()))sample_apply(next);
                     else sample_last=next;
                 }
@@ -718,19 +756,12 @@ static void panel_scan_knobs(void)
     }
     if (select && page != PAGE_SAVE) {
         switch (page) {
-        case PAGE_HOME: case PAGE_FX:{
-            if(edit_held || take_active || rec_gesture!=REC_IDLE || audition_buttons){
+        case PAGE_HOME: case PAGE_FX: case PAGE_STAGE: case PAGE_MIX:{
+            if(mix_calibration || edit_held || take_active || rec_gesture!=REC_IDLE || audition_buttons){
                 panel_select_layer(panel_layer_turn(selected_layer,select));
                 break;
             }
-            unsigned row=vocal_focus?LAYER_COUNT:sample_list()?LAYER_COUNT+1:0;
-            if(!sample_list() && !vocal_focus)for(unsigned i=0;i<LAYER_COUNT;i++)if(layer_order[i]==selected_layer)row=i;
-            row=panel_cycle(row,select,LIST_COUNT);
-            if(row>=LAYER_COUNT){
-                vocal_focus=row==LAYER_COUNT;sample_focus=!vocal_focus;
-                tempo_direction=0;panel_event=0;
-            }
-            else panel_select_layer(layer_order[row]);
+            panel_strip_turn(select,false);
             break;
         }
         case PAGE_GLO:
@@ -773,7 +804,8 @@ static void panel_scan_knobs(void)
         panel_preset_only();
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
-            if(delta && creative_ready()){
+            if(delta && session_fx_state==SESSION_FX_PENDING)session_fx_commit();
+            if(delta && (creative_ready() || session_effect_bank()!=ADV_COUNT)){
                 reader_knob(k);
                 if(!session_effect_turn(POST_SAMPLE,k,delta))sample_mix_turn(k,delta);
                 panel_show();
@@ -922,13 +954,13 @@ static void panel_scan_knobs(void)
 static void open_lab(unsigned tab,unsigned back)
 {
     tool_return=back;lab_tab=tab;page=PAGE_LAB;
-    tempo_direction=0;stage_enabled=false;
+    tempo_cancel();stage_enabled=false;
     panel_event=0;panel_show();
 }
 
 static void open_mix_tools(unsigned row)
 {
-    mix_tool=row;page=PAGE_MIX_TOOLS;tempo_direction=0;
+    mix_tool=row;page=PAGE_MIX_TOOLS;tempo_cancel();
     panel_event=0;panel_show();
 }
 
@@ -1065,23 +1097,30 @@ static void panel_advanced_buttons(uint32_t b)
         if(creative_ready()){
             if(creative_bar())sample_bank=SAMPLE_TRIM;
             else if(sample_bank==SAMPLE_TRIM)sample_bank=SAMPLE_SOUND;
-            else if(sample_bank==SAMPLE_SOUND && sample_last==CREATIVE_LORENZ)sample_bank=SAMPLE_CHAOS;
+            else if(sample_bank==SAMPLE_SOUND && sample_sound_mode()==CREATIVE_LORENZ)sample_bank=SAMPLE_CHAOS;
             else sample_bank=SAMPLE_TRIM;
         }
         clear_armed=false;
     }else if(wifi && network_radio_requested(b)){
         network_close();
         advanced_selected[false]=advanced_row=ADV_RADIO;
-        radio_back=RADIO_BACK_WIFI;
+        if(!wifi_from_radio)radio_back=RADIO_BACK_WIFI;
+        wifi_from_radio=false;
 #if MDMA_NETWORK
         const char *error=network_web_start();
         if(error)panel_feedback(error);
 #endif
     }else if(wifi){
-        if(!network_buttons(b)){network_close();advanced_detail=false;}
+        if(!network_buttons(b)){
+            network_close();
+            if(wifi_from_radio){
+                wifi_from_radio=false;
+                advanced_selected[false]=advanced_row=ADV_RADIO;
+            }else advanced_detail=false;
+        }
     }else if(b==(1u<<BTN_OCT_DOWN)){
         if(sample_editor() && creative_state()==CREATIVE_CAPTURE){
-            creative_action(CREATIVE_CLEAR);panel_show();return;
+            creative_action(CREATIVE_CANCEL);panel_show();return;
         }
         if(advanced_detail && advanced_row==ADV_SAMPLER && clear_armed){
             clear_armed=false;panel_show();return;
@@ -1139,6 +1178,7 @@ static void panel_advanced_buttons(uint32_t b)
                 else{radio_search_close();radio_screen=RADIO_KEYBOARD;}
             }else if(hub_active())hub_command(radio_choice);
             else if(net.state!=NET_CONNECTED || !net.ip){
+                wifi_from_radio=radio_back!=RADIO_BACK_WIFI;
                 advanced_row=ADV_WIFI;
                 network_enter();
             }else{
@@ -1192,7 +1232,7 @@ static void panel_fx_menu(void)
     if(sample_list())router_extra=1;
     if(vocal_list())router_extra=2;
     advanced_open_menu(true,page);
-    tempo_direction=0;panel_event=0;panel_show();
+    tempo_cancel();panel_event=0;panel_show();
 }
 
 /* Delay the short bank switch so a double tap can open TOOLS without
@@ -1207,9 +1247,8 @@ static bool panel_session_fx(uint32_t b,uint32_t released)
     }
     if(session_fx_state!=SESSION_FX_IDLE && session!=session_fx_layer)session_fx_state=SESSION_FX_IDLE;
     if(session_fx_state==SESSION_FX_PENDING && fm1_ms-session_fx_at>FX_DOUBLE_MS){
-        session_fx_state=SESSION_FX_IDLE;
-        select_bank(knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_MIX);
-        return true;
+        session_fx_commit();
+        if(!b)return true;
     }
     if(b==key){
         session_fx_state=session_fx_state==SESSION_FX_PENDING?SESSION_FX_SECOND:SESSION_FX_DOWN;
@@ -1264,6 +1303,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(page==PAGE_HOME)b&=~((1u<<BTN_SEL)|(1u<<BTN_REC)|(1u<<BTN_OCT_UP)|(1u<<BTN_OCT_DOWN));
     }
     const uint32_t edit_key=1u<<BTN_EDIT,fx_key=1u<<BTN_FX,glo_key=1u<<BTN_GLO;
+    if(tempo_direction && (b&~((1u<<BTN_OCT_DOWN)|(1u<<BTN_OCT_UP))))tempo_cancel();
     if((b&~fx_key) || panel_modal()){
         fx_tapped=false;
         session_fx_state=SESSION_FX_IDLE;
@@ -1273,14 +1313,11 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     /* GLO is resolved on release. Holding help never enters Global or
      * edits the underlying bank, even when a knob is turned. */
     if(b&glo_key){
-        if(tempo_direction && !global_release){
-            groove_edits[active_city].bpm=tempo_start;groove_publish();
-        }
-        tempo_direction=0;
+        tempo_cancel();
         drum_solo=false;
         glo_at=fm1_ms;glo_held=true;glo_shortcut_used=false;
         gesture_end();edit_held=live_ready=fx_held=fx_picker=false;
-        audition_buttons=0;listen_mask=63;learn_armed=false;
+        audition_buttons=0;listen_mask=63;
         rec_gesture=REC_IDLE;motion_menu=tool_menu=false;seq_held=false;
         panel_show();
     }
@@ -1293,7 +1330,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             if(row!=ADV_COUNT){
                 glo_tapped=false;
                 glo_shortcut_used=true;
-                if(!panel_modal() && !vocal_typing)panel_wireless_shortcut(row);
+                if(!panel_modal() && !vocal_typing){learn_armed=false;panel_wireless_shortcut(row);}
                 else panel_show();
             }
         }
@@ -1373,11 +1410,18 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         return false;
     }
     if(panel_session_fx(b,released))return false;
-    if(!vocal_list())vocal_focus=false;
-    if(vocal_list() && b){
-        if(b==edit_key || b==(1u<<BTN_REC)){vocal_edit();return false;}
+    /* Preserve focus across HOME. MAP and MIXER own their SEL/REC shortcuts. */
+    const bool view_key=b==(1u<<BTN_HOME) || b==(1u<<BTN_OCT_UP) || b==(1u<<BTN_OCT_DOWN) ||
+        ((page==PAGE_STAGE || page==PAGE_MIX) && (b==(1u<<BTN_SEL) || b==(1u<<BTN_REC)));
+    if(session_layer && b==(1u<<BTN_ENV)){
+        select_bank(knob_bank==BANK_SOUND?BANK_MIX:BANK_SOUND);
+        return false;
+    }
+    if(!vocal_list() && page!=PAGE_MIX_TOOLS)vocal_focus=false;
+    if(vocal_list() && b && !view_key){
+        if(b==edit_key || b==(1u<<BTN_REC)){page=PAGE_HOME;stage_enabled=false;vocal_edit();return false;}
         if(b==(1u<<BTN_SEQ)){
-            page=PAGE_VOCAL_SEQ;vocal_step=0;panel_event=0;panel_show();return false;
+            stage_enabled=false;page=PAGE_VOCAL_SEQ;vocal_step=0;panel_event=0;panel_show();return false;
         }
         if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
             if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
@@ -1385,13 +1429,13 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             else vocal_toggle();
             panel_show();return false;
         }
-        if(b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO)){
+        if(b==(1u<<BTN_LFO)){
             panel_feedback("EDIT TEXT   SEQ PATTERN");return false;
         }
         router_extra=2;vocal_focus=false;panel_show();
     }
-    if(!sample_list())sample_focus=false;
-    if(sample_list() && b){
+    if(!sample_list() && page!=PAGE_MIX_TOOLS)sample_focus=false;
+    if(sample_list() && b && !view_key){
         if(!creative_ready()){
             if(b==(1u<<BTN_SEL) || b==(1u<<BTN_REC) || b==edit_key){
                 panel_wireless_shortcut(ADV_RADIO);
@@ -1411,11 +1455,12 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             panel_feedback("SEQ IS FOR CHOP");return false;
         }
         if(b==edit_key || b==(1u<<BTN_REC) || b==(1u<<BTN_SEQ)){
+            stage_enabled=false;
             sample_open(b==(1u<<BTN_REC)?SAMPLE_CAPTURE:b==(1u<<BTN_SEQ)?SAMPLE_STEPS:SAMPLE_TRIM);
             return false;
         }
         if(b==(1u<<BTN_PLAY)){sample_play();panel_show();return false;}
-        if(b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO)){
+        if(b==(1u<<BTN_LFO)){
             panel_feedback("EDIT CLIP   FX EFFECTS");return false;
         }
         router_extra=1;sample_focus=false;panel_show();
@@ -1513,7 +1558,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(rec_gesture==REC_TAKE && fm1_ms-rec_at<TOOL_HOLD_MS)take_toggle();
         if(rec_gesture==REC_MAP){
             if(!motion_menu){
-                tempo_direction=0;
+                tempo_cancel();
                 tool_return=PAGE_STAGE;lab_tab=LAB_SCOPE;
                 page=PAGE_LAB;
                 stage_enabled=false;
@@ -1536,7 +1581,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         return false;
     }
     if(b&(1u<<BTN_ARP)){
-        tempo_direction=0;
+        tempo_cancel();
         arp_on = page != PAGE_PERF;
         page = arp_on ? PAGE_PERF : PAGE_HOME;
         perf_focus=PERF_PLAY;panel_event=0;panel_show();return false;
@@ -1579,7 +1624,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         save_row=save_kind=save_action=0;
         save_current_city=false;
         save_confirm = false;
-        tempo_direction = 0;
+        tempo_cancel();
         panel_show();
         return false;
     }
@@ -1707,11 +1752,12 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         panel_show();
     GrooveEdit *edit = &groove_edits[active_city];
     /* Keep the active editor and slot. SEQ has its own layer cursor. */
-    if(page==PAGE_MIDI){tempo_direction=0;return false;}
+    if(page==PAGE_MIDI){tempo_cancel();return false;}
     if (page == PAGE_EDIT || page == PAGE_LAB || page == PAGE_SEQ || page == PAGE_PERF || sound_bank()) {
-        tempo_direction = 0;
+        tempo_cancel();
         if (!direction) return false;
-        if (page == PAGE_SEQ) {
+        if(sound_bank())panel_strip_turn(direction,true);
+        else if (page == PAGE_SEQ) {
             if (held_seq_step < 16) return false;
             draft.preview=draft.ready=false;
             seq_layer = panel_layer_turn(seq_layer, direction);
@@ -1738,7 +1784,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             if (released & (1u << button)) {
                 bpm = elapsed < 250u ? tempo_start + tempo_direction :
                       global_release ? bpm : tempo_start;
-                tempo_direction = 0;
+                tempo_direction=0;
             } else if (elapsed >= 250u) {
                 const int progress = elapsed >= 3250u ? 3000 : (int)elapsed - 250;
                 const int end = tempo_direction > 0 ? 240 : 60;
@@ -1753,7 +1799,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         }
         return false;
     }
-    tempo_direction = 0;
+    tempo_cancel();
     if (!direction) return false;
     panel_global_press(direction);
     return false;

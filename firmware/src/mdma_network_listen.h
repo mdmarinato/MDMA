@@ -57,14 +57,22 @@ static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *
     audio_write(p,n);
 }
 
+static void capture_source_lost(void)
+{
+    if(!capture_pending && clip_mode!=CREATIVE_CAPTURE)return;
+    capture_lost=1;
+    if(!capture_pending){
+        clip_mode=CREATIVE_LIVE;
+        bar.frames=bar.follow=0;
+    }
+    capture_pending=bar_armed=bar_start=0;
+}
+
 static void listen_set(int enabled)
 {
     if (listening==1) plat_net_udp_close(AUDIO_PORT);
     uint32_t mask=plat_lock();
-    if(clip_mode==CREATIVE_CAPTURE){
-        clip_mode=CREATIVE_LIVE;
-        bar.frames=bar.follow=bar_armed=bar_start=0;
-    }
+    capture_source_lost();
     read_at=write_at;
     phase=primed=source_ip=listening=0;
     mdma_radio_peak=0;
@@ -87,7 +95,7 @@ void hub_audio(const uint8_t *data,uint32_t size)
 
 void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
 {
-    const int playing=creative_playing(clip_mode);
+    const int playing=creative_playing(creative_state());
     unsigned at=event.at;
     event.at=0;
     const unsigned armed_at=bar_start;
@@ -127,12 +135,8 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         int l=0,right=0;
         if (!primed || fill<2) {
             phase=primed=0;
-            if(!creative_playing(clip_mode)){
-                if(clip_mode==CREATIVE_CAPTURE && bar.frames && !bar_armed && bar.progress){
-                    clip_mode=CREATIVE_LIVE;bar.frames=bar.follow=0;
-                }
-                break;
-            }
+            capture_source_lost();
+            if(!playing)break;
         }else{
             Frame a=samples[r & (FRAMES-1)], b=samples[(r+1) & (FRAMES-1)];
             int f=(int)(phase>>2);
@@ -164,7 +168,7 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         }
         /* Capture the source before Radio gain. The finished clip is a
          * separate strip: gain, filter, inserts and mute never alter Radio. */
-        unsigned mode=clip_mode;
+        unsigned mode=creative_state();
         if(mode==CREATIVE_CAPTURE)clip_process(mode,&l,&right,128,128);
         if(attenuate){
             const int delta=level-heard_gain;

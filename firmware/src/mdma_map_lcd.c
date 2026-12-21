@@ -123,14 +123,14 @@ static void map_record_state(uint8_t *v)
 static void panel_stage(void)
 {
     if(motion_menu){panel_motion();return;}
-    const unsigned horizontal=map_axis(XY_X),vertical=map_axis(XY_Y),count=(LAYER_COUNT+1u+!!creative_ready());
+    const unsigned horizontal=map_axis(XY_X),vertical=map_axis(XY_Y),count=LIST_COUNT;
     MapStrip state[LAYER_COUNT+POST_COUNT];
     PanelRect boxes[LAYER_COUNT+POST_COUNT+2] = {{9,57,55,14},{175,190,56,14}};
     unsigned boxes_used = 2, focus=0;
     for(unsigned i=0;i<count;i++){
         const unsigned layer=list_layer(i);
         state[layer]=map_strip(layer,i);
-        if(layer==selected_layer)focus=i;
+        if(list_selected(layer))focus=i;
     }
     shown_sample=creative_state();shown_sample_ready=creative_ready();shown_vocal=vocal_list_active();
     panel_header("MAP",display_palette->accent);
@@ -144,7 +144,7 @@ static void panel_stage(void)
     panel_text(230,201,1,C_WHITE,ALIGN_RIGHT,axis_names[horizontal]);
     for (unsigned i = 0; i < count; ++i) {
         const unsigned layer=list_layer((focus+i+1)%count);
-        const bool selected=layer==selected_layer;
+        const bool selected=list_selected(layer);
         const uint16_t tone=list_ink(layer);
         const int radius=selected?7:5;
         const int fill=state[layer].on?2*radius*(int)(state[layer].mix&127u)/127:0;
@@ -191,7 +191,7 @@ static void panel_stage(void)
         if(!best.width)continue;
         boxes[boxes_used++]=best;
         cv_rect(best.x,best.y,best.width,best.height,PANEL_BG);
-        const bool selected=layer==selected_layer;
+        const bool selected=list_selected(layer);
         const uint16_t tone=list_ink(layer);
         if(selected)panel_box(best.x,best.y,best.width,best.height,tone);
         panel_text(best.x+4,best.y+10,1,selected?tone:C_WHITE,ALIGN_LEFT,name);

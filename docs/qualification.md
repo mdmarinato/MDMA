@@ -1,5 +1,11 @@
 # Software checks · MDMA 0.9.9
 
+## Beta · maintainer approval
+
+The [manifest](../firmware/preview.sha256) identifies `73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55`. Reproduce with the PR #38 FM-1 preview build. Check the matching run and its evidence before using measurements. The [RC1 audit](ux/Auditoria-099.md) covers the [frozen package](../downloads/v0.9.9-rc1/README.md). Use the [device checklist](hardware.md) and the eight-layer tour in the [user protocol](ux/Protocolo-UX.md) on this new build. The maintainer has approved 0.9.9 Beta.
+
+## Historical results for the previous image only
+
 `mdma-0.9.9.fwsc` · 612,252 bytes · SHA-256 `328557d6a94feaf5047cf0439b01a0e2502e8b927787da1a86c321e69348e508`
 
 The [earlier checkpoint](review-0.9.9-ne.md) was reproduced before updating the Hub. Its digest and hardware observations do not qualify this build. Use the [device checklist](hardware.md) on the new image.

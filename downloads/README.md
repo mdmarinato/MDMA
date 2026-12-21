@@ -1,11 +1,12 @@
 # FM-1 downloads
 
-**[Test 0.9.6](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Read before testing](v0.9.6/README.md) · [Stable 0.8.5](v0.8.5/README.md)
+**[0.9.9 Beta · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) · [Physical test checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
 
 [Back up your cities](../docs/backup.md) · [Project compatibility](../docs/production.md#step-memory-and-migration)
 
 | Version | Firmware | Checksum | Notes |
 | --- | --- | --- | --- |
+| Latest · 0.9.9 Beta | [Download](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) | [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) | [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) |
 | Test · 0.9.6 | [Download](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc) | [SHA-256](v0.9.6/SHA256SUMS) | [Voice and display](v0.9.6/README.md) |
 | Frozen · 0.9.5 | [Download](https://raw.githubusercontent.com/mdmarinato/MDMA/cb4c17eb6edf0e34e93fba409123833eed398c20/downloads/v0.9.5/mdma-0.9.5.fwsc) | [SHA-256](v0.9.5/SHA256SUMS) | [Sample and Monitor](v0.9.5/README.md) |
 | Archived · 0.9.2 | [Raw mirror](https://raw.githubusercontent.com/mdmarinato/MDMA/3ef3a5986ed01287b6d8d92de6320426509e05bd/downloads/v0.9.2/mdma-0.9.2.fwsc) | [SHA-256](v0.9.2/SHA256SUMS) | [Controls and upgrade](v0.9.2/README.md) |

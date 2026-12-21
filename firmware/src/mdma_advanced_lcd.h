@@ -168,7 +168,7 @@ static void panel_scenes(uint16_t ink)
         int width=208*(value-lo)/(hi-lo);
         if(width)cv_rect(15,y+17,width,3,ink);
     }
-    panel_hint(panel_event?panel_event:"KNOBS 1 TO 4   OCT+ APPLY   OCT- BACK",PANEL_OFF);
+    panel_hint(panel_event?panel_event:"K1-4 LIVE   OCT+ APPLY MODE   OCT- BACK",PANEL_OFF);
 }
 
 #include "mdma_monitor_lcd.h"
@@ -192,7 +192,7 @@ static void panel_battery(uint16_t ink)
     panel_hint("OCT- BACK",PANEL_OFF);
 }
 
-static void panel_advanced(void)
+static const char *advanced_name(unsigned row)
 {
     static const char *const names[ADV_COUNT]={
         [ADV_BT]="BLUETOOTH",[ADV_WIFI]="WI-FI",[ADV_RADIO]="RADIO",[ADV_USB]="USB AUDIO",
@@ -201,6 +201,15 @@ static void panel_advanced(void)
         [ADV_SAMPLER]="SAMPLER",[ADV_SCENES]="SCENES",[ADV_MONITOR]="MIDI MONITOR",
         [ADV_CITY_SOUND]="SOUND",[ADV_CITY_TEMPO]="TEMPO",[ADV_BATTERY]="BATTERY"
     };
+    return names[row];
+}
+static const char *advanced_heading(void)
+{
+    return advanced_row==ADV_BT?"BT":advanced_row==ADV_USB?"USB":advanced_name(advanced_row);
+}
+
+static void panel_advanced(void)
+{
     const uint16_t ink=panel_city_colour(active_city);
     if(!advanced_detail){
         panel_header(advanced_fx_menu?"TOOLS":"ADVANCED",ink);
@@ -229,7 +238,7 @@ static void panel_advanced(void)
         const char *items[sizeof advanced_global_rows],*details[sizeof advanced_global_rows],
                    *groups[sizeof advanced_global_rows];
         for(unsigned i=0;i<count;i++){
-            items[i]=names[rows[i]];
+            items[i]=advanced_name(rows[i]);
             details[i]=values[rows[i]];
             groups[i]=titles[rows[i]];
         }
@@ -271,7 +280,7 @@ static void panel_advanced(void)
     if(advanced_row==ADV_WIFI){network_draw();return;}
     if(advanced_row==ADV_RADIO){panel_radio(ink);return;}
     /* The full names remain in the menu and the detail card. */
-    panel_header(advanced_row==ADV_BT?"BT":advanced_row==ADV_USB?"USB":names[advanced_row],ink);
+    panel_header(advanced_heading(),ink);
     if(advanced_row==ADV_BT || advanced_row==ADV_USB){
         bool bt=advanced_row==ADV_BT;
         panel_row(53,56,true,ink);
@@ -328,7 +337,7 @@ static void panel_advanced(void)
     }
     panel_context(context,accent);
     for(unsigned k=0;k<4;k++)
-        advanced_strip(k,router_label(advanced_row,k),router_value(advanced_row,k),
+        advanced_strip(k,advanced_row==ADV_VISUAL && !k?router_name():router_label(advanced_row,k),router_value(advanced_row,k),
                        router_min(advanced_row,k),router_max(advanced_row,k),accent);
     if(advanced_row==ADV_FX){
         char hint[40];

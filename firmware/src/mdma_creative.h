@@ -6,7 +6,7 @@
 
 /* One RAM clip shared by Radio and UDP. Capture replaces the old take.
  * LIVE bypasses the clip without discarding it. */
-enum { CREATIVE_LIVE, CREATIVE_CAPTURE, CREATIVE_LOOP, CREATIVE_GRAIN, CREATIVE_LORENZ, CREATIVE_CLEAR };
+enum { CREATIVE_LIVE, CREATIVE_CAPTURE, CREATIVE_LOOP, CREATIVE_GRAIN, CREATIVE_LORENZ, CREATIVE_CLEAR, CREATIVE_CANCEL };
 enum { CREATIVE_MIX, CREATIVE_POSITION, CREATIVE_SIZE, CREATIVE_TONE,
        CREATIVE_START, CREATIVE_LENGTH, CREATIVE_REVERSE, CREATIVE_PITCH,
        CREATIVE_SPEED, CREATIVE_SCAN, CREATIVE_BEND, CREATIVE_PAN, CREATIVE_KNOBS };
@@ -21,6 +21,7 @@ int creative_action(unsigned action);
 int creative_capture_bar(unsigned bpm,int wait);
 int creative_bar(void);
 int creative_bar_waiting(void);
+int creative_source_lost(void);
 int creative_midi_chop(unsigned note,unsigned velocity);
 unsigned creative_state(void);
 int creative_ready(void);
@@ -57,6 +58,7 @@ static inline int creative_bar(void){return creative_mock_bar;}
 static inline int creative_bar(void){return 0;}
 #endif
 static inline int creative_bar_waiting(void){return 0;}
+static inline int creative_source_lost(void){return 0;}
 static inline int creative_midi_chop(unsigned note,unsigned velocity){(void)note;(void)velocity;return 0;}
 #ifdef MDMA_CREATIVE_UI_TEST
 static inline unsigned creative_state(void){return creative_mock_state;}
@@ -90,6 +92,9 @@ static struct {
     int total,at_a,at_b;
 } bar;
 static volatile unsigned bar_armed;
+static volatile unsigned capture_pending;
+static unsigned capture_frames, capture_follow;
+static volatile unsigned capture_lost;
 static unsigned bar_start;
 static unsigned chop_velocity,chop_note;
 static volatile unsigned chop_active;
@@ -112,6 +117,7 @@ static int bar_decode(uint8_t x)
 }
 int creative_bar(void){return bar.frames!=0;}
 int creative_bar_waiting(void){return bar_armed!=0;}
+int creative_source_lost(void){return capture_lost!=0;}
 
 static void bar_rewind(void)
 {
@@ -145,8 +151,8 @@ void creative_wave(unsigned column,unsigned columns,int *low,int *high)
 }
 
 unsigned creative_wave_revision(void){return clip_revision;}
-unsigned creative_state(void){return clip_mode;}
-int creative_ready(void){return clip_valid!=0;}
+unsigned creative_state(void){return capture_pending?CREATIVE_CAPTURE:clip_mode;}
+int creative_ready(void){return clip_valid && !capture_pending;}
 unsigned creative_get(unsigned i){return i<CREATIVE_KNOBS?clip_control[i]:0;}
 void creative_set(unsigned i,unsigned v){if(i<CREATIVE_KNOBS)clip_control[i]=v>creative_limit(i)?creative_limit(i):v;}
 
@@ -159,13 +165,13 @@ void creative_transport(int running)
     event.at=0;
     if(!running){
         clip.gate=0;sample_pattern.playhead=16;
-        if(bar_armed){bar_armed=0;clip_mode=CREATIVE_LIVE;bar.frames=bar.follow=0;}
+        if(bar_armed){bar_armed=capture_pending=bar_start=0;}
     }
 }
 
 void creative_step(unsigned frame,unsigned step,unsigned city,unsigned scene,uint16_t kick,uint16_t accents)
 {
-    if(!step && bar.follow)bar_start=frame+1;
+    if(!step && (bar_armed || bar.follow))bar_start=frame+1;
     unsigned mode=sample_pattern.mode;
     if(bar.frames || chop_active || !mode || step>=16)return;
     unsigned turn=sample_pattern.variation&7u;
@@ -192,20 +198,34 @@ static void clip_restart(void)
 static int creative_apply(unsigned action,unsigned bar_frames,int wait)
 {
     uint32_t mask=plat_lock();
+    if(action==CREATIVE_CANCEL){
+        if(capture_pending){capture_pending=bar_armed=bar_start=0;}
+        else if(clip_mode==CREATIVE_CAPTURE){
+            clip_mode=CREATIVE_LIVE;
+            bar.frames=bar.follow=0;
+        }
+        plat_unlock(mask);
+        return 1;
+    }
     if(action>CREATIVE_CLEAR || (action==CREATIVE_CAPTURE && (!listening || !primed)) ||
        (creative_playing(action) && !clip_valid) ||
        (bar.frames && (action==CREATIVE_GRAIN || action==CREATIVE_LORENZ))){
         plat_unlock(mask);
         return 0;
     }
-    if(action==CREATIVE_CAPTURE || action==CREATIVE_CLEAR){
+    if(action==CREATIVE_CAPTURE){
+        capture_frames=bar_frames;
+        capture_follow=bar_frames && wait;
+        bar_armed=capture_follow;
+        bar_start=capture_lost=0;
+        capture_pending=1;
+        plat_unlock(mask);
+        return 1;
+    }
+    capture_pending=0;
+    if(action==CREATIVE_CLEAR){
         clip_valid=0;
-        bar.frames=bar_frames;
-        bar.period=bar_frames?(bar_frames+BAR_CAPACITY-1)/BAR_CAPACITY:1;
-        if(bar.period<4)bar.period=4;
-        bar.inverse=(4096u+bar.period/2)/bar.period;
-        bar.count=bar.progress=bar.total=0;
-        bar.follow=bar_frames && wait;
+        bar.frames=bar.follow=bar.count=bar.progress=0;
     }
     bar_armed=bar_frames && wait;
     bar_start=chop_active=0;
@@ -232,7 +252,7 @@ int creative_capture_bar(unsigned bpm,int wait)
 int creative_midi_chop(unsigned note,unsigned velocity)
 {
     uint32_t mask=plat_lock();
-    if(!clip_valid || bar.frames){plat_unlock(mask);return 0;}
+    if(capture_pending || !clip_valid || bar.frames){plat_unlock(mask);return 0;}
     if(velocity){
         chop_note=note;
         chop_velocity=velocity;
@@ -347,6 +367,22 @@ static inline void bar_process(unsigned mode,int *l,int *r,int wet)
 
 static inline void clip_process(unsigned mode,int *l,int *r,int wet,int tone)
 {
+    if(mode==CREATIVE_CAPTURE && capture_pending){
+        if(bar_armed)return;
+        capture_pending=clip_valid=chop_active=0;
+        bar.frames=capture_frames;
+        bar.follow=capture_follow;
+        bar.period=bar.frames?(bar.frames+BAR_CAPACITY-1)/BAR_CAPACITY:4;
+        if(bar.period<4)bar.period=4;
+        bar.inverse=(4096u+bar.period/2)/bar.period;
+        bar.count=bar.progress=bar.total=0;
+        bar_rewind();
+        clip_restart();
+        clip.sum=0;
+        sample_pattern.solo=0;
+        sample_pattern.mode=SAMPLE_FREE;
+        clip_mode=CREATIVE_CAPTURE;
+    }
     if(bar.frames)bar_process(mode,l,r,wet);
     else if(mode==CREATIVE_CAPTURE){
         /* Average both channels and four adjacent input frames. */

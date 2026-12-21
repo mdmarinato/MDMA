@@ -67,6 +67,21 @@ static void panel_help(void)
         }
         break;
     case PAGE_HOME: case PAGE_STAGE: case PAGE_MIX: case PAGE_FX:
+        if((vocal_list() || sample_list()) && !vocal_typing && (page==PAGE_STAGE || page==PAGE_MIX)){
+            title=vocal_list()?"VOCAL":"SAMPLE";
+            TIP("SELECT","CHOOSE LAYER");
+            TIP("SEL",page==PAGE_MIX?"MIX MENU":"STATIC / LIVE VIEW");
+            TIP("REC",page==PAGE_MIX?"STORE MENU":"SCOPE / HOLD MOTION");
+            TIP("ENV","SOUND / MIX");
+            TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
+            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
+            TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
+                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":
+                knob_bank==BANK_SOUND?(vocal_list()?"PITCH SPEED CLARITY LEVEL":"LEVEL TONE LOW EQ HIGH EQ"):
+                "VOLUME PAN FILTER RES");
+            TIP("EDIT",vocal_list()?"TYPE A PHRASE":creative_ready()?"OPEN SAMPLER":"OPEN RADIO");
+            break;
+        }
         if(vocal_list()){
             title="VOCAL";
             if(vocal_typing){
@@ -83,12 +98,12 @@ static void panel_help(void)
             TIP("EDIT OR REC","TYPE A PHRASE");
             TIP("SEL","VOCAL ON / OFF");
             TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
-                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":"PITCH SPEED CLARITY LEVEL");
+                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":knob_bank==BANK_SOUND?"PITCH SPEED CLARITY LEVEL":"VOLUME PAN FILTER RES");
             TIP("KEYS","PITCH THE PHRASE");
             TIP("SEQ","OPEN VOCAL PATTERN");
             TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
             TIP("ALGORITHM","PLAYBACK MODE");
-            footer="PRESETS CHANGES CITY";
+            footer="ENV SOUND / MIX    PRESETS CITY";
             TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
             TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             break;
@@ -98,17 +113,19 @@ static void panel_help(void)
             if(!creative_ready()){
                 TIP("SEL / REC / EDIT","OPEN RADIO");
                 TIP("IN RADIO","REC TO CAPTURE AUDIO");
+                TIP("MIX","VOLUME PAN FILTER RES");
                 TIP("SELECT","CHOOSE A LAYER");
                 TIP("DOUBLE GLO / FX","ADVANCED / TOOLS");
                 break;
             }
+            TIP("ENV","SOUND / MIX");
             TIP("REC","OPEN CAPTURE");
             TIP("EDIT","OPEN SAMPLER");
             if(!creative_bar())TIP("SEQ","OPEN CHOP PATTERN");
             TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
             TIP("SEL / PLAY","MUTE / RESUME");
             TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
-                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":"LEVEL TONE LOW EQ HIGH EQ");
+                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":knob_bank==BANK_SOUND?"LEVEL TONE LOW EQ HIGH EQ":"VOLUME PAN FILTER RES");
             TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             if(!creative_bar())TIP("ALGORITHM","FREE / DERIVE / USER");
             TIP("PRESETS","CITY SETTINGS");
@@ -122,14 +139,15 @@ static void panel_help(void)
             break;
         }
         title=page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST";
-        TIP("EDIT",sound_bank()?"PREVIOUS BANK":"SOUND BANK");
+        TIP("EDIT / EDIT + FX",sound_bank()?"BACK / DETAIL":"SOUND / DETAIL");
         TIP("HOLD FX + KNOBS","LIVE MASTER FX");
-        TIP("EDIT + FX","DETAILED EDIT");
+        TIP("PLAY","TOGGLE DRUMS AND BASS");
         TIP("FX / FX + SELECT","CYCLE / PICK BANK");
         if(page==PAGE_HOME)TIP("DOUBLE GLO / FX","ADVANCED / TOOLS");
         else TIP("DOUBLE FX","OPEN TOOLS");
         TIP("LFO / ENV","ROUTES / ENVELOPE");
         if(page==PAGE_MIX)footer="HOLD LFO / ENV TO SOLO / MUTE";
+        else if(page==PAGE_STAGE)TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
         else TIP("HOLD LFO / ENV","SOLO / MUTE");
         if(knob_bank==BANK_LFO)TIP("ALGORITHM","ROUTE A TO D");
         else if(knob_bank==BANK_ENV)TIP("EDIT + ENV","LINK / EDIT ENVELOPE");
@@ -139,7 +157,7 @@ static void panel_help(void)
             TIP("SEL",map_static?"SHOW LIVE VIEW":"SHOW STATIC VIEW");
             footer="TAP REC FOR SCOPE   HOLD FOR MOTION";
         }else if(page==PAGE_MIX){
-            TIP("SEL / REC","MIX MENU / MIX A B");
+            TIP("SEL / REC","MIX MENU / STORE MENU");
             TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
         }else{
             TIP("TAP REC","RECORD OR CANCEL TAKE");
@@ -159,21 +177,26 @@ static void panel_help(void)
         break;
     case PAGE_MIDI:
         title="MIDI";
-        TIP("SELECT","CHOOSE TARGET");
+        TIP("SELECT",learn_armed?"CANCEL AND CHANGE TARGET":"CHOOSE TARGET");
         TIP("PRESETS","CHANGE CITY");
-        TIP("OCT+","LEARN");
-        TIP("OCT-","CANCEL OR GO BACK");
+        if(learn_armed)TIP("WAITING","MOVE A MIDI KNOB");
+        else TIP("OCT+","LEARN");
+        TIP("OCT-",learn_armed?"CANCEL":"BACK");
         TIP("ENV","CLEAR ASSIGNMENT");
-        TIP("GLO","GO BACK");
+        TIP("GLO","GLOBAL");
         break;
     case PAGE_MIX_TOOLS:
         title="MIX.MENU";
         TIP("SELECT","CHOOSE TOOL");
         TIP("OCT+","CONFIRM");
-        TIP("OCT-","BACK TO MIXER");
+        TIP("REC / OCT-","BACK TO MIXER");
+        TIP("STORE A / B","COPY MIX TO RAM");
+        TIP("RECALL A / B","APPLY STORED MIX");
+        TIP("MIX","LEVELS, FX, EQ AND MUTES");
+        TIP("POWER OFF","CLEARS BOTH MIXES");
         break;
     case PAGE_ADVANCED:
-        title=advanced_fx_menu?"TOOLS":"ADVANCED";
+        title=advanced_detail?advanced_heading():advanced_fx_menu?"TOOLS":"ADVANCED";
         if(advanced_detail && advanced_row==ADV_MONITOR){
             title="MONITOR";
             TIP("SELECT","CHOOSE REPORT");
@@ -228,8 +251,9 @@ static void panel_help(void)
         }
         if(advanced_detail && advanced_row==ADV_SCENES){
             TIP("SELECT","OFF / WALK / RANDOM");
-            TIP("OCT+","APPLY");
-            TIP("OCT-","CANCEL OR BACK");
+            TIP("OCT+","APPLY MODE");
+            TIP("OCT-","BACK");
+            TIP("K1-K4","LIVE");
             TIP("KNOB 1","BARS PER CHANGE");
             TIP("KNOB 2","CHANGE CHANCE");
             TIP("KNOB 3","SCENE RANGE");
@@ -266,8 +290,9 @@ static void panel_help(void)
         TIP("PRESETS","CHANGE CITY");
         if(advanced_row==ADV_CITY_SOUND && advanced_detail){
             TIP("SELECT","BASS, LEAD OR LAYER EDIT");
-            TIP("ALGORITHM","HOLD / ALIEN FOR THIS CITY");
-            TIP("OCT+","OPEN LAYER EDIT");
+            TIP("KNOB 1 / 2","BASS / LEAD");
+            if(city_sound_row==SOUND_EDIT)TIP("OCT+","OPEN LAYER EDIT");
+            else TIP("ALGORITHM","HOLD / ALIEN");
         }else if(advanced_row==ADV_BATTERY){
             TIP("LEVEL","ESTIMATED PERCENTAGE");
             TIP("POWER","CHARGER STATUS");
@@ -277,8 +302,23 @@ static void panel_help(void)
             TIP("OCT+",bt_role==BT_HEADPHONES?"SCAN OR CONNECT":bt_role==BT_MIDI?"ENABLE BLE MIDI":"ENABLE OR PAIR");
             TIP("ENV","DISABLE BLUETOOTH");
         }else if(advanced_row==ADV_WIFI){
-            TIP("OPEN RADIO","LINK AND CODE IN RADIO");
-            TIP("UDP AUDIO","SEND FROM COMPUTER");
+            if(net.screen==NET_NAME || net.screen==NET_PASS){
+                TIP("SELECT","LETTER, DELETE OR DONE");
+                TIP("OCT+","CHOOSE");
+                TIP("DONE",net.screen==NET_NAME?"CONTINUE TO PASSWORD":"JOIN NETWORK");
+            }else if(net.screen==NET_FORGET){
+                TIP("OCT+","CONFIRM FORGET");
+            }else if(net.screen==NET_ACTION){
+                TIP("SELECT","JOIN, EDIT OR FORGET");
+                TIP("OCT+","CHOOSE");
+            }else{
+                TIP("SELECT","CHOOSE NETWORK OR ACTION");
+                TIP("OCT+","OPEN SELECTED ROW");
+                if(net.state==NET_CONNECTED){
+                    TIP("OPEN RADIO","LINK AND CODE IN RADIO");
+                    TIP("UDP AUDIO","SEND FROM COMPUTER");
+                }else TIP("SCAN / ENTER NAME","FIND A NETWORK");
+            }
         }else if(advanced_row==ADV_RADIO){
             if(radio_screen==RADIO_KEYBOARD){
                 TIP("SELECT","CHOOSE CHARACTER");
@@ -292,12 +332,13 @@ static void panel_help(void)
             }else if(!hub_active()){
                 TIP("OCT+",net.state==NET_CONNECTED && net.ip?"START RADIO":"OPEN WI-FI");
                 TIP("PHONE OR PC","SAME PRIVATE NETWORK");
+                TIP("KNOB 1","RADIO VOLUME 0 TO 100%");
                 TIP("REC","OPEN CAPTURE");
             }else{
                 TIP("OCT+","SEND CHOICE OR SEARCH");
                 TIP("BROWSER","ENTER DISPLAY CODE");
                 TIP("SELECT","STATION OR BACKUP");
-                TIP("KNOB1","RADIO VOLUME 0 TO 100%");
+                TIP("KNOB 1","RADIO VOLUME 0 TO 100%");
                 if(hub_connected())TIP("PLAY + HOME","PAUSE / RESUME RADIO");
                 TIP("REC","OPEN CAPTURE");
                 TIP("ENV","CLOSE RADIO");

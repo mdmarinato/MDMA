@@ -1,10 +1,12 @@
 # Release history
 
-## 0.9.9 · unreleased
+## 0.9.9 · Beta
 
 [Panel guide](docs/screens.md) · [Software checks](docs/qualification.md) · [Hardware checklist](docs/hardware.md)
 
-- Match the Hub companion links and City Designer label to 0.9.9. Use the local HTML files until publication. The public test archive stays at 0.9.6.
+- Use SELECT across eight layers in LIST, MAP and MIXER. HOME keeps focus. MIX uses the same four controls throughout. ENV opens SOUND for VOCAL and SAMPLE.
+- Restore a deleted custom recipe from a return point when a slot is available. Respect AUTO tempo release when SAVE interrupts a sweep.
+- Warn about session audio before resetting cities. Match Hub links to the beta companions.
 
 ### Panel follow-up
 

@@ -92,14 +92,14 @@ static void panel_sample(uint16_t ink)
         }
         panel_text(15,132,1,PANEL_OFF,ALIGN_LEFT,
             creative_bar_waiting()?"WAITING FOR DOWNBEAT":recording?"RECORDING":
-            ready?(bar?"LOOP READY":"CHOP READY"):"SOURCE: RADIO OR UDP");
-        hint=clear_armed?"REC AGAIN TO REPLACE":recording?"OCT- CANCEL":
+            creative_source_lost()?"CAPTURE LOST SOURCE":ready?(bar?"LOOP READY":"CHOP READY"):"SOURCE: RADIO OR UDP");
+        hint=clear_armed?"REC AGAIN TO REPLACE":creative_bar_waiting()?"OCT- CANCEL":recording?"OCT- DISCARD RECORDING":
             ready?"REC RECORD   EDIT CLIP":"SELECT FORMAT   REC RECORD";
     }else{
         panel_row(43,23,true,ink);
         panel_text(15,57,1,C_WHITE,ALIGN_LEFT,steps?"PATTERN":bar?"LOOP":trim?"CHOP":chaos?"LORENZ":"SOUND");
         panel_text(224,57,1,ink,ALIGN_RIGHT,steps?sample_modes[sample_pattern.mode]:
-            trim?(creative_playing(creative_state())?"ON":"OFF"):sample_last==CREATIVE_LOOP?"NORMAL":sample_names[sample_last]);
+            trim?(creative_playing(creative_state())?"ON":"OFF"):sample_sound_mode()==CREATIVE_LOOP?"NORMAL":sample_names[sample_sound_mode()]);
         if(trim)panel_sample_wave(ink);
         if(bar){
             sample_value(0,"K1 LEVEL",creative_get(CREATIVE_MIX),127,false,ink);
@@ -135,7 +135,7 @@ static void panel_sample(uint16_t ink)
                 "K1 SPEED","K2 POSITION","K3 PITCH DEPTH","K4 STEREO"};
             unsigned bank=trim?SAMPLE_TRIM:chaos?SAMPLE_CHAOS:SAMPLE_SOUND;
             for(unsigned k=0;k<4;k++){
-                if(bank==SAMPLE_SOUND && sample_last==CREATIVE_LOOP && (k==1 || k==2))continue;
+                if(bank==SAMPLE_SOUND && sample_sound_mode()==CREATIVE_LOOP && (k==1 || k==2))continue;
                 unsigned j=4*bank+k;
                 sample_value(k,labels[j],creative_get(j),j==CREATIVE_REVERSE?0:creative_limit(j),
                     j==CREATIVE_PITCH,ink);

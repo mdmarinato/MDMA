@@ -1,6 +1,6 @@
 # FM-1 controls · 0.9.9
 
-**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
+[0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Verification](qualification.md)
 
 [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md).
 
@@ -38,7 +38,7 @@ The instrument shortcuts for EDIT, ENV and LFO apply to DRUMS through SPARKS. On
 
 In LIST, start playback and wait for the current bar. Select a layer and tap REC. Play white keys. **OCT+ keeps the take. OCT- or REC cancels it.** Leaving LIST, stopping playback or changing the city, scene, selected layer, source or variation also discards an unconfirmed take. To undo after keeping, open SEQ, release all steps and press REC. SEL redoes it.
 
-**Record without hearing the keys.** Before recording, open GLO, select RECORD MONITOR and turn ALGORITHM to OFF. Return to LIST, start playback and tap REC. The pattern keeps playing while the white keys write steps silently. OCT+ keeps the take. OCT- or REC cancels it. Local key sound returns immediately for new presses. MIDI output remains active, so an external instrument may still sound. This session setting returns to ON at power-up.
+**Record without hearing the keys.** Before recording, open GLO, select RECORD MONITOR and turn ALGORITHM to OFF. Return to LIST, start playback and tap REC. The pattern keeps playing while the white keys write steps silently. OCT+ keeps the take. OCT- or REC cancels it. Local key sound returns immediately for new presses. MIDI output remains active, so an external instrument may still sound. ON is the default when no valid preference is stored. Once saved, OFF persists after restart.
 
 The take overlays the current 16 steps. The keys repeat the six drum lanes in order. Multiple drums can land on one step. On Bass, Pluck, Lead and Sparks the last press on a step wins. Existing steps elsewhere stay in place. The keyboard records note starts only. Audio, note lengths, knob movements and the AMB drone stay out of the take. A full pattern store leaves the original intact. Use SAVE for a verified copy on flash.
 
@@ -49,7 +49,7 @@ The take overlays the current 16 steps. The keys repeat the six drum lanes in or
 | LIST | SEL then REC | Open the scale page, then fine tuning. |
 | MAP | SEL | Switch between STATIC VIEW and LIVE VIEW. Audio continues. Tap REC for Scope. |
 | MIXER | SEL | Choose Levels, Scope, Space / FX, mix A/B or Encoder Test. Turn SELECT, confirm with OCT+ or return with OCT-. |
-| MIXER | REC | Jump to the A/B entries. REC leaves the mixer menu. |
+| MIXER | REC | Open the menu at STORE MIX A. OCT+ stores or replaces the selected slot. REC or OCT− leaves the menu. |
 | Performance tools | Hold REC and turn SELECT | Release to choose a [tool](lab.md). Tap REC to advance one tool. |
 | SEQ on DRUMS | Hold SEQ and tap SEL | Mute groups. Finish any proposed rhythm first. |
 | SEQ | Hold SEQ and tap OCT- or OCT+ | Copy or paste. With all steps released, REC undoes and SEL redoes. |
@@ -120,7 +120,7 @@ Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previ
 
 From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose the root note. The first 12 white keys also select the 12 roots, starting at A. ALGORITHM or knob 2 switches between major and minor. Press SEL again to return to LIST.
 
-**Session layers in LIST.** Turn SELECT past SPARKS to reach VOCAL and SAMPLE. Both start at MIX and use the same footer layout as the instrument layers. Tap FX to cycle MIX → FX → EQ without leaving LIST. The playback mode is shown separately. If SAMPLE is EMPTY, SEL or REC opens Radio. Press REC there to capture after choosing a source. See [Sample and Vocal](creative-tools.md).
+**Session layers in LIST, MAP and MIXER.** Turn SELECT past SPARKS to reach VOCAL and SAMPLE, then DRUMS. HOME keeps the layer selected. All eight MIX strips use VOLUME, PAN, FILTER and RESONANCE in that order. On VOCAL or SAMPLE, ENV switches between SOUND and MIX. SOUND keeps the voice or clip controls separate from the output strip. In MAP and MIXER, SEL and REC keep their view shortcuts. Tap FX to cycle MIX → FX → EQ without leaving LIST. The playback mode is shown separately. If SAMPLE is EMPTY, SEL or REC opens Radio. Press REC there to capture after choosing a source. See [Sample and Vocal](creative-tools.md).
 
 ## GLO · global settings and city management
 

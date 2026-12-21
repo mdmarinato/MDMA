@@ -95,7 +95,10 @@ def run(args):
             image = args.image or BUILD / filename
             if not image.is_file() or hashlib.sha256(image.read_bytes()).hexdigest() != expected:
                 raise SystemExit(f"Expected verified {filename}. Build it and check {manifest.name} first.")
-            summary.update(firmware=filename, sha256=expected)
+            summary.update(firmware=filename, sha256=expected, emulator={
+                file: hashlib.sha256((args.dist / file).read_bytes()).hexdigest()
+                for file in ("jit.js", "fm1_web.wasm")
+            })
             jobs = emu_jobs(args.dist, image, work)
 
         def execute(name):
