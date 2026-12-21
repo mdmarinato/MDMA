@@ -122,14 +122,15 @@ static void panel_help(void)
             break;
         }
         title=page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST";
-        TIP("EDIT",sound_bank()?"PREVIOUS BANK":"SOUND BANK");
+        TIP("EDIT / EDIT + FX",sound_bank()?"BACK / DETAIL":"SOUND / DETAIL");
         TIP("HOLD FX + KNOBS","LIVE MASTER FX");
-        TIP("EDIT + FX","DETAILED EDIT");
+        TIP("PLAY","TOGGLE DRUMS AND BASS");
         TIP("FX / FX + SELECT","CYCLE / PICK BANK");
         if(page==PAGE_HOME)TIP("DOUBLE GLO / FX","ADVANCED / TOOLS");
         else TIP("DOUBLE FX","OPEN TOOLS");
         TIP("LFO / ENV","ROUTES / ENVELOPE");
         if(page==PAGE_MIX)footer="HOLD LFO / ENV TO SOLO / MUTE";
+        else if(page==PAGE_STAGE)TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
         else TIP("HOLD LFO / ENV","SOLO / MUTE");
         if(knob_bank==BANK_LFO)TIP("ALGORITHM","ROUTE A TO D");
         else if(knob_bank==BANK_ENV)TIP("EDIT + ENV","LINK / EDIT ENVELOPE");
@@ -171,6 +172,10 @@ static void panel_help(void)
         TIP("SELECT","CHOOSE TOOL");
         TIP("OCT+","CONFIRM");
         TIP("OCT-","BACK TO MIXER");
+        TIP("STORE A / B","COPY MIX TO RAM");
+        TIP("RECALL A / B","APPLY STORED MIX");
+        TIP("MIX","LEVELS, FX, EQ AND MUTES");
+        TIP("POWER OFF","CLEARS BOTH MIXES");
         break;
     case PAGE_ADVANCED:
         title=advanced_fx_menu?"TOOLS":"ADVANCED";

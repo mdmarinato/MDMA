@@ -77,7 +77,24 @@ console.log('Migration POINT 2 and single-point delete passed.');
 // Produce a real main save and a separate city backup with the public
 // firmware. Read the sequencer cells to distinguish restored edits from
 // factory defaults, even when both would produce a valid record.
-const grid = () => area(48, 78, 182, 136);
+// The default Prisma palette changed. Compare the 96 musical decisions,
+// keeping an unexpected page, skin or cell colour a hard failure.
+function grid() {
+  const pixels = lcd();
+  const palettes = [
+    {dim:0x39e8, hits:[0xfca7,0x765f,0x2f9b,0xff08,0xfb96,0xb6ed]},
+    {dim:0x41ab, hits:[0xfe6a,0xc47f,0xa53f,0xfc0e,0xfbf9,0xffaf]}
+  ];
+  const palette = palettes.find(p => pixels[78*240+100] === p.hits[0]);
+  assert(palette, 'Expected Prisma SEQ kick border');
+  return Array.from({length:96}, (_, i) => {
+    const lane = Math.floor(i/16), step = i%16;
+    const color = pixels[(86+23*lane)*240 + 52+Math.floor(1115*step/100)];
+    if (color === palette.hits[lane]) return true;
+    assert.equal(color, step%4 ? palette.dim : 0x52ec, 'Unknown SEQ cell ' + i);
+    return false;
+  });
+}
 function restart(main, backup) {
   const saved = Buffer.concat([main, backup]);
   boot();
@@ -94,7 +111,7 @@ boot(); level(2); tap(11);
 const factory = grid();
 tap(14);
 const original = grid();
-assert.notDeepEqual(original, factory);
+assert.deepEqual(original, factory.map((hit,i) => i === 0 ? !hit : hit));
 tap(9); confirmAction();
 turn(0, 1); confirmAction();
 const main = flashPair(x), backup = flashPair(x, 2);
