@@ -1,10 +1,8 @@
 # FM-1 device checklist
 
-Test [0.8.6-rc11](../downloads/v0.8.6-rc11/README.md) with this checklist. For the 0.8.6-rc1 download, use the [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md). The steps here cover the unified development build.
+Use [MDMA 0.9.2](../downloads/v0.9.2/README.md), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
 
-Start with the [candidate review](release-review.md). Also repeat the instrument checks below. Record device ID, firmware digest and any failure, with personal data removed.
-
-The final firmware still needs a physical pass. [RC1 software results](qualification.md) cover only that earlier package. Keep a [backup](backup.md) and test with a copy of a set.
+A full pass on the numbered package is still unconfirmed. See the [software checks](qualification.md) for test coverage. The separate [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md) applies to 0.8.6-rc1.
 
 - [ ] Start with a spare project, MASTER low and no USB accessories. Join a private Wi-Fi network and open **OPEN RADIO LOGIN**. Verify the pop-up shows a browser URL and a six-digit code. OCT- should leave it running. Open it again and press ENV to stop. Confirm the UDP audio option is separate.
 - [ ] Recheck the crashes reported on RC5 and RC7. Play a local WAV for two minutes. Repeat with FIP, Nightride and FIP Electro one at a time, then with a groove and changes of city. If RADIO POWER CHECK FAILED appears, stop and record which service was starting. If the FM-1 restarts, record the last action, time to failure and all lines on the red screen. Hide codes and network details. Stop the test after a crash.

@@ -1,4 +1,36 @@
-# Software checks · MDMA 0.8.6-rc11
+# Software checks · MDMA 0.9.2
+
+[Download and credits](../downloads/v0.9.2/README.md) · [Memory report](../downloads/v0.9.2/memory.json) · [Reproduce](build.md) · [Hardware checklist](hardware.md)
+
+Three Linux builds produced identical firmware and memory reports. The 612,252-byte firmware has SHA-256 `9f749ac03afc115006ee7ce94f765d305366e207adaec0a1054b562a09670289`. Code uses 489,832 of 581,564 bytes, static data uses 83,360 of 98,304 bytes and the pool has 20,300 bytes free.
+
+- All 16 quick tests passed. The host display test covered 3,000 panel and help frames with no text collisions or out-of-bounds runs. The in-memory Radio receiver handled 2,048 stereo blocks. Advanced settings recovered interrupted writes.
+- City Designer passed mock MIDI backup, migration, editing, export and mobile layout tests in Chromium 156 and Firefox 153.
+- The offline Radio browser test covered pairing, search, unavailable streams, stereo PCM, stop and responsive layout.
+- [Native captures](screens.md) show both skins at 240 × 240. A complete physical check of this exact firmware remains unconfirmed. Wireless stability, USB audio and speech still require device testing.
+
+## Audio timing
+
+[FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/commit/59842cab93571ad73a763165e5e730c0c946f928) exercised both skins, Advanced navigation, migration and playback. The table measures the emulated instrument. Test radio reception, Bluetooth and USB on the physical FM-1.
+
+`mdma-0.9.2.fwsc` · SHA-256 `9f749ac03afc115006ee7ce94f765d305366e207adaec0a1054b562a09670289`
+
+| Workload | 60 MHz peak | Margin | Blocks | 100 MHz peak | Margin | Blocks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dry | 3,912.46 µs | 32.57% | 6,206 | 3,551.29 µs | 38.80% | 6,208 |
+| EQ | 4,001.75 µs | 31.04% | 6,206 | 3,590.04 µs | 38.13% | 6,208 |
+| Roll | 4,322.71 µs | 25.50% | 1,379 | 3,068.04 µs | 47.13% | 1,378 |
+| Stress | 4,864.92 µs | 16.16% | 6,891 | 3,863.12 µs | 33.43% | 6,891 |
+| Lab | 4,755.46 µs | 18.05% | 2,068 | 3,258.17 µs | 43.85% | 2,067 |
+| Studio | 4,870.58 µs | 16.06% | 2,067 | 3,426.50 µs | 40.95% | 2,068 |
+| City 16 | 4,893.71 µs | 15.66% | 5,512 | 3,244.83 µs | 44.08% | 5,513 |
+| Live | 3,998.12 µs | 31.10% | 1,380 | 3,236.33 µs | 44.23% | 1,380 |
+
+23 emulator jobs passed with zero late blocks in 63,422 timed blocks.
+Minimum margin at 60 MHz was 15.66%.
+Minimum margin at 100 MHz was 33.43%.
+
+## Archived MDMA 0.8.6-rc11
 
 [Download and test plan](../downloads/v0.8.6-rc11/README.md) · [Memory report](../downloads/v0.8.6-rc11/memory.json) · [Device checklist](hardware.md)
 

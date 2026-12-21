@@ -1,6 +1,15 @@
-# FM-1 visual guide · MDMA 0.8.6-rc1
+# FM-1 visual guide · MDMA 0.9.2
 
-These captures show RC1. For the development source, see [Advanced](advanced.md) and [ENV](controls.md#play-shape-and-mix).
+Captured from the numbered 0.9.2 package in FM-1 Emu at native resolution. Hold REC in LIST to switch skins. Open [Envelope](lab.md) with EDIT + ENV and [Advanced](advanced.md) with a double tap on GLO.
+
+| Skin | LIST | ENV | ADV |
+| --- | --- | --- | --- |
+| Prisma | ![Prisma list](screens/v0.9.2/prisma-list.png) | ![Prisma envelope](screens/v0.9.2/prisma-env.png) | ![Prisma Advanced](screens/v0.9.2/prisma-adv.png) |
+| Classic | ![Classic list](screens/v0.9.2/classic-list.png) | ![Classic envelope](screens/v0.9.2/classic-env.png) | ![Classic Advanced](screens/v0.9.2/classic-adv.png) |
+
+## Archived 0.8.6-rc1 screens
+
+The following images and gestures describe RC1. Use the [current controls](controls.md) for 0.9.2.
 
 Each row pairs the two skins at the native FM-1 resolution. Hold GLO to see controls and release to return. [RC1 control guide](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) · [Skins](skins.md)
 

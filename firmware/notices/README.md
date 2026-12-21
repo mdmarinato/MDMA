@@ -1,6 +1,6 @@
-# Source and notices for the MDMA test firmware
+# Source and notices for the MDMA firmware
 
-MDMA and the combined work are distributed under [GPL version 3](../../LICENSE). Keep this directory and the sources with the test firmware. Upstream files retain their licenses. No certification, affiliation or endorsement is claimed.
+MDMA and the combined work are distributed under [GPL version 3](../../LICENSE). Keep this directory and the sources with the firmware. Upstream files retain their licenses. No certification, affiliation or endorsement is claimed.
 
 - The instrument, update loader and platform use [Dinghy ea1b6bf](https://github.com/zvenson/dinghy/tree/ea1b6bf5973b11f9b4b806d08155602aaa0b505e). See its [contributors and notices](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md).
 - The [ST7789V initialization patch](../patches/lcd-st7789v.patch) comes from [Dinghy 0.6.1](https://github.com/zvenson/dinghy/commit/db6625d25f5f94ae244c4f013251126c68649007) under GPL-3.0-only. Jake Handy identified the M-VAVE display sequence for h1.

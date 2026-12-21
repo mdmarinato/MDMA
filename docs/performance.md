@@ -59,11 +59,11 @@ Hold **GLO** for the [current controls](screens.md#arpeggiator). The full shortc
 
 **DRUM FILL 2 STEPS** means a short drum variation on steps 15 and 16 of the next bar. Set the length with ALGORITHM. The fill waits for REC before it is queued.
 
-**Mix A/B.** Press REC in MIXER. Turn SELECT to choose Store or Recall for A or B. In the development build, OCT+ confirms and OCT- returns. In 0.8.5 and RC1, SEL confirms. A snapshot includes layers, drum mutes, mix, FX and EQ. Recalling changes the actual mixer values, which you can save. Snapshots, ARP settings, fill length and MIDI assignments last for the session.
+**Mix A/B.** Press REC in MIXER. Turn SELECT to choose Store or Recall for A or B. In 0.9.2, OCT+ confirms and OCT- returns. In 0.8.5 and RC1, SEL confirms. A snapshot includes layers, drum mutes, mix, FX and EQ. Recalling changes the actual mixer values, which you can save. Snapshots, ARP settings, fill length and MIDI assignments last for the session.
 
 ## MIDI
 
-**Learn a controller.** In the development build, open GLO → MIDI LEARN with OCT+. Turn SELECT to a target, press OCT+ and move one controller. OCT- cancels learning or goes back. For 0.8.5 and RC1, use SEL to open, arm or cancel. ENV clears the selected mapping. FREE means there is no assignment. Leaving this page disarms learning.
+**Learn a controller.** In 0.9.2, open GLO → MIDI LEARN with OCT+. Turn SELECT to a target, press OCT+ and move one controller. OCT- cancels learning or goes back. For 0.8.5 and RC1, use SEL to open, arm or cancel. ENV clears the selected mapping. FREE means there is no assignment. Leaving this page disarms learning.
 
 MIDI Continue preserves the position and starts a new tempo measurement so the pause does not affect BPM. Start resets the position.
 

@@ -1,5 +1,15 @@
 # Release history
 
+## 0.9.2 · 2026-12-21
+
+[Release notes and credits](downloads/v0.9.2/README.md) · [Install](docs/install.md) · [Software checks](docs/qualification.md)
+
+- Double-tap GLO for Advanced while the instrument keeps playing. Prisma and Classic show short ENV, ADV, BT and USB headings. Menus and Reader keep the full names.
+- Mix a Bluetooth receiver, Wi-Fi Radio or USB playback with the synth. Choose MIX, SYNTH, RADIO or SILENT for USB recording. Bluetooth and Wi-Fi use the same radio and run separately.
+- Play a local file or a stream from the paired Radio page. The station list includes Nightride, FIP and FIP Electro. Close the session with ENV.
+- Use Reader or Big Screen v2 over USB MIDI. Private wireless screens are excluded from mirroring.
+- Bundle City Designer 0.9.2 with the firmware. [Back up projects](docs/backup.md) before saving older cities in MGR7. The [device checklist](docs/hardware.md) tracks checks still to be confirmed on the final file.
+
 ## 0.8.6-rc11 · hardware testing
 
 - Show ENV and ADV in the upper-left LCD header. Keep full names in the menus and Reader. [Download RC11 and test the headings](downloads/v0.8.6-rc11/README.md).

@@ -1,16 +1,16 @@
 # Roadmap
 
-## Testing 0.8.6-rc11
+## Hardware follow-up for 0.9.2
 
-1. Retest the RC5 and RC7 Radio crashes with the [RC11 checklist](hardware.md). Check both wireless startup paths and the GLO shortcut and panel lights. Start with a local file, then a live station, then a groove. Record any fault codes. Repeat MIDI Learn and the Wi-Fi keyboard, which had separate reset reports on RC2.
+1. Retest the RC5 and RC7 Radio crashes with the [device checklist](hardware.md). Check both wireless startup paths and the GLO shortcut and panel lights. Start with a local file, then a live station, then a groove. Record any fault codes. Repeat MIDI Learn and the Wi-Fi keyboard, which had separate reset reports on RC2.
 2. Verify each [native section](advanced.md#sections) on the device. Track missing functions separately from features awaiting physical tests. Recheck memory and audio deadlines under load.
-3. Compare the new build with the RC1 feature list before release. Document any remaining gaps and obtain owner sign-off on the exact package.
+3. Track any gaps against the RC1 feature list. Record the digest and hardware revision with each result.
 
 ## Accessibility on hardware
 
-The [USB accessibility tools](accessibility.md) are included in RC11. Test Reader speech, repeat, confirmation prompts and single-control updates with a screen reader user. Test Big Screen in both skins while playing and recording. Confirm that wireless credentials and codes stay private. Check audio timing and memory under load before release.
+The [USB accessibility tools](accessibility.md) are included in 0.9.2. Test Reader speech, repeat, confirmation prompts and single-control updates with a screen reader user. Test Big Screen in both skins while playing and recording. Confirm that wireless credentials and codes stay private. Check audio timing and memory under load.
 
-## RC1 test plan
+## Archived RC1 test plan
 
 1. [Test the candidate](../downloads/v0.8.6-rc1/README.md) on a backed-up FM-1. Verify isolation, save recovery, navigation, recording, USB, Bluetooth, Wi-Fi and endurance in the [RC1 review](release-review.md#rc1-archive).
 2. Resolve any reproducible failures in a separate candidate. Keep the raw link and checksum for each shared build fixed. Record hardware, negotiated codecs, test duration and unsupported cases.

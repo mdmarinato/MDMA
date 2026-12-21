@@ -1,6 +1,6 @@
 # Prisma and Classic
 
-Hold **REC in LIST** for 600 ms or use **GLO → SKIN** to switch skins while playing. The FM-1 starts in Prisma. The single firmware image gives both skins the same menus, buttons, knobs, MIDI mapping and sound engine. Only the display changes. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC opens mix A/B. In the development build, press SEL in MIXER to open the menu. Turn SELECT to Encoder Test and press OCT+ to start calibration. OCT- backs out of the menu.
+Hold **REC in LIST** for 600 ms or use **GLO → SKIN** to switch skins while playing. The FM-1 starts in Prisma. The single firmware image gives both skins the same menus, buttons, knobs, MIDI mapping and sound engine. Only the display changes. The switch leaves scenes, notes, mutes and saves alone. In MIXER, REC opens mix A/B. In 0.9.2, press SEL in MIXER to open the menu. Turn SELECT to Encoder Test and press OCT+ to start calibration. OCT- backs out of the menu.
 
 Prisma highlights the selection with a tinted row. Classic uses a border and a solid marker. Both keep the same title size, help controls and footer positions. **NEXT** replaces the current city while a change waits for the next bar. **SAFE**, **LOCK**, **WAIT**, **USB** and **TRS** share the tempo label position. Check SAVE for write protection and autosave details.
 
@@ -44,6 +44,6 @@ Prisma uses a hand-drawn seven-column display alphabet, graphite rows tinted by 
 
 LIST shows the active scene in the header. Prisma uses dots for variations and bars on the four knob cards. Classic shows V1–V8, key numbers and exact values. The triangle beside BPM marks playback. MIXER shows an exclamation mark when a layer reaches full scale. EDIT retains detailed values. SAVE shows the scope and verification result.
 
-[All screens and shortcuts](screens.md) · [Controls](controls.md) · [Download 0.8.5](../downloads/v0.8.5/README.md) · [Documentation](README.md)
+[All screens and shortcuts](screens.md) · [Controls](controls.md) · [Download 0.9.2](../downloads/v0.9.2/README.md) · [Documentation](README.md)
 
 MDMA by [mdmarinato](https://github.com/mdmarinato)

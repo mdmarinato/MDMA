@@ -5,17 +5,17 @@
 [![Project license, GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 [![Firmware download](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml)
 
-**[Download mdma-0.8.5.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · Stable 0.8.5 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [Verify and install via USB](docs/install.md)
+**[Download mdma-0.9.2.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.9.2/mdma-0.9.2.fwsc)** · Stable 0.9.2 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.2/SHA256SUMS) · [Verify and install via USB](docs/install.md)
 
-**Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities on 0.8.5 can convert an older set to MGR7. Read the [rollback steps](docs/production.md#step-memory-and-migration) if you plan to return to 0.8.2.
+**Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities on 0.9.2 can convert an older set to MGR7. Read the [rollback steps](docs/production.md#step-memory-and-migration) if you plan to return to 0.8.2.
 
 Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Prisma and Classic share the same controls, audio engine and save format.
 
 [Quick start](#first-groove) · [Guides](docs/README.md) · [Developer setup](docs/build.md#short-edit-cycle) · [Contribute](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md)
 
-| Layer list | Stage map | Mixer |
+| Layer list | Envelope | Advanced |
 | --- | --- | --- |
-| [![Prisma layer list](docs/screens/prisma-home.png)](docs/controls.md) | [![Map with layer positions](docs/screens/prisma-map.png)](docs/screens.md) | [![Six mixer channels](docs/screens/prisma-mixer.png)](docs/performance.md) |
+| [![Prisma layer list](docs/screens/v0.9.2/prisma-list.png)](docs/controls.md) | [![Prisma envelope](docs/screens/v0.9.2/prisma-env.png)](docs/lab.md) | [![Advanced connections](docs/screens/v0.9.2/prisma-adv.png)](docs/advanced.md) |
 
 ## First groove
 
@@ -28,7 +28,7 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 | Task | Guide |
 | --- | --- |
-| Update the FM-1 | [Install and recover](docs/install.md) · [Downloads](downloads/README.md) · [Release notes](downloads/v0.8.5/README.md) |
+| Update the FM-1 | [Install and recover](docs/install.md) · [Downloads](downloads/README.md) · [Release notes](downloads/v0.9.2/README.md) |
 | Find a control | [Keys and knobs](docs/controls.md) · [Screens](docs/screens.md) · [Prisma and Classic](docs/skins.md) |
 | Play live | [Performance and MIDI](docs/performance.md) · [Modulation](docs/lab.md) |
 | Edit and restore cities | [Backup and restore](docs/backup.md) · [Studio and projects](docs/production.md) |
@@ -36,25 +36,23 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 ## Optional tools
 
-[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [Verify the editor](docs/install.md#verify-city-designer) · [Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F247981dcddcd6500cc3b448b61ee31ad5dfc1d7b%2Fdownloads%2Fv0.8.5%2Fmdma-0.8.5.fwsc&name=MDMA%200.8.5&mhz=100)
+[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.2/MDMA-City-Designer-0.9.2.html) · [Verify the editor](docs/install.md#verify-city-designer) · [Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F3ef3a5986ed01287b6d8d92de6320426509e05bd%2Fdownloads%2Fv0.9.2%2Fmdma-0.9.2.fwsc&name=MDMA%200.9.2&mhz=100)
+
+## Advanced audio and accessibility
+
+Double-tap **GLO** for Advanced. Turn **SELECT** to highlight a section, press **OCT+** to open it and **OCT-** to return. Mixer, FX, EQ and Meters follow the selected layer. **ENV** and **ADV** are the short display titles for Envelope and Advanced.
+
+- **[Radio](docs/advanced.md#radio)** — Join a trusted private network in Wi-Fi and choose OPEN RADIO LOGIN. Enter the displayed address and code on your phone or computer. Play a local file or station and keep the tab visible. Press ENV on Radio to end the session.
+- **[Bluetooth and USB audio](docs/advanced.md#connecting-external-audio)** — Turn Wi-Fi off before pairing. For USB, start with host monitoring off. Choose the recording source with knob 2.
+- **[Reader and Big Screen](docs/accessibility.md)** — Use USB MIDI for spoken controls or a magnified display on your computer.
+
+Before performing, try the [device checklist](docs/hardware.md) with a copy of your set. See [test results and limitations](docs/qualification.md) for the exact package.
 
 ## Development
 
-**[Test MDMA 0.8.6-rc11](https://raw.githubusercontent.com/mdmarinato/MDMA/55f167026248eafcb087551e0bb43d443c665480/downloads/v0.8.6-rc11/mdma-0.8.6-rc11.fwsc)** · [Matching editor and test plan](downloads/v0.8.6-rc11/README.md) · [SHA-256](downloads/v0.8.6-rc11/SHA256SUMS)
+Start from [the current main branch](.github/CONTRIBUTING.md#start-a-development-branch). Run `make resume` for status, `make check` for links and checksums, and `make quick` for local regression tests.
 
-RC11 displays **ENV** and **ADV** in the upper-left corner. The menus and [Reader](docs/accessibility.md) keep the full names. Double-tap **GLO** for Advanced or press **EDIT + ENV** for Envelope. Back up your project before testing and keep 0.8.5 for live sets.
-
-[Archived MDMA 0.8.6-rc1](https://raw.githubusercontent.com/mdmarinato/MDMA/da372f4451f1e553d934e78250d12660f542e406/downloads/v0.8.6-rc1/mdma-0.8.6-rc1.fwsc) · [Before installing](downloads/v0.8.6-rc1/README.md) · [Verification and open checks](docs/release-review.md) · [Advanced mode notices](firmware/notices/README.md)
-
-The RC1 download above restarts into Audio Router or Wi-Fi. Follow the [RC1 controls](docs/advanced.md#rc1-archive) for that file. Keep 0.8.5 for a live set.
-
-[Hardware checklist](docs/hardware.md)
-
-For [Radio](docs/advanced.md#radio), use GLO → Advanced → Wi-Fi → Open Radio Login. Enter the displayed address and code on a phone or computer. Keep the browser open while playing a station or local file. The FM-1 mixes the audio with the synth. Use SELECT to highlight a section, OCT+ to open it and OCT- to return. See [available features](docs/advanced.md#sections).
-
-Run `make resume` for the current status, `make check` to verify downloads and guides, and `make quick` for offline tests.
-
-[Build and test](docs/build.md) · [Source layout](docs/build.md#source-layout) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
+[Build and test](docs/build.md) · [Source layout](docs/build.md#source-layout) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md) · [Previous versions](downloads/README.md)
 
 ## Support and security
 
@@ -62,4 +60,4 @@ Run `make resume` for the current status, `make check` to verify downloads and g
 
 ## Attribution and use
 
-Independent firmware by [mdmarinato](https://github.com/mdmarinato), based on [Dinghy](https://github.com/zvenson/dinghy). [GPL-3.0-only](LICENSE) · [Source and third-party notices](docs/licenses.md)
+Independent firmware and City Designer by [mdmarinato](https://github.com/mdmarinato), based on [Dinghy](https://github.com/zvenson/dinghy). [GPL-3.0-only](LICENSE) · [Project credits](docs/licenses.md) · [Third-party notices](firmware/notices/README.md)

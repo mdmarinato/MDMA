@@ -1,6 +1,6 @@
 # USB accessibility for FM-1
 
-[MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) is the first shared test build with Reader and Big Screen. The computer provides speech and magnification. Stable 0.8.5 and the earlier RC5 test build do not include these features.
+[MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) is the first shared test build with Reader and Big Screen. The computer provides speech and magnification. Version 0.9.2 includes both features. Version 0.8.5 and the earlier RC5 test build do not include these features.
 
 ## Listen with FM-1 Reader
 
@@ -26,7 +26,7 @@ Use a spare project for the first hardware pass. Check focus order and speech wi
 
 ## Development
 
-Run `make quick`, `make check` and `make verify` against the [candidate digest](../firmware/candidate.sha256).
+Run `make quick`, `make check` and `make verify` against the [release digest](../firmware/release.sha256).
 
 A local check passed the firmware test messages through the [Reader port parser](https://github.com/charlesvestal/fm1-reader/blob/82740319ad4b0e48856e15b5f5ef65d0d555834d/web/fm1ports.js). Both skins have regression tests for focus across section headings, repeated key names and reset confirmations.
 

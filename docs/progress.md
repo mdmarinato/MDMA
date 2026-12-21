@@ -2,9 +2,8 @@
 
 ## Resume
 
-- [MDMA 0.8.6-rc11](../downloads/v0.8.6-rc11/README.md) shortens the Envelope and Advanced headings. Menus and Reader retain the full names. Stable stays at 0.8.5.
-- Check both skins, pairing and [USB accessibility](accessibility.md). Repeat the wireless checks on this image. See the [software checks](qualification.md) and [device checklist](hardware.md).
-- Current source work keeps the instrument running in [Advanced](advanced.md). Run the [unified checks](release-review.md) against a fresh build. Identify the firmware by its own digest.
+- Start from [MDMA 0.9.2](../downloads/v0.9.2/README.md). Follow the [branch workflow](../.github/CONTRIBUTING.md) and run `make quick` after changes.
+- Review [software results](qualification.md) and [Advanced](advanced.md). Confirm both skins, wireless playback, USB recording and accessibility on the [physical FM-1](hardware.md). Record the exact digest for each run.
 
 ## RC1 evidence
 

@@ -177,11 +177,10 @@ diff --git a/firmware/hal/fm1_usb.h b/firmware/hal/fm1_usb.h
 index 392c768..1a2b42e 100644
 --- a/firmware/hal/fm1_usb.h
 +++ b/firmware/hal/fm1_usb.h
-@@ -30,6 +30,7 @@
+@@ -30,5 +30,6 @@
  #define FM1_USB_EP4_CNT (*(volatile uint32_t *)0x11834u)
  #define FM1_USB_EP4_TADR (*(volatile uint32_t *)0x11838u)
  #define FM1_USB_EP4_RADR (*(volatile uint32_t *)0x1183Cu)
 +static inline void fm1_usb_set_ep4_rx(void *p) { FM1_USB_EP4_RADR = (uint32_t)(uintptr_t)p; }
  #define FM1_USB_IO_CON0 (*(volatile uint32_t *)0x51000u)
  #define FM1_CLK_CON1 (*(volatile uint32_t *)0x10010u)
- 
