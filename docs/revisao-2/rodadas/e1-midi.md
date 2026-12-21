@@ -13,3 +13,16 @@ Sem flash, publicação ou mudança no manifesto público.
 Reteste focado posterior (soltura CC123 com isolamento de canal) aprovado em `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`. Ver [reinício do Rádio](e1-radio.md#reinício-com-blocos-antigos).
 
 Cobertura na imagem posterior `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e470daa3c7cbe2e5`: soltura CC123 e clock TRS. Ver [descoberta da ajuda GLO](e1-uso.md#descobrir-a-ajuda-glo).
+
+
+## Fim da sessão USB MIDI
+
+Imagem combinada `f0557c4cf493a7baafff7b8059357ce6723df3bc78af39601a60ce33774e91d5`, com a ajuda GLO de E1-USO. A prova de host em Dinghy fixado falha contra a base sem ação de perda: a nota USB continua sustentada e ainda é dona do gate. Na contraprova corrigida, a soltura devolve o gate à origem BLE, depois a TRS e à tecla local quando estas soltam. MIDI Learn e transporte mestre de TRS permanecem como estavam. Se o USB era o mestre, interrompe o playback, mantém a posição já contabilizada e só volta com START/CONTINUE explícito: F8 sozinho não rearma.
+
+Conclusões de software:
+
+- Reset do barramento, desconfiguração e suspensão observada marcam uma fronteira da sessão USB. A lógica de USB MIDI não depende do modo alternativo do áudio USB. O ISR só delimita a sessão; o consumidor faz a soltura, descarta os eventos USB anteriores à fronteira e não joga fora os eventos TRS na mesma fila.
+- O teste dedicado cobre `Note On` e `START` USB antigos, `Note Off` TRS no meio, duas perdas antes de o consumidor drenar a fila, perda em fila vazia e retomada do contador após wrap. A nota USB nova só passa depois de consumir a notificação de perda. `make quick TESTS="usb-midi-session monitor panel performance bluetooth usb-playback"` e o teste dedicado de MIDI de `make verify` foram conferidos em checkout Dinghy novo. Reteste independente aprovou ambos os testes.
+- A detecção por frame congelado é uma aproximação: não distingue cabo removido de host adormecido. Se suspensão e retomada aparecem no mesmo poll, a opção conservadora descarta o EP1 pendente; ainda é preciso provar comportamento do primeiro pacote novo no aparelho. Ataques de disparo único já tocados podem ter cauda. Não foi testada no emulador a entrega de eventos do periférico USB.
+- Imagem combinada: 27/27 rápidos; GLOBAL, CITY BACKUP, SAVE/Vocal, CC123 e clock TRS passaram no emulador. PLAY/six, 60 e 100 MHz: 1.540.096 frames estéreo idênticos à base `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`.
+- Bancada física ainda pendente: desligar/reconectar USB com alimentação independente, verificar primeira nota explícita, STOP/CONTINUE, áudio USB em paralelo e no alternativo de áudio sem desligar o MIDI; perda de BLE e comportamento TRS sem Note Off seguem distintos.

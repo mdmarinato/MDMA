@@ -4,6 +4,45 @@
 #define main original_dinghy_main
 #include "dinghy.c"
 #undef main
+static void usb_loss_ownership(void)
+{
+    key_press(77,1,48,100);
+    key_press(midi_key_id(18,48),1,48,200);
+    key_press(midi_key_id(34,48),1,48,300);
+    key_press(midi_key_id(2,48),1,48,400);
+    key_press(midi_key_id(16,127),3,127,500);
+    play_from(60,100,16);
+    qa_source=2;
+    qa_midi(2,0xfa,0,0);
+    const unsigned layers=groove_enabled;
+    learn_armed=true;learn_target=3;
+    monitor_message(1,0x91,48,100,fm1_ms);
+    monitor_message(2,0x91,48,100,fm1_ms);
+    midi_usb_session_lost();
+    assert(key_used==3 && key_gate[1]==300 && !key_gate[3] && !voice.gate);
+    assert(!monitors[0].active && monitors[1].active==1);
+    assert(qa_running && groove_enabled==layers && learn_armed && !qa_save_pending);
+    key_release(midi_key_id(34,48));
+    assert(key_gate[1]==200);
+    key_release(midi_key_id(18,48));
+    assert(key_gate[1]==100);
+    key_release(77);
+    assert(!key_used && !key_gate[1]);
+
+    play_from(61,100,17);
+    qa_source=1;
+    qa_midi(1,0xfa,0,0);
+    qa_midi(1,0xf8,0,0);
+    const unsigned held_step=qa_ticks;
+    assert(qa_running && groove_enabled);
+    midi_usb_session_lost();
+    assert(voice.gate && !qa_running && !groove_enabled && !qa_clock_seen);
+    qa_midi(1,0xf8,0,0);
+    assert(!qa_running && !groove_enabled && qa_ticks==held_step);
+    qa_midi(1,0xfb,0,0);
+    assert(qa_running && groove_enabled && qa_ticks==held_step);
+}
+
 int main(void)
 {
     panel_defaults();
@@ -67,5 +106,7 @@ int main(void)
     qa_save_pending=true;
     qa_midi(1,0xB0,10,100);assert(panel_mix[0][0][MIX_PAN]==5);
     qa_midi(1,0xFA,0,0);assert(qa_ticks==5);
+    qa_save_pending=false;
+    usb_loss_ownership();
     puts("MIDI: isolated source, clock/6, BPM, START/STOP/CONTINUE, CC7 passed");
 }

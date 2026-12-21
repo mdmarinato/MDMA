@@ -249,12 +249,33 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
     }
 }
 
+/* A confirmed end of the USB session is not a MIDI message. Preserve
+ * manual, TRS and BLE ownership, and never resume an external clock by F8. */
+static void midi_usb_session_lost(void)
+{
+    key_release_midi_channels(1,16);
+    if(voice.source>=1 && voice.source<=16)voice.gate=false;
+    monitor_message(1,0xff,0,0,fm1_ms);
+    if(qa_source==1){
+        if(qa_running)qa_running=groove_enabled=0;
+        qa_clock_seen=false;
+        qa_clock_count=qa_beat_count=0;
+    }
+}
+
 static void midi_in(void)
 {
     uint8_t st, d1, d2;
     int src;
     while ((src = midi_get(&st, &d1, &d2)) != 0 ||
            (src = mdma_ble_get(&st, &d1, &d2)) != 0) { /* USB, TRS, BLE */
+#ifdef MDMA_PANEL_LCD
+        if(src==USB_MIDI_SESSION_END){
+            midi_usb_session_lost();
+            panel_show();
+            continue;
+        }
+#endif
         uint32_t ty = st & 0xF0u;
         monitor_message(src,st,d1,d2,fm1_ms);
         if(st<128 || (st<240 && (d1>127 || ((ty!=0xc0 && ty!=0xd0) && d2>127))))continue;

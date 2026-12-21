@@ -26,12 +26,13 @@ static unsigned midi_key_id(unsigned channel_id,unsigned note)
     return MIDI_KEY_BASE+(channel_id<<8)+note;
 }
 
-static void key_release_midi_channel(unsigned channel_id)
+static void key_release_midi_channels(unsigned channel_id,unsigned count)
 {
     const unsigned first=midi_key_id(channel_id,0);
+    const unsigned span=(count-1u)*256u+128u;
     unsigned used=0,changed=0;
     for(unsigned i=0;i<key_used;i++){
-        if(key_stack[i].id-first<128u)changed|=1u<<key_stack[i].layer;
+        if(key_stack[i].id-first<span)changed|=1u<<key_stack[i].layer;
         else key_stack[used++]=key_stack[i];
     }
     key_used=used;
@@ -40,6 +41,10 @@ static void key_release_midi_channel(unsigned channel_id)
     for(unsigned i=0;i<used;i++)remaining[key_stack[i].layer]=key_stack[i].inc;
     for(unsigned layer=0;layer<6;layer++)
         if(changed&(1u<<layer))key_gate[layer]=remaining[layer];
+}
+static void key_release_midi_channel(unsigned channel_id)
+{
+    key_release_midi_channels(channel_id,1);
 }
 static void key_press_velocity(unsigned id,unsigned layer,unsigned key,unsigned inc,unsigned velocity)
 {

@@ -26,6 +26,7 @@ run_sanitized vocal
 run_sanitized monitor
 run_sanitized router
 run_sanitized usb-playback
+run_sanitized usb-midi-session
 run_sanitized capture
 run_sanitized deck
 run_sanitized input

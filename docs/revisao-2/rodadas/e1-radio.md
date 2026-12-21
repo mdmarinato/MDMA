@@ -27,3 +27,5 @@ Cada `TITLE` autenticado inicia agora uma sessão HTTP limpa, inclusive para o m
 - RF, cliques reais, latência e saída física após reiniciar o WAV ainda pendentes na [bancada agrupada](../bancada-unica.md).
 
 Cobertura na imagem posterior `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e470daa3c7cbe2e5`: Reteste de PLAY/six exato, sem alterações no rádio ou em USB. Ver [descoberta da ajuda GLO](e1-uso.md#descobrir-a-ajuda-glo).
+
+Cobertura na imagem combinada `f0557c4cf493a7baafff7b8059357ce6723df3bc78af39601a60ce33774e91d5`: PCM interno em PLAY/six e testes de host. Ver [fim da sessão USB MIDI](e1-midi.md#fim-da-sessão-usb-midi).

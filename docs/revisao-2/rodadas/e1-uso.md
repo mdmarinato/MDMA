@@ -28,3 +28,5 @@ A imagem `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e470daa3c7cbe2e5` mant
 - **HOST:** Reader simulado nas três skins recebe o aviso uma vez, não repete em tela estável e respeita aviso de armazenamento. `make quick TESTS=access`.
 - **EMU:** a sequência GLOBAL passou pelos 19 itens e confirmou retorno à mesma linha depois de Help. Um segundo percurso independente confirmou ambas as linhas legíveis em Prisma/Fractal e reprodução contínua em HOME/GLOBAL; flash não escreveu por causa da ajuda. O teste Classic foi de layout/Reader no host, não avaliação visual independente.
 - **Contraprovas vizinhas:** SAVE com Vocal, CITY BACKUP, soltura de nota e clock TRS passaram no emulador; PLAY/six a 60 e 100 MHz mantiveram 1.540.096 frames estéreo idênticos ao firmware anterior. Não se concluiu a matriz de primeiro uso nem fala física.
+
+Cobertura na imagem combinada `f0557c4cf493a7baafff7b8059357ce6723df3bc78af39601a60ce33774e91d5`: GLOBAL e backup durante reprodução. Ver [fim da sessão USB MIDI](e1-midi.md#fim-da-sessão-usb-midi).

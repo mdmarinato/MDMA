@@ -28,7 +28,7 @@
 
 ### Linha de base histórica de áudio e memória
 
-O [checkpoint E1-USO](docs/revisao-2/rodadas/e1-uso.md#descobrir-a-ajuda-glo) registra a imagem de desenvolvimento atual. A linha de base de tempos abaixo usa outra imagem e não substitui a medição da candidata.
+O [checkpoint E1-MIDI](docs/revisao-2/rodadas/e1-midi.md#fim-da-sessão-usb-midi) registra a imagem de desenvolvimento atual. A linha de base de tempos abaixo usa outra imagem e não substitui a medição da candidata.
 
 Firmware `25415b9`, identidade `FM-1_63900001`. [Dados da rodada](docs/revisao-2/evidencias/25415b9.json) · [Guia de qualificação](docs/revisao-2/qualificacao.md). Este é um registro histórico. Refazer a comparação quando os bytes ou as condições mudarem.
 
@@ -55,7 +55,7 @@ Cada linha tem um critério de saída. O primeiro ID elegível por ambiente apar
 | E1-T10 | FM1 | ABERTO | - | fm1-first-use | Conferir fala real, Big Screen, Help, foco e privacidade nas três skins, com usuário de Reader. | - |
 | E1-SAVE | HOST | PASSOU | - | fm1-recovery | Comparar o que SAVE promete com o que persiste em SAMPLE e VOCAL. Testar cancelamento e restauração em cópia. | docs/revisao-2/rodadas/e1-save.md |
 | E1-USO | EMU | EM_CURSO | - | fm1-first-use | Repetir exploração independente por famílias e validar fala e ajuda em uso real. | docs/revisao-2/rodadas/e1-uso.md |
-| E1-MIDI | HOST | EM_CURSO | - | fm1-recovery | Reproduzir perda da porta sem Note Off e confirmar foco, STOP e ausência de REC. | docs/revisao-2/rodadas/e1-midi.md |
+| E1-MIDI | HOST | PASSOU | - | fm1-recovery | Confirmar no host a soltura por origem; reservar USB, TRS e BLE reais para a bancada física. | docs/revisao-2/rodadas/e1-midi.md |
 | E1-PERF | EMU | EM_CURSO | - | fm1-realtime | Instrumentar os piores blocos com LCD temporizado e separar custo de agenda, vozes, FX e entrega sem alterar o PCM. | docs/revisao-2/rodadas/e1-perf.md |
 | E1-RADIO | HOST | PASSOU | - | fm1-realtime | Validar primeiro ataque, reinício sem PCM antigo e preservação do groove local. | docs/revisao-2/rodadas/e1-radio.md |
 | E1-FISICO | FM1 | ABERTO | - | fm1-qualification | Verificar partidas, Rádio, Wi-Fi, USB, BLE, TRS, MIDI Learn, notas, comandos, LEDs, pilhas, latência e sessão prolongada. | - |
