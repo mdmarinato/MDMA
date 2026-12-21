@@ -336,6 +336,22 @@ static void panel_select_layer(unsigned layer)
     selected_layer = layer;
 }
 
+/* Keep the synth index in bounds while the two session strips have focus. */
+static void panel_strip_turn(int32_t delta,bool keep_sound)
+{
+    unsigned row=0;
+    while(row<LIST_COUNT && !list_selected(list_layer(row)))++row;
+    const unsigned layer=list_layer(panel_cycle(row,delta,LIST_COUNT));
+    if(layer<LAYER_COUNT)panel_select_layer(layer);
+    else{
+        vocal_focus=layer==LAYER_COUNT+POST_VOCAL;
+        sample_focus=!vocal_focus;
+        if(knob_bank>BANK_EQ)select_bank(BANK_MIX);
+    }
+    if(keep_sound)select_bank(BANK_SOUND);
+    tempo_direction=0;panel_event=0;
+}
+
 /* The reference maps the eleven raised keys, left to right, to four
  * scenes, six layers and ALL LAYERS. Internal layer indices follow MIDI. */
 static int panel_key(unsigned key)
@@ -733,15 +749,7 @@ static void panel_scan_knobs(void)
                 panel_select_layer(panel_layer_turn(selected_layer,select));
                 break;
             }
-            unsigned row=vocal_focus?LAYER_COUNT:sample_list()?LAYER_COUNT+1:0;
-            if(!sample_list() && !vocal_focus)for(unsigned i=0;i<LAYER_COUNT;i++)if(layer_order[i]==selected_layer)row=i;
-            row=panel_cycle(row,select,LIST_COUNT);
-            if(row>=LAYER_COUNT){
-                vocal_focus=row==LAYER_COUNT;sample_focus=!vocal_focus;
-                if(knob_bank>BANK_EQ)select_bank(BANK_MIX);
-                tempo_direction=0;panel_event=0;
-            }
-            else panel_select_layer(layer_order[row]);
+            panel_strip_turn(select,false);
             break;
         }
         case PAGE_GLO:
@@ -1393,15 +1401,8 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     }
     if(panel_session_fx(b,released))return false;
     /* Preserve focus across HOME. MAP and MIXER own their SEL/REC shortcuts. */
-    const bool view_key=b==(1u<<BTN_HOME) || ((page==PAGE_STAGE || page==PAGE_MIX) &&
-        (b==(1u<<BTN_SEL) || b==(1u<<BTN_REC)));
-    if(session_layer && (b==(1u<<BTN_OCT_UP) || b==(1u<<BTN_OCT_DOWN)) && knob_bank==BANK_SOUND){
-        const unsigned row=vocal_list()?LAYER_COUNT:LAYER_COUNT+1;
-        const unsigned next=list_layer(panel_cycle(row,b==(1u<<BTN_OCT_UP)?1:-1,LIST_COUNT));
-        if(next<LAYER_COUNT)panel_select_layer(next);
-        else {vocal_focus=next==LAYER_COUNT+POST_VOCAL;sample_focus=!vocal_focus;}
-        panel_show();return false;
-    }
+    const bool view_key=b==(1u<<BTN_HOME) || b==(1u<<BTN_OCT_UP) || b==(1u<<BTN_OCT_DOWN) ||
+        ((page==PAGE_STAGE || page==PAGE_MIX) && (b==(1u<<BTN_SEL) || b==(1u<<BTN_REC)));
     if(session_layer && b==(1u<<BTN_ENV)){
         select_bank(knob_bank==BANK_SOUND?BANK_MIX:BANK_SOUND);
         return false;
@@ -1745,7 +1746,8 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if (page == PAGE_EDIT || page == PAGE_LAB || page == PAGE_SEQ || page == PAGE_PERF || sound_bank()) {
         tempo_direction = 0;
         if (!direction) return false;
-        if (page == PAGE_SEQ) {
+        if(sound_bank())panel_strip_turn(direction,true);
+        else if (page == PAGE_SEQ) {
             if (held_seq_step < 16) return false;
             draft.preview=draft.ready=false;
             seq_layer = panel_layer_turn(seq_layer, direction);

@@ -73,6 +73,7 @@ static void panel_help(void)
             TIP("SEL",page==PAGE_MIX?"MIX MENU":"STATIC / LIVE VIEW");
             TIP("REC",page==PAGE_MIX?"STORE MENU":"SCOPE / HOLD MOTION");
             TIP("ENV","SOUND / MIX");
+            TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
             TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
             TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
                 knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":

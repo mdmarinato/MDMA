@@ -814,6 +814,10 @@ static void map_session_layers(void)
                 }
                 review();
             }
+            press(BTN_ENV);assert(knob_bank==BANK_SOUND && sample_list());
+            press(BTN_OCT_DOWN);assert(vocal_list() && knob_bank==BANK_SOUND);
+            press(BTN_OCT_UP);assert(sample_list() && knob_bank==BANK_SOUND);
+            press(BTN_ENV);assert(knob_bank==BANK_MIX);
             enc[ENC_SELECT]=1;panel_scan_knobs();assert(list_selected(layer_order[0]));
             enc[ENC_SELECT]=-1;panel_scan_knobs();assert(sample_list());
             enc[ENC_SELECT]=-1;panel_scan_knobs();assert(vocal_list());
