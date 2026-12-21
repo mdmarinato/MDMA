@@ -157,6 +157,26 @@ static void test_bar_capture(void)
     assert(creative_ready() && !creative_bar());
     for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==15000);
     const unsigned take=creative_wave_revision();
+    /* Abort one frame before the first write, including the longest period. */
+    for(unsigned loop=0;loop<=1;loop++){
+        for(unsigned loss=0;loss<=1;loss++){
+            sample_pattern.mode=SAMPLE_USER;
+            sample_pattern.solo=1;
+            assert(loop?creative_capture_bar(60,0):creative_action(CREATIVE_CAPTURE));
+            for(unsigned j=1;j<(loop?9u:4u);j++){
+                int l=-14000,r=-6000;
+                clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+            }
+            if(loss)capture_source_lost();
+            else assert(creative_action(CREATIVE_CANCEL));
+            assert(creative_ready() && creative_state()==CREATIVE_LOOP && !creative_bar());
+            assert(sample_pattern.mode==SAMPLE_USER && sample_pattern.solo);
+            assert(creative_wave_revision()==take);
+            for(unsigned j=0;j<CLIP_LEN;j++)assert(clip_pcm[j]==15000);
+        }
+    }
+    sample_pattern.mode=SAMPLE_FREE;
+    sample_pattern.solo=0;
     assert(creative_capture_bar(120,1));
     assert(creative_action(CREATIVE_CANCEL));
     assert(creative_ready() && !creative_bar() && creative_state()==CREATIVE_LOOP);

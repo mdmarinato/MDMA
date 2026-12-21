@@ -114,6 +114,40 @@ static void capture_map(void)
     page=PAGE_HOME;active_city=playing_city=live_scene=0;
 }
 
+static void empty_sample_shortcuts(void)
+{
+    const uint8_t hello[]={125,'S','R',1,1},where[]={125,'S','R',3};
+    const unsigned views[]={PAGE_HOME,PAGE_STAGE,PAGE_MIX};
+    const unsigned keys[]={BTN_SEL,BTN_REC,BTN_EDIT};
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++)
+        for(unsigned i=0;i<3;i++)
+            for(unsigned k=0;k<3;k++){
+                panel_defaults();
+                panel_skin=skin;
+                page=views[i];stage_enabled=page==PAGE_STAGE;
+                sample_focus=true;vocal_focus=false;mix_calibration=false;
+                map_static=false;
+                assert(sample_list() && !creative_ready());
+                access_request(hello,sizeof hello);access_request(where,sizeof where);draw();
+                assert(strstr(spoken,"Empty"));
+                if(i)assert(!strstr(spoken,"Sel or record opens Radio"));
+                unsigned key=keys[k];
+                bool rec=key==BTN_REC;
+                press(key);release(key);
+                if(i==0 || key==BTN_EDIT){
+                    assert(strstr(spoken,i?"Edit opens Radio":"Sel or record opens Radio"));
+                    assert(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_RADIO);
+                }else if(i==1){
+                    assert(strstr(spoken,rec?"record opens Scope":"Sel toggles static"));
+                    if(rec)assert(page==PAGE_LAB && lab_tab==LAB_SCOPE);
+                    else assert(page==PAGE_STAGE && map_static);
+                }else{
+                    assert(strstr(spoken,rec?"record opens Store":"Sel opens Mix"));
+                    assert(page==PAGE_MIX_TOOLS && mix_tool==(rec?MIX_STORE_A:MIX_LEVELS));
+                }
+            }
+}
+
 int main(void)
 {
     capture_map();
@@ -224,5 +258,6 @@ int main(void)
     fm1_ms+=2000;access_poll(true);assert(!reader.active);
     access_request(hello,sizeof hello);access_request(view,sizeof view);
     access_poll(false);assert(!reader.active && !mirror.active);
+    empty_sample_shortcuts();
     puts("Reader v1, Big Screen v2, backpressure, pixel recovery, privacy and expiry passed");
 }

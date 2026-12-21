@@ -93,7 +93,8 @@ static struct {
 } bar;
 static volatile unsigned bar_armed;
 static volatile unsigned capture_pending;
-static unsigned capture_frames, capture_follow;
+static unsigned capture_frames, capture_follow, capture_period, capture_count;
+static int capture_sum;
 static volatile unsigned capture_lost;
 static unsigned bar_start;
 static unsigned chop_velocity,chop_note;
@@ -215,6 +216,10 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait)
     }
     if(action==CREATIVE_CAPTURE){
         capture_frames=bar_frames;
+        capture_period=(bar_frames+BAR_CAPACITY-1)/BAR_CAPACITY;
+        if(capture_period<4)capture_period=4;
+        capture_count=0;
+        capture_sum=0;
         capture_follow=bar_frames && wait;
         bar_armed=capture_follow;
         bar_start=capture_lost=0;
@@ -369,16 +374,27 @@ static inline void clip_process(unsigned mode,int *l,int *r,int wet,int tone)
 {
     if(mode==CREATIVE_CAPTURE && capture_pending){
         if(bar_armed)return;
+        /* Keep A and its playback state intact until B overwrites sample zero. */
+        if(capture_count+1<capture_period){
+            capture_sum+=*l+*r;
+            ++capture_count;
+            return;
+        }
         capture_pending=clip_valid=chop_active=0;
         bar.frames=capture_frames;
         bar.follow=capture_follow;
-        bar.period=bar.frames?(bar.frames+BAR_CAPACITY-1)/BAR_CAPACITY:4;
-        if(bar.period<4)bar.period=4;
+        bar.period=capture_period;
         bar.inverse=(4096u+bar.period/2)/bar.period;
         bar.count=bar.progress=bar.total=0;
         bar_rewind();
         clip_restart();
-        clip.sum=0;
+        if(bar.frames){
+            bar.sub=bar.progress=capture_count;
+            bar.total=capture_sum;
+        }else{
+            clip.sub=capture_count;
+            clip.sum=capture_sum;
+        }
         sample_pattern.solo=0;
         sample_pattern.mode=SAMPLE_FREE;
         clip_mode=CREATIVE_CAPTURE;

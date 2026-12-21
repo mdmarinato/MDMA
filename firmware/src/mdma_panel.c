@@ -1443,7 +1443,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
                 return false;
             }
             if(b==(1u<<BTN_SEQ) || b==(1u<<BTN_PLAY)){
-                panel_feedback("SEL OR REC OPENS RADIO");
+                panel_feedback("EDIT OPENS RADIO");
                 return false;
             }
         }
