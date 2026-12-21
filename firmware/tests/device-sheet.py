@@ -45,3 +45,14 @@ case("USB", "Independent power, monitor at zero, K1 USB", "Start host playback t
      "Capture works without monitoring. Check for USB feedback at safe volume.")
 case("DECK", "Low volume, distinct local and Bluetooth tones", "Sweep K2 from OFF to A, center, B and back",
      "A local only, B Bluetooth only, center balanced, OFF restores normal mix. Check for clicks.")
+case("USB", "Disposable old take, USB playback", "Drop one packet during replacement",
+     "Old take survives. Resume only after explicit rearm.")
+case("BT", "Disposable old take, Bluetooth playback", "Interrupt source, reconnect, cancel and rearm",
+     "Only the newly armed complete take replaces the old one.")
+case("SOUND", "Empty SAMPLE, Reader on", "Open SOUND, change controls and check Help before recording",
+     "Each parameter responds and matches the announced bank.")
+for view in ("LIST", "MAP", "MIXER"):
+    case("T10", view + ", Reader on, empty SAMPLE", "Check waiting and recording, return via EDIT",
+         "State matches capture. EDIT returns without restarting the take.")
+    case("DECK", view + ", no Bluetooth source, low level", "Select BT 100 then LIST SAMPLE REC K2 OFF",
+         "Display and speech identify DECK. Local sound returns.")

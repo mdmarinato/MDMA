@@ -1,6 +1,6 @@
 # Entre Frequências · plano de retomada
 
-**Última entrega** — [bancos, fila e testes](bancos.md). [Investigação da beta](investigacao.md) · [Prompt de retomada](retomar.md).
+**Última entrega** — [INPUT e DECK · 25415b9](auditoria-native.md) · [bancos, fila e testes](bancos.md). [Investigação da beta](investigacao.md) · [Prompt de retomada](retomar.md).
 
 **Objetivo musical** — capturar um compasso do celular, tocar por cima, retirar a fonte externa e continuar com o trecho local. A primeira incerteza é se o trecho gravado contém só a fonte escolhida.
 
@@ -125,4 +125,8 @@ Run `make quick TESTS="creative input-bt input-usb input deck bluetooth usb-play
 - **LOOP** — a60b772 exercises the production mono bar codec with mocked source readiness and controls. Each receiver records 44,100 frames at 240 BPM. Interrupt a replacement after 22,016 frames and verify bank identity, revision and two complete playbacks including the seam fade. The stereo PCM experiment remains separate. No new source selector is available on the device.
 - **Timing** — 3daa091 samples the high-water mark after each emulator callback. In the same stress run per clock, the first observations below the 25% and 45% goals were at relative block counts 37 and 39. The worst observations were at 2,624 and 3,972 respectively. These are observation boundaries, not exact ISR timestamps. Peaks and overrun counts matched the previous table.
 
-Next, invalidate Bluetooth capture when the session changes entirely between mixer callbacks. Require a new arm before accepting replacement data. Measure callback cost, RF recovery and real insert continuity before enabling either source in a device build.
+Historical plan before 25415b9 — invalidate Bluetooth capture when the session changes entirely between mixer callbacks. Require a new arm before accepting replacement data. Measure callback cost, RF recovery and real insert continuity before enabling either source in a device build.
+
+## 25415b9 · INPUT e DECK
+
+A imagem de desenvolvimento já oferece Bluetooth e USB. A [auditoria](auditoria-native.md) registra a proteção contra interrupções e a revisão de uso. Comece por T09 e T10 no aparelho. Preserve a beta.

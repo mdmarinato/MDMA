@@ -11,7 +11,11 @@ This development image belongs to [PR 41](https://github.com/mdmarinato/MDMA/pul
 
 A failed replacement retains the previous bank. Bluetooth and USB deliver frames after the local mixer, so recovery and newly published takes can be heard from the next block. USB can start with the monitor muted. A bounded startup wait allows the playback queue to fill. A missed downbeat or an interrupted stream invalidates the take. Reconnect and arm again.
 
+SOUND works before the first take. Check Help for the active controls. During WAIT or REC, EDIT returns to Capture. After a receiver interruption, explicitly arm a new take.
+
 ## Mix with Bluetooth
+
+If LIST, MAP or MIXER shows DECK BT 100 and local audio disappears, go to LIST → SAMPLE → REC and turn K2 to OFF.
 
 K2 controls the balance from the Capture screen. OFF restores the ordinary mix. FM includes the local instruments, SAMPLE and network audio. BT is the Bluetooth receiver. The gain changes over up to 64 frames. Moving K2 changes the mix sent to listeners without changing the selected input to the sampler. With no Bluetooth signal, moving fully to BT silences the FM side.
 
