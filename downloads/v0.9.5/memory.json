@@ -1,8 +1,8 @@
 {
-  "sha256": "fe3161d8e4590ef402e42c27c0b97d632dfa14c541ffb71bff771645bf01da9e",
+  "sha256": "00c6641b647ab6dd016d883012971b63c14b75f5984454d36dfe7ab6db097359",
   "regions": {
     "Application": {
-      "bytes": 444336,
+      "bytes": 445584,
       "limit": 581564
     },
     "RAM code": {
@@ -14,7 +14,7 @@
       "limit": 98304
     },
     "Pool": {
-      "bytes": 338468,
+      "bytes": 342068,
       "limit": 344064
     }
   },

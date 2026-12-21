@@ -116,6 +116,13 @@ body.live main{padding-top:12px}
 <input type="file" id="file" accept="audio/*">
 </section>
 <section id="transfer" hidden>
+<small>PERSONAL BACKGROUND</small>
+<p>Choose a photo. The FM-1 keeps a dim copy behind Home, FX and Stage until restart. Big Screen can show it.</p>
+<label for="photo">Image · PNG, JPEG or WebP</label>
+<input type="file" id="photo" accept="image/png,image/jpeg,image/webp">
+<canvas id="preview" width="60" height="60" hidden style="width:144px;image-rendering:pixelated" aria-label="Cropped background"></canvas>
+<div class="row"><button id="applyBg" disabled>Send background</button><button id="clearBg">Reset background</button></div>
+<p id="bgStatus" role="status"></p>
 <small>WI-FI BACKUP · CITY DESIGNER</small>
 <p>Export the current cities, including unsaved edits. Use a trusted network. This connection is unencrypted.</p>
 <p>Stop Radio. On the FM-1, turn <b>SELECT</b> to <b>ALLOW BACKUP</b> and press <b>OCT+</b>. Download once within 30 seconds.</p>
@@ -399,5 +406,39 @@ $('snapshot').onclick=async function(){
   }catch(e){result.textContent=e.name==='Error'?e.message:'Connection lost. Try again.'}
   finally{clearTimeout(timer);this.disabled=false}
 };
+let picture,photoId=0;
+$('photo').onchange=async()=>{
+  const id=++photoId,f=$('photo').files[0],canvas=$('preview');
+  picture=null;canvas.hidden=$('applyBg').disabled=true;
+  try{
+    if(!f||f.size>12000000||!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error();
+    const img=await createImageBitmap(f);
+    if(id!==photoId){img.close();return}
+    const c=canvas.getContext('2d'),w=img.width,h=img.height,n=Math.min(w,h);
+    c.fillStyle='black';c.fillRect(0,0,60,60);
+    c.drawImage(img,(w-n)/2,(h-n)/2,n,n,0,0,60,60);img.close();
+    const frame=c.getImageData(0,0,60,60),d=frame.data;
+    picture=new Uint8Array(3600);
+    for(let i=0;i<3600;i++){
+      const j=4*i,r=d[j]>>5,g=d[j+1]>>5,b=d[j+2]>>6;
+      picture[i]=r*32+g*4+b;d[j]=r*8;d[j+1]=g*8;d[j+2]=b*16;
+    }
+    c.putImageData(frame,0,0);
+    canvas.hidden=$('applyBg').disabled=false;$('bgStatus').textContent='Preview ready.';
+  }catch{if(id===photoId)$('bgStatus').textContent='Choose a supported photo up to 12 MB.'}
+};
+async function background(data){
+  const status=$('bgStatus');
+  if(!paired||node||player||retry){status.textContent='Connect and stop Radio first.';return}
+  $('applyBg').disabled=$('clearBg').disabled=true;
+  try{
+    const r=await fetch('/background',{method:'POST',body:data,headers:{'X-MDMA':code},signal:AbortSignal.timeout(5000)});
+    if(!r.ok)throw Error();
+    status.textContent=data?'Sent. Press HOME on the FM-1.':'Original background restored.';
+  }catch{status.textContent='Check the Wi-Fi session and retry.'}
+  finally{$('applyBg').disabled=!picture;$('clearBg').disabled=false}
+}
+$('applyBg').onclick=()=>background(picture);
+$('clearBg').onclick=()=>background(null);
 </script>
 </html>

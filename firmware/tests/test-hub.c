@@ -6,6 +6,7 @@
 #include <string.h>
 #include "lwip/tcp.h"
 #include "mdma_hub.h"
+#include "mdma_background.h"
 
 enum { LOCAL=0xc0000201u, REMOTE=0xc0000202u };
 static uint32_t now,start,end,blocks;
@@ -105,6 +106,17 @@ int main(void)
     assert(!received);
     request(buf+7,n-7);
     assert(hub_connected() && !strcmp(hub_title(),"Test") && strstr(response,"200 OK"));
+    assert(!hub_background());
+    n=snprintf(buf,sizeof buf,"POST /background HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 3600\r\n\r\n",hub_code());
+    memset(buf+n,255,BG_SIZE);
+    request(buf,n+BG_SIZE);
+    assert(strstr(response,"200 OK") && hub_background()[BG_SIZE-1]==255);
+    uint16_t pixels[241]={0};
+    background_draw(pixels,1,hub_background());
+    assert(pixels[239]==0xc639 && pixels[240]==0);
+    n=snprintf(buf,sizeof buf,"POST /background HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 0\r\n\r\n",hub_code());
+    request(buf,n);
+    assert(!hub_background());
     n=snprintf(buf,sizeof buf,"POST /snapshot HTTP/1.1\r\nX-MDMA: %s\r\n\r\n",hub_code());
     request(buf,n);
     assert(!snapshots && strstr(response,"409") && !browser);

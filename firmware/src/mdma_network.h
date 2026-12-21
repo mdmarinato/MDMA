@@ -145,6 +145,9 @@ static void network_poll(void)
     unsigned revision=hub_revision();
     if(ip!=net.ip || state!=net.state || net.save!=save || net.audio!=audio || refresh || revision!=net.revision){
         bool link_changed=ip!=net.ip || state!=net.state;
+#ifdef MDMA_TARGET
+        if(revision!=net.revision && (page==PAGE_HOME || page==PAGE_FX || page==PAGE_STAGE))panel_show();
+#endif
         net.revision=revision;
         if(net.screen==NET_LIST && (state==NET_CONNECTED)!=(net.state==NET_CONNECTED))net.row=0;
         net.state=state;

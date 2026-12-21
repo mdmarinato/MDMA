@@ -37,6 +37,10 @@ def serve(route):
     req = route.request
     if req.url == origin:
         route.fulfill(content_type="text/html", body=html)
+    elif req.url == origin + "background":
+        assert req.headers.get("x-mdma") == "123456"
+        assert (req.post_data_buffer or b"") in (b"", bytes([224])*3600)
+        route.fulfill(status=200,body="000147F5")
     elif req.url == origin + "snapshot":
         assert req.method == "POST" and req.headers.get("x-mdma") == "123456"
         route.fulfill(content_type="application/octet-stream", body=project + checksum.to_bytes(4, "little"))
@@ -90,6 +94,16 @@ with sync_playwright() as playwright:
                 assert tip.count() == 0
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert len(seen) == 8
+        red = page.evaluate("""() => {
+          const c=document.createElement('canvas'),ctx=c.getContext('2d');
+          ctx.fillStyle='red';ctx.fillRect(0,0,c.width,c.height);
+          return c.toDataURL().split(',')[1];
+        }""")
+        page.set_input_files("#photo", {"name":"red.png","mimeType":"image/png","buffer":base64.b64decode(red)})
+        page.click("#applyBg")
+        page.get_by_text("Sent. Press HOME", exact=False).wait_for()
+        page.click("#clearBg")
+        page.get_by_text("Original background restored.", exact=True).wait_for()
         with page.expect_download() as backup:
             page.click("#snapshot")
         assert backup.value.suggested_filename == "MDMA-cities.json"

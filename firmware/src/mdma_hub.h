@@ -5,6 +5,7 @@
  * preset. The phone fetches and decodes audio, never a URL on the FM-1. */
 enum { HUB_BROWSER, HUB_NIGHTRIDE, HUB_FIP, HUB_ELECTRO, HUB_STOP, HUB_JAZZ, HUB_GROOVE, HUB_CHILL, HUB_RMF, HUB_DATAWAVE, HUB_BACKUP, HUB_COUNT };
 #if MDMA_NETWORK
+const uint8_t *hub_background(void);
 int hub_snapshot(uint8_t *dst,unsigned capacity);
 int hub_open(uint32_t ip);
 void hub_close(void);

@@ -40,6 +40,7 @@ static uint32_t panel_live_at;
 
 enum { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT };
 #include "mdma_access.h"
+#include "mdma_background.h"
 
 /* Preserve the canvas before cv_begin reuses it for a partial update. */
 static void panel_blit(int x,int y)
@@ -1089,6 +1090,10 @@ static void panel_render(void)
 
     const unsigned rows = header_only ? 38u : 240u;
     cv_begin(240, rows, PANEL_BG);
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+    if(page==PAGE_HOME || page==PAGE_FX || page==PAGE_STAGE)
+        background_draw(cv_px,rows,hub_background());
+#endif
     if(!prisma)panel_box(0, 0, 240, 240, panel_city_colour(active_city));
     switch (page) {
     case PAGE_HOME: case PAGE_FX: panel_home(); break;

@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Foreground-only raw lwIP service. No OS sockets, files, or remote writes
- * to the instrument. The only inbound data is a display label and PCM. */
+/* Foreground-only raw lwIP service. Photos live in RAM only. */
+#include "mdma_background.h"
+static uint8_t picture[BG_SIZE] __attribute__((section(".pool"),aligned(4)));
+static unsigned picture_active;
+const uint8_t *hub_background(void){return picture_active?picture:0;}
 #include "lwip/init.h"
 #include "lwip/tcp.h"
 #include "lwip/priv/tcp_priv.h"
@@ -18,7 +21,7 @@ uint32_t hub_random(void)
 }
 
 enum { HEADER_MAX=1536, BLOCK=8192, TITLE_MAX=28, CLIENTS=2 };
-enum { READING, PAGE, POLL, TITLE, PCM, STOP, SNAPSHOT, INVALID };
+enum { READING, PAGE, POLL, TITLE, PCM, STOP, SNAPSHOT, BACKGROUND, INVALID };
 typedef struct {
     struct tcp_pcb *pcb;
     uint32_t seen;
@@ -106,6 +109,7 @@ static unsigned parse(Client *c,uint32_t ip)
             if(equal(line,"POST /title HTTP/1.1"))kind=TITLE;
             if(equal(line,"POST /pcm HTTP/1.1"))kind=PCM;
             if(equal(line,"POST /stop HTTP/1.1"))kind=STOP;
+            if(equal(line,"POST /background HTTP/1.1"))kind=BACKGROUND;
             if(equal(line,"POST /snapshot HTTP/1.1"))kind=SNAPSHOT;
         }else if((p=field(line,"content-length:"))){
             if(has_length++ || !*p)return INVALID;
@@ -132,6 +136,7 @@ static unsigned parse(Client *c,uint32_t ip)
         return INVALID;
     }
     denied=0;
+    if(kind==BACKGROUND)return !c->needed || c->needed==BG_SIZE?BACKGROUND:INVALID;
     if(kind==PCM)return c->needed==BLOCK?PCM:INVALID;
     if(kind==TITLE)return c->needed && c->needed<=TITLE_MAX?TITLE:INVALID;
     return c->needed?INVALID:kind;
@@ -182,7 +187,11 @@ static err_t reply(Client *c)
         memset(c->body,0,4076);
         return finish(c,failed);
     }
-    if(c->route==TITLE){
+    if(c->route==BACKGROUND){
+        if(c->needed)memcpy(picture,c->body,BG_SIZE);
+        picture_active=c->needed!=0;
+        ++revision;
+    }else if(c->route==TITLE){
         for(unsigned i=0;i<c->needed;i++){
             unsigned b=c->body[i];
             title[i]=b>=32 && b<=126?(char)b:'?';

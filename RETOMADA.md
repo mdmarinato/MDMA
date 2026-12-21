@@ -8,7 +8,9 @@ Continue on `release/0.9.5`. The 0.9.2 baseline a0210ac contains PRs #29, #32, #
 - Checkpoint 2 · Chromium Hub tests passed. PI32v2 build with concurrent Wi-Fi and Classic receiver plus optional BLE MIDI input passed. Four focused suites passed, as did the BLE decoder and GATT simulation. Audio input remains the default.
 - Checkpoint 3 · A2DP headphone output linked with an exclusive loan of the receive buffer. Codec, handover, BLE, Reader and Big Screen simulations passed. SELECT changes Bluetooth roles when off. Headphones require Wi-Fi off. Test both startup orders and link quality on hardware.
 - Accessibility · [Open FM-1 Reader](https://charlesvestal.github.io/fm1-reader/) · [Português](docs/leitor-pt-BR.md) · [English](docs/accessibility.md). USB MIDI with SysEx, W for a full description, A to repeat.
-- Next · Rebuild and verify, check personal backgrounds against Mocky and validate on a physical FM-1.
+- Checkpoint 4 · Paused at user request. Native [Mocky-inspired](https://github.com/charlesvestal/fm1-mocky) background upload via paired Wi-Fi Hub, preview and reset. Session RAM only, 60 × 60 RGB332 behind Home, FX and Stage. Build and in-memory HTTP test passed. Remaining pool 1,996 bytes. Browser test, full verification and LCD suite interrupted. Twelve Advanced pages passed on checkpoint 3.
+- Next · Fix README, install and download pins for the numbered test image, update docs and rerun make check, make verify, Chromium and LCD. Public stable stays 0.8.5. Confirm on hardware before release.
+- Mobile · [Android](https://github.com/pfkellogg/fm1-big-screen-android) and [desktop](https://github.com/pfkellogg/fm1-big-screen) use the existing Big Screen v2 USB protocol. Physical validation pending. [Builds](https://github.com/pfkellogg/fm1-big-screen-builds) are references. [iPhone and iPad](https://github.com/davidpryan/FM1Mirror) require a separate fm1-base pack7 00 59 read-only mirror. Implement 0x50–52 with redaction and timeout, sharing the existing queue. No iOS support yet.
 
 ## Scope and remaining checks
 
