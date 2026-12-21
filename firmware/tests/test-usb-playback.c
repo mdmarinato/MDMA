@@ -16,10 +16,12 @@ static void fm1_usb_rx_sync(void) {}
 static void fm1_usb_set_ep4_rx(void *p) { FM1_USB_EP4_RADR = (uint32_t)(uintptr_t)p; }
 #ifdef MDMA_USB_INPUT_LABS
 #include "input.h"
+#include "input-bank.h"
 static InputLoop usb_take;
 static Input sources[SOURCES];
 void mdma_usb_input_frame(uint32_t epoch, unsigned valid, int16_t l, int16_t r)
 {
+    bank_frame(valid,l,r);
     sources[USB_IN] = (Input){{{l, r}}, epoch, valid};
     input_record(&usb_take, sources);
 }
@@ -71,6 +73,20 @@ static void interrupt_playback(int suspend)
 }
 
 #ifdef MDMA_USB_INPUT_LABS
+static void feed_bank(int sign)
+{
+    int32_t bus[512]={0};
+    for(unsigned i=0;i<45;i++)
+        mdma_usb_dma[i]=(uint32_t)(uint16_t)(8000*sign)<<16 | (uint16_t)(12000*sign);
+    if(sign){
+        for(unsigned i=0;i<12 && mdma_usb_write-mdma_usb_read<530;i++)packet(180);
+        assert(mdma_usb_write-mdma_usb_read>=530);
+    }
+    usb.suspended=!sign;
+    mdma_usb_mix(bus,256,4096);
+    usb.suspended=0;
+}
+
 static void test_usb_take(void)
 {
     int32_t bus[512];
@@ -175,6 +191,10 @@ int main(void)
 #ifdef MDMA_USB_INPUT_LABS
     (void)deck_process;
     test_usb_take();
+    mdma_usb_stream(0);mdma_usb_stream(1);
+    mdma_usb_mix(out,256,4096);
+    mdma_usb_level=0;
+    test_receiver_bank(feed_bank);
 #endif
     return 0;
 }

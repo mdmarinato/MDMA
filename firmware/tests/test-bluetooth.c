@@ -48,17 +48,31 @@ static unsigned fm1_sysvdd(void){return core;}
 
 #ifdef MDMA_BT_INPUT_LABS
 #include "input.h"
+#include "input-bank.h"
 
 static int16_t frames[256][2];
 static unsigned received,gaps,observe;
 
 void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r)
 {
+    bank_frame(valid,l,r);
     if(!observe)return;
     if(!valid){++gaps;return;}
     assert(!gaps && received<256);
     frames[received][0]=l;
     frames[received++][1]=r;
+}
+
+static void feed_bank(int sign)
+{
+    int32_t bus[512]={0};
+    btr_w=btr_r+(sign?BTR_TARGET:0);
+    for(unsigned i=0;i<300;i++){
+        unsigned j=(btr_r+i)&(BTR_RING-1);
+        btr_pcm[j][0]=12000*sign;
+        btr_pcm[j][1]=8000*sign;
+    }
+    mdma_bt_mix(bus,256);
 }
 
 static void test_bt_input(unsigned rate)
@@ -222,6 +236,7 @@ int main(void){
 #ifdef MDMA_BT_INPUT_LABS
     test_bt_input(44100);
     test_bt_input(48000);
+    test_receiver_bank(feed_bank);
 #endif
     mdma_bt_enable(0);
     brl.closing=1;
