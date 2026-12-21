@@ -95,8 +95,35 @@ index c08b00c..471142b 100644
  #endif
  
  static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
+diff --git a/firmware/src/store.h b/firmware/src/store.h
+index f26deb9..4a71f4d 100644
+--- a/firmware/src/store.h
++++ b/firmware/src/store.h
+@@ -38,8 +38,11 @@
+ #else
+ #define SETTINGS_AT 0x000FC000u                 /* (Felucca's globals area) */
+ #define BLOBS_AT 0x000F4000u
++#define WIFI_AT 0x000D2000u                     /* Two alternating 4 KiB records */
+ #define SLOTS_AT 0x00097000u                    /* (Felucca's main store, FL_DATA) */
+ #define FL_RANGE_OK(off, n) (FL_IN(off, n, FL_OTA_LO, FL_OTA_HI) || FL_IN(off, n, SETTINGS_AT, SETTINGS_AT + 0x1000u) || \
++                             FL_IN(off, n, WIFI_AT, WIFI_AT + 0x1000u) || \
++                             FL_IN(off, n, WIFI_AT + 0x1000u, WIFI_AT + 0x2000u) || \
+                              FL_IN(off, n, BLOBS_AT, BLOBS_AT + NBLOB * 0x1000u) || \
+                              FL_IN(off, n, SLOTS_AT, SLOTS_AT + NSLOT * SLOT_SECT * 0x1000u))
+ #endif
+@@ -65,5 +68,10 @@ static void smk_owner_tag(uint8_t tag[16])
+ }
+ #else
+ _Static_assert(SLOTS_AT >= FL_DATA_LO && SLOTS_AT + NSLOT * SLOT_SECT * 0x1000u <= FL_DATA_HI, "FM-1 store: slots outside FL_DATA");
++_Static_assert(SLOTS_AT + NSLOT * SLOT_SECT * 0x1000u <= WIFI_AT && WIFI_AT + 0x2000u <= FL_DATA_HI,
++               "FM-1 store: Wi-Fi outside data area or overlaps projects");
++_Static_assert(FL_GUARD(WIFI_AT, 4096u) && FL_GUARD(WIFI_AT + 4096u, 4096u)
++               && !FL_GUARD(WIFI_AT - 1u, 1u) && !FL_GUARD(WIFI_AT + 8191u, 2u)
++               && !FL_GUARD(WIFI_AT + 4095u, 2u), "FM-1 Wi-Fi sector boundaries");
+ _Static_assert(BLOBS_AT >= 0xEA000u && BLOBS_AT + NBLOB * 0x1000u <= SETTINGS_AT, "FM-1 store: blobs (free, below the settings)");
+ #endif
 diff --git a/tools/build.py b/tools/build.py
-index d143605..80aeee7 100644
+index d143605..00d817a 100644
 --- a/tools/build.py
 +++ b/tools/build.py
 @@ -55,11 +55,11 @@ SDK_SHA256 = {
@@ -113,16 +140,46 @@ index d143605..80aeee7 100644
  SCREEN_COLOUR = 0xB47F              # lilac, #B48CFF
  PRODUCT = "FM-1_990"                # Dinghy: 99N (OUR_LOADER in the installer wants FM-1_9NN). Your fork: pick your own
  VERSION = None                      # APP_VER for release builds
-@@ -187,7 +187,7 @@ def build_app():
+@@ -173,10 +173,29 @@ def build_app():
+             raise SystemExit("DATA_FAMILY: 1..7 of A-Z 0-9")
+         flags.append(f'-DDATA_FAMILY="{DATA_FAMILY}"')
+     flags += os.environ.get("DINGHY_DEFS", "").split()   # (a test build: DINGHY_DEFS=-DFELUCCA_UAC=0 ./build.sh)
++    flags.extend(["-DMDMA_RADIO=1", "-DMDMA_BT_TX=1", "-DMDMA_NETWORK=1"])
+     cmds = [("cc", "-c", FW / "crt0.S", "-o", OUT / "crt0.o"),
+             ("cc", "-c", FW / "hal" / "fm1_vec.S", "-o", OUT / "fm1_vec.o"),
+             ("cc", "-c", FW / "hal" / "fm1_isr.S", "-o", OUT / "fm1_isr.o"),
+             ("cc", *flags, "-c", FW / "src" / "dinghy.c", "-o", OUT / "dinghy.o")]
++    # The FM-1 radio stacks have their own HAL. Keep their headers out of
++    # the audio/platform translation unit and link a single application.
++    radio = SRC / "router" / "src"
++    common = ["-Irouter/src/bsp/chip", "-Irouter/src/include", "-Irouter/src/device", "-fdata-sections"]
++    bt = [*common, "-Irouter/src/bt/ble", "-Irouter/src/bt/br", "-Irouter/src/bt/br/sbc_dec",
++          "-Irouter/src/apps/fm1-audio-gateway/compat", "-fwrapv"]
++    drivers = [(FW / "src/mdma_network_driver.c", [*common, "-Irouter/src/wifi"]),
++               (FW / "src/mdma_bluetooth.c", bt), (FW / "src/mdma_bluetooth_tx.c", ["-Irouter/src/bsp/tx", *bt])]
++    drivers.extend((src, bt) for src in sorted((radio / "bt/br/sbc_dec").glob("*.c")))
++    tcp = ["-Ihub", "-Ihub/freestanding", "-Ilwip/src/include", "-fdata-sections"]
++    drivers.append((SRC / "hub/hub.c", tcp))
++    for unit in "timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr".split():
++        drivers.append((SRC / "lwip/src/core" / (unit + ".c"), tcp))
++    objects = []
++    for src, includes in drivers:
++        obj = OUT / (src.stem + ".o")
++        cmds.append(("cc", *includes, *flags, "-c", src, "-o", obj))
++        objects.append(obj)
+     tc_all(*cmds)
+     elf = OUT / "dinghy.elf"
+     ld = FW / "app.ld"
+@@ -187,7 +206,7 @@ def build_app():
          ld = OUT / "app.ld"
          ld.write_text(txt.replace("LENGTH = 0x8DFBC", f"LENGTH = {APP_SLOT:#X}".replace("0X", "0x")))
      tc("pi32v2/bin/ld", "--gc-sections", "-e", "_start", "-T", ld, OUT / "crt0.o", OUT / "fm1_vec.o",
 -       OUT / "fm1_isr.o", OUT / "dinghy.o", "-o", elf)
-+       OUT / "fm1_isr.o", OUT / "dinghy.o", "-Map", OUT / "mdma.map", "-o", elf)
++       OUT / "fm1_isr.o", OUT / "dinghy.o", *objects, "-Map", OUT / "mdma.map", "-o", elf)
      for sect in ("text.bin", "data.bin", "ramtext.bin"):
          (OUT / sect).unlink(missing_ok=True)
      *_, syms, dis, rt = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),
-@@ -319,14 +319,16 @@ def main():
+@@ -319,14 +338,16 @@ def main():
          BOARD_PREFIX[BOARD] = BOARD_PREFIX[BOARD].replace(MODELS["pro"], MODELS[model])
          suffix += "-" + model
      PRODUCT = BOARD_PREFIX[BOARD] + "0"
@@ -135,8 +192,8 @@ index d143605..80aeee7 100644
              raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix, one digit each")
          PRODUCT = BOARD_PREFIX[BOARD] + m[2]
 -        VERSION = m[1] + "." + m[2] + (m[3] or "")
-+        VERSION = a.release.upper()
 -        name = f"dinghy-{a.release}{suffix}.fwsc"
++        VERSION = a.release.upper()
 +        name = f"mdma-{a.release}{suffix}.fwsc"
 +    if BOARD == "fm1":
 +        PRODUCT = "FM-1_63900001" if "-rc" in (a.release or "") else "FM-1_63770001"

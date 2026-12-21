@@ -1,0 +1,228 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <assert.h>
+#define MDMA_ACCESS_TEST 1
+#define APP_VER "test"
+static bool access_send(const uint8_t *,unsigned);
+#define main panel_suite
+#include "test-panel.c"
+#undef main
+
+static uint16_t remote[240*240];
+static char spoken[1024];
+static unsigned speech,rectangles,frames,info,answers;
+static bool blocked;
+static uint8_t map_packet[120];
+static unsigned map_packets,map_bytes;
+static unsigned pair(const uint8_t *p){return p[0]+128*p[1];}
+static bool access_send(const uint8_t *p,unsigned n)
+{
+    if(blocked)return false;
+    assert(n>=6 && n<=156 && p[0]==240 && p[1]==125 && p[n-1]==247);
+    for(unsigned i=1;i<n-1;i++)assert(p[i]<128);
+    if(p[2]=='S' && p[3]=='R'){
+        if(p[4]==1){assert(p[5]==1 && !strcmp((const char *)p+6,"MDMA test"));answers++;}
+        else{
+            assert(p[4]==16 && n>7);
+            if(p[5])spoken[0]=0;
+            assert(strlen(spoken)+n<sizeof spoken);
+            strncat(spoken,(const char *)p+6,n-7);
+            speech++;
+        }
+        return true;
+    }
+    if(p[2]=='M' && p[3]=='P'){
+        assert(n<=sizeof map_packet);
+        memcpy(map_packet,p,n);map_packets++;map_bytes=n;
+        return true;
+    }
+    assert(p[2]=='B' && p[3]=='S');
+    if(p[4]==1){
+        assert(p[5]==2 && pair(p+6)==240 && pair(p+8)==240 && p[10]==0);
+        info++;
+    }else if(p[4]==3)frames++;
+    else{
+        assert(p[4]==2);
+        unsigned x=pair(p+5),y=pair(p+7),w=pair(p+9),h=pair(p+11),at=0;
+        assert(w && h && x+w<=240 && y+h<=240);
+        uint16_t colors[64]={0},last=0;
+        for(unsigned i=13;i<n-1;){
+            unsigned b=p[i++],count=1;
+            if(b<64)last=colors[b];
+            else if(b<96)count=b-63;
+            else if(b<112){assert(i<n-1);count=33+(b-96)*128+p[i++];}
+            else{
+                assert(b<116 && i+1<n-1);
+                last=(b-112)*16384+p[i]*128+p[i+1];i+=2;
+                colors[((last>>11)*3+((last>>5)&63)*5+(last&31)*7)%64]=last;
+            }
+            assert(at+count<=w*h);
+            while(count--){remote[(y+at/w)*240+x+at%w]=last;at++;}
+        }
+        assert(at==w*h);rectangles++;
+    }
+    return true;
+}
+static void drain(void)
+{
+    for(unsigned i=0;i<3000;i++){
+        access_poll(true);
+        if(!reader.pending && !reader.answer && !mirror.info && !mirror.blank &&
+           mirror.read==mirror.write && !mirror.changed)return;
+    }
+    assert(!"accessibility queue stalled");
+}
+static void draw(void)
+{
+    fm1_ms+=125;
+    access_poll(true);
+    panel_show();panel_render();
+    fm1_ms+=125;drain();
+}
+static void capture_map(void)
+{
+    const uint8_t start[]={0x7d,'M','P',0,17},keep[]={0x7d,'M','P',4,17},stop[]={0x7d,'M','P',3,17};
+    page=PAGE_STAGE;advanced_detail=false;active_city=0;playing_city=2;live_scene=1;
+    fm1_ms=1000;mdma_audio_frame=0xfffffff0u;
+    assert(access_request(start,sizeof start));
+    blocked=true;access_poll(true);assert(!map_packets);
+    fm1_ms+=50;blocked=false;access_poll(true);
+    assert(map_packets==1 && map_bytes==104 && map_packet[4]==1 && map_packet[5]==17);
+    assert(map_packet[6]==112 && map_packet[10]==15);
+    assert(map_packet[11]==0 && map_packet[12]==2 && map_packet[13]==1);
+    assert(map_packet[19]==63 && map_packet[20]==1); /* Vocal present; empty Sample absent. */
+    fm1_ms+=50;access_poll(true);assert(map_packets==1);
+    panel_mix[0][0][MIX_PAN]=33;
+    fm1_ms+=50;mdma_audio_frame=12;
+    access_poll(true);
+    assert(map_packets==2 && map_packet[4]==2 && map_packet[6]==12 && map_packet[10]==0);
+    unsigned matched=0;
+    for(unsigned i=11;i<map_bytes-1;i+=2)matched|=map_packet[i]==12 && map_packet[i+1]==33;
+    assert(matched);
+    page=PAGE_ADVANCED;advanced_row=ADV_WIFI;advanced_detail=true;
+    fm1_ms+=50;access_poll(true);assert(map_packets==2);
+    assert(access_request(keep,sizeof keep));
+    page=PAGE_STAGE;advanced_detail=false;fm1_ms+=50;access_poll(true);
+    assert(map_packets==3 && map_packet[4]==1);
+    assert(access_request(stop,sizeof stop));
+    fm1_ms+=50;access_poll(true);assert(!map_capture.active && map_packets==3);
+    assert(access_request(start,sizeof start));fm1_ms+=MAP_LEASE;access_poll(true);
+    assert(!map_capture.active && map_packets==3);
+    page=PAGE_HOME;active_city=playing_city=live_scene=0;
+}
+
+int main(void)
+{
+    capture_map();
+    panel_defaults();groove_publish();
+    const uint8_t hello[]={125,'S','R',1,1},where[]={125,'S','R',3},bye[]={125,'S','R',2};
+    const uint8_t view[]={125,'B','S',0,2,3},backup[]={125,'M','D','M','A',1};
+    assert(!access_request(backup,sizeof backup));
+    draw();assert(!rectangles && !speech && !answers);
+    assert(access_request(hello,sizeof hello));draw();
+    assert(answers==1 && strstr(spoken,"List") && strstr(spoken,"VOLUME"));
+    unsigned said=speech;
+    draw();assert(speech==said);
+    access_request(where,sizeof where);draw();assert(speech>said);
+    vocal_focus=true;
+    knob_bank=BANK_FX;access_request(where,sizeof where);draw();
+    assert(strstr(spoken,"REVERB") && !strstr(spoken,"PITCH"));
+    knob_bank=BANK_EQ;access_request(where,sizeof where);draw();
+    assert(strstr(spoken,"LOW MID") && !strstr(spoken,"PITCH"));
+    knob_bank=BANK_MIX;access_request(where,sizeof where);draw();
+    assert(strstr(spoken,"VOLUME") && !strstr(spoken,"PITCH"));
+    knob_bank=BANK_SOUND;access_request(where,sizeof where);draw();
+    assert(strstr(spoken,"PITCH") && !strstr(spoken,"REVERB"));
+    knob_bank=BANK_MIX;
+    vocal_focus=false;
+    page=PAGE_GLO;
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
+        access_request(hello,sizeof hello);
+        global_row=GLO_CLOCK;draw();
+        assert(strstr(spoken,"CLOCK") && !strstr(spoken,"SOUND"));
+        global_row=GLO_SYSTEM;draw();
+        assert(strstr(spoken,"Octave plus OPEN SYSTEM") && !strstr(spoken,"CITIES"));
+        global_row=GLO_MIDI;draw();
+        assert(!strstr(spoken,"Octave plus Octave plus"));
+        global_row=GLO_ADVANCED;draw();
+        assert(!strcmp(spoken,"GLOBAL City Buzios ADVANCED Octave plus OPEN ADVANCED"));
+        global_confirmation=GLO_RESET+1;draw();
+        assert(strstr(spoken,"RESET") && strstr(spoken,"Octave plus CONFIRM"));
+        global_confirmation=0;
+    }
+    page=PAGE_ADVANCED;advanced_row=ADV_MIXER;advanced_detail=true;draw();
+    assert(strstr(spoken,"MIXER") && strstr(spoken,"FILTER"));
+    enc[ENC_KNOB1]=-10;panel_scan_knobs();said=speech;
+    fm1_ms+=120;panel_show();panel_render();access_poll(true);
+    assert(speech==said);fm1_ms+=120;drain();assert(speech>said);
+    assert(strstr(spoken,"VOLUME") && !strstr(spoken,"FILTER"));
+    access_request(where,sizeof where);draw();
+    assert(strstr(spoken,"VOLUME") && strstr(spoken,"FILTER"));
+    glo_held=true;glo_at=fm1_ms-1000;draw();
+    assert(strstr(spoken,"Help") && strstr(spoken,"CHANGE CITY"));
+    glo_held=false;
+    access_request(view,sizeof view);drain();assert(info==1);
+    for(unsigned i=0;i<240*240;i++)cv_px[i]=i%12?0x1234:0x5678;
+    mirror_region(0,0,240,240,cv_px);
+    blocked=true;access_poll(true);assert(!mirror.read);
+    blocked=false;drain();assert(frames && rectangles);
+    for(unsigned i=0;i<240*240;i++)assert(remote[i]==(i%12?0x3412:0x7856));
+    unsigned before=rectangles;
+    mirror_region(0,0,240,240,cv_px);drain();
+    assert(before==rectangles);
+    cv_px[1]=0x2211;
+    mirror_region(0,0,240,240,cv_px);drain();
+    assert(rectangles==before+1 && remote[1]==0x1122);
+    for(unsigned i=0;i<240*240;i++)cv_px[i]=(uint16_t)(i*46337u);
+    /* Deliberately overflow the staging buffer and complete successive redraws. */
+    for(unsigned pass=0;pass<20;pass++){
+        mirror_region(0,0,240,240,cv_px);drain();
+        if(!mirror.redraw)break;
+    }
+    assert(!mirror.redraw);
+    for(unsigned i=0;i<240*240;i++)assert(remote[i]==(uint16_t)(cv_px[i]<<8|cv_px[i]>>8));
+    access_request(hello,sizeof hello);access_request(view,sizeof view);
+    advanced_row=ADV_WIFI;net.screen=NET_PASS;strcpy(net.ssid,"PRIVATE NAME");
+    strcpy(net.input,"privatepass");net.len=11;draw();
+    assert(strstr(spoken,"Private password") && !strstr(spoken,"PRIVATE NAME") && !strstr(spoken,"privatepass"));
+    for(unsigned i=0;i<240*240;i++)assert(!remote[i]);
+    net.ip=0xC0000201u;net.screen=NET_LIST;net.state=NET_CONNECTED;net.row=NET_WEB_ROW;draw();
+    assert(strstr(spoken,"Open Radio") && !strstr(spoken,"192.0.2.1"));
+    before=rectangles;advanced_row=ADV_RADIO;draw();
+    assert(rectangles==before && strstr(spoken,"Radio"));
+    advanced_row=ADV_BT;bt_role=BT_MIDI;draw();
+    assert(rectangles==before && strstr(spoken,"BLE MIDI input"));
+    bt_role=BT_HEADPHONES;draw();
+    assert(rectangles==before && strstr(spoken,"Headphones"));
+    bt_role=BT_RECEIVE;
+    advanced_detail=false;draw();assert(rectangles>before);
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
+        for(page=PAGE_HOME;page<=PAGE_ADVANCED;page++){
+            access_request(hello,sizeof hello);
+            access_request(where,sizeof where);
+            draw();assert(spoken[0]);
+            if(page==PAGE_SEQ)assert(strstr(spoken,"Sequencer"));
+            if(page==PAGE_ADVANCED)assert(strstr(spoken,"ADVANCED"));
+            if(page==PAGE_LAB){
+                for(lab_tab=0;lab_tab<=LAB_SYSTEM;lab_tab++){
+                    access_request(hello,sizeof hello);access_request(where,sizeof where);
+                    draw();assert(spoken[0]);
+                    if(lab_tab==LAB_ENV)assert(strstr(spoken,"ENVELOPE"));
+                }
+                lab_tab=0;
+            }
+        }
+    }
+    access_request(bye,sizeof bye);assert(!reader.active);
+    fm1_ms=UINT32_MAX-1;access_request(hello,sizeof hello);access_request(view,sizeof view);
+    fm1_ms+=3001;access_poll(true);assert(!mirror.active && reader.active);
+    fm1_ms+=2000;access_poll(true);assert(!reader.active);
+    access_request(hello,sizeof hello);access_request(view,sizeof view);
+    access_poll(false);assert(!reader.active && !mirror.active);
+    puts("Reader v1, Big Screen v2, backpressure, pixel recovery, privacy and expiry passed");
+}

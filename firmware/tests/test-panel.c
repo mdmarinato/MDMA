@@ -30,13 +30,14 @@ static int32_t fm1_enc_take(unsigned e){int32_t v=enc[e];enc[e]=0;return v;}
 static uint32_t fm1_ms;
 static volatile uint32_t mdma_audio_max_ticks;
 static uint16_t cv_px[240*240];
+static unsigned cv_w=240,cv_h=240; static int cv_oy;
 #define RGB(r,g,b) ((uint16_t)((((r)>>3)<<11)|(((g)>>2)<<5)|((b)>>3)))
 #define C_WHITE 0xffff
 #define C_BLACK 0
 static void cv_rect(int x,int y,int w,int h,uint16_t c){(void)x;(void)y;(void)w;(void)h;(void)c;}
 static void cv_pset(int x,int y,uint16_t c){(void)x;(void)y;(void)c;}
 static void cv_line(int a,int b,int c,int d,uint16_t e){(void)a;(void)b;(void)c;(void)d;(void)e;}
-static void cv_begin(int w,int h,uint16_t c){(void)w;(void)h;(void)c;}
+static void cv_begin(int w,int h,uint16_t c){cv_w=w;cv_h=h;(void)c;}
 static void cv_blit(int x,int y){(void)x;(void)y;}
 static void lcd_blit(int x,int y,int w,int h,uint16_t*p){(void)x;(void)y;(void)w;(void)h;(void)p;}
 static volatile int32_t master_q12=2048;static unsigned qa_clock_count;
@@ -210,6 +211,18 @@ int main(void){
     page=PAGE_HOME;fm1_ms+=1000;press(BTN_OCT_UP);fm1_ms+=100;release(BTN_OCT_UP);
     assert(groove_edits[active_city].bpm==bpm+1);
     groove_edits[active_city].bpm=(uint8_t)bpm;
+    /* Interrupted tempo bends must not leak into SAVE or another strip. */
+    for(unsigned manual=0;manual<2;manual++)for(unsigned save=0;save<2;save++){
+        page=PAGE_HOME;knob_bank=BANK_MIX;global_release=manual;
+        groove_edits[active_city].bpm=120;
+        press(BTN_OCT_UP);fm1_ms+=1750;panel_buttons(0,0);
+        assert(groove_edits[active_city].bpm==180);
+        if(save)press(BTN_SAVE);
+        else {enc[ENC_SELECT]=1;panel_scan_knobs();}
+        release(BTN_OCT_UP);
+        assert(!tempo_direction && groove_edits[active_city].bpm==(manual?180:120));
+    }
+    page=PAGE_HOME;global_release=0;groove_edits[active_city].bpm=(uint8_t)bpm;
     /* Solo and mute are momentary on HOME, STAGE and MIX only. */
     selected_layer=1;
     for(unsigned p=0;p<3;++p){
@@ -259,9 +272,10 @@ int main(void){
         }
     }
     knob_bank=BANK_MIX;
-    global_row=GLO_SWING;
-    panel_adjust_global(50);assert(city_swing[active_city]==40);
-    panel_adjust_global(-50);assert(!city_swing[active_city]);
+    page=PAGE_ADVANCED;advanced_row=ADV_CITY_TEMPO;advanced_detail=true;
+    enc[ENC_KNOB3]=50;panel_scan_knobs();assert(global_swing==40);
+    enc[ENC_KNOB3]=-50;panel_scan_knobs();assert(!global_swing);
+    page=PAGE_HOME;advanced_detail=false;
 
     /* In SAVE, ALGORITHM changes the scope on the main row and selects the action on the POINT row. */
     page=PAGE_SAVE;save_row=save_kind=save_action=0;save_current_city=false;
@@ -292,7 +306,7 @@ int main(void){
 
     /* MIXER calibration displays the audio load and resets the peak on entry. */
     page=PAGE_MIX;mix_calibration=true;mdma_audio_max_ticks=240u*900u;panel_dirty=true;panel_render();
-    press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_SEL);enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_SEL);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
+    press(BTN_REC);assert(!mix_calibration);mdma_audio_max_ticks=5;press(BTN_SEL);enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);assert(mix_calibration && mdma_audio_max_ticks==0);mix_calibration=false;
 
     /* 256 stereo frames give 5802.67 us at 544 ticks per frame. */
     int32_t block[512]={0};

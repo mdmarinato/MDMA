@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Check the standalone editor without a server, network or MIDI device."""
+import io
 import json
+import struct
+import wave
+from zipfile import ZipFile
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -119,6 +123,59 @@ def check_patterns(page):
     assert page.is_hidden("#upgrade") and page.is_disabled("#undo")
 
 
+def check_backing(page, folder):
+    def render(source):
+        page.select_option("#bounce", str(source))
+        page.click("#render")
+        page.wait_for_function("!document.querySelector('#work').disabled", timeout=90000)
+
+    def save_link(selector):
+        with page.expect_download() as download:
+            page.click(selector)
+        return download.value.path().read_bytes()
+
+    def read_pcm(data):
+        with wave.open(io.BytesIO(data), "rb") as wav:
+            assert (wav.getnchannels(), wav.getframerate(), wav.getsampwidth()) == (2, 44100, 2)
+            return wav.readframes(wav.getnframes())
+
+    before = page.evaluate("Array.from(bytes)")
+    with ZipFile(io.BytesIO(save_link("#tracks .archive"))) as archive:
+        assert len(archive.namelist()) == 6 and archive.testzip() is None
+        stems = {name: archive.read(name) for name in archive.namelist()}
+    path = folder / "tiny-test.wav"
+    with wave.open(str(path), "wb") as wav:
+        wav.setparams((1, 2, 44100, 441, "NONE", ""))
+        wav.writeframes(struct.pack("<h", 2000) * 441)
+    page.set_input_files("#wav", str(path))
+    page.wait_for_selector("#clipControls")
+    page.set_input_files("#wav", dict(name="bad.wav", mimeType="audio/wav", buffer=b"bad"))
+    page.wait_for_function("document.querySelector('#clipMessage').textContent.startsWith('Choose')")
+    assert "tiny-test.wav" in page.inner_text("#clipInfo")
+    render(8)
+    pcm = read_pcm(save_link("#tracks a"))
+    assert pcm[:441*4] == struct.pack("<hh", 1000, 1000) * 441 and not any(pcm[441*4:])
+    page.select_option("#clipMode", "Loop")
+    page.fill("#clipGain", "25")
+    render(7)
+    with ZipFile(io.BytesIO(save_link("#tracks .archive"))) as archive:
+        assert len(archive.namelist()) == 7 and archive.testzip() is None
+        for name, data in stems.items():
+            assert archive.read(name) == data
+        clip = read_pcm(archive.read(next(n for n in archive.namelist() if "-Backing-" in n)))
+        assert clip == struct.pack("<hh", 500, 500) * (len(pcm)//4)
+    render(0)
+    mixed = read_pcm(save_link("#tracks a"))
+    page.set_viewport_size({"width": 320, "height": 812})
+    assert page.evaluate("document.documentElement.scrollWidth") == 320
+    page.click("#removeClip")
+    render(0)
+    dry = read_pcm(save_link("#tracks a"))
+    assert len(mixed) == len(dry) == len(clip)
+    assert struct.unpack_from("<h", mixed)[0] == struct.unpack_from("<h", dry)[0] + 500
+    assert page.evaluate("Array.from(bytes)") == before
+
+
 def check(engine, folder):
     options = {"executable_path": os.environ["CHROMIUM"]} if engine.name == "chromium" and os.getenv("CHROMIUM") else {}
     browser = engine.launch(headless=True, **options)
@@ -208,6 +265,7 @@ def check(engine, folder):
     page.click("#render")
     page.wait_for_function("!document.querySelector('#work').disabled", timeout=90000)
     assert page.locator("audio").count() == 6, page.locator("#report").inner_text()
+    check_backing(page, folder)
     page.click("#notes")
     page.wait_for_function("!document.querySelector('#work').disabled", timeout=90000)
     with page.expect_download() as download:
@@ -218,7 +276,7 @@ def check(engine, folder):
     page.set_viewport_size({"width": 375, "height": 812})
     assert page.evaluate("document.documentElement.scrollWidth") == 375
     assert not errors, errors
-    print(engine.name, browser.version, "mock SysEx backups, migration, paste A/B, rotation, bank and scene A/B, playhead, score, six stems, MIDI and mobile width passed", flush=True)
+    print(engine.name, browser.version, "mock SysEx backups, migration, paste A/B, rotation, bank and scene A/B, playhead, score, WAV import, six and seven-stem ZIP, MIDI and mobile width passed", flush=True)
     browser.close()
     return path.read_bytes()
 

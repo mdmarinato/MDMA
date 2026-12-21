@@ -1,5 +1,7 @@
 # Install MDMA on the M-VAVE FM-1
 
+[0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Verification](qualification.md)
+
 ## Verify 0.9.9 Beta
 
 **[0.9.9 Beta · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) · [Physical test checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
@@ -12,7 +14,18 @@
 
 The full manifest checks all five downloads. [Install over USB](#install-over-usb) after verifying the firmware.
 
-## Previous stable 0.8.5
+## Archived test MDMA 0.9.6
+
+[Download the test firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc) · [Save the matching editor as backup.html](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html) · [Test notes](../downloads/v0.9.6/README.md)
+
+Back up your cities and keep the original JSON. Use the FM-1 updater's local file picker and verify `FM-1_63770001`. Start with MASTER low. Select the downloaded file explicitly, since the catalog can offer the stable version. Compare SHA-256 with the two values below. The test [checksum file](../downloads/v0.9.6/SHA256SUMS) uses a path relative to the repository root.
+
+```text
+ecaa6ef13ac8a30b6bee732f5a35057b11112d40c9c9f7741a9b049195121531  mdma-0.9.6.fwsc
+e1b55ea4e83e6e8497cc0db83047c2beabab35c6b5a607b40cbf171c652f018d  backup.html
+```
+
+## Stable firmware
 
 **[Download mdma-0.8.5.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · Stable 0.8.5 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [Install over USB](#install-over-usb) · [Recovery](#recovery)
 

@@ -17,7 +17,7 @@ TESTS = Path(__file__).resolve().parent
 FW = TESTS.parent
 ROOT = FW.parent
 BUILD = ROOT / "build"
-QUICK = ("storage", "project", "studio", "panel", "lab", "performance", "cities", "export")
+QUICK = ("storage", "project", "studio", "panel", "lab", "performance", "advanced", "access", "mobile", "vocal", "monitor", "router", "usb-playback", "capture", "bluetooth", "wifi", "network-native", "creative", "cities", "export")
 MODES = ("studio", "city", "stress", "lab", "eq", "dry", "roll", "live")
 
 
@@ -57,7 +57,8 @@ def emu_jobs(dist, image, work):
     if not all((dist / f).is_file() for f in ("fm1_web.wasm", "jit.js")):
         raise SystemExit("Set EMU_DIR to the directory with fm1_web.wasm and jit.js")
     old = ROOT / "downloads/v0.5.7/mdma-0.5.7.fwsc"
-    jobs = {"lcd": [["node", TESTS / "test-lcd.mjs", dist, image]]}
+    jobs = {"lcd": [["node", TESTS / "test-lcd.mjs", dist, image]],
+            "modes": [["node", TESTS / "test-modes.mjs", dist, image]]}
     for mode in MODES:
         for clock in ("60", "100"):
             if mode == "live":
@@ -85,14 +86,19 @@ def run(args):
         if args.mode == "quick":
             jobs = quick_jobs(work)
         else:
-            manifest = FW / "candidate.sha256"
+            manifest = FW / "preview.sha256"
+            if not manifest.exists():
+                manifest = FW / "candidate.sha256"
             if not manifest.exists():
                 manifest = FW / "release.sha256"
             expected, filename = manifest.read_text().split()
             image = args.image or BUILD / filename
             if not image.is_file() or hashlib.sha256(image.read_bytes()).hexdigest() != expected:
                 raise SystemExit(f"Expected verified {filename}. Build it and check {manifest.name} first.")
-            summary.update(firmware=filename, sha256=expected)
+            summary.update(firmware=filename, sha256=expected, emulator={
+                file: hashlib.sha256((args.dist / file).read_bytes()).hexdigest()
+                for file in ("jit.js", "fm1_web.wasm")
+            })
             jobs = emu_jobs(args.dist, image, work)
 
         def execute(name):

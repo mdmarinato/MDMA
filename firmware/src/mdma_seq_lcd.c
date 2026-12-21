@@ -50,12 +50,16 @@ static void panel_seq(void)
         return;
     }
     const char *transfer=seq_held && !seq_fired && held_seq_step==16?
-        seq_layer?"OCTAVE - COPY     OCTAVE + PASTE":"OCT- COPY   OCT+ PASTE   SEL MUTES":0;
+        seq_layer?"OCT- COPY     OCT+ PASTE":"OCT- COPY   OCT+ PASTE   SEL MUTES":0;
     if(seq_layer){
         for(unsigned i=0;i<16;i++){
             int x=8+56*(i%4), y=69+36*(i/4);
             int note=melody_value(active_city,seq_layer,variation,i);
             bool held=held_seq_step==i;
+            if(held || held_seq_step>=16){
+                if(note>0)reader_number(note);
+                else reader_word(note==STEP_TIE?"Tie":note==STEP_REST?"Rest":"Auto");
+            }
             char digits[6],index[6];
             *panel_uint(digits,note>0?note:0)=0;
             *panel_uint(index,i+1)=0;
@@ -89,7 +93,17 @@ static void panel_seq(void)
         const int y = 78 + 23 * lane;
         panel_row(y, 21, lane == drum_lane, colour);
         const bool muted=drum_muted(lane);
-        uint16_t lane_ink=prisma?layer_ink[layer_order[lane]]:PANEL_HIT;
+        if(lane==drum_lane){
+            reader_word(drum_names[lane]);
+            if(muted)reader_word("Muted");
+            if(held_seq_step<16)reader_word(mask&(1u<<held_seq_step)?"Hit":"Rest");
+            else if(!mask)reader_word("Empty");
+            else{
+                reader_word("Hits");
+                for(unsigned k=0;k<16;k++)if(mask&(1u<<k))reader_number(k+1);
+            }
+        }
+        uint16_t lane_ink=panel_skin!=SKIN_CLASSIC?layer_ink[layer_order[lane]]:PANEL_HIT;
         if(muted){
             cv_line(9,y+8,13,y+12,C_WHITE);cv_line(9,y+12,13,y+8,C_WHITE);
         }
@@ -101,7 +115,7 @@ static void panel_seq(void)
             const int h=velocity<0?10+velocity*6/10:10+velocity*2/10;
             if(step && !(step%4))cv_rect(x-2,y+3,1,15,PANEL_OFF);
             if(hit && muted)panel_box(x,y+4,8,10,PANEL_OFF);
-            else if(prisma){
+            else if(panel_skin!=SKIN_CLASSIC){
                 if(hit)soft_rect(x,y+14-h,8,h,lane_ink);
                 else soft_rect(x,y+4,8,10,step%4?PANEL_DIM:RGB(87,94,97));
             }else{
@@ -136,7 +150,7 @@ static void panel_seq(void)
         const char *state=transfer?transfer:shape_full?"STEP MEMORY FULL":panel_event?panel_event:
             drum_solo?"DRUM SOLO":0;
         if(state)panel_hint(state,colour);
-        else if(prisma){
+        else if(panel_skin!=SKIN_CLASSIC){
             static const char *const actions[]={"GENERATE","LISTEN","APPLY","LAYER"};
             const bool pending=draft_matches(active_city,slot);
             for(unsigned i=0;i<4;i++){
@@ -145,15 +159,15 @@ static void panel_seq(void)
                 panel_text(x+27,223,1,pending && (i==1 || i==2)?C_WHITE:colour,ALIGN_CENTER,actions[i]);
             }
             panel_text(120,236,1,pending?colour:PANEL_OFF,ALIGN_CENTER,pending?
-                (draft.preview?"LISTENING   K2/K3 LEFT CANCEL":"NEW RHYTHM   K2/K3 LEFT CANCEL"):
+                (draft.preview?"LISTENING   KNOB 2 OR 3 LEFT CANCEL":"NEW RHYTHM   KNOB 2 OR 3 LEFT CANCEL"):
                 (drum_mutes==63?"ALL DRUMS MUTED":"HOLD STEP TO EDIT"));
         }
         else if(draft_matches(active_city,slot)){
-            panel_text(120,221,1,colour,ALIGN_CENTER,draft.preview?"LISTENING TO NEW RHYTHM":"NEW RHYTHM   K2 RIGHT LISTEN");
-            panel_text(120,234,1,C_WHITE,ALIGN_CENTER,"K3 RIGHT APPLY   K2/K3 LEFT CANCEL");
+            panel_text(120,221,1,colour,ALIGN_CENTER,draft.preview?"LISTENING TO NEW RHYTHM":"NEW RHYTHM   KNOB 2 RIGHT LISTEN");
+            panel_text(120,234,1,C_WHITE,ALIGN_CENTER,"KNOB 3 APPLY   2 OR 3 LEFT CANCEL");
         }else{
-            panel_text(120,221,1,colour,ALIGN_CENTER,"K1 GENERATE   K2 LISTEN   K3 APPLY");
-            panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,drum_mutes==63?"ALL DRUMS MUTED   K4 LAYER":"K4 LAYER    HOLD STEP TO EDIT");
+            panel_text(120,221,1,colour,ALIGN_CENTER,"KNOBS   1 GENERATE  2 LISTEN  3 APPLY");
+            panel_text(120,234,1,PANEL_OFF,ALIGN_CENTER,drum_mutes==63?"ALL DRUMS MUTED   KNOB 4 LAYER":"KNOB 4 LAYER    HOLD STEP TO EDIT");
         }
     }
 }

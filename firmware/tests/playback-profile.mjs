@@ -31,8 +31,17 @@ function render(sec,label){
    if(end.late!==start.late || end.starved!==start.starved || short || !len || !Number.isFinite(sum) || (label==="idle"?peak>0:sum===0))process.exitCode=1;
    console.log(label,JSON.stringify({clock:hz,ms,idle:Math.round(100*idle),busyMHz:Math.round(hz*(1-idle)*10)/10,short,starved:end.starved-start.starved,peak:+peak.toFixed(4),rms:+Math.sqrt(sum/len).toFixed(4),blocks:end.count-start.count,late:end.late-start.late,peakUs:Math.round(end.max),speed:+(ms/time).toFixed(2)}));
  }
+ return {peak,len};
 }
-render(2);
+// A clean image announces itself at boot. Observe that signal and its end
+// before starting the independent, four-second idle measurement.
+let heardIntro=false, quietWindows=0;
+for(let window=0;window<24 && quietWindows<2;window++){
+ const {peak,len}=render(.25);
+ if(peak>.0005)heardIntro=true;
+ quietWindows=heardIntro && len && peak===0?quietWindows+1:0;
+}
+if(!heardIntro || quietWindows<2)throw Error('Boot announcement missing or did not finish');
 const mem=Buffer.from(x.memory.buffer);let pos=-1;
 while((pos=mem.indexOf(Buffer.from('0b111da942a711f7','hex'),pos+1))>=0)if(mem.readUInt32LE(pos+12))mark=pos;
 if(!mark)throw Error('missing timing counters');

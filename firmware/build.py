@@ -16,9 +16,12 @@ import tempfile
 
 from memory_report import measure
 
+
 FIRMWARE = Path(__file__).resolve().parent
 OUT = FIRMWARE.parent / "build"
 CACHE = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "mdma"
+ROUTER_URL = "https://github.com/maxravedj/fm1-audio-router.git"
+ROUTER_REV = "db71f370aa3b327e298b818855ba952dd3b9948f"
 TOOLCHAIN = "toolchain-20260730.1"
 ARCHIVE = TOOLCHAIN + ".tar.xz"
 MIRROR = "https://github.com/DimmKirr/setup-fm1-toolchain/releases/download"
@@ -35,12 +38,16 @@ SDK_FILES = {
 
 def release():
     # A test build must never borrow the published version or overwrite its digest.
-    candidate = FIRMWARE / "candidate.sha256"
-    manifest = candidate if candidate.exists() else FIRMWARE / "release.sha256"
+    manifest = next(FIRMWARE / name for name in ("preview.sha256", "candidate.sha256", "release.sha256")
+                    if (FIRMWARE / name).is_file())
     entry = manifest.read_text().strip()
     match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d+\.\d+\.\d+(?:-rc[0-9]+)?)\.fwsc", entry)
-    if not match or ("-rc" in match[2]) != (manifest == candidate):
+    if not match or (manifest.name == "release.sha256" and "-rc" in match[2]):
         raise SystemExit(f"Invalid firmware version or digest in {manifest}")
+    if manifest.name != "release.sha256":
+        stable = (FIRMWARE / "release.sha256").read_text().split()[1]
+        if stable == "mdma-" + match[2] + ".fwsc":
+            raise SystemExit("Test firmware must have a distinct version")
     return match.groups()
 
 
@@ -119,10 +126,30 @@ def dependencies(work):
     return compiler, sdk
 
 
+def prepare_radio(source):
+    # Link only the hardware drivers and SBC decoder into the synth. There is
+    # no router application build, boot request or executable payload.
+    root = source / "router"
+    subprocess.run(["git", "init", "--quiet", root], check=True)
+    subprocess.run(["git", "fetch", "--quiet", "--depth=1", "--no-tags",
+                    ROUTER_URL, ROUTER_REV], cwd=root, check=True)
+    subprocess.run(["git", "checkout", "--quiet", "--detach", ROUTER_REV], cwd=root, check=True)
+    # Retain the RC1 record magic, ownership checks and interrupted-write
+    # protection. No app sources, linker scripts or launch code are applied.
+    subprocess.run(["git", "apply", "--include=src/device/storage.c",
+                    FIRMWARE / "patches/advanced.patch"], cwd=root, check=True)
+    subprocess.run(["git", "apply", FIRMWARE / "patches/hub.patch"], cwd=root, check=True)
+    subprocess.run([sys.executable, FIRMWARE / "tools/mdma_bt_vectors.py", root], check=True)
+    shutil.copyfile(root / "src/bsp/chip/ble_rf_tables_v15.h",
+                    source / "firmware/gen/ble_rf_tables.h")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["doctor", "build", "test", "verify", "emulator"])
-    parser.add_argument("--candidate", help="Stage a new x.y.z-rcN build without altering either manifest")
+    stage = parser.add_mutually_exclusive_group()
+    stage.add_argument("--stage-release", help="Build a numbered release before recording its digest")
+    stage.add_argument("--candidate", help="Stage a new x.y.z-rcN build without altering either manifest")
     args = parser.parse_args()
     mode = args.mode
     expected, version = release()
@@ -130,6 +157,10 @@ def main():
         if mode != "build" or not re.fullmatch(r"\d+\.\d+\.\d+-rc[1-9]\d*", args.candidate):
             parser.error("--candidate requires build and a version such as 0.8.5-rc1")
         version = args.candidate
+    if args.stage_release is not None:
+        if mode != "build" or not re.fullmatch(r"\d\.\d\.\d(?:-final)?", args.stage_release):
+            parser.error("--stage-release requires build and a version such as 0.9.8 or 0.9.8-final")
+        version = args.stage_release
     check_tools(mode)
     if mode == "doctor":
         with tempfile.TemporaryDirectory() as temp:
@@ -153,6 +184,8 @@ def main():
         subprocess.run([FIRMWARE / "prepare-dinghy.sh", source], check=True)
         tests = [FIRMWARE / "tests/run-all.sh"]
         if mode != "test":
+            prepare_radio(source)
+            subprocess.run([sys.executable, FIRMWARE / "hub/prepare.py", source], check=True)
             env = dict(os.environ, JIELI_TOOLCHAIN=str(compiler), AC79_SDK=str(sdk),
                        PYTHON=sys.executable, BOARD="fm1", MODEL="pro",
                        DINGHY_DEFS=os.environ.get("DINGHY_DEFS", "") + " -Werror=implicit-function-declaration")
@@ -160,6 +193,13 @@ def main():
             package = source / "build" / f"mdma-{version}.fwsc"
             actual = digest(package)
             memory = measure(compiler, source / "build")
+            # Keep matching symbols locally for physical crash reports.
+            symbols = OUT / "symbols" / actual
+            symbols.mkdir(parents=True, exist_ok=True)
+            for suffix in ("elf", "map", "dis"):
+                artifact = source / "build" / ("dinghy." + suffix)
+                if artifact.is_file():
+                    shutil.copyfile(artifact, symbols / artifact.name)
             if mode in ("verify", "emulator") and actual != expected:
                 raise SystemExit(f"Release mismatch. Expected {expected}, built {actual}.")
         if mode != "build":

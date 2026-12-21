@@ -19,6 +19,19 @@ run_sanitized storage
 run_sanitized lab
 run_sanitized project
 run_sanitized studio
+run_sanitized advanced
+run_sanitized access
+run_sanitized mobile
+run_sanitized vocal
+run_sanitized monitor
+run_sanitized router
+run_sanitized usb-playback
+run_sanitized capture
+run_sanitized bluetooth
+run_sanitized wifi
+run_sanitized network-native
+run_sanitized creative
+"$package/tests/run-hub.sh"
 cc -O2 -std=gnu11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-response.c" -lm -o "$tmp/response"
 "$tmp/response"
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/controls"
@@ -53,6 +66,7 @@ run_sanitized eq
 if [ "$#" -gt 0 ]; then
   manifest="$package/release.sha256"
   if [ -f "$package/candidate.sha256" ]; then manifest="$package/candidate.sha256"; fi
+  if [ -f "$package/preview.sha256" ]; then manifest="$package/preview.sha256"; fi
   read -r checksum filename < "$manifest"
   fw="${2:-$PWD/build/$filename}"
   test -s "$fw" || { echo "Build the release first or provide the firmware path." >&2; exit 1; }

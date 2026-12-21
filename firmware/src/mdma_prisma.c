@@ -49,6 +49,9 @@ static const uint8_t prisma_face[][9]={
 };
 static void prisma_word(int x,int y,const char *text,int scale,uint16_t ink)
 {
+#ifdef MDMA_TEXT_BOUNDS
+    if(*text)MDMA_TEXT_BOUNDS(x,y,(8*(int)panel_text_length(text)-1)*scale,9*scale,text);
+#endif
     for(;*text;text++,x+=8*scale){
         int index=*text>='A' && *text<='Z'?*text-'A':
                   *text>='0' && *text<='9'?26+*text-'0':-1;
@@ -64,6 +67,12 @@ static void prisma_word(int x,int y,const char *text,int scale,uint16_t ink)
                 if(!(g[row]&bit))continue;
                 int px=x+col*scale,py=y+row*scale;
                 if(scale==1){cv_pset(px,py,ink);continue;}
+                if(panel_skin==SKIN_FRACTAL){
+                    /* A heavy angular face with a two-tone printed baseline. */
+                    cv_rect(px,py,2,2,ink);
+                    if(row==8)cv_rect(px,py+1,2,1,RGB(161,96,255));
+                    continue;
+                }
                 bool left=g[row]&(bit<<1),right=g[row]&(bit>>1);
                 bool top=row && (g[row-1]&bit),bottom=row<8 && (g[row+1]&bit);
                 if(top||left)cv_pset(px,py,ink);
@@ -76,10 +85,28 @@ static void prisma_word(int x,int y,const char *text,int scale,uint16_t ink)
 }
 static void soft_rect(int x,int y,int w,int h,uint16_t colour)
 {
-    int a=h>=12?4:2;
-    cv_rect(x+a,y,w-2*a,1,colour);
-    cv_rect(x+a,y+h-1,w-2*a,1,colour);
-    cv_rect(x+a/2,y+1,w-a,1,colour);
-    cv_rect(x+a/2,y+h-2,w-a,1,colour);
-    cv_rect(x,y+2,w,h-4,colour);
+    /* Clip each span before taking a canvas address. Partial redraws
+     * also use this path with a small, non-square canvas. */
+    if(w<=0 || h<=0 || w>240 || h>240)return;
+    const int radius=h>=12?4:2;
+    for(int row=0;row<h;row++){
+        int edge=row<h-1-row?row:h-1-row;
+        int inset=edge==0?radius:edge==1?radius/2:0;
+        int left=x+inset,right=x+w-inset;
+        if(panel_skin==SKIN_FRACTAL){
+            /* Bevel opposite corners. Keep the centre clear on tiny steps. */
+            int cut=radius<w/2?radius:w/2;
+            left=x+(row>=h-cut?row-h+cut+1:0);
+            right=x+w-(row<cut?cut-row:0);
+        }
+        if(left<0)left=0;
+        if(right>(int)cv_w)right=(int)cv_w;
+        int py=y+row+cv_oy;
+        if(left>=right || (unsigned)py>=cv_h)continue;
+        unsigned first=(unsigned)py*cv_w+(unsigned)left;
+        unsigned n=(unsigned)(right-left);
+        if(first>=sizeof cv_px/sizeof *cv_px || n>sizeof cv_px/sizeof *cv_px-first)continue;
+        uint16_t pixel=(uint16_t)((colour>>8)|(colour<<8));
+        for(unsigned i=0;i<n;i++)cv_px[first+i]=pixel;
+    }
 }

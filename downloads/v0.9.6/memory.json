@@ -1,0 +1,72 @@
+{
+  "sha256": "ecaa6ef13ac8a30b6bee732f5a35057b11112d40c9c9f7741a9b049195121531",
+  "regions": {
+    "Application": {
+      "bytes": 473556,
+      "limit": 581564
+    },
+    "RAM code": {
+      "bytes": 3376,
+      "limit": 24576
+    },
+    "Data and BSS": {
+      "bytes": 94992,
+      "limit": 98304
+    },
+    "Pool": {
+      "bytes": 342964,
+      "limit": 344064
+    }
+  },
+  "selected_symbols": {
+    "LCD canvas": {
+      "cv_px": 115200
+    },
+    "Delay and room": {
+      "delay_line": 16538,
+      "room_lines": 12868,
+      "fdn_line": 3544,
+      "delivery.ring": 704
+    },
+    "Audio buffers": {
+      "abuf": 4096,
+      "ua_ring": 2048,
+      "mdma_usb_ring": 4096,
+      "btr_pcm": 32768,
+      "samples": 32768
+    },
+    "DMA": {
+      "mdma_usb_dma": 1028,
+      "wifi_rxb": 1036,
+      "wifi_txb": 600
+    },
+    "Voice pools": {
+      "drum_pool": 4464,
+      "plucks": 832,
+      "sparks_pool": 624
+    },
+    "Storage": {
+      "groove_store": 8244,
+      "storage_wire": 4072,
+      "stored_rows": 4564,
+      "project_work": 4564,
+      "sessions": 1472,
+      "history": 2520,
+      "mdma_backup_service.snapshot": 4072,
+      "post_state": 3232,
+      "scene_fx": 1024
+    },
+    "Scope capture": {
+      "scope": 1036,
+      "lab_scope.trace": 432
+    },
+    "Drum masks": {
+      "panel_drum": 2560,
+      "panel_kick": 512
+    }
+  },
+  "stack_reserved": {
+    "ustack": 24320,
+    "sstack": 7936
+  }
+}

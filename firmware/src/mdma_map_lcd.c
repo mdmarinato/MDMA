@@ -65,13 +65,74 @@ static int axis_value(unsigned axis,uint32_t mix,uint32_t fx)
     return (axis<2?mix>>(8+axis*8):fx>>((axis-2)*8))&127;
 }
 
+typedef struct {uint32_t mix,fx;int x,y;bool on;} MapStrip;
+
+static MapStrip map_strip(unsigned layer,unsigned order)
+{
+    unsigned horizontal=map_axis(XY_X),vertical=map_axis(XY_Y);
+    const bool moving=!map_static && stage_enabled && groove_enabled;
+    MapStrip state;
+    if(layer<LAYER_COUNT){
+        state.mix=moving?stage_mix[layer]:pack_controls(panel_mix[active_city][layer]);
+        state.fx=moving?stage_fx[layer]:pack_controls(panel_fx[active_city][layer]);
+        state.on=(qa_ready_mask & listen_mask & (1u<<layer))!=0;
+    }else{
+        const unsigned post=layer-LAYER_COUNT;
+        state.mix=pack_controls(post_controls[post].mix);
+        const uint32_t recorded=scene_effects(layer);
+        state.fx=recorded?recorded&0x7f7f7f7fu:pack_controls(post_controls[post].fx);
+        state.on=(state.mix&127) && (post==POST_SAMPLE?
+            creative_playing(creative_state()):vocal_list_active());
+    }
+    int neutral=30+36*(int)order;
+    if(layer>=LAYER_COUNT)neutral=layer==LAYER_COUNT+POST_SAMPLE?188:55;
+    const int offset=axis_value(horizontal,state.mix,state.fx)-64;
+    state.x=neutral+offset*(offset<0?neutral-18:222-neutral)/64;
+    state.y=130-(axis_value(vertical,state.mix,state.fx)-64)*120/127;
+    return state;
+}
+
+#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
+static void map_record_state(uint8_t *v)
+{
+    unsigned bpm=qa_source && qa_running?qa_external_bpm:groove_edits[active_city].bpm;
+    if(bpm>240)bpm=240;
+    const bool moving=!map_static && stage_enabled && groove_enabled;
+    unsigned enabled=0,present=0;
+    v[0]=active_city;v[1]=playing_city;v[2]=live_scene;
+    v[3]=bpm&127u;v[4]=bpm>>7;
+    v[5]=(panel_running()?1u:0u)|(moving?2u:0u)|(map_static?4u:0u);
+    v[10]=map_axis(XY_X);v[11]=map_axis(XY_Y);
+    const unsigned count=(LAYER_COUNT+1u+!!creative_ready());
+    for(unsigned i=0;i<count;i++){
+        unsigned layer=list_layer(i);
+        present|=1u<<layer;
+        MapStrip state=map_strip(layer,i);
+        if(state.on)enabled|=1u<<layer;
+        uint8_t *row=v+12+10*layer;
+        row[0]=(state.mix>>8)&127u;row[1]=(state.mix>>16)&127u;
+        for(unsigned k=0;k<4;k++)row[2+k]=(state.fx>>(k*8))&127u;
+        row[6]=state.mix&127u;row[7]=(state.mix>>24)&127u;
+        row[8]=state.x/2;row[9]=state.y/2;
+    }
+    v[6]=enabled&127u;v[7]=enabled>>7;
+    v[8]=present&127u;v[9]=present>>7;
+}
+#endif
+
 static void panel_stage(void)
 {
     if(motion_menu){panel_motion();return;}
-    const unsigned horizontal=map_axis(XY_X),vertical=map_axis(XY_Y);
-    int x[LAYER_COUNT], y[LAYER_COUNT];
-    PanelRect boxes[8] = {{9,57,55,14},{175,190,56,14}};
-    unsigned boxes_used = 2;
+    const unsigned horizontal=map_axis(XY_X),vertical=map_axis(XY_Y),count=LIST_COUNT;
+    MapStrip state[LAYER_COUNT+POST_COUNT];
+    PanelRect boxes[LAYER_COUNT+POST_COUNT+2] = {{9,57,55,14},{175,190,56,14}};
+    unsigned boxes_used = 2, focus=0;
+    for(unsigned i=0;i<count;i++){
+        const unsigned layer=list_layer(i);
+        state[layer]=map_strip(layer,i);
+        if(list_selected(layer))focus=i;
+    }
+    shown_sample=creative_state();shown_sample_ready=creative_ready();shown_vocal=vocal_list_active();
     panel_header("MAP",display_palette->accent);
     panel_play_context(map_static?"STATIC VIEW":"LIVE VIEW");
     cv_rect(5, 55, 230, 151, PANEL_ROW);
@@ -81,65 +142,59 @@ static void panel_stage(void)
     panel_text(22,67,1,C_WHITE,ALIGN_LEFT,axis_names[vertical]);
     panel_text(178,201,1,PANEL_OFF,ALIGN_LEFT,"X");
     panel_text(230,201,1,C_WHITE,ALIGN_RIGHT,axis_names[horizontal]);
-    for (unsigned i = 0; i < LAYER_COUNT; ++i) {
-        const unsigned layer = layer_order[i];
-        const uint8_t *mix = panel_mix[active_city][layer];
-        const bool moving=!map_static && stage_enabled && groove_enabled;
-        const uint32_t live=moving?stage_mix[layer]:pack_controls(mix);
-        const uint32_t fx=moving?stage_fx[layer]:pack_controls(panel_fx[active_city][layer]);
-        const int offset=axis_value(horizontal,live,fx)-64, neutral=30+36*(int)i;
-        x[layer]=neutral+offset*(offset<0?neutral-18:222-neutral)/64;
-        y[layer]=130-(axis_value(vertical,live,fx)-64)*120/127;
+    for (unsigned i = 0; i < count; ++i) {
+        const unsigned layer=list_layer((focus+i+1)%count);
+        const bool selected=list_selected(layer);
+        const uint16_t tone=list_ink(layer);
+        const int radius=selected?7:5;
+        const int fill=state[layer].on?2*radius*(int)(state[layer].mix&127u)/127:0;
+        panel_circle(state[layer].x,state[layer].y,radius,state[layer].on?tone:PANEL_OFF,tone,fill);
+        if(selected)panel_circle(state[layer].x,state[layer].y,11,tone,PANEL_BG,0);
     }
-    for (unsigned i = 0; i < LAYER_COUNT; ++i) {
-        const unsigned layer = (selected_layer + i + 1) % LAYER_COUNT;
-        const bool selected = layer == selected_layer, on = qa_ready_mask & listen_mask & (1u << layer);
-        const int radius = selected ? 7 : 5;
-        const int fill = on ? 2 * radius * panel_mix[active_city][layer][MIX_VOL] / 127 : 0;
-        panel_circle(x[layer], y[layer], radius, on ? layer_ink[layer] : PANEL_OFF, layer_ink[layer], fill);
-        if (selected) panel_circle(x[layer], y[layer], 11, layer_ink[layer], PANEL_BG, 0);
-    }
-    for (unsigned i = 0; i < LAYER_COUNT; ++i) {
-        const unsigned layer = (selected_layer + LAYER_COUNT - i) % LAYER_COUNT;
+    for (unsigned i = 0; i < count; ++i) {
+        const unsigned layer=list_layer((focus+count-i)%count);
+        const int x=state[layer].x,y=state[layer].y;
+        const char *name=layer<LAYER_COUNT?layer_label[layer]:layer==LAYER_COUNT+POST_SAMPLE?"SAMPLE":"VOCAL";
         static const int8_t offsets[][2] = {{11,-7},{-37,-7},{11,7},{-37,7},{11,-21},{-37,-21},{-13,-31},{-13,23}};
-        PanelRect best = {0};
-        const int width=8+6*panel_text_length(layer_label[layer]);
-        int best_score = 100000;
-        const unsigned nearby=sizeof offsets / sizeof offsets[0];
-        for (unsigned candidate = 0; candidate < nearby+24; ++candidate) {
-            PanelRect r = {0,0,width,13};
+        PanelRect best={0};
+        const int width=8+6*panel_text_length(name);
+        int best_score=100000;
+        const unsigned nearby=sizeof offsets/sizeof offsets[0];
+        for(unsigned candidate=0;candidate<nearby+32;++candidate){
+            PanelRect r={0,0,width,13};
             if(candidate<nearby){
-                int left = x[layer] + offsets[candidate][0], top = y[layer] + offsets[candidate][1];
+                int left=x+offsets[candidate][0],top=y+offsets[candidate][1];
                 if(offsets[candidate][0]==-37)left+=26-width;
-                r.x=left < 11 ? 11 : left > 229-width ? 229-width : left;
-                r.y=top < 56 ? 56 : top > 192 ? 192 : top;
+                r.x=left<11?11:left>229-width?229-width:left;
+                r.y=top<56?56:top>192?192:top;
             }else{
-                /* Equal FX values can stack all six dots. Only search this
-                 * grid when every nearby label would hide another. Each of
-                 * the five previous labels can cover at most four slots. */
                 if(candidate==nearby && best.width)break;
                 const unsigned slot=candidate-nearby;
                 r.x=35+56*(slot%4)-width/2;
-                r.y=74+20*(slot/4);
+                r.y=58+19*(slot/4);
             }
             unsigned box=0;
             while(box<boxes_used && !panel_overlap(r,boxes[box]))++box;
             if(box<boxes_used)continue;
-            int score = 0;
-            for (unsigned j = 0; j < LAYER_COUNT; ++j)
-                score += panel_overlap(r, (PanelRect){x[j]-6,y[j]-6,13,13});
+            int score=0;
+            for(unsigned j=0;j<count;++j){
+                const MapStrip p=state[list_layer(j)];
+                score+=panel_overlap(r,(PanelRect){p.x-6,p.y-6,13,13});
+            }
             if(candidate>=nearby){
-                const int dx=r.x+width/2-x[layer],dy=r.y+6-y[layer];
+                const int dx=r.x+width/2-x,dy=r.y+6-y;
                 score=2*score+(dx<0?-dx:dx)+(dy<0?-dy:dy);
             }
-            if (score < best_score) { best_score = score; best = r; }
+            if(score<best_score){best_score=score;best=r;}
             if(!score)break;
         }
-        boxes[boxes_used++] = best;
-        cv_rect(best.x, best.y, best.width, best.height, PANEL_BG);
-        const bool selected = layer == selected_layer;
-        if (selected) panel_box(best.x, best.y, best.width, best.height, layer_ink[layer]);
-        panel_text(best.x + 4, best.y + 10, 1, selected ? layer_ink[layer] : C_WHITE, ALIGN_LEFT, layer_label[layer]);
+        if(!best.width)continue;
+        boxes[boxes_used++]=best;
+        cv_rect(best.x,best.y,best.width,best.height,PANEL_BG);
+        const bool selected=list_selected(layer);
+        const uint16_t tone=list_ink(layer);
+        if(selected)panel_box(best.x,best.y,best.width,best.height,tone);
+        panel_text(best.x+4,best.y+10,1,selected?tone:C_WHITE,ALIGN_LEFT,name);
     }
     panel_cards();
 }

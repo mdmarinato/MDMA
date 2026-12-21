@@ -83,6 +83,13 @@ int main(void)
     assert(project_load(wire,sizeof wire,true));
     panel_delete_city();
     assert(city_count==7 && extra_steps()==42);
+    const unsigned saved_erases=erases;
+    assert(point_restore(2) && city_count==8 && active_city==7);
+    assert(city_recipe[7]==legacy[8+7*GROOVE_CITY_BYTES+GROOVE_V4_CITY]);
+    assert(groove_edits[7].bpm==legacy[8+7*GROOVE_CITY_BYTES] && extra_steps()==42);
+    assert(erases==saved_erases);
+    panel_delete_city();
+    assert(city_count==7);
     assert(project_unpack(project_work,wire));
     project_work[P_STUDIO+XY_PATH]=6;
     assert(project_pack(again,project_work) && !project_load(again,sizeof again,true));

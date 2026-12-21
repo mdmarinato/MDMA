@@ -1,27 +1,31 @@
 # MDMA Studio and project guide
 
-[Download 0.8.5](../downloads/v0.8.5/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
+[0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Verification](qualification.md)
+
+**Public archive 0.9.6** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html). Project formats remain compatible with 0.8.5. Wi-Fi credentials stay outside project exports.
+
+[Download the 0.9.6 archive](../downloads/v0.9.6/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
 
 **Back up your cities before installing.** Keep the original JSON and previous firmware. The main set and the separate CITY BACKUP use different flash slots. A JSON export covers the main set.
 
-## Playing 0.8.5
+## Playing 0.9.9
 
 Use the [control guide](controls.md) to play, shape the selected instrument, switch mix banks and record into a pattern. New sets use MGR7. Read the [migration steps](#step-memory-and-migration) before saving.
 
 ### Shape a phrase while it plays
 
-Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Space or 4 for Drive. Try adding echo on the last two beats, then release EDIT on the downbeat. The four controls act together across the mix. Release EDIT or stop to return smoothly to your current settings. The gesture is temporary and leaves saved controls alone. The same gesture works on MAP and MIX in either skin.
+Start playback in LIST. Hold FX and turn knob 1 for Tone, 2 for Echo, 3 for Space or 4 for Drive. Try adding echo on the last two beats, then release FX on the downbeat. LIVE MASTER FX acts on all six synth layers, not Sample or Vocal. Release FX or stop to return smoothly to your current settings. The gesture is temporary and leaves saved controls alone. The same gesture works on MAP and MIX in either skin.
 
 ### Move a pattern
 
-1. Enter SEQ. Hold SEQ and press OCT− to copy. Release SEQ to stay on the page. A short press of SEQ alone still exits.
+1. Enter SEQ. Hold SEQ and press OCT- to copy. Release SEQ to stay on the page. A short press of SEQ alone still exits.
 2. Choose the destination. Drums copy all six visible rows for the current scene and variation, including a visible draft. The destination keeps its timing, dynamics, probability rules and effect locks. Apply or cancel any pending draft before pasting.
 3. Bass, Pluck, Lead and Sparks exchange manual notes, rests, ties and Auto across layers and variations. Auto follows the destination generator. Melodic overrides apply across scenes. Amb has no step pattern.
 4. Hold SEQ and press OCT+ to paste. REC undoes the change and SEL redoes it. If the shared records or compressed bytes run out, the original pattern stays intact. Clear unused overrides or simplify the set before retrying.
 
 ## City cycles
 
-[0.8.5 firmware](../downloads/v0.8.5/README.md) · [Checksum](../downloads/v0.8.5/SHA256SUMS)
+[Archived 0.9.6 firmware](../downloads/v0.9.6/README.md) · [Checksum](../downloads/v0.9.6/SHA256SUMS)
 
 | Skin | Lead · City 8 | Bass · City 16 |
 | --- | --- | --- |
@@ -34,23 +38,25 @@ Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Sp
 4. In the offline editor, enable MGR7 on a copy and click **Try City 8 bars**. Compare scenes over four bars or export the full eight bars. Try the colour controls one at a time. Compare the two Bass filters with the same notes. Listen for changes in the attack of Pluck and Sparks. The Smooth setting adds one output frame.
 5. In MGR7, entering a City cycle pauses autosave. **Save All** persists the project using PHR3. The 0.8.2 firmware and editor cannot open PHR3. Avoid writing CITY BACKUP in this format if you plan to downgrade.
 
-**Returning to 0.8.2.** Export your new project separately. To roll back a conversion or a PHR3 save, keep the original 0.8.2-compatible JSON ready. While running 0.8.5, restore the original compatible JSON twice over USB, waiting for successful verification each time. This rotates both main sectors. With MGR6, do not press Save All on 0.8.5, as that would convert the set again. Reboot and verify the recovered set before installing 0.8.2. A main restore does not replace a separate CITY BACKUP. The physical downgrade remains unverified.
+**Returning to 0.8.2.** Export your new project separately. To roll back a conversion or a PHR3 save, keep the original 0.8.2-compatible JSON ready. While running 0.9.6 or 0.8.5, restore the original compatible JSON twice over USB, waiting for successful verification each time. This rotates both main sectors. With MGR6, do not press Save All on either version, as that would convert the set again. Reboot and verify the recovered set before installing 0.8.2. A main restore does not replace a separate CITY BACKUP. The physical downgrade remains unverified.
 
 ## Performance controls
 
-The table follows 0.8.5. For an older installation, use its [matching guide](../downloads/README.md).
+In the [Advanced menu](advanced.md), use OCT+ to open and arm MIDI LEARN, choose a MIXER menu item or keep a take in LIST. OCT- cancels or goes back. REC also cancels a take.
+
+The table follows 0.9.9. For an older installation, use its [matching guide](../downloads/README.md).
 
 | Page | Try this | Expected result |
 | --- | --- | --- |
 | LIST, MAP or MIXER | Press black keys 1–4. | Choose the Intro, Groove, Tension or Peak drum scene directly. |
-| ARP | Hold white keys. Use OCT− / OCT+ for layers and PRESETS for cities. | Play even if every layer was off. A city change during playback waits for the bar. |
+| ARP | Hold white keys. Use OCT- / OCT+ for layers and PRESETS for cities. | Play even if every layer was off. A city change during playback waits for the bar. |
 | ARP · Scenes | Select Peak on the fourth black key and hold a chord for several bars. | Peak stays selected. Keys 5–10 toggle layers. SEL switches to Direct. |
-| GLO → MIDI LEARN | Open with SEL. Turn SELECT to a target, press SEL and move a MIDI controller. | SEL cancels learning. ENV clears the selected assignment. |
+| GLO → MIDI LEARN | Open with OCT+. Turn SELECT to a target, press OCT+ and move a MIDI controller. | OCT- cancels learning. ENV clears the selected assignment. |
 | ARP · Fill | Start drums, turn ALGORITHM and tap REC. | A two-step fill plays on the last two steps of the next bar. Tap REC again before the bar to cancel. |
 | SEQ · Drums | Press ALL with no lanes muted, then press it again. | All lanes mute together. If any are muted, ALL clears the mutes. |
 | MAP | Press SEL for STATIC VIEW. Tap REC to open Scope. | Audio continues. Press SEL again for LIVE VIEW. |
 | MAP · Motion | Hold REC to adjust motion. | Turn SELECT and ALGORITHM to assign X and Y. Release REC to return. |
-| SAVE | Use SELECT for MAIN SAVE or CITY BACKUP. Turn ALGORITHM to change scope or action. | OCT+ opens the review. Check the city and action, then confirm with OCT+ or cancel with OCT−. |
+| SAVE | Use SELECT for MAIN SAVE or CITY BACKUP. Turn ALGORITHM to change scope or action. | OCT+ opens the review. Check the city and action, then confirm with OCT+ or cancel with OCT-. |
 
 **MAIN SAVE** defaults to all cities. Autosave normally waits for 33 seconds of silence. CURRENT CITY leaves other edits in memory and pauses autosave. Use ALL CITIES to keep the whole set and resume autosave. Resetting all cities clears a city-only pause. A pending change to the project format still needs an explicit ALL CITIES save. **CITY BACKUP** uses the former POINT 2 slot. Check the displayed name before replacing, loading or deleting the copy. A USB backup of the main set excludes that copy.
 
@@ -61,8 +67,14 @@ Open the standalone [City Designer](backup.html) in a modern browser. Save the r
 1. Add a city. Newly created cities pick deterministic variations for each layer. Loading an existing set preserves its variation choices.
 2. Choose a layer. **Next variation** cycles through its eight banks. Use **Copy pattern** and **Paste pattern** to copy drum hits or manual melodic overrides. Auto notes use the destination city's generator.
 3. Choose **Instrument** to store tone, modes, mix, FX and EQ for one layer. When both sets use MGR7 the preset also recalls that layer's routes and envelope. **Full backup** saves the entire set. The library uses browser storage, which can disappear when you clear site data. Export JSON for a portable copy.
-4. Choose **1, 2, 4, 8 or 16 bars**. Render the mix, one instrument or all six stems. Each link downloads a stereo 44.1 kHz, 16-bit WAV. Each render starts a fresh instance of the firmware's C engine, keeps all six generators running and isolates the chosen strip. Effects and compression run per print. Summed stems can differ from the master. The file ends at the bar boundary.
+4. Choose **1, 2, 4, 8 or 16 bars**. Render the mix, one instrument or all six synth stems. With **All six stems**, download the ZIP or pick individual files. Each audio link downloads a stereo 44.1 kHz, 16-bit WAV. Each render starts a fresh instance of the firmware's C engine, keeps all six generators running and isolates the chosen strip. Effects and compression run per print. Summed stems can differ from the master. The file ends at the bar boundary.
 5. **Export MIDI** writes note starts for Bass, Pluck, Lead and Sparks plus drum hits on channel 10. Lead and sequenced Bass gates follow ties, rests and retriggers. Other gates approximate articulation. Every bar lasts exactly 1,920 MIDI ticks at 480 PPQN. Amb, auxiliary shaker, slide curves and effects are audible in WAV. MIDI is intended for editing in a DAW. Offline rendering uses full-rate drums and the normal 11.025 kHz mixer. An enabled XY path runs during export.
+
+**Import WAV** adds a local backing track to Offline export. Choose uncompressed mono or stereo PCM (8, 16, 24 or 32 bits) or 32-bit float WAV at 8–192 kHz, up to 60 seconds and 64 MiB. The browser converts it to 44.1 kHz and duplicates mono to both channels. Set the level, choose **Once** or **Loop** and press **Render WAV**. Playback starts at beat one at the file's original speed. Once pads short takes with silence. Loop repeats at the end of the file. Both stop at the selected bar boundary.
+
+- **Mix** adds the track after the synth render. Check the clipped-frame count and reduce the WAV level if needed.
+- **Backing** prints the imported audio alone. **All seven stems** adds it to the six instrument files in one ZIP. All files start together and have the same length. This export uses the browser engine and excludes live FM-1 voices, the hardware Sample clip and radio.
+- The backing track follows the open tab across city changes. MIDI, JSON, device transfers and comparisons exclude it. Choose **Remove WAV** to return to the six instruments. To audition a file through the FM-1, use [Radio on the instrument](stations.md#local-audio).
 
 ## Try the Phrase bank
 
@@ -110,7 +122,7 @@ Follow the [installation and recovery guide](install.md). Keep the original back
 
 ## Step memory and migration
 
-**0.8.5.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
+**0.9.6 and 0.8.5.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
 
 **0.8.2.** This older version starts in MGR6 with 16 records. SYSTEM knob 1 enables 48 additional temporary records. Knob 2 arms MGR7 and pauses autosave until a full save.
 
@@ -131,7 +143,7 @@ If an autosave is already writing, stop playback and let it finish before trying
 | Any bank 14 setting is nonzero, original cycles | PHR2 · 12 bytes including bank 13 | RC3 |
 | Either cycle is City 4, 8 or 16 | PHR3 · 12 bytes for both banks | 0.8.5-rc2 |
 
-**Rollback.** Firmware 0.8.1 and earlier cannot open MGR7. On 0.8.5, follow the [two verified restores](#city-cycles) with an original MGR6 JSON before downgrading. Leave ALL CITIES untouched to avoid reconversion. Reboot, verify and export again. A separate MGR7 CITY BACKUP can still lock that slot on older firmware. Avoid downgrading with a newer backup in that slot. A main backup cannot restore a deleted city backup. Physical downgrade and recovery remain unverified.
+**Rollback.** Firmware 0.8.1 and earlier cannot open MGR7. On 0.9.6 or 0.8.5, follow the [two verified restores](#city-cycles) with an original MGR6 JSON before downgrading. Leave ALL CITIES untouched to avoid reconversion. Reboot, verify and export again. A separate MGR7 CITY BACKUP can still lock that slot on older firmware. Avoid downgrading with a newer backup in that slot. A main backup cannot restore a deleted city backup. Physical downgrade and recovery remain unverified.
 
 ## Studio and Live
 
@@ -140,7 +152,7 @@ If an autosave is already writing, stop playback and let it finish before trying
 | Prisma | ![Prisma Studio](screens/prisma-studio.png) | ![Prisma Live](screens/prisma-live.png) |
 | Classic | ![Classic Studio](screens/classic-studio.png) | ![Classic Live](screens/classic-live.png) |
 
-Hold FX and turn SELECT to COLOR or choose **MIXER → SEL → SPACE / FX** for Space. In Studio, SELECT changes bank and knobs 1 through 4 edit the row values. Studio settings apply across the set. In MGR6 these are session controls.
+Hold FX and turn SELECT to COLOR or choose **MIXER → SEL → SPACE / FX** for Space. Confirm the menu choice with OCT+ on the unified build. In Studio, SELECT changes bank and knobs 1 through 4 edit the row values. Studio settings apply across the set. In MGR6 these are session controls.
 
 | Bank | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
@@ -169,4 +181,4 @@ Hold FX and turn SELECT to COLOR or choose **MIXER → SEL → SPACE / FX** for 
 
 ## Physical checks
 
-Follow the [hardware checklist](hardware.md) using the release version and checksum above. Compare both skins, cold start, first key, HOME safe mode, SEQ, Studio, Live, MIDI, backups and power cycles. Run six layers for 30 minutes with scene changes, rolls and Scope. Record the starting and ending LATE BLOCKS counters, peak microseconds, device revision, flash ID and any audible clicks. Compare USB and analog captures separately. Never interrupt an actual flash write to reproduce a simulated fault.
+Follow the [hardware checklist](hardware.md) using the release version and checksum above. Compare all three skins, cold start, first key, HOME safe mode, SEQ, Studio, Live, MIDI, backups and power cycles. Run six layers for 30 minutes with scene changes, rolls and Scope. Record the starting and ending LATE BLOCKS counters, peak microseconds, device revision, flash ID and any audible clicks. Compare USB and analog captures separately. Never interrupt an actual flash write to reproduce a simulated fault.

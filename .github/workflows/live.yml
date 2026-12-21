@@ -44,4 +44,8 @@ jobs:
             # A development branch may already carry the next standalone editor.
             git -C "$GITHUB_WORKSPACE" show "refs/tags/v$VERSION:docs/backup.html" > expected.html
             cmp expected.html backup.html
+            if git -C "$GITHUB_WORKSPACE" show "refs/tags/v$VERSION:docs/live.html" > expected-live.html 2>/dev/null; then
+              curl -fsSL --retry 3 --max-time 45 "$base/MDMA-Live-Visual-$VERSION.html" -o live.html
+              cmp expected-live.html live.html
+            fi
           fi

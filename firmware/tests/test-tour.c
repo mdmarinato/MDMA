@@ -49,6 +49,9 @@ int main(int argc,char **argv)
         unsigned city=bank<FACTORY_COUNT?bank:FACTORY_COUNT;
         if(city==FACTORY_COUNT)city_recipe[city]=bank-FACTORY_COUNT+1;
         panel_reset_city(city);
+        /* RC1 used each city's default swing. Recreate that setting through
+         * the new global swing control to compare equivalent playback. */
+        global_swing=city_swing[city];
         city_select(city,false);
         panel_set_layers(GROOVE_ALL);
         for(unsigned scene=0;scene<4;++scene)play_scene(bank,scene);
