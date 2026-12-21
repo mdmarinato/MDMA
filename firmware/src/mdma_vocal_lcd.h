@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 static void vocal_keyboard(void)
 {
-    uint16_t ink=panel_city_colour(active_city);
+    uint16_t ink=list_ink(LAYER_COUNT+POST_VOCAL);
     panel_header("VOCAL",ink);
     char text[22],count[10],symbol[2]={0};
     char *p=panel_uint(count,vocal_len);
