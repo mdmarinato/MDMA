@@ -1,6 +1,6 @@
 # Entre Frequências · plano de retomada
 
-**Última entrega** — documentação da Revisão 2. Nenhuma etapa E0–E8 foi executada. O próximo passo sugerido é E0 em leitura, quando o mantenedor autorizar. As versões futuras são propostas.
+**Última entrega** — [investigação E0–E8](investigacao.md) e [medições](medicoes.md). A implementação das expansões continua pendente. [Copiar prompt de retomada](retomar.md).
 
 **Objetivo musical** — capturar um compasso do celular, tocar por cima, retirar a fonte externa e continuar com o trecho local. A primeira incerteza é se o trecho gravado contém só a fonte escolhida.
 
@@ -21,7 +21,7 @@ sha256sum docs/revisao-2/original.md.txt
 - [Original](original.md.txt) — preserve os bytes de “MDMA — Entre Frequências · Revisão 2.md”. SHA-256 `78c80d433ea3b7efac2971efbf3ae79396954aecb69857f8c0c5eabe1f925658`. O commit `ea3890a` contém o arquivo com a extensão original. A cópia textual evita que o verificador interprete o endereço privado de exportação.
 - [Edição de leitura](../mdma-revisao-2.md) — somente a linha 3 mudou. Leia §§1–6 para produto, §§7–8 para etapas e testes, §11 para contratos. Os prompts dos §§9 e 12 são material para uso futuro. O pedido atual cobre apenas documentação, sem alterações no firmware, integração ou publicação de release.
 
-## Primeira investigação proposta
+## Escopo original da investigação
 
 Em [capture_render](../../firmware/src/mdma_capture.h), o caminho de isolamento chama `mdma_network_mix` e `mdma_bt_mix` sobre o mesmo buffer. O rótulo RADIO sozinho não comprova isolamento de Bluetooth no SAMPLE. Verificar quais fontes podem estar ativas juntas e onde o sampler lê os dados antes de propor outro buffer.
 
@@ -31,7 +31,7 @@ Em [capture_render](../../firmware/src/mdma_capture.h), o caminho de isolamento 
 
 ## Quadro de trabalho
 
-Todas as linhas estão pendentes. T01–T10 remetem ao §8. A distribuição abaixo é uma sugestão de execução.
+O quadro descreve critérios para avançar. A cobertura de investigação está no [relatório](investigacao.md). T01–T10 remetem ao §8. A distribuição abaixo é uma sugestão de execução.
 
 | Etapa | Depende de | Evidência para decidir |
 | --- | --- | --- |
@@ -59,4 +59,5 @@ Acrescente uma entrada por rodada ao final deste arquivo. Atualize o estado no t
 
 ## Registro
 
-- Preparação documental sobre `631b4bc` — original arquivado, proposta navegável e plano consolidados. O [plano preliminar](historico-preliminar.md) foi arquivado como histórico. As orientações preliminares anteriores foram substituídas pelo roteiro do documento recebido. Nenhum teste funcional das expansões. Próxima decisão do mantenedor: autorizar E0 em leitura.
+- Preparação documental sobre `631b4bc` — original arquivado, proposta navegável e plano consolidados. O [plano preliminar](historico-preliminar.md) foi arquivado como histórico. As orientações preliminares anteriores foram substituídas pelo roteiro do documento recebido. Nenhum teste funcional das expansões. A investigação foi autorizada na rodada seguinte.
+- Investigação E0–E8 a partir de `206e8b9` — escopo de leitura e testes sem mudança de código. [Resultados](investigacao.md), [medições reproduzíveis](medicoes.md) e [auditoria independente](auditoria.md). Priorizar 09a, 09b e 10a. Aguardam decisão a recuperação do take e os limites de carga. Nenhuma expansão liberada.

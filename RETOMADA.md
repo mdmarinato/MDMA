@@ -1,8 +1,8 @@
 # Entre Frequências · Revisão 2
 
-**Estado desta branch** · Planejamento registrado. Implementação e medições pendentes de autorização.
+**Investigação E0–E8 registrada** · Firmware v0.9.9 intacto. Próxima bancada sugerida — T09 e T10 com material descartável. Sem aprovação para implementar.
 
-Comece pelo [plano e quadro de etapas](docs/revisao-2/README.md). Consulte a [proposta integral](docs/mdma-revisao-2.md) e o [anexo original](docs/revisao-2/original.md.txt). Abaixo está o histórico da beta.
+[Prompt para Dots ou Codex](docs/revisao-2/retomar.md) · [Conclusões e ficha de bancada](docs/revisao-2/investigacao.md) · [Medições](docs/revisao-2/medicoes.md) · [Plano e registro](docs/revisao-2/README.md) · [Proposta](docs/mdma-revisao-2.md) · [Original](docs/revisao-2/original.md.txt)
 
 # MDMA 0.9.9 Beta
 
