@@ -44,3 +44,18 @@ A taxa física do conversor pode ampliar ou reduzir o erro. Se confirmado, compa
 - **FOLLOW no host.** Começar com BPM e primeiro tempo manuais. Comparar faixas autorizadas com grade anotada, síncope, tempo livre, silêncio e mudanças de tonalidade. Registrar BPM, acerto em metade/dobro, primeiro tempo, tonalidade, confiança e recusas. Oferecer prévia, correção e descarte, inclusive ignorar a sincronização. Comparar cópias do estado da cidade antes e depois de recusar. Exigir confirmação antes de aplicar qualquer sugestão.
 - **TRANSFORM.** Ouvir B, capturar o motivo, selecionar a cidade em prévia, adicionar bateria, retirar grave de B, tocar baixo e slices, cruzar para A e remover o celular. Repetir desfazendo cada escolha em ordem inversa. Gravar áudio e painel, conferir foco e Reader, continuidade de A e integridade do projeto. Se a retirada do host parar o padrão externo, registrar o ponto exato e repetir com mestre interno.
 - **Decisão de escopo.** Manter análise fora da interrupção de áudio. Avaliar uma ponte Ableton Link apenas no host após validar uma rota simples. Nenhum resultado aqui comprova sincronização automática, análise de tonalidade ou controle remoto funcional.
+
+## Análise local de T08
+
+O [analisador](../../tools/t08.py) usa Python 3 sem dependências. Exporte dois CSV da mesma gravação, referência primeiro e FM-1 depois. Cabeçalho literal `beat,frame`, um ataque por linha, por exemplo `1,4410`. O tempo musical começa em 1 e o frame de áudio em 0 na origem comum. Numere pela grade musical conferida com os acentos. Pule índices ausentes e repita o índice de um disparo duplo. Nunca renumere pelo total de ataques detectados.
+
+```sh
+python3 tools/t08.py --self-test
+python3 tools/t08.py build/ref.csv build/fm1.csv --rate 44100 --beats 3600 --offset 10 > build/t08.json
+```
+
+Exemplo de 30 minutos a 120 BPM com a borda final excluída. Substitua a taxa, o total **esperado** e o atraso entre canais em frames, positivo quando o canal do FM-1 chega depois no loopback. O programa subtrai apenas essa calibração. Use arquivos separados por tomada e por retomada intencional.
+
+- Saída 0 indica pareamento completo, 1 indica contagem divergente com relatório e 2 indica entrada inválida. Nenhum desses códigos qualifica o sincronismo.
+- Cada segmento contém só tempos consecutivos com um ataque por canal. A posição `j` a partir de zero em `phase_ms` corresponde a `i = first_beat + j`. Em 4/4, compasso `1 + (i-1)//4`, tempo `1 + (i-1)%4`. Fase positiva indica atraso. Sem o primeiro par, o atraso inicial fica nulo.
+- Com pelo menos três pares, o relatório inclui BPM pelos extremos, fase em frações do período médio de referência, deriva por mínimos quadrados e resíduos absolutos com p95 por posto e máximo. Confira a duração de cada segmento antes de interpretar a inclinação. O autoteste reproduz matematicamente o truncamento a 120 BPM. A bancada física continua pendente.

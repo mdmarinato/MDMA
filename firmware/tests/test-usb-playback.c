@@ -23,6 +23,43 @@ static void packet(unsigned bytes)
     regs[S_RXCOUNT2] = bytes >> 8;
     mdma_usb_receive();
 }
+/* T09. Interrupt a running monitor with enough old audio queued for another
+ * block. Keep local music audible and require fresh stereo data on return. */
+static void interrupt_playback(int suspend)
+{
+    int32_t bus[512];
+    for (int i = 0; i < 512; ++i) bus[i] = 37;
+    for (int i = 0; i < 7; ++i) packet(176);
+    assert(mdma_usb_write - mdma_usb_read >= 512);
+    if (suspend) {
+        usb.suspended = 1;
+        assert(!strcmp(mdma_usb_status(), "OFFLINE"));
+    } else {
+        /* Re-enumerate entirely between two audio interrupts. */
+        usb.config = usb.up = 0;
+        mdma_usb_stream(0);
+        uint32_t before = mdma_usb_write;
+        packet(176);
+        assert(mdma_usb_write == before);
+        usb.config = usb.up = 1;
+        mdma_usb_stream(1);
+    }
+    mdma_usb_mix(bus, 256, 4096);
+    assert(mdma_usb_read == mdma_usb_write);
+    usb.suspended = 0;
+    for (int i = 0; i < 46; ++i) mdma_usb_dma[i] = suspend ? 0x1000f000u : 0x2000e000u;
+    for (int i = 0; i < 11; ++i) packet(176);
+    mdma_usb_mix(bus, 256, 4096);
+    for (int i = 0; i < 512; ++i) assert(bus[i] == 37);
+    packet(176);
+    mdma_usb_mix(bus, 256, 4096);
+    int expected = suspend ? 2048 : 4096;
+    for (int i = 0; i < 512; i += 2) {
+        assert(bus[i] == 37 - expected);
+        assert(bus[i + 1] == 37 + expected);
+    }
+}
+
 int main(void)
 {
     int32_t out[512] = {0};
@@ -46,6 +83,9 @@ int main(void)
     mdma_usb_mix(out, 256, 4096);
     assert(out[0] == 8192 && out[1] == -8192);
     assert(out[510] == 32767 && out[511] == -32767);
+    interrupt_playback(0);
+    interrupt_playback(1);
+    for (int i = 0; i < 46; ++i) mdma_usb_dma[i] = 0xc0004000u;
     mdma_usb_stream(0);
     mdma_usb_stream(1);
     mdma_usb_mix(out, 256, 4096);
