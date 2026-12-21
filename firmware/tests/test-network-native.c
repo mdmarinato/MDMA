@@ -154,6 +154,27 @@ int main(void)
     for(int i=0;i<16;i++)receive_audio(NULL,1,1,packet,sizeof packet,0);
     mdma_network_mix(audio,1,2048);
     assert(audio[0]==32767 && audio[1]==-32768);
+    /* UDP can refill between callbacks. The final frame is still valid
+     * until the mixer actually runs short of interpolation input. */
+    for(unsigned i=0;i<START_FRAMES+32 && write_at-read_at>1;i++){
+        int32_t pair[2]={0};
+        mdma_network_mix(pair,1,4096);
+        assert(pair[0]==32767 && pair[1]==-32768);
+    }
+    assert(primed && write_at-read_at==1);
+    uint8_t silence[512]={0};
+    receive_audio(NULL,1,1,silence,4,0);
+    int f=phase>>2;
+    int32_t edge[2]={0};
+    mdma_network_mix(edge,1,4096);
+    assert(edge[0]==32767+((-32767*f)>>14) && edge[1]==-32768+2*f);
+    int32_t gap[8]={0};
+    mdma_network_mix(gap,4,4096);
+    assert(!primed && write_at==read_at);
+    for(int i=0;i<16;i++)receive_audio(NULL,1,1,packet,sizeof packet,0);
+    int32_t resumed[2]={0};
+    mdma_network_mix(resumed,1,4096);
+    assert(resumed[0]==32767 && resumed[1]==-32768);
     now+=251;
     listen_expire(now);
     assert(!primed && read_at==write_at && source_ip==1);

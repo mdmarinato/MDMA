@@ -101,6 +101,24 @@ int main(void){
     assert(btr_r-start==278 && out[0]==-32768 && out[511]==32766);
     for(unsigned rate=44100;rate<=48000;rate+=3900){
         btr_rate=rate;
+        /* A refill between callbacks keeps the last frame and fractional phase. */
+        btr_r=UINT32_MAX-1;
+        btr_w=0;
+        btr_servo=0;
+        btr_phase=2;
+        btr_pcm[BTR_RING-1][0]=16384;
+        btr_pcm[BTR_RING-1][1]=-16384;
+        mdma_bt_mix(out,1);
+        assert(btr_primed && btr_r==UINT32_MAX);
+        btr_pcm[0][0]=-16384;
+        btr_pcm[0][1]=16384;
+        btr_w=1;
+        out[0]=out[1]=0;
+        mdma_bt_mix(out,1);
+        /* First step leaves Q16 phase 0 or 5796. Half gain gives 8192 - phase/4. */
+        const int expected=rate==44100?8192:6743;
+        assert(btr_primed && out[0]==expected && out[1]==-expected);
+
         btr_r=UINT32_MAX;
         btr_w=0;
         btr_pcm[BTR_RING-1][0]=-30000;
