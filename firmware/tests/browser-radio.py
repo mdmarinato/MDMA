@@ -82,6 +82,10 @@ with sync_playwright() as playwright:
             assert "MAKE MUSIC. NOT PROJECTS." in page.locator("header").inner_text()
             for button in page.locator(".tip:visible").all():
                 seen.add(button.get_attribute("aria-label"))
+                if not mobile:
+                    page.mouse.move(2, 2)
+                button.evaluate("el => el.scrollIntoView({block:'center'})")
+                page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
                 if mobile:
                     button.tap()
                 else:
@@ -93,17 +97,25 @@ with sync_playwright() as playwright:
                 page.keyboard.press("Escape")
                 assert tip.count() == 0
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert len(seen) == 8
+        assert len(seen) == 10
         red = page.evaluate("""() => {
           const c=document.createElement('canvas'),ctx=c.getContext('2d');
           ctx.fillStyle='red';ctx.fillRect(0,0,c.width,c.height);
           return c.toDataURL().split(',')[1];
         }""")
         page.set_input_files("#photo", {"name":"red.png","mimeType":"image/png","buffer":base64.b64decode(red)})
+        page.get_by_text("Preview ready.", exact=True).wait_for()
+        assert page.locator("#preview").is_visible()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.click("#applyBg")
         page.get_by_text("Sent. Press HOME", exact=False).wait_for()
         page.click("#clearBg")
         page.get_by_text("Original background restored.", exact=True).wait_for()
+        assert not page.locator("#preview").is_visible()
+        assert page.locator("#applyBg").is_disabled() and not page.input_value("#photo")
+        page.set_input_files("#photo", {"name":"broken.png","mimeType":"image/png","buffer":b"bad"})
+        page.get_by_text("Choose a supported photo", exact=False).wait_for()
+        assert page.locator("#applyBg").is_disabled()
         with page.expect_download() as backup:
             page.click("#snapshot")
         assert backup.value.suggested_filename == "MDMA-cities.json"

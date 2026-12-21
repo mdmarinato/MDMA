@@ -47,10 +47,10 @@ input,.row>button:not(.tip){flex:1}
 meter::-webkit-meter-bar{background:var(--row);border:none;height:10px}
 meter::-webkit-meter-optimum-value{background:var(--ink)}
 meter::-moz-meter-bar{background:var(--ink)}
-select,#file{display:block;width:100%;margin:6px 0 10px}
+select,input[type=file]{display:block;width:100%;margin:6px 0 10px}
 #favorites{min-width:0;flex:2}
 #results{margin:12px 0}
-#file{padding:0 8px 0 0;line-height:44px;margin-bottom:0;font-size:13px}
+input[type=file]{padding:0 8px 0 0;line-height:44px;margin-bottom:0;font-size:13px}
 ::file-selector-button{margin-right:10px;color:var(--ink);background:#090909;border:none}
 footer{text-align:center;color:var(--dim);font-weight:400;letter-spacing:0}
 footer nav{margin-top:10px}
@@ -68,7 +68,9 @@ body.live main{padding-top:12px}
 [role=tooltip]{position:fixed;z-index:2;width:min(300px,100vw - 24px);max-height:45vh;overflow:auto;padding:12px 14px;border:1px solid var(--ink);border-radius:var(--radius);background:#101414;color:white;font:14px/1.45 system-ui;letter-spacing:0;box-shadow:0 4px 16px #0009}
 #transfer p{margin-block:8px;font-size:14px}
 #transfer b{color:var(--ink)}
-#transfer button{width:100%}
+#transfer button:not(.tip){width:100%;overflow-wrap:anywhere}
+#preview:not([hidden]){display:block;width:144px;margin:12px auto;image-rendering:pixelated}
+@media(max-width:380px){#transfer .row{flex-direction:column;gap:6px}}
 #transfer button:disabled{opacity:.6}
 #result:empty{display:none}
 [hidden]{display:none}
@@ -116,14 +118,14 @@ body.live main{padding-top:12px}
 <input type="file" id="file" accept="audio/*">
 </section>
 <section id="transfer" hidden>
-<small>PERSONAL BACKGROUND</small>
+<div class="topic"><small>PERSONAL BACKGROUND</small><span data-tip="Background">Stop Radio before sending. Only the cropped 60 × 60 image goes to your FM-1. Reset clears it. Keep personal photos off a shared display.</span></div>
 <p>Choose a photo. The FM-1 keeps a dim copy behind Home, FX and Stage until restart. Big Screen can show it.</p>
 <label for="photo">Image · PNG, JPEG or WebP</label>
 <input type="file" id="photo" accept="image/png,image/jpeg,image/webp">
-<canvas id="preview" width="60" height="60" hidden style="width:144px;image-rendering:pixelated" aria-label="Cropped background"></canvas>
+<canvas id="preview" width="60" height="60" hidden aria-label="Cropped background"></canvas>
 <div class="row"><button id="applyBg" disabled>Send background</button><button id="clearBg">Reset background</button></div>
 <p id="bgStatus" role="status"></p>
-<small>WI-FI BACKUP · CITY DESIGNER</small>
+<div class="topic"><small>WI-FI BACKUP · CITY DESIGNER</small><span data-tip="Backup">Approve each download on the instrument. Save the JSON file for City Designer. The backup excludes your photo and network credentials.</span></div>
 <p>Export the current cities, including unsaved edits. Use a trusted network. This connection is unencrypted.</p>
 <p>Stop Radio. On the FM-1, turn <b>SELECT</b> to <b>ALLOW BACKUP</b> and press <b>OCT+</b>. Download once within 30 seconds.</p>
 <button type="button" id="snapshot">↓ Download cities · JSON</button>
@@ -410,6 +412,7 @@ let picture,photoId=0;
 $('photo').onchange=async()=>{
   const id=++photoId,f=$('photo').files[0],canvas=$('preview');
   picture=null;canvas.hidden=$('applyBg').disabled=true;
+  $('bgStatus').textContent='';
   try{
     if(!f||f.size>12000000||!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error();
     const img=await createImageBitmap(f);
@@ -430,13 +433,18 @@ $('photo').onchange=async()=>{
 async function background(data){
   const status=$('bgStatus');
   if(!paired||node||player||retry){status.textContent='Connect and stop Radio first.';return}
-  $('applyBg').disabled=$('clearBg').disabled=true;
+  $('photo').disabled=$('applyBg').disabled=$('clearBg').disabled=true;
   try{
     const r=await fetch('/background',{method:'POST',body:data,headers:{'X-MDMA':code},signal:AbortSignal.timeout(5000)});
     if(!r.ok)throw Error();
+    if(!data){
+      ++photoId;picture=null;$('photo').value='';
+      $('preview').getContext('2d').clearRect(0,0,60,60);
+      $('preview').hidden=true;
+    }
     status.textContent=data?'Sent. Press HOME on the FM-1.':'Original background restored.';
   }catch{status.textContent='Check the Wi-Fi session and retry.'}
-  finally{$('applyBg').disabled=!picture;$('clearBg').disabled=false}
+  finally{$('applyBg').disabled=!picture;$('photo').disabled=$('clearBg').disabled=false}
 }
 $('applyBg').onclick=()=>background(picture);
 $('clearBg').onclick=()=>background(null);
