@@ -11,6 +11,9 @@
 - [ ] Use START SAVER with automatic activation disabled. Check wake-up and repeat with the one-minute timer. Change skin, clock and swing, wait for the save to finish, reboot and visit three cities.
 - [ ] Copy a two-word draft with FX, switch cities, paste with SEQ and apply with SEL. Verify manual speech over BEAT and distinct city settings. Compare Sample and Vocal meters with the actual audio.
 - [ ] Record separate FX values for two scenes, start WALK and listen across a bar. Monitor for late blocks. Clear the overrides with ENV.
+- [ ] Hold GLO and tap HOME, FX or SEL. Confirm each chord opens the Radio, Wi-Fi or Bluetooth detail without enabling the service. Verify GLO tap, double-tap and hold still work.
+- [ ] Play Radio over a groove. Sweep KNOB1 from full down to zero and back, then search on the FM-1. Check the result count, cancel, choose a result, and confirm audio continues while browsing.
+- [ ] Choose Light, Dark and Custom Wallpaper in each skin. Upload a test photo in the Hub, preview Type, Logo and Custom savers, and power cycle after saving the choices. The photo intentionally clears at restart.
 - [ ] Try the first Radio command using OCT+ immediately after connecting. Record a [Live Visual](live.md) take and check marker timing, USB audio and protected screens.
 
 ## Wireless and performance
