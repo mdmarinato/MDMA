@@ -119,7 +119,7 @@ From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose 
 
 The 14 panel buttons have a faint backlight. GLO brightens in Global, Advanced, MIDI Learn, System and Help. FX lights in Advanced FX and EQ. PLAY follows playback even when Drums and Bass are silent. The OCT lights follow the buttons while pressed. The raised keys keep separate scene and layer indicators.
 
-Press GLO to open or close the page. Turn SELECT to scroll through Global settings. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
+Press GLO to open or close the page. Turn SELECT to scroll through Global settings. The struck-through city name is a scope cue, not a lock: PRESETS still changes the active city and its accent. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate global timing, global sound, display, performance and city management. Generate, Delete and Reset Cities stay here as explicit project actions. Double-tap FX for the per-city FX.MENU: Mixer, FX, EQ, Sampler, Sound, Tempo and Meters. In Tempo, CITY BPM is local but BPM RELEASE and SWING share the global values.
 
 | Row | Setting |
 | --- | --- |
