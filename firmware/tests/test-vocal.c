@@ -27,12 +27,13 @@ static unsigned render(int seconds,FILE *out)
 
 int main(int argc,char **argv)
 {
-    display_load(512);
+    display_load(MDMA_DISPLAY_UNSET);
     assert(!silent_startup && saver_on && idle_minutes[saver_time]==5 && saver_speed==1 && saver_color==2);
-    for(int word=0;word<512;word++){
+    for(int word=0;word<=MDMA_DISPLAY_VALUE_MASK;word++){
         display_load(word);
         assert(saver_time<5 && saver_color<3 && saver_speed<3);
-        if(((word>>2)&7)<5 && ((word>>5)&3)<3 && word<384)assert(display_options()==word);
+        if(((word>>2)&7)<5 && ((word>>5)&3)<3 && ((word>>7)&3)<3 && ((word>>9)&3)<SAVER_STYLES && ((word>>11)&3)<WALL_STYLES)
+            assert(display_options()==word);
     }
     display_load(-1);assert(display_error);
     FILE *out=argc>1?fopen(argv[1],"wb"):NULL;
