@@ -164,6 +164,69 @@ static void test_loop_banks(void)
     }
 }
 
+/* T09. Keep a complete cycle of the audible take, starting away from its
+ * seam. Compare every returned sample, including the exact starvation frame. */
+static void test_replacement_replay(void)
+{
+    enum { cycle=44100 };
+    static int32_t expected[cycle*2];
+    listen_set(0);
+    mdma_radio_level=0;
+    creative_set(CREATIVE_MIX,127);
+    creative_set(CREATIVE_TONE,127);
+    constant(-12000,-8000);
+    hub_audio(block,sizeof block);hub_audio(block,sizeof block);
+    render();
+    assert(creative_capture_bar(240,0));
+    for(unsigned i=0;i<cycle;i++){
+        int l=4000+i%12000,r=8000+i%8000;
+        clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+    }
+    assert(creative_ready() && bar.frames==cycle);
+    const unsigned revision=creative_wave_revision();
+    Take *original=active_take;
+    enum { cancel_waiting, disconnect_recording, starve_recording };
+    for(unsigned trial=cancel_waiting;trial<=starve_recording;trial++){
+        hub_audio(0,0);
+        hub_audio(block,sizeof block);hub_audio(block,sizeof block);
+        render();
+        const unsigned offset=bar.offset;
+        assert(primed && offset>BAR_FADE);
+        for(unsigned i=0;i<cycle;i++){
+            int l=0,r=0;
+            clip_process(CREATIVE_LOOP,&l,&r,128,128);
+            expected[2*i]=l;expected[2*i+1]=r;
+        }
+        assert(bar.offset==offset && expected[0]>0);
+        assert(creative_capture_bar(120,1));
+        creative_step(31,0,0,0,0,0);
+        if(trial==cancel_waiting){
+            assert(creative_action(CREATIVE_CANCEL));
+            assert(!bar_start && !capture_progress);
+        }else{
+            render();
+            assert(capture_progress==225);
+            if(trial==disconnect_recording)hub_audio(0,0);
+        }
+        unsigned heard=0;
+        for(unsigned calls=0;heard<cycle && calls<200;calls++){
+            const unsigned before=capture_progress;
+            const unsigned n=cycle-heard<256?cycle-heard:256;
+            memset(mix,0,sizeof mix);
+            mdma_network_mix(mix,n,4096);
+            const unsigned recorded=capture_progress-before;
+            assert(recorded<=n);
+            for(unsigned i=0;i<2*recorded;i++)assert(!mix[i]);
+            assert(!memcmp(mix+2*recorded,expected+2*heard,2*(n-recorded)*sizeof *mix));
+            heard+=n-recorded;
+        }
+        assert(heard==cycle && creative_ready() && !creative_bar_waiting());
+        assert(creative_source_lost()==(trial!=cancel_waiting));
+        assert(original==active_take && revision==creative_wave_revision());
+        assert(bar.offset==offset);
+    }
+}
+
 static void test_bar_capture(void)
 {
     creative_set(CREATIVE_MIX,127);creative_set(CREATIVE_TONE,127);
@@ -321,4 +384,5 @@ int main(void)
     test_radio_bar();
     test_bar_capture();
     test_loop_banks();
+    test_replacement_replay();
 }

@@ -92,18 +92,24 @@ void hub_audio(const uint8_t *data,uint32_t size)
     }
 }
 
-void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
+static unsigned prepare_clip_block(int playing)
 {
-    int playing=creative_playing(creative_state());
-    unsigned at=event.at;
-    event.at=0;
-    const unsigned armed_at=bar_start;
-    bar_start=0;
     unsigned sequence=capture_pending || bar.frames || chop_active?0:sample_pattern.mode;
     if(playing && !bar.frames){
         if(clip.sequenced!=sequence)clip.gate=0;
         clip_region(sequence);
     }
+    return sequence;
+}
+
+void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
+{
+    int playing=creative_playing(creative_state());
+    unsigned at=event.at;
+    event.at=0;
+    unsigned armed_at=bar_start;
+    bar_start=0;
+    unsigned sequence=prepare_clip_block(playing);
 #ifdef MDMA_CLIP_INSERT
     int process=mdma_clip_post_begin(playing);
 #endif
@@ -136,10 +142,18 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         int l=0,right=0;
         if (!primed || fill<2) {
             /* Only a running stream can leave a stale interpolation tail. */
-            if(primed)r+=fill;
-            phase=primed=0;
-            capture_source_lost();
-            if(!playing)break;
+            if(primed){
+                r+=fill;
+                phase=primed=0;
+            }
+            if(capture_pending)capture_source_lost();
+            if(!playing){
+                /* Loss can restore the previous take mid-block. Let the
+                 * normal insert path start on this very frame. */
+                if(!creative_playing(creative_state()))break;
+                armed_at=0;
+                sequence=prepare_clip_block(1);
+            }
         }else{
             Frame a=samples[slot], b=samples[slot+1==FRAMES?0:slot+1];
             int f=(int)(phase>>2);
