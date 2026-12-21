@@ -22,21 +22,34 @@ function measure(label,seconds){
   const before=mem.readUInt32LE(found+12),late=mem.readUInt32LE(found+16);
   const editing=(late-previousLate)>>>0;
   mem.writeUInt32LE(0,found+8);
-  render(seconds,true);
+  // Sample the high-water mark without resetting it between callbacks.
+  // LAB may clear its display counter while the measurement is in progress.
+  const goal=mhz==='60'?25:45;
+  let peakTicks=0,peakAt=null,firstBelowGoal=null;
+  render(seconds,()=>{
+    if(mem.buffer!==x.memory.buffer)mem=Buffer.from(x.memory.buffer);
+    const ticks=mem.readUInt32LE(found+8);
+    if(ticks<=peakTicks)return;
+    peakTicks=ticks;
+    peakAt=(mem.readUInt32LE(found+12)-before)>>>0;
+    if(firstBelowGoal===null && ticks*100>256*544*(100-goal))firstBelowGoal=peakAt;
+  });
   mem=Buffer.from(x.memory.buffer);
   previousLate=mem.readUInt32LE(found+16);
   const overruns=(previousLate-late)>>>0,blocks=(mem.readUInt32LE(found+12)-before)>>>0;
-  const maxUs=mem.readUInt32LE(found+8)/24;
+  if(!peakTicks || !peakAt || peakAt>blocks)throw Error('invalid measured peak');
+  const maxUs=peakTicks/24;
   const marginPercent=Number(((1-maxUs/budgetUs)*100).toFixed(2));
-  console.log('TIMING '+JSON.stringify({label,budgetUs,maxUs,marginPercent,blocks,editing,overruns}));
+  console.log('TIMING '+JSON.stringify({label,budgetUs,maxUs,marginPercent,blocks,editing,overruns,peakAt,goal,firstBelowGoal}));
   if(editing || overruns || blocks<seconds*170)process.exitCode=1;
 }
-function render(sec,measure=false){
+function render(sec,measure=null){
   let left=0,right=0;
   for(let i=0;i<sec*44100;i+=128){
     const n=x.fm1_render(128,50000000);
     if(x.fm1_halted())throw Error('halted');
     if(!measure)continue;
+    measure();
     if(n!==128)throw Error('short measured block at frame '+i);
     const l=new Float32Array(x.memory.buffer,x.fm1_out_l(),n);
     const r=new Float32Array(x.memory.buffer,x.fm1_out_r(),n);
