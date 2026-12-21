@@ -5,6 +5,8 @@
 enum { LE_QUEUE = 64 };
 static uint32_t le_packets[LE_QUEUE];
 static volatile uint32_t le_write,le_read;
+static volatile uint32_t le_overflow;
+uint32_t mdma_ble_overflows(void){return le_overflow;}
 static volatile uint8_t le_reset;
 static uint8_t le_notes[16][16];
 static unsigned le_release;
@@ -16,7 +18,7 @@ static void le_receive(uint32_t pkt)
             status!=251 && status!=252))return;
     if((pkt&0x80800000u)!=0)return;
     uint32_t w=le_write;
-    if(w-le_read>=LE_QUEUE){le_abort();return;}
+    if(w-le_read>=LE_QUEUE){++le_overflow;le_abort();return;}
     le_packets[w&(LE_QUEUE-1)]=pkt;
     RING_PUBLISH();
     le_write=w+1;

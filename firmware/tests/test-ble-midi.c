@@ -33,6 +33,7 @@ int main(void)
         le_receive(0x7f389009);
         expect(0x90,56,127);
         for(unsigned j=0;j<=LE_QUEUE;j++)le_receive(0x4f499009);
+        assert(mdma_ble_overflows()==i+1);
         expect(0x80,56,0);
         assert(!mdma_ble_get(&st,&a,&b));
     }

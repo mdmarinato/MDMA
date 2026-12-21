@@ -195,6 +195,7 @@ static void panel_feedback(const char *message)
 #include "mdma_usb.h"
 #include "mdma_bluetooth.h"
 #include "mdma_ble.h"
+#include "mdma_midi_monitor.h"
 #include "mdma_bluetooth_tx.h"
 enum { BT_RECEIVE, BT_MIDI, BT_HEADPHONES, BT_ROLES };
 static unsigned bt_role,bt_pick;
@@ -424,7 +425,8 @@ static void panel_scan_knobs(void)
     }
     if(page==PAGE_ADVANCED && advanced_detail){
         if(select){
-            if(advanced_row==ADV_SAMPLER){
+            if(advanced_row==ADV_MONITOR)monitor_view=panel_cycle(monitor_view,select,MON_END);
+            else if(advanced_row==ADV_SAMPLER){
                 sample_choice=panel_cycle(sample_choice,select,SAMPLE_ACTIONS);
                 clear_armed=false;
             }else if(advanced_row==ADV_SCENES)scene_choice=panel_cycle(scene_choice,select,FLOW_COUNT);
@@ -452,7 +454,8 @@ static void panel_scan_knobs(void)
             if(reader.active && advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
                 reader.knob=k+1;
 #endif
-            if(advanced_row==ADV_SAMPLER){
+            if(advanced_row==ADV_MONITOR && !k)monitor_port=panel_cycle(monitor_port,delta,MON_PORTS);
+            else if(advanced_row==ADV_SAMPLER){
                 clear_armed=false;
                 creative_set(k,groove_adjust(creative_get(k),delta,0,127));
             }else if(advanced_row==ADV_SCENES)
@@ -805,6 +808,8 @@ static void panel_advanced_buttons(uint32_t b)
             }
             else if(!mdma_bt_connected())mdma_bt_pair(!mdma_bt_pairing());
         }
+    }else if(advanced_detail && advanced_row==ADV_MONITOR && b==(1u<<BTN_ENV)){
+        monitor_reset(monitor_port,fm1_ms,mdma_ble_overflows());
     }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_ENV)){
 #if MDMA_NETWORK
         hub_close();

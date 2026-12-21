@@ -82,19 +82,21 @@ static void panel_creative(uint16_t ink,bool scenes)
                panel_event?panel_event:"OCT+ APPLY   KNOB1-KNOB4   OCT- BACK",PANEL_OFF);
 }
 
+#include "mdma_monitor_lcd.h"
+
 static void panel_advanced(void)
 {
     static const char *const names[ADV_COUNT]={
         [ADV_BT]="BLUETOOTH",[ADV_WIFI]="WI-FI",[ADV_RADIO]="RADIO",[ADV_USB]="USB AUDIO",
         [ADV_MIXER]="MIXER",[ADV_FX]="FX",[ADV_EQ]="EQ",
         [ADV_DYNAMICS]="DYNAMICS",[ADV_MIDI]="MIDI",[ADV_VISUAL]="METERS",
-        [ADV_SAMPLER]="SAMPLER",[ADV_SCENES]="SCENES"
+        [ADV_SAMPLER]="SAMPLER",[ADV_SCENES]="SCENES",[ADV_MONITOR]="MIDI MONITOR"
     };
     const uint16_t ink=panel_city_colour(active_city);
     if(!advanced_detail){
         panel_header("ADVANCED",ink);
         static const char *const titles[ADV_COUNT]={
-            [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE",[ADV_SAMPLER]="CREATIVE TOOLS"
+            [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE",[ADV_SAMPLER]="CREATIVE TOOLS",[ADV_MONITOR]="DIAGNOSTICS"
         };
         /* SELECT changes a shared strip. Meters also show the synth bus. */
         char layer[16]="LAYER ",meters[16]={0};
@@ -108,12 +110,13 @@ static void panel_advanced(void)
             [ADV_RADIO]=hub_active()?hub_connected()?"LINKED":"OPEN":"OFF",
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
             [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters,
-            [ADV_SAMPLER]=sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode]
+            [ADV_SAMPLER]=sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode],[ADV_MONITOR]="INPUT"
         };
         panel_settings(names,values,titles,advanced_row,ADV_COUNT,ink,false);
         panel_hint("ALGORITHM CITY   OCT+ OPEN  OCT- BACK",PANEL_OFF);
         return;
     }
+    if(advanced_row==ADV_MONITOR){panel_monitor(ink);return;}
     if(advanced_row==ADV_SAMPLER || advanced_row==ADV_SCENES){
         panel_creative(ink,advanced_row==ADV_SCENES);return;
     }

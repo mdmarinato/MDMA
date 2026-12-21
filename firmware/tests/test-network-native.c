@@ -20,6 +20,7 @@ static int quiet(void){return !muted;}
 static unsigned draws;
 static void panel_show(void){++draws;}
 #include "mdma_network.h"
+uint32_t mdma_ble_overflows(void){return 0;}
 int mdma_ble_connected(void){return ble;}
 static int powered;
 int mdma_radio_power_ready(void){return powered;}

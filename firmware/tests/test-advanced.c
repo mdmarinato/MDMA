@@ -130,6 +130,15 @@ static void switching(void)
             enc[ENC_SELECT]=1;panel_scan_knobs();assert(bt_role==BT_HEADPHONES);review();
             enc[ENC_SELECT]=1;panel_scan_knobs();assert(bt_role==BT_RECEIVE);
         }
+        if(i==ADV_MONITOR){
+            for(unsigned port=0;port<3;port++){
+                for(unsigned view=0;view<MON_END;view++){
+                    assert(monitor_view==view && monitor_port==port);review();
+                    enc[ENC_SELECT]=1;panel_scan_knobs();
+                }
+                press(BTN_ENV);enc[ENC_KNOB1]=1;panel_scan_knobs();
+            }
+        }
         if(i==ADV_SAMPLER){
             enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);
             assert(clear_armed);review();press(BTN_OCT_DOWN);assert(!clear_armed && advanced_detail);

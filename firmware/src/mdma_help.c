@@ -115,6 +115,18 @@ static void panel_help(void)
         break;
     case PAGE_ADVANCED:
         title="ADVANCED";
+        if(advanced_row==ADV_MONITOR){
+            TIP("OCT+","OPEN MIDI MONITOR");
+            TIP("SELECT","CHOOSE REPORT");
+            TIP("KNOB 1","USB / TRS / BLE");
+            TIP("ENV","RESET PORT STATS");
+            TIP("CLOCK","ARRIVAL JITTER");
+            TIP("SYNC","500 MS TIMEOUT");
+            TIP("TRAFFIC","BURSTS / REPEATS");
+            TIP("HELD KEYS","CHECK LONG NOTES");
+            TIP("OCT-","BACK");
+            break;
+        }
         if(advanced_detail && advanced_row>=ADV_SAMPLER){
             bool scenes=advanced_row==ADV_SCENES;
             TIP("SELECT",scenes?"OFF / WALK / RANDOM":"CHOOSE ACTION");

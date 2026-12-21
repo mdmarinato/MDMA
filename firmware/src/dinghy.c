@@ -16,6 +16,7 @@ static void access_drain(void);
 #endif
 #include "platform.c"
 #include "mdma_ble.h"
+#include "mdma_midi_monitor.h"
 #include <stdbool.h>
 #if BOARD_SMK37
 #include "smk_wheel.h"
@@ -237,6 +238,8 @@ static void midi_in(void)
     while ((src = midi_get(&st, &d1, &d2)) != 0 ||
            (src = mdma_ble_get(&st, &d1, &d2)) != 0) { /* USB, TRS, BLE */
         uint32_t ty = st & 0xF0u;
+        monitor_message(src,st,d1,d2,fm1_ms);
+        if(st<128 || (st<240 && (d1>127 || ((ty!=0xc0 && ty!=0xd0) && d2>127))))continue;
         qa_midi((uint32_t)src, st, d1, d2);
         if (st == 0xF8u) {                      /* clock: 24 a quarter note */
             if (clk_n % 24u == 0u) {
@@ -514,6 +517,7 @@ static void app_main(void)
 
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
         if(page!=PAGE_MIDI)learn_armed=false;
+        for(unsigned i=0;i<MON_PORTS;i++)monitor_poll(i,fm1_ms);
 #endif
         midi_in();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
