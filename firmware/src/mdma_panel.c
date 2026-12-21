@@ -610,12 +610,13 @@ static void panel_scan_knobs(void)
                     bt_pick=0;
                 }else panel_feedback("ENV DISABLE FIRST");
             }else if(advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS && advanced_row!=ADV_CITY_TEMPO && advanced_row!=ADV_BATTERY){
-                unsigned row=router_layer();
-                if(row<LAYER_COUNT)for(unsigned i=0;i<LAYER_COUNT;i++)
-                    if(layer_order[i]==selected_layer){row=i;break;}
-                row=panel_cycle(row,select,LAYER_COUNT+POST_COUNT);
-                if(row<LAYER_COUNT)panel_select_layer(layer_order[row]);
-                else router_extra=1+row-LAYER_COUNT;
+                /* Use the LIST order without changing stored post-layer IDs. */
+                const unsigned current=router_layer();
+                unsigned row=0;
+                while(row<LIST_COUNT && list_layer(row)!=current)++row;
+                const unsigned next=list_layer(panel_cycle(row,select,LIST_COUNT));
+                if(next<LAYER_COUNT)panel_select_layer(next);
+                else router_extra=1+next-LAYER_COUNT;
             }
             panel_show();
         }
@@ -1017,6 +1018,10 @@ static void panel_advanced_buttons(uint32_t b)
 {
     if(!b)return;
     panel_event=0;
+    if(!advanced_detail && b==(1u<<BTN_SEL)){
+        panel_feedback("OCT+ OPEN   OCT- BACK");
+        return;
+    }
     const bool wifi=advanced_detail && advanced_row==ADV_WIFI;
     if(b&((1u<<BTN_HOME)|(1u<<BTN_GLO))){
         if(wifi)network_close();

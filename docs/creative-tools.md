@@ -10,7 +10,7 @@ Double-tap **FX** to open **TOOLS**, turn **SELECT** to **Sampler**, then press 
 
 ## Vocal
 
-On LIST turn SELECT past **SPARKS** to page down to **VOCAL** and **SAMPLE**. The first page always shows the six instrument layers. SAMPLE is marked EMPTY before capture. Select EMPTY SAMPLE and press SEL or REC to open Radio directly. On **VOCAL**, EDIT opens a 40-character keyboard. REC opens it too. While editing, REC clears the draft. Turn SELECT to a letter, space, hyphen or period, then tap OCT+ to add it. ENV removes one character. **SEL** applies the phrase and plays it. OCT- cancels. Try `HELLO WORLD` or `MAKE MUSIC`.
+LIST shows all eight layers together. Turn SELECT past **SPARKS** to focus **VOCAL** and **SAMPLE** without scrolling. SAMPLE is marked EMPTY before capture. Select EMPTY SAMPLE and press SEL or REC to open Radio directly. On **VOCAL**, EDIT opens a 40-character keyboard. REC opens it too. While editing, REC clears the draft. Turn SELECT to a letter, space, hyphen or period, then tap OCT+ to add it. ENV removes one character. **SEL** applies the phrase and plays it. OCT- cancels. Try `HELLO WORLD` or `MAKE MUSIC`.
 
 **One voice per city.** Turn PRESETS to change city on LIST or in the text editor. On the Vocal row, ALGORITHM cycles PUNCH, LOOP and BEAT. The row displays only ON or OFF; the playback mode is shown above the control cards. Each city retains its applied phrase, unfinished draft, pitch, speed, clarity, level and mode until power off. During playback the change waits for the bar. In the editor press **FX** to copy the draft, change city and press **SEQ** to paste. Check the text and press **SEL** to apply or **OCT-** to cancel.
 
@@ -25,7 +25,7 @@ On LIST turn SELECT past **SPARKS** to page down to **VOCAL** and **SAMPLE**. Th
 
 1. Play a station or WAV in Radio (direct UDP audio also works). Press **REC** on the Radio screen or double-tap **FX** and choose **TOOLS → Sampler**. If the editor shows an existing clip, press REC to open CAPTURE.
 2. In **CAPTURE**, turn **SELECT** to choose **CHOP** (0.37 seconds) or **LOOP** (one 4/4 bar). Press **REC** to record. Recording replaces the shared clip across all cities. OCT− cancels.
-3. Press **HOME** for LIST. **VOCAL** and **SAMPLE** share the second page. The completed clip plays as its own layer. Select SAMPLE, then use **SEL** or **PLAY** to play or mute it. Its four footer controls are level, tone, low EQ and high EQ. Radio volume, Stop and Wi-Fi shutdown do not affect the stored audio. MASTER controls the combined output.
+3. Press **HOME** for LIST. **VOCAL** and **SAMPLE** occupy the last two rows. The completed clip plays as its own layer. Select SAMPLE, then use **SEL** or **PLAY** to play or mute it. Its four footer controls are level, tone, low EQ and high EQ. Radio volume, Stop and Wi-Fi shutdown do not affect the stored audio. MASTER controls the combined output.
 4. Press **EDIT** on SAMPLE for the waveform. CHOP shows the trim selection; LOOP shows the full bar, level, tone and low/high EQ. Clear the clip with **ENV**, then **OCT+** in the clip editor.
 
 **CHOP.** KNOB1–4 set start, length, reverse and pitch. EDIT opens SOUND for level and tone; SELECT chooses NORMAL, GRAIN or LORENZ playback there. Grain and Lorenz expose their relevant controls. Tap FX from the SAMPLE row to cycle MIX, FX and EQ without changing playback. Trigger a pitched one-shot on MIDI channel 7 with C4 (note 60) for original pitch. Velocity controls the one-shot level.

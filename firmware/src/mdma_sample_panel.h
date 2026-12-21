@@ -37,7 +37,7 @@ static void sample_apply(unsigned action)
         if(bpm<60)bpm=60;else if(bpm>240)bpm=240;
         ok=creative_capture_bar(bpm,qa_source?qa_running:groove_enabled);
     }else ok=creative_action(action);
-    if(!ok)panel_feedback(action==CREATIVE_CAPTURE?"PLAY RADIO FIRST":
+    if(!ok)panel_feedback(action==CREATIVE_CAPTURE?"PLAY RADIO OR UDP FIRST":
         creative_bar()?"CHOP ONLY":"CAPTURE AUDIO FIRST");
     else if(creative_playing(action))sample_last=action;
     else{

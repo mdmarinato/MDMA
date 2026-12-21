@@ -123,13 +123,54 @@ level(2.5);
 assert(!hasInk(0xffa0),'Splash did not exit');
 assert(level(0.3) < 0.0001, 'Layers active at boot');
 assert.notDeepEqual(box(3,18),box(38,18),'Missing title');
-for (let row = 0; row < 6; row++)
+for (let row = 0; row < 8; row++)
   assert.notEqual(pixel(224, 42 + row * 19), pixel(224, 58 + row * 19), 'Missing layer row');
 const idleRevision = x.fm1_lcd_revision();
 level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
 capture('home');
 const initialHome=box(0,238);
+if(process.env.MDMA_GLOBAL_SMOKE){
+  tap(7);level(.4);
+  const rows=new Set();
+  const first=box(40,170);
+  for(let i=0;i<19;i++){
+    const row=box(40,170);
+    rows.add(row.join(','));
+    capture('global-'+i);
+    x.fm1_key(7,1);level(.62);
+    assert.notDeepEqual(box(40,170),row,'Missing GLO help '+i);
+    x.fm1_key(7,0);level(.15);
+    assert.deepEqual(box(40,170),row,'GLO help lost row '+i);
+    turn(0,1,.15);
+  }
+  assert.equal(rows.size,19);
+  assert.deepEqual(box(40,170),first,'GLO did not wrap to Clock');
+  console.log('19 GLO rows, contextual Help return and wrap passed.');
+  process.exit(0);
+}
+if(process.env.MDMA_LIST_SMOKE){
+  for(const skin of ['prisma','classic','fractal']){
+    if(skin!=='prisma')changeSkin();
+    const rows=()=>Array.from({length:8},(_,index)=>area(6,40+19*index,228,17));
+    const initial=rows();
+    capture(skin+'-home');
+    turn(0,4);
+    for(const [index,name] of [[5,'sparks'],[6,'vocal'],[7,'sample']]){
+      if(index!==5)turn(0,1);
+      capture(skin+'-'+name);
+      const current=rows();
+      for(let i=0;i<8;i++){
+        assert(new Set(current[i]).size>=3,skin+' missing row '+i);
+        if(i===index || i===1)assert.notDeepEqual(current[i],initial[i],skin+' focus '+name);
+        else assert.deepEqual(current[i],initial[i],skin+' shifted row '+i);
+      }
+    }
+    turn(0,2);assert.deepEqual(rows(),initial,skin+' wrap to Bass');
+  }
+  console.log('Eight fixed LIST rows and SPARKS, VOCAL, SAMPLE focus passed on all three skins.');
+  process.exit(0);
+}
 if(process.env.MDMA_SAVE_WITH_VOCAL_SMOKE){
   turn(0,-3);turn(1,1);tap(3);
   assert(level(.4)>.0005,'Vocal LOOP was not playing');
@@ -196,12 +237,12 @@ if(process.env.MDMA_CITY_SOUND_SMOKE){
 }
 if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   turn(0,-2);
-  const empty=area(6,38,228,49), title=area(8,5,35,9);
+  const empty=area(6,154,228,36), title=area(8,5,35,9);
   capture('sample-empty');
   tap(3);assert.notDeepEqual(title,area(8,5,35,9));capture('sample-radio');
   tap(13);const captureTitle=area(8,5,35,9);
   assert.notDeepEqual(title,captureTitle);tap(0);tap(0);
-  assert.deepEqual(empty,area(6,38,228,49));capture('sample-empty-return');
+  assert.deepEqual(empty,area(6,154,228,36));capture('sample-empty-return');
   console.log('Sample EMPTY row, direct Radio, capture and return passed.');
   process.exit(0);
 }
@@ -212,9 +253,9 @@ if(process.env.MDMA_VOCAL_SEQ_SMOKE){
   tap(2);level(.32);assert.notDeepEqual(mix,area(8,195,224,40));
   tap(2);level(.32);assert.notDeepEqual(mix,area(8,195,224,40));
   tap(2);level(.32);assert.deepEqual(mix,area(8,195,224,40));
-  const sessionRows=area(6,40,228,36);
+  const sessionRows=area(6,154,228,36);
   const voiceCards=area(8,210,223,26);
-  turn(0,2);assert.notDeepEqual(sessionRows,area(6,40,228,36));
+  turn(0,2);assert.notDeepEqual(sessionRows,area(6,154,228,36));
   turn(0,-2);assert.deepEqual(voiceCards,area(8,210,223,26));
   tap(11);
   const once=box(42,166);

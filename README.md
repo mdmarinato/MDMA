@@ -9,6 +9,8 @@
 
 **0.9.9 hardware preview** · [Build and verify](docs/build.md) · [Release checklist](RETOMADA.md) · [Panel guide](docs/screens.md)
 
+**Em português** · [Guia interativo do painel](docs/ux/Guia-do-painel.html) · [LIST nas três skins](docs/ux/LIST.png) · [Menus](docs/ux/Menus.png) · [Teste de primeiro uso](docs/ux/Exploracao.md) · [Roteiro de revisão](docs/ux/Protocolo-UX.md)
+
 **[Public test 0.9.6](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Test notes](downloads/v0.9.6/README.md) · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html) · [SHA-256](downloads/v0.9.6/SHA256SUMS)
 
 **[Download mdma-0.8.5.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · Stable 0.8.5 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [Verify and install via USB](docs/install.md)

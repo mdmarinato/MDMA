@@ -99,6 +99,7 @@ static void panel_help(void)
                 TIP("SEL / REC / EDIT","OPEN RADIO");
                 TIP("IN RADIO","REC TO CAPTURE AUDIO");
                 TIP("SELECT","CHOOSE A LAYER");
+                TIP("DOUBLE GLO / FX","ADVANCED / TOOLS");
                 break;
             }
             TIP("REC","OPEN CAPTURE");
@@ -125,7 +126,8 @@ static void panel_help(void)
         TIP("HOLD FX + KNOBS","LIVE MASTER FX");
         TIP("EDIT + FX","DETAILED EDIT");
         TIP("FX / FX + SELECT","CYCLE / PICK BANK");
-        TIP("DOUBLE FX","OPEN TOOLS");
+        if(page==PAGE_HOME)TIP("DOUBLE GLO / FX","ADVANCED / TOOLS");
+        else TIP("DOUBLE FX","OPEN TOOLS");
         TIP("LFO / ENV","ROUTES / ENVELOPE");
         if(page==PAGE_MIX)footer="HOLD LFO / ENV TO SOLO / MUTE";
         else TIP("HOLD LFO / ENV","SOLO / MUTE");
@@ -237,7 +239,7 @@ static void panel_help(void)
         }
         if(advanced_fx_menu && !advanced_detail){
             title="TOOLS";
-            TIP("SELECT","CHOOSE CITY TOOL");
+            TIP("SELECT","CHOOSE TOOL");
             TIP("PRESETS","CHANGE CITY");
             TIP("OCT+","OPEN TOOL");
             TIP("OCT-","RETURN TO INSTRUMENT");
@@ -287,12 +289,16 @@ static void panel_help(void)
                 TIP("SELECT","CHOOSE STATION");
                 TIP("OCT+","PLAY THE CHOSEN RESULT");
                 TIP("OCT-","RETURN TO SEARCH");
+            }else if(!hub_active()){
+                TIP("OCT+",net.state==NET_CONNECTED && net.ip?"START RADIO":"OPEN WI-FI");
+                TIP("PHONE OR PC","SAME PRIVATE NETWORK");
+                TIP("REC","OPEN CAPTURE");
             }else{
-                TIP("OCT+",hub_active()?"SEND CHOICE OR SEARCH":"START LOCAL PAGE");
+                TIP("OCT+","SEND CHOICE OR SEARCH");
                 TIP("BROWSER","ENTER DISPLAY CODE");
                 TIP("SELECT","STATION OR BACKUP");
                 TIP("KNOB1","RADIO VOLUME 0 TO 100%");
-                TIP("PLAY + HOME","PAUSE / RESUME RADIO");
+                if(hub_connected())TIP("PLAY + HOME","PAUSE / RESUME RADIO");
                 TIP("REC","OPEN CAPTURE");
                 TIP("ENV","CLOSE RADIO");
             }

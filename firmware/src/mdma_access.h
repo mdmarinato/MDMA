@@ -89,7 +89,7 @@ static void reader_private_summary(void)
             return;
         }
         reader_word("Radio volume");reader_number(mdma_radio_level);
-        reader_word(!hub_active()?"Octave plus start or open Wi-Fi":
+        reader_word(!hub_active()?(net.state==NET_CONNECTED && net.ip?"Octave plus start Radio":"Octave plus open Wi-Fi"):
                     hub_connected()?"Browser connected":"Waiting for browser. Code hidden.");
         if(hub_active()){
             reader_word(names[radio_choice]);
@@ -159,11 +159,7 @@ static void reader_begin(const char *title)
             reader_word("Vocal");
             reader_word(vocal_text);reader_word(vocal_modes[vocal_mode]);
             if(vocal_mode==VOCAL_BEAT)reader_word("SEL toggles beat voice");
-            for(int k=0;k<4;k++){
-                reader_focus(k,true);
-                reader_word(vocal_labels[k]);reader_number(vocal_control[k]);
-                reader_focus(k,false);
-            }
+            reader_word(bank_names[knob_bank]);
         }
         return;
     }
@@ -172,10 +168,7 @@ static void reader_begin(const char *title)
         if(!creative_ready()){reader_word("Empty. Sel or record opens Radio.");return;}
         reader_word(sample_names[creative_state()]);
         if(!creative_bar())reader_word(sample_modes[sample_pattern.mode]);
-        static const char *const labels[]={"Level","Tone","Low EQ","High EQ"};
-        for(unsigned k=0;k<4;k++){
-            reader_focus(k,true);reader_word(labels[k]);reader_number(sample_mix_value(k));reader_focus(k,false);
-        }
+        reader_word(bank_names[knob_bank]);
         if(panel_event)reader_word(panel_event);
         return;
     }

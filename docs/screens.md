@@ -9,6 +9,12 @@
 | ![Prisma LIST](screens/v0.9.9/home.png) | ![Classic LIST](screens/v0.9.9/classic-home.png) | ![Fractal LIST](screens/v0.9.9/fractal-home.png) |
 | ![Vocal text entry](screens/v0.9.9/vocal-editor.png) | ![Moving bitmap](screens/v0.9.9/saver.png) | ![Display options](screens/v0.9.9/fractal-display.png) |
 
+The eight rows stay fixed as SELECT moves. The Vocal and Sample modes appear beside their playback states.
+
+| SPARKS | VOCAL | SAMPLE |
+| --- | --- | --- |
+| ![Fractal Sparks](screens/v0.9.9/fractal-sparks.png) | ![Fractal Vocal](screens/v0.9.9/fractal-vocal.png) | ![Fractal Sample](screens/v0.9.9/fractal-sample.png) |
+
 ## Navigation and Help
 
 The images below come from the [verified package](qualification.md) at 240 × 240. Hold GLO on a detail page for its controls. Release it to return. Use OCT− to go back one level.

@@ -1,14 +1,14 @@
 # Software checks · MDMA 0.9.9
 
-`mdma-0.9.9.fwsc` · 612,252 bytes · SHA-256 `cd87170f0a1d1691d9745f7ca6b05122d0c345d565b668d646efa6f0517f0db3`
+`mdma-0.9.9.fwsc` · 612,252 bytes · SHA-256 `328557d6a94feaf5047cf0439b01a0e2502e8b927787da1a86c321e69348e508`
 
 The [earlier checkpoint](review-0.9.9-ne.md) was reproduced before updating the Hub. Its digest and hardware observations do not qualify this build. Use the [device checklist](hardware.md) on the new image.
 
-Two independent builds produced identical firmware and memory reports. All 20 quick suites passed. The layout test checked 9,791 panel and Help frames across three skins with no detected text overlap or overflow. The Chromium Hub test and flash ownership and recovery checks passed.
+Two independent builds produced identical firmware and memory reports. All 20 quick suites and the full host suite passed. The layout test checked 9,809 panel and Help frames across three skins with no detected text overlap or overflow. The Chromium Hub test and flash ownership and recovery checks passed.
 
-The [native menu tour](screens.md) entered all nine Advanced sections and seven Tools sections, opened contextual Help, released GLO back to the same page and returned to the instrument. The five save pairs stayed unchanged. Separate emulator tests covered Sample → Radio, Vocal BEAT, LIVE MASTER FX, per-city Sound, SAVE during Vocal LOOP, display persistence, Factory Reset and refusal to erase an unowned sector. The emulator used the hosted FM-1 Emu web build. It does not validate live RF, USB host behavior or charging.
+The emulator checked the eight fixed LIST rows on Prisma, Classic and Fractal, plus all 19 Global rows and their Help return paths. The [native menu tour](screens.md) entered all nine Advanced sections and seven Tools sections, opened contextual Help, released GLO back to the same page and returned to the instrument. The five save pairs stayed unchanged. Separate emulator tests covered Sample → Radio, Vocal BEAT, LIVE MASTER FX, per-city Sound, SAVE during Vocal LOOP, display persistence, Factory Reset and refusal to erase an unowned sector. The emulator used the hosted FM-1 Emu web build. It does not validate live RF, USB host behavior or charging.
 
-The image uses 495,036 of 581,564 application bytes, 23,856 of 24,576 bytes for RAM code and loop buffer, 95,704 of 98,304 bytes for data and BSS, and 338,372 of 344,064 pool bytes. These are linker figures. Measure stack use, timing and audio stability separately on the device.
+The image uses 494,780 of 581,564 application bytes, 23,856 of 24,576 bytes for RAM code and loop buffer, 95,704 of 98,304 bytes for data and BSS, and 338,372 of 344,064 pool bytes. These are linker figures. Measure stack use, timing and audio stability separately on the device.
 
 ## Public test archive · MDMA 0.9.6
 
@@ -16,7 +16,7 @@ The image uses 495,036 of 581,564 application bytes, 23,856 of 24,576 bytes for 
 
 `mdma-0.9.6.fwsc` · 612,252 bytes · SHA-256 `ecaa6ef13ac8a30b6bee732f5a35057b11112d40c9c9f7741a9b049195121531`
 
-- Two clean builds produced byte-identical firmware and memory reports. All 20 quick suites passed. The host layout review exercised 9,603 panel and Help frames with zero detected text collisions or out-of-bounds runs. Skin switching preserved navigation, serialized city data and PCM samples. The palette check covered 19 accents per skin.
+- Two clean builds produced byte-identical firmware and memory reports. All 20 quick suites and the full host suite passed. The host layout review exercised 9,603 panel and Help frames with zero detected text collisions or out-of-bounds runs. Skin switching preserved navigation, serialized city data and PCM samples. The palette check covered 19 accents per skin.
 - The timed FM-1 emulator exercised the default voice, text editing, audition, a display preference write, a silent reboot from the same two sectors, one minute of idle time, a moving logo, the first GLO press and a moving step strip in LIST and GLO. All 13 Advanced sections returned correctly and five instrument save pairs stayed unchanged.
 - The embedded Hub passed an offline Chromium check on desktop and mobile layouts. The test uses simulated responses. The AC791N linker reports 473,556 bytes of application code, 94,992 of 98,304 bytes of data and BSS, and 342,964 of 344,064 pool bytes.
 - The voice test checks silence, bounds, stop, loop, word timing and maximum text expansion. A separate interrupted-write test preserves the previous preference and payload. Neither check measures the analogue output.

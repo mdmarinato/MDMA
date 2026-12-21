@@ -7,12 +7,23 @@
 **[Earlier 0.9.6 test](../downloads/v0.9.6/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The earlier 0.8.5 firmware has no Advanced menu.
 
 1. From LIST or Global, double-tap **GLO** to open Advanced. Hold **GLO** for half a second for contextual help and release to return. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**. For per-city tools, double-tap **FX** to open **TOOLS** instead. A struck-through city name indicates global scope; PRESETS can still change the active city and its colors.
-2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. The separate **SEL** button does not open menu rows.
+2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. The separate **SEL** button shows a reminder and keeps the current selection.
 3. Use **OCT-** to cancel an action or return one level. Each menu remembers its own row. From the menu list, **OCT-** returns to Global from Advanced or to the previous stage view from TOOLS. **HOME** returns to LIST. A short **GLO** press returns to Global.
 
 Advanced uses the current Prisma, Classic or Fractal skin. The synth keeps running when you open a section. You can check a setting without saving the project or restarting. Changes to sound controls affect the same instrument you hear on stage. Backing out of a page leaves those edits in place.
 
 ## Sections
+
+| Menu | Group | Rows in SELECT order |
+| --- | --- | --- |
+| Advanced | Connections | Bluetooth, Wi-Fi, Radio, USB Audio |
+| Advanced | Performance | Dynamics, MIDI, Scenes |
+| Advanced | Diagnostics | MIDI Monitor, Battery |
+| Tools | City Controls | Tempo, Sound |
+| Tools | Layer Mix | Mixer, EQ, FX |
+| Tools | Capture and Meters | Sampler, Meters |
+
+Turn SELECT through SPARKS → VOCAL → SAMPLE → DRUMS in LIST, Mixer, EQ, FX and Meters. Layer selection follows the screen order. The clip belongs to the session. In Tempo, BPM Release and Swing apply globally.
 
 Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meters share one layer selection. Turn SELECT in any of them to change it. For example, LAYER BASS means the controls edit Bass. BASS + MIX means Meters shows the Bass peak alongside the stereo mix and limiting indicator. Turn **PRESETS** to change the city. ALGORITHM never acts as a second city selector; it changes a mode where one is exposed. In Meters, SELECT chooses the layer and PRESETS chooses the city. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global.
 

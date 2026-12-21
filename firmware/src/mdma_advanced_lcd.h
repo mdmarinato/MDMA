@@ -205,7 +205,8 @@ static void panel_advanced(void)
     if(!advanced_detail){
         panel_header(advanced_fx_menu?"TOOLS":"ADVANCED",ink);
         static const char *const titles[ADV_COUNT]={
-            [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE",[ADV_SAMPLER]="CREATIVE TOOLS",[ADV_MONITOR]="DIAGNOSTICS",[ADV_BATTERY]="DEVICE"
+            [ADV_BT]="CONNECTIONS",[ADV_DYNAMICS]="PERFORMANCE",[ADV_MONITOR]="DIAGNOSTICS",
+            [ADV_CITY_TEMPO]="CITY CONTROLS",[ADV_MIXER]="LAYER MIX",[ADV_SAMPLER]="CAPTURE AND METERS"
         };
         /* SELECT changes a shared strip. Meters also show the synth bus. */
         char layer[16]="LAYER ",meters[16]={0},tempo[9];
@@ -220,7 +221,7 @@ static void panel_advanced(void)
             [ADV_RADIO]=hub_active()?hub_connected()?"LINKED":"OPEN":"OFF",
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
             [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters,
-            [ADV_SAMPLER]=sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode],[ADV_MONITOR]="INPUT",
+            [ADV_SAMPLER]=creative_state()==CREATIVE_LIVE?(creative_ready()?"STOPPED":"EMPTY"):sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode],[ADV_MONITOR]="INPUT",
             [ADV_CITY_SOUND]=layer,[ADV_CITY_TEMPO]=tempo,[ADV_BATTERY]="STATUS"
         };
         const uint8_t *rows=advanced_menu_rows();
@@ -230,10 +231,10 @@ static void panel_advanced(void)
         for(unsigned i=0;i<count;i++){
             items[i]=names[rows[i]];
             details[i]=values[rows[i]];
-            groups[i]=advanced_fx_menu?(i==0?"CITY TOOLS":0):titles[rows[i]];
+            groups[i]=titles[rows[i]];
         }
         panel_settings(items,details,groups,advanced_menu_index(),count,ink,false);
-        panel_hint("PRESETS CITY   OCT+ OPEN   OCT- BACK",PANEL_OFF);
+        panel_hint(panel_event?panel_event:"PRESETS CITY   OCT+ OPEN   OCT- BACK",panel_event?ink:PANEL_OFF);
         return;
     }
     if(advanced_row==ADV_CITY_SOUND){
@@ -339,5 +340,7 @@ static void panel_advanced(void)
         panel_hint(hint,accent);
         return;
     }
-    panel_hint(layer?(router_extra && advanced_row!=ADV_VISUAL?"SELECT LAYER  ALGORITHM MODE  OCT-":"SELECT LAYER  PRESETS CITY  OCT-"):"KNOBS 1 TO 4  OCT- BACK",PANEL_OFF);
+    const bool can_change_mode=advanced_row!=ADV_VISUAL &&
+        (router_extra==2 || (router_extra==1 && creative_ready() && !creative_bar()));
+    panel_hint(layer?(can_change_mode?"SELECT LAYER  ALGORITHM MODE  OCT-":"SELECT LAYER  PRESETS CITY  OCT-"):"KNOBS 1 TO 4  OCT- BACK",PANEL_OFF);
 }

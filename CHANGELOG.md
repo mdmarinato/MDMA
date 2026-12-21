@@ -8,6 +8,10 @@
 
 ### Panel follow-up
 
+- Show an OCT+ hint after SEL in the Advanced and Tools lists. Match the Sampler state to LIST, show offline Radio instructions before pairing and announce the selected Vocal or Sample knob bank in Reader.
+
+- Group Dynamics with Performance, Battery with Diagnostics and MIDI Learn with the Global shortcuts. Split TOOLS into City Controls, Layer Mix and Capture and Meters.
+
 - Show EMPTY or LOOP consistently in the mixer and prevent ALGORITHM from changing a hidden pattern during capture, with an empty slot or on a bar loop.
 - Match Help to the selected knob bank, playback mode and menu depth. Show Radio pause and resume on PLAY + HOME.
 
@@ -15,7 +19,7 @@
 - A confirmed Factory Reset stops sources before erasing MDMA-owned records. SAVE stops local playback without clearing the session clip, waits for active Radio to pause and leaves City resets independent from Radio.
 
 - Move HOLD / ALIEN for Bass and Lead to TOOLS → Sound. Each city keeps its own modes. Group the saver preview with Saver Style and show Silent Startup as a checkbox.
-- Keep six instrument rows on the first LIST page. SELECT reaches Vocal and Sample on the next page. An EMPTY Sample opens Radio directly. Both layers use shared footer cards and display playback modes separately from on/off status.
+- Show all eight layers together on LIST, with Vocal and Sample modes beside their states. Mixer, EQ, FX and Meters follow the same order. An EMPTY Sample opens Radio directly. Both layers use shared footer cards and display playback modes separately from on/off status.
 - Open the actual Radio screen from Wi-Fi, using one pairing screen and one session. Let a detected USB host identify external power when the internal charger flags do not report it. Do not infer charging from a USB connection.
 - Show the Sample pattern grid only in USER. KNOB1–4 set hit, slice, pitch and level; FREE and DERIVE show their gate behavior without exposing step edits.
 - Add centered LOW EQ and HIGH EQ to the LOOP editor, using the existing Sample insert without changing its default sound.

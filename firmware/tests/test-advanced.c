@@ -115,7 +115,7 @@ static void sample_layer(void)
     panel_select_layer(layer_order[5]);
     enc[ENC_SELECT]=1;panel_scan_knobs();
     assert(vocal_list() && !sample_list() && LIST_COUNT==8 &&
-           list_first()==LAYER_COUNT && list_end(list_first())==LIST_COUNT);review();
+           list_y(6)==154 && list_y(7)+17<panel_cards_baseline()-7);review();
     enc[ENC_SELECT]=1;panel_scan_knobs();
     assert(sample_list() && !creative_ready());review();
     unsigned before_mix=creative_get(CREATIVE_MIX);
@@ -152,6 +152,10 @@ static void sample_layer(void)
     press(BTN_HOME);panel_select_layer(layer_order[5]);
     enc[ENC_SELECT]=2;panel_scan_knobs();
     assert(sample_list() && LIST_COUNT==8);
+    for(unsigned mode=SAMPLE_FREE;mode<=SAMPLE_USER;mode++){
+        sample_pattern.mode=mode;review();
+    }
+    sample_pattern.mode=SAMPLE_FREE;
     press(BTN_SEQ);assert(sample_editor() && sample_bank==SAMPLE_STEPS);
     press(BTN_HOME);assert(sample_list());
     press(BTN_EDIT);assert(sample_editor() && sample_bank==SAMPLE_TRIM);review();
@@ -303,6 +307,15 @@ static void city_sessions(void)
     enc[ENC_PRESETS]=1;panel_scan_knobs();
     assert(active_city==2 && creative_get(0)==35 && !sample_pattern.hits);
     advanced_row=ADV_EQ;advanced_detail=true;router_extra=1;
+    for(unsigned m=0;m<4;m++){
+        const unsigned menus[]={ADV_MIXER,ADV_EQ,ADV_FX,ADV_VISUAL};
+        advanced_row=menus[m];
+        panel_select_layer(layer_order[5]);
+        enc[ENC_SELECT]=1;panel_scan_knobs();assert(router_layer()==LAYER_COUNT+POST_VOCAL);
+        enc[ENC_SELECT]=1;panel_scan_knobs();assert(router_layer()==LAYER_COUNT+POST_SAMPLE);
+        enc[ENC_SELECT]=1;panel_scan_knobs();assert(router_layer()==layer_order[0]);
+        enc[ENC_SELECT]=-1;panel_scan_knobs();assert(router_layer()==LAYER_COUNT+POST_SAMPLE);
+    }
     unsigned sample_mode=sample_pattern.mode;
     const unsigned strips[]={ADV_MIXER,ADV_FX,ADV_EQ};
     for(unsigned strip=0;strip<3;strip++){
@@ -422,7 +435,7 @@ static void switching(void)
         enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(queued_city==CITY_COUNT);
         enc[ENC_PRESETS]=1;panel_scan_knobs();assert(queued_city==city_turn(active_city,1));
         enc[ENC_PRESETS]=-1;panel_scan_knobs();assert(queued_city==CITY_COUNT && advanced_row==i);
-        press(BTN_SEL);assert(!advanced_detail);
+        press(BTN_SEL);assert(!advanced_detail && panel_event && strstr(panel_event,"OCT+ OPEN"));
         press(BTN_OCT_UP);
         if(i==ADV_CITY_SOUND){
             assert(advanced_detail && !panel_global_heading());

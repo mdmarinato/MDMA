@@ -127,6 +127,14 @@ int main(void)
     unsigned said=speech;
     draw();assert(speech==said);
     access_request(where,sizeof where);draw();assert(speech>said);
+    vocal_focus=true;
+    knob_bank=BANK_FX;access_request(where,sizeof where);draw();
+    assert(strstr(spoken,"REVERB") && !strstr(spoken,"PITCH"));
+    knob_bank=BANK_EQ;access_request(where,sizeof where);draw();
+    assert(strstr(spoken,"LOW MID") && !strstr(spoken,"PITCH"));
+    knob_bank=BANK_MIX;access_request(where,sizeof where);draw();
+    assert(strstr(spoken,"PITCH") && !strstr(spoken,"REVERB"));
+    vocal_focus=false;
     page=PAGE_GLO;
     for(unsigned skin=0;skin<SKIN_COUNT;skin++){
         panel_skin=skin;

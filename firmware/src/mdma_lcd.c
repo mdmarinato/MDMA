@@ -426,7 +426,7 @@ static void panel_card(unsigned i,int x,int y)
     }
     const char *label=live?gestures[i]:strip?router_label(section,i):voice?vocal_labels[i]:clip?sample_mix_labels[i]:stage_label(i);
     panel_text(x+27,y+10,1,off?PANEL_OFF:colour,ALIGN_CENTER,label);
-    if(!session){reader_focus(i,true);reader_word(label);}
+    reader_focus(i,true);reader_word(label);
     int strip_value=0;
     if(strip){
         unsigned old=router_extra;
@@ -450,7 +450,7 @@ static void panel_card(unsigned i,int x,int y)
         }
         amount=i==2?r.depth:r.rate;
     }
-    if(!session){
+    {
         if(off)reader_word("Off");
         else if(pan){
             reader_word(!amount?"Center":amount<0?"Left":"Right");
@@ -553,11 +553,8 @@ static bool vocal_list_active(void)
 {
     return vocal_mode==VOCAL_BEAT?vocal_beat_on:vocal_active==SAY_TEXT;
 }
-/* First page is always the original six instrument rows. Turn SELECT
- * past Sparks to reach the two session rows, without squeezing the grid. */
-static unsigned list_first(void){return vocal_list() || sample_list()?LAYER_COUNT:0;}
-static unsigned list_end(unsigned first){return first?LIST_COUNT:LAYER_COUNT;}
-static int list_y(unsigned first,unsigned row){return 40+19*(row-first);}
+/* All eight strips share the same coordinates on full and meter-only draws. */
+static int list_y(unsigned row){return 40+19*row;}
 
 static unsigned list_layer(unsigned row){return row<LAYER_COUNT?layer_order[row]:LAYER_COUNT+(row==LAYER_COUNT?POST_VOCAL:POST_SAMPLE);}
 static bool list_selected(unsigned layer)
@@ -580,10 +577,9 @@ static void panel_home(void)
     shown_sample=creative_state();
     shown_sample_ready=creative_ready();
     shown_vocal=vocal_list_active();
-    const unsigned first=list_first();
-    for (unsigned i=first;i<list_end(first);++i) {
+    for (unsigned i=0;i<LIST_COUNT;++i) {
         const unsigned layer=list_layer(i);
-        const int y=list_y(first,i);
+        const int y=list_y(i);
         bool selected=list_selected(layer), on, muted;
         const char *name,*state;
         char v[]="V1";
@@ -625,17 +621,15 @@ static void panel_home(void)
         if(layer<LAYER_COUNT)panel_uint(key,i+5u);
         else {key[0]=layer==LAYER_COUNT+POST_SAMPLE?'S':'V';key[1]=0;}
         if(panel_skin==SKIN_CLASSIC)panel_text(20,y+12,1,accent,ALIGN_CENTER,key);
+        if(layer>=LAYER_COUNT){
+            const bool voice=layer==LAYER_COUNT+POST_VOCAL;
+            if(voice || shown_sample_ready)
+                panel_text(106,y+12,1,accent,ALIGN_CENTER,
+                    voice?vocal_modes[vocal_mode]:creative_bar()?"LOOP":sample_modes[sample_pattern.mode]);
+        }
         panel_text(128,y+12,1,muted?ALERT:ink,ALIGN_LEFT,(muted && layer<LAYER_COUNT)?"MUTE":state);
         cv_rect(171,y+7,55,6,PANEL_DIM);
         cv_rect(171,y+7,visible_levels[layer],6,panel_skin!=SKIN_CLASSIC || selected?accent:C_WHITE);
-    }
-    cv_rect(235,40,3,114,PANEL_DIM);
-    cv_rect(235,first?125:40,3,29,panel_city_colour(active_city));
-    panel_text(228,161,1,PANEL_OFF,ALIGN_RIGHT,first?"1-6  SELECT UP":"7+  SELECT DOWN");
-    if(first && (vocal_list() || shown_sample_ready)){
-        const bool voice=vocal_list();
-        panel_text(15,109,1,list_ink(LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE)),ALIGN_LEFT,
-            voice?vocal_modes[vocal_mode]:creative_bar()?"LOOP":sample_modes[sample_pattern.mode]);
     }
     panel_cards();
 }
@@ -842,10 +836,11 @@ static void panel_global(void)
         silent_startup?"[X]":"[ ]",
         record_monitor?"ON":"OFF","OCT+","OCT+"};
     /* Titles belong to the visible rows and never take a SELECT detent.
-     * Six settings span at most three groups, including a clipped first group. */
+     * Compact headings when a viewport spans more than three groups. */
     static const char *const titles[GLO_COUNT]={
         [GLO_CLOCK]="GLOBAL TIMING",[GLO_SKIN]="SKIN AND SYSTEM",
-        [GLO_CREATE]="CITY ACTIONS",[GLO_FACTORY_RESET]="MAINTENANCE",[GLO_MONITOR]="WORKFLOW",[GLO_SAVER]="DISPLAY"};
+        [GLO_CREATE]="CITY ACTIONS",[GLO_FACTORY_RESET]="MAINTENANCE",[GLO_MONITOR]="RECORDING",[GLO_MIDI]="SHORTCUTS",
+        [GLO_SAVER]="DISPLAY AND STARTUP"};
     const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET || global_row==GLO_FACTORY_RESET;
     panel_settings(names,values,titles,global_row,GLO_COUNT,colour,true);
     const char *hint="SELECT ROW    ALGORITHM VALUE";
@@ -1061,14 +1056,13 @@ static void panel_live(void)
     panel_step_update();
     if(vocal_typing)return;
     if (page == PAGE_HOME || page == PAGE_FX) {
-        const unsigned first=list_first();
-        for (unsigned i=first;i<list_end(first);++i) {
+        for (unsigned i=0;i<LIST_COUNT;++i) {
             const unsigned layer = list_layer(i), width = panel_peak_width(layer);
             if (width == visible_levels[layer]) continue;
             visible_levels[layer] = width;
             cv_begin(55, 6, PANEL_DIM);
             cv_rect(0,0,width,6,panel_skin!=SKIN_CLASSIC || list_selected(layer)?list_ink(layer):C_WHITE);
-            panel_blit(171,list_y(first,i)+7);
+            panel_blit(171,list_y(i)+7);
         }
     } else if(page==PAGE_VOCAL_SEQ && vocal_mode==VOCAL_BEAT && vocal_grid_at!=panel_beat()){
         cv_begin(224,23,PANEL_BG);
