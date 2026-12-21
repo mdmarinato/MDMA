@@ -8,6 +8,7 @@ help:
 	  'make bench     Run the emulator suite on the verified package already in build/' \
 	  'make panel     Verify menus and gestures with EMU_DIR=/path/to/web/dist' \
 	  'make report    Print a verified Markdown timing table for the current firmware' \
+	  'make device-kit  Verify and bundle the development image and hardware checklist' \
 	  'make check     Check documentation, emulator link and package checksums offline' \
 	  'make doctor    Check the Linux build environment without downloading anything' \
 	  'make build     Compile the FM-1 firmware into build/' \
@@ -40,3 +41,10 @@ doctor build test verify emulator:
 
 panel:
 	@sh firmware/tests/panel-review.sh
+
+.PHONY: device-kit
+device-kit: verify
+	@python3 firmware/tests/device-sheet.py > build/device-template.csv
+	@cd build && sha256sum -c ../firmware/development.sha256 && \
+	  python3 -m zipfile -c mdma-device-kit.zip "$$(awk '{print $$2}' ../firmware/development.sha256)" SHA256SUMS memory.json device-template.csv
+	@echo "Development only · build/mdma-device-kit.zip"
