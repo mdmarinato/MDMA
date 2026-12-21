@@ -319,6 +319,76 @@ static void test_bar_capture(void)
     puts("CHOP MIDI one-shot, unchanged short PCM and 181 exact 4/4 Loop lengths passed");
 }
 
+static void tap(unsigned source,int16_t l,int16_t r)
+{
+    /* Both producers can run in one block. Only the chosen one writes. */
+    mdma_bt_input_frame(1,source==1?l:-11000,source==1?r:-13000);
+    mdma_usb_input_frame(72,1,source==2?l:17000,source==2?r:19000);
+}
+
+static void test_external_takes(void)
+{
+    listen_set(0);
+    assert(!creative_input());
+    for(unsigned source=1;source<=2;source++){
+        creative_input_set(source);
+        assert(creative_input()==source);
+        assert(creative_action(CREATIVE_CAPTURE));
+        assert(mdma_bt_taking()==(source==1) && mdma_usb_taking()==(source==2));
+        if(source==2){
+            render();render(); /* muted monitor waits for its startup queue */
+            assert(mdma_usb_taking() && capture_progress==0);
+        }
+        for(unsigned i=0;i<4*CLIP_LEN;i+=256){
+            render();
+            for(unsigned j=0;j<256;j++)tap(source,4000,8000);
+        }
+        assert(creative_ready() && !creative_bar());
+        for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==6000);
+        unsigned revision=creative_wave_revision();
+        assert(creative_capture_bar(240,1));
+        render();
+        for(unsigned i=0;i<256;i++)tap(source,11000,12000);
+        assert(creative_bar_waiting() && !capture_progress);
+        /* Unrelated network traffic and its disconnect must not change B. */
+        constant(-20000,-20000);
+        hub_audio(block,sizeof block);hub_audio(block,sizeof block);
+        creative_step(31,0,0,0,0,0);
+        render();
+        hub_audio(0,0);
+        for(unsigned i=0;i<256;i++)tap(source,0,0);
+        assert(!creative_bar_waiting() && capture_progress==225);
+        if(source==1)mdma_bt_input_frame(0,0,0);
+        else mdma_usb_input_frame(73,1,32000,32000);
+        assert(creative_source_lost() && creative_ready());
+        assert(creative_wave_revision()==revision && !creative_bar());
+        for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==6000);
+
+        assert(creative_capture_bar(240,1));
+        for(unsigned i=0;i<5;i++)render(); /* selected transport never ran */
+        assert(creative_source_lost() && !creative_bar_waiting() && creative_ready());
+        assert(creative_capture_bar(240,0));
+        render();tap(source,-9000,-9000);
+        creative_input_set(0);
+        assert(creative_ready() && creative_wave_revision()==revision);
+        creative_input_set(source);
+        assert(creative_capture_bar(240,0));
+        for(unsigned i=0;i<44100;i+=256){
+            render();
+            for(unsigned j=0;j<256;j++)tap(source,3000,9000);
+        }
+        assert(creative_ready() && creative_bar() && bar.frames==44100);
+        assert(creative_wave_revision()==revision+1);
+        for(unsigned i=0;i<bar.count;i++)assert(clip_bar_pcm[i]==bar_encode(6000));
+        mdma_bt_input_frame(0,0,0);
+        mdma_usb_input_frame(73,0,0,0);
+        render();
+        assert(mix[510]==bar_decode(bar_encode(6000)) && mix[511]==mix[510]);
+    }
+    creative_input_set(0);
+    assert(!creative_action(CREATIVE_CAPTURE));
+}
+
 int main(void)
 {
     assert(!creative_ready() && creative_state()==CREATIVE_LIVE);
@@ -385,4 +455,5 @@ int main(void)
     test_bar_capture();
     test_loop_banks();
     test_replacement_replay();
+    test_external_takes();
 }

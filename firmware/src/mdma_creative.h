@@ -2,9 +2,10 @@
 #pragma once
 #include <stdint.h>
 #include "mdma_sample.h"
+#include "mdma_deck.h"
 #include "mdma_lorenz.h"
 
-/* One RAM clip shared by Radio and UDP. Capture replaces the old take.
+/* One RAM clip shared by network, Bluetooth and USB. Only a full take replaces it.
  * LIVE bypasses the clip without discarding it. */
 enum { CREATIVE_LIVE, CREATIVE_CAPTURE, CREATIVE_LOOP, CREATIVE_GRAIN, CREATIVE_LORENZ, CREATIVE_CLEAR, CREATIVE_CANCEL };
 enum { CREATIVE_MIX, CREATIVE_POSITION, CREATIVE_SIZE, CREATIVE_TONE,
@@ -17,6 +18,12 @@ static inline unsigned creative_limit(unsigned k)
     return k==CREATIVE_REVERSE?1:k==CREATIVE_PITCH?24:127;
 }
 #if MDMA_NETWORK || defined(MDMA_CREATIVE_IMPLEMENTATION)
+unsigned creative_input(void);
+void creative_input_set(unsigned source);
+int mdma_bt_taking(void);
+int mdma_usb_taking(void);
+void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r);
+void mdma_usb_input_frame(uint32_t epoch,unsigned valid,int16_t l,int16_t r);
 int creative_action(unsigned action);
 int creative_capture_bar(unsigned bpm,int wait);
 int creative_bar(void);
@@ -31,6 +38,9 @@ unsigned creative_get(unsigned knob);
 void creative_set(unsigned knob,unsigned value);
 #else
 /* The offline panel harness has no radio source or audio ISR. */
+static unsigned creative_preview_input;
+static inline unsigned creative_input(void){return creative_preview_input;}
+static inline void creative_input_set(unsigned source){if(source<=2)creative_preview_input=source;}
 static unsigned creative_preview[CREATIVE_KNOBS]=CLIP_DEFAULTS;
 #ifdef MDMA_CREATIVE_UI_TEST
 static bool creative_mock_ready,creative_mock_bar;
@@ -97,11 +107,28 @@ static struct {
 } bar;
 static volatile unsigned bar_armed;
 static volatile unsigned capture_pending;
+static volatile unsigned capture_lost;
+static unsigned bar_start;
+static volatile unsigned capture_input;
+static unsigned input_remaining, input_epoch_set, input_preroll;
+static uint32_t input_epoch;
+unsigned creative_input(void){return capture_input;}
+void creative_input_set(unsigned source)
+{
+    if(source>2)return;
+    uint32_t mask=plat_lock();
+    if(source!=capture_input){
+        if(capture_pending)capture_pending=bar_armed=bar_start=0;
+        capture_lost=0;
+        capture_input=source;
+    }
+    plat_unlock(mask);
+}
+int mdma_bt_taking(void){return capture_pending && capture_input==1;}
+int mdma_usb_taking(void){return capture_pending && capture_input==2;}
 static unsigned capture_frames, capture_follow, capture_period, capture_count;
 static int capture_sum;
 static unsigned capture_progress, capture_written;
-static volatile unsigned capture_lost;
-static unsigned bar_start;
 static unsigned chop_velocity,chop_note;
 static volatile unsigned chop_active;
 
@@ -209,13 +236,16 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait)
         plat_unlock(mask);
         return 1;
     }
-    if(action>CREATIVE_CLEAR || (action==CREATIVE_CAPTURE && (!listening || !primed)) ||
+    if(action>CREATIVE_CLEAR || (action==CREATIVE_CAPTURE && !capture_input && (!listening || !primed)) ||
        (creative_playing(action) && !clip_valid) ||
        (bar.frames && (action==CREATIVE_GRAIN || action==CREATIVE_LORENZ))){
         plat_unlock(mask);
         return 0;
     }
     if(action==CREATIVE_CAPTURE){
+        input_remaining=input_epoch_set=0;
+        /* A muted USB monitor starts with an empty two-block jitter queue. */
+        input_preroll=capture_input==2?4:0;
         capture_frames=bar_frames;
         capture_period=(bar_frames+BAR_CAPACITY-1)/BAR_CAPACITY;
         if(capture_period<4)capture_period=4;

@@ -67,11 +67,37 @@ static void capture_source_lost(void)
     capture_pending=bar_armed=bar_start=0;
 }
 
+/* Both taps run after the network mixer on the same DAC interrupt. A
+ * valid zero is silence, while a missing frame invalidates the entire take.
+ * Preserve the downbeat offset until the selected tap reaches that frame. */
+static void input_frame(unsigned valid,int l,int r)
+{
+    if(!valid){capture_source_lost();return;}
+    if(input_remaining)--input_remaining;
+    if(bar_armed){
+        if(!bar_start || --bar_start)return;
+        bar_armed=0;
+    }
+    clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+}
+
+void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r)
+{
+    if(mdma_bt_taking())input_frame(valid,l,r);
+}
+
+void mdma_usb_input_frame(uint32_t epoch,unsigned valid,int16_t l,int16_t r)
+{
+    if(!mdma_usb_taking())return;
+    if(!input_epoch_set){input_epoch=epoch;input_epoch_set=1;input_preroll=0;}
+    input_frame(valid && epoch==input_epoch,l,r);
+}
+
 static void listen_set(int enabled)
 {
     if (listening==1) plat_net_udp_close(AUDIO_PORT);
     uint32_t mask=plat_lock();
-    capture_source_lost();
+    if(!capture_input)capture_source_lost();
     read_at=write_at;
     phase=primed=source_ip=listening=0;
     mdma_radio_peak=0;
@@ -104,11 +130,25 @@ static unsigned prepare_clip_block(int playing)
 
 void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
 {
+    /* A disabled transport may skip its mixer entirely. Never concatenate
+     * samples across that gap, even while waiting for the downbeat. */
+    if(capture_pending && capture_input){
+        if(input_remaining && !input_preroll)capture_source_lost();
+        else{
+            /* Do not shift a requested downbeat to accommodate startup. */
+            if(bar_start)input_preroll=0;
+            else if(input_preroll)--input_preroll;
+            input_remaining=n;
+        }
+    }
     int playing=creative_playing(creative_state());
     unsigned at=event.at;
     event.at=0;
-    unsigned armed_at=bar_start;
-    bar_start=0;
+    unsigned armed_at=0;
+    if(!capture_pending || !capture_input){
+        armed_at=bar_start;
+        bar_start=0;
+    }
     unsigned sequence=prepare_clip_block(playing);
 #ifdef MDMA_CLIP_INSERT
     int process=mdma_clip_post_begin(playing);
@@ -146,7 +186,7 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
                 r+=fill;
                 phase=primed=0;
             }
-            if(capture_pending)capture_source_lost();
+            if(capture_pending && !capture_input)capture_source_lost();
             if(!playing){
                 /* Loss can restore the previous take mid-block. Let the
                  * normal insert path start on this very frame. */
@@ -188,7 +228,7 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         /* Capture the source before Radio gain. The finished clip is a
          * separate strip: gain, filter, inserts and mute never alter Radio. */
         unsigned mode=creative_state();
-        if(mode==CREATIVE_CAPTURE)clip_process(mode,&l,&right,128,128);
+        if(mode==CREATIVE_CAPTURE && !capture_input)clip_process(mode,&l,&right,128,128);
         if(attenuate){
             const int delta=level-heard_gain;
             heard_gain+=delta>16?16:delta< -16?-16:delta;
