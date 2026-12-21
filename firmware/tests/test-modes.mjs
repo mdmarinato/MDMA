@@ -12,7 +12,9 @@ assert(dist && path,'Usage: node test-modes.mjs EMULATOR FIRMWARE.fwsc [SCREENSH
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 const binary=readFileSync(path);
 const wasm=await WebAssembly.compile(readFileSync(resolve(dist,'fm1_web.wasm')));
-const pages=['Bluetooth','Wi-Fi','Radio','USB audio','Mixer','FX','EQ','Dynamics','MIDI','Meters','Sampler','Scenes','MIDI Monitor'];
+const globalPages=['Bluetooth','Wi-Fi','Radio','USB audio','Dynamics','MIDI','Scenes','MIDI Monitor'];
+const cityPages=['Mixer','FX','EQ','Sampler','Sound','Tempo','Meters'];
+const pages=[...globalPages,...cityPages];
 const screens=new Set();
 
 for (const [row,name] of pages.entries()) {
@@ -71,9 +73,17 @@ for (const [row,name] of pages.entries()) {
   advance(780);
   const home=screen(), before=saves();
   let sampleSteps;
-  // Both entry paths must land on the same Advanced list.
-  if(row%2){tap(7);x.fm1_enc(0,-1);advance(135);tap(1)}
+  const cityTool=row>=globalPages.length;
+  const index=cityTool?row-globalPages.length:row;
+  function cityStroke(){
+    const p=new Uint16Array(x.memory.buffer,x.fm1_lcd(),240*240);
+    return p.subarray(31*240+8,31*240+31).every(px=>px===0xce3b);
+  }
+  assert(!cityStroke(),'Home must show the city without a strike');
+  if(cityTool){tap(2);tap(2)}
+  else if(row%2){tap(7);x.fm1_enc(0,-1);advance(135);tap(1)}
   else{tap(7);tap(7)}
+  assert.equal(cityStroke(),!cityTool,'City strike does not match menu scope');
   if(row===0){
     const advanced=screen();
     tap(7);assert.notEqual(screen(),advanced,'One GLO click must return to Global');
@@ -91,7 +101,7 @@ for (const [row,name] of pages.entries()) {
     }
     tap(7);tap(7); // Restore the Advanced list before the existing tour.
   }
-  x.fm1_enc(0,row);advance(135);
+  x.fm1_enc(0,index);advance(135);
   if(captures){
     x.fm1_key(7,1);advance(240);capture("help");
     x.fm1_key(7,0);advance(45);
@@ -100,7 +110,16 @@ for (const [row,name] of pages.entries()) {
   capture("menu");
   const confirmation=screen();
   tap(1);advance(500);
-  checkCity("detail",name==="Sampler");
+  assert.equal(cityStroke(), !cityTool, name+' detail strike does not match scope');
+  if(name==='Sound'){
+    assert.notEqual(screen(),confirmation,'Sound did not enter the existing editor');
+    tap(6);advance(120);assert.equal(screen(),confirmation,'Sound did not return to FX.MENU');
+    tap(8);advance(120);assert.equal(screen(),home);
+    console.log('Sound editor returned to FX.MENU. Five save pairs checked.');
+    for(const [i,label] of before.entries())assert.deepEqual(saves()[i],label);
+    continue;
+  }
+  checkCity("detail",name==="Sampler" || name==="Tempo");
   const entered=screen();capture("mode");
   assert(entered!==confirmation && entered!==home && !screens.has(entered),name+' did not open');
   screens.add(entered);
