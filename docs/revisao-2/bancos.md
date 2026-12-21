@@ -10,7 +10,7 @@ Com um take pronto, pressione REC, confira a confirmação e pressione REC novam
 
 **P0** — [captura](../../firmware/src/mdma_creative.h) escreve no banco inativo e troca ponteiros na interrupção de áudio. Sem alocação dinâmica, cópia integral ou flash no processamento. CHOP mantém PCM16 mono com média de quatro frames. LOOP mantém a compactação e o período variável da beta. A comparação de fidelidade é contra a beta. A gravação local continua tendo resolução diferente do sinal estéreo de origem.
 
-**P1 e P2** — [DECK no host](../../firmware/tests/test-deck.c) testa isolamento antes do ganho, silêncio válido, mudança de sessão, destino USB, saturação, transição e cancelamento. Bluetooth e USB IN como fontes do SAMPLE permanecem pendentes. A rede ainda fornece a captura no aparelho.
+**P1 e P2** — [DECK no host](../../firmware/tests/test-deck.c) testa isolamento antes do ganho, silêncio válido, mudança de sessão, destino USB, saturação, transição e cancelamento. For the newer native build see [SAMPLE inputs and DECK](native-input.md).
 
 **P3 e P4** — [USB](../../firmware/tests/test-usb-playback.c) cobre suspensão e reenumeração no host. [T08](clock.md) mede ataques indexados. LINK completo, gravação física de 30 minutos e FOLLOW ainda dependem de validação.
 

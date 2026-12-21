@@ -265,7 +265,17 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   tap(13);const captureTitle=area(8,5,35,9);
   assert.notDeepEqual(title,captureTitle);tap(0);tap(0);
   assert.deepEqual(empty,area(6,154,228,36));capture('sample-empty-return');
-  console.log('Sample EMPTY row, direct Radio, capture and return passed.');
+  tap(13);assert.deepEqual(area(8,5,35,9),captureTitle,'REC should open Capture directly');
+  const input=()=>area(100,108,125,27), deck=()=>area(10,140,220,30);
+  const radio=input(),off=deck();
+  turn(2,1);const bluetooth=input();assert.notDeepEqual(bluetooth,radio);
+  turn(3,1);assert.notDeepEqual(deck(),off);assert.deepEqual(input(),bluetooth);
+  capture('sample-bluetooth-deck');
+  turn(2,1);assert.notDeepEqual(input(),bluetooth);assert.notDeepEqual(input(),radio);
+  turn(3,-1);assert.deepEqual(deck(),off);capture('sample-usb');
+  turn(2,-1);turn(2,-1);assert.deepEqual(input(),radio);
+  tap(8);assert.deepEqual(empty,area(6,154,228,36));
+  console.log('Sample EMPTY, Radio, Capture, input, deck and return passed.');
   process.exit(0);
 }
 if(process.env.MDMA_VOCAL_SEQ_SMOKE){
