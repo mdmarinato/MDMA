@@ -16,9 +16,10 @@ static void performance(void)
 {
     panel_defaults();groove_publish();
     page=PAGE_HOME;panel_set_layers(3);drum_mutes=21;
-    press(BTN_REC);fm1_ms+=599;release(BTN_REC);assert(prisma);
-    press(BTN_REC);fm1_ms+=600;panel_buttons(0,0);release(BTN_REC);assert(!prisma && page==PAGE_HOME && groove_enabled==3 && drum_mutes==21);
-    press(BTN_REC);fm1_ms+=650;release(BTN_REC);assert(prisma && groove_enabled==3);
+    press(BTN_REC);fm1_ms+=599;release(BTN_REC);assert(panel_skin==SKIN_PRISMA);
+    press(BTN_REC);fm1_ms+=600;panel_buttons(0,0);release(BTN_REC);assert(panel_skin==SKIN_CLASSIC && page==PAGE_HOME && groove_enabled==3 && drum_mutes==21);
+    press(BTN_REC);fm1_ms+=650;release(BTN_REC);assert(panel_skin==SKIN_FRACTAL && groove_enabled==3);
+    press(BTN_REC);fm1_ms+=650;release(BTN_REC);assert(panel_skin==SKIN_PRISMA);
     press(BTN_HOME);press(BTN_HOME);press(BTN_REC);
     assert(page==PAGE_MIX_TOOLS && mix_tool==MIX_STORE_A);
     press(BTN_OCT_UP);assert(snapshots[0].ready);
@@ -440,8 +441,8 @@ int main(void)
     }
     int32_t v[]={60000,-30000};stereo_peak(v);
     assert(v[0]<=32767 && v[0]>26214 && abs(v[0]+2*v[1])<=1);
-    for(unsigned skin=0;skin<2;skin++){
-        prisma=skin;
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
         display_gestures();
         for(page=PAGE_HOME;page<=PAGE_MIDI;page++){
             fm1_ms+=50;panel_dirty=true;panel_render();assert(!panel_dirty);
@@ -450,7 +451,7 @@ int main(void)
             release(BTN_GLO);panel_render();assert(!help_visible && page==before);
         }
     }
-    puts("Linked stereo knee and all pages on both skins passed");
+    puts("Linked stereo knee and all pages on all three skins passed");
     live_mix();
     recording_and_shortcuts();
     return 0;

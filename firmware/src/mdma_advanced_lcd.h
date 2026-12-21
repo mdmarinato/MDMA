@@ -46,7 +46,7 @@ static void panel_radio(uint16_t ink)
     panel_text(120,145,1,C_WHITE,ALIGN_CENTER,hub_title());
     panel_row(157,25,true,ink);
     panel_text(120,173,1,ink,ALIGN_CENTER,choices[radio_choice]);
-    panel_text(120,201,1,PANEL_OFF,ALIGN_CENTER,radio_choice==HUB_BACKUP?"OCT+ ALLOW ONCE FOR 30S":"SELECT STATION    OCT+ CHOOSE");
+    panel_text(120,201,1,PANEL_OFF,ALIGN_CENTER,radio_choice==HUB_BACKUP?"OCT+ ALLOW ONCE FOR 30 SECONDS":"SELECT STATION    OCT+ CHOOSE");
     panel_hint("ENV CLOSE RADIO    OCT- BACK",PANEL_OFF);
 }
 
@@ -77,7 +77,7 @@ static void panel_scenes(uint16_t ink)
         int width=208*(value-lo)/(hi-lo);
         if(width)cv_rect(15,y+17,width,3,ink);
     }
-    panel_hint(panel_event?panel_event:"OCT+ APPLY   KNOB1-KNOB4   OCT- BACK",PANEL_OFF);
+    panel_hint(panel_event?panel_event:"KNOBS 1 TO 4   OCT+ APPLY   OCT- BACK",PANEL_OFF);
 }
 
 #include "mdma_monitor_lcd.h"
@@ -159,7 +159,7 @@ static void panel_advanced(void)
             panel_row(169,35,false,ink);
             panel_text(16,190,1,ink,ALIGN_LEFT,"USB RECORD");
             panel_text(222,190,1,C_WHITE,ALIGN_RIGHT,capture_names[capture_source]);
-            panel_hint("K1 PLAYBACK  K2 RECORD  OCT- BACK",PANEL_OFF);
+            panel_hint("KNOB 1 PLAY   KNOB 2 RECORD   OCT-",PANEL_OFF);
         }
         return;
     }
@@ -169,5 +169,5 @@ static void panel_advanced(void)
     for(unsigned k=0;k<4;k++)
         advanced_strip(k,router_label(advanced_row,k),router_value(advanced_row,k),
                        router_min(advanced_row,k),router_max(advanced_row,k),accent);
-    panel_hint(layer?"SELECT LAYER  ALGORITHM CITY  OCT-":"ALGORITHM CITY   KNOBS 1-4   OCT-",PANEL_OFF);
+    panel_hint(layer?"SELECT LAYER  ALGORITHM CITY  OCT-":"ALGORITHM CITY  KNOBS 1 TO 4  OCT-",PANEL_OFF);
 }

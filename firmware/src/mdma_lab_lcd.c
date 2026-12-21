@@ -107,8 +107,8 @@ static void panel_tool_menu(void)
         bool chosen=tool_choice==i;
         panel_row(y,26,chosen,ink);
         char n[]={(char)('1'+i),0};
-        if(chosen && prisma)soft_rect(12,y+4,20,18,ink);
-        panel_text(22,y+16,1,chosen?(prisma?C_BLACK:ink):PANEL_OFF,ALIGN_CENTER,n);
+        if(chosen && panel_skin!=SKIN_CLASSIC)soft_rect(12,y+4,20,18,ink);
+        panel_text(22,y+16,1,chosen?(panel_skin!=SKIN_CLASSIC?C_BLACK:ink):PANEL_OFF,ALIGN_CENTER,n);
         panel_text(45,y+11,1,chosen?ink:C_WHITE,ALIGN_LEFT,lab_names[i]);
         panel_text(45,y+23,1,PANEL_OFF,ALIGN_LEFT,hint[i]);
         if(i==lab_tab)cv_rect(214,y+11,6,6,ink);

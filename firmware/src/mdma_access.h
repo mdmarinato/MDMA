@@ -112,6 +112,8 @@ static void reader_private_summary(void)
     reader.collect=false;
 }
 
+static void reader_focus(unsigned knob,bool start);
+
 static void reader_begin(const char *title)
 {
     if(!reader.active)return;
@@ -132,6 +134,22 @@ static void reader_begin(const char *title)
     }
     if(help_visible)return;
     if(safe_boot)reader_word("Safe mode. Writes disabled.");
+    if(vocal_list()){
+        if(vocal_typing){
+            reader_word("Phrase");
+            reader_word(vocal_len?vocal_draft:"Empty");
+            reader_word("Selected");
+        }else{
+            reader_word("Vocal");
+            reader_word(vocal_text);reader_word(vocal_modes[vocal_mode]);
+            for(int k=0;k<4;k++){
+                reader_focus(k,true);
+                reader_word(vocal_labels[k]);reader_number(vocal_control[k]);
+                reader_focus(k,false);
+            }
+        }
+        return;
+    }
     if(sample_list()){
         reader_word("Sample");reader_word(sample_names[creative_state()]);
         reader_word(sample_modes[sample_pattern.mode]);reader_word("Mix");reader_number(creative_get(0));
@@ -167,6 +185,7 @@ static void reader_text(int y,const char *text)
         if(help_visible || reader.selected || y>=215)reader_word(text);
         return;
     }
+    if(vocal_typing && (y==141 || y>=215)){reader_word(text);return;}
     if(page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || (page==PAGE_STAGE && !motion_menu))return;
     if(page==PAGE_SEQ && y>=69 && y<215)return;
     if(page==PAGE_LAB && lab_tab==LAB_TUNE && y<215)return;

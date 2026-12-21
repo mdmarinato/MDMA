@@ -143,9 +143,10 @@ int main(void)
     n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8192\r\n\r\n",hub_code());
     for(unsigned i=0;i<8192;i++)buf[n+i]=(char)i;
     for(unsigned i=0;i<2048;i++){
+        if(i==1024)hub_theme(2,0xFFA9);
         request(buf,n+8192);
         assert(hub_revision()==visible);
-        assert(strstr(response,"\r\n\r\n012147F5") && blocks==i+1);
+        assert(strstr(response,i<1024?"\r\n\r\n012147F5":"\r\n\r\n0122FFA9") && blocks==i+1);
     }
     n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8193\r\n\r\n",hub_code());
     request(buf,n);

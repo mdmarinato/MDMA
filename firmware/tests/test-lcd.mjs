@@ -109,24 +109,64 @@ const headerCity = () => area(8, 22, 60, 13);
 
 // Check the animated build at native panel resolution with timed LCD DMA.
 const hasInk = color => lcd().includes(color);
-assert.equal(level(.22),0);
+assert.equal(level(.09),0);
 const burst=box(0,176);
-assert.equal(level(.62),0);
+assert(level(.8)>.0005,'Missing spoken startup');
 assert.notDeepEqual(box(0,176),burst);
 assert(hasInk(0xffa0) && hasInk(0xf882), 'Missing yellow title or red banner');
 assert(area(10,211,220,7).some(p=>p!==0),'Missing caption');
 capture('boot');
-level(1.16);
+level(2.5);
 assert(!hasInk(0xffa0),'Splash did not exit');
 assert(level(0.3) < 0.0001, 'Layers active at boot');
 assert.notDeepEqual(box(3,18),box(38,18),'Missing title');
-for (let row = 0; row < 7; row++)
-  assert.notEqual(pixel(224, 43 + row * 22), pixel(224, 62 + row * 22), 'Missing layer row');
+for (let row = 0; row < 8; row++)
+  assert.notEqual(pixel(224, 42 + row * 19), pixel(224, 58 + row * 19), 'Missing layer row');
 const idleRevision = x.fm1_lcd_revision();
 level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
 capture('home');
 const initialHome=box(0,238);
+// Use the real PI32v2 image and two reserved sectors for a short boot,
+// editing and wake-up check. The regular tour stays independent.
+if(process.env.MDMA_DISPLAY_SMOKE){
+  turn(0,-2);capture('vocal');
+  tap(6);capture('vocal-editor');
+  tap(13);tap(1);turn(0,1);tap(1);capture('vocal-ab');
+  x.fm1_key(3,1);assert(level(.10)>.0001,'Applying text did not play the phrase');
+  x.fm1_key(3,0);level(.8);assert(level(.2)<.0001);
+  turn(0,2);
+
+  changeSkin();capture('classic-home');
+  changeSkin();capture('fractal-home');
+  tap(7);turn(0,-1);capture('fractal-display');
+  const flashBefore=x.fm1_flash_revision();
+  turn(1,1,.2);turn(0,-3,.2);turn(1,-2,.2);
+  level(1.8);capture('display-saved');
+  assert(x.fm1_flash_revision()>flashBefore && !x.fm1_flash_busy(),'Display preferences did not commit');
+  const snapshot=Buffer.alloc(8200);
+  for(let i=0;i<2;i++){
+    const address=0xd2000+4096*i;
+    snapshot.writeUInt32LE(address,4100*i);
+    snapshot.set(new Uint8Array(x.memory.buffer,x.fm1_flash()+address,4096),4100*i+4);
+  }
+  boot();assert.equal(x.fm1_flash_restore(copy(snapshot),snapshot.length),0);
+  assert.equal(level(3.6),0,'Silent Startup did not survive a reboot');
+  assert.deepEqual(box(0,238),initialHome,'Silent Startup did not return to LIST');
+  level(57.3);capture('saver');
+  const logo=box(0,238);
+  assert.notDeepEqual(logo,initialHome,'1-minute idle interval was lost');
+  assert(logo.some(Boolean),'Screen saver drew no pixels');
+  level(.4);assert.notDeepEqual(box(0,238),logo,'Logo did not move');
+  tap(7);capture('wake');assert.notDeepEqual(box(0,238),initialHome,'GLO lost during wake');
+  level(.5);tap(7);level(.3);assert.deepEqual(box(0,238),initialHome);
+  tap(12);level(.5);const step=area(138,18,41,4);
+  level(.35);assert.notDeepEqual(area(138,18,41,4),step);
+  tap(7);level(.25);const menuStep=area(138,18,41,4);
+  level(.35);assert.notDeepEqual(area(138,18,41,4),menuStep);
+  console.log('Voice, display preferences, silent reboot, logo, wake and steps passed.');
+  process.exit(0);
+}
 // Read the emulator's duty cycles, including the scanner's dim pulse.
 function lights(){
   x.fm1_leds();level(.2);
@@ -482,7 +522,7 @@ assert.deepEqual(box(0,21),homeTitle,'Second EDIT press did not return to HOME')
 // Run identical gestures through the real panel scanner and the audio ISR.
 boot();level(2);tap(24);
 for(const skin of ['prisma','classic']){
-  const header=box(3,19);
+  const header=area(8,3,128,19);
   capture(skin+'-list');
   assert(level(.6)>.001,'Drum layer did not play');
   tap(11);
@@ -493,12 +533,12 @@ for(const skin of ['prisma','classic']){
   assert(level(.8)>.001,'Kick solo failed');
   tap(27);capture(skin+'-drums');
   tap(39);tap(11);
-  assert.deepEqual(box(3,19),header);
+  assert.deepEqual(area(8,3,128,19),header);
   tap(10);tap(22);capture(skin+'-manual-peak');tap(15);tap(10);
   tap(13);
-  assert.deepEqual(box(3,19),header,'A short REC switched skins');
+  assert.deepEqual(area(8,3,128,19),header,'A short REC switched skins');
   changeSkin();
-  assert.notDeepEqual(box(3,19),header,'Holding REC did not switch skins');
+  assert.notDeepEqual(area(8,3,128,19),header,'Holding REC did not switch skins');
 }
 console.log('Prisma and Classic passed live skin changes, mute, solo, custom subsets and restore all.');
 
@@ -566,16 +606,16 @@ for (const skin of ['prisma', 'classic']) {
   const top=box(40,168);
   const rail=()=>area(235,40,3,168);
   const start=rail();
-  for(let row=0;row<14;row++){
+  for(let row=0;row<19;row++){
     if(row)turn(0,1,.18);
     assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
     assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
     // The first title always belongs to the visible group. The others
     // precede group boundaries, never a separate selectable row.
-    const first=Math.min(8,Math.max(0,row-2));
+    const first=Math.min(13,Math.max(0,row-2));
     let y=40;
     for(let i=first;i<first+6;i++){
-      if(i===first || [3,5,8,11].includes(i)){
+      if(i===first || [3,5,8,11,14].includes(i)){
         assert(area(10,y+3,95,9).some(Boolean),skin+' missing title above row '+i);
         y+=14;
       }
@@ -827,7 +867,7 @@ if(captureDir){
   for(const name of ['ibiza','rio','generated']){
     if(name==='generated'){tap(7);turn(0,8);tap(1);tap(1);level(.3);}
     else turn(6,1);
-    capture('prisma-'+name);changeSkin();capture('classic-'+name);changeSkin();
+    capture('prisma-'+name);changeSkin();capture('classic-'+name);changeSkin();capture('fractal-'+name);changeSkin();
   }
 }
 
@@ -894,7 +934,7 @@ for(const skin of ['prisma','classic']){
   for(const view of ['list','map','mixer']){
     if(view!=='list'){tap(8);tap(2);}
     const baseline=view==='list'?204:51;
-    const pulse=()=>area(134,baseline-6,38,7);
+    const pulse=()=>area(138,18,41,4);
     const bank=()=>area(176,baseline-6,56,7);
     const original=mixer(),label=bank(),beat=pulse();
     // Sample across more than one beat so a pending full MAP redraw

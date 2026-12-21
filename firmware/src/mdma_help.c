@@ -56,6 +56,29 @@ static void panel_help(void)
         }
         break;
     case PAGE_HOME: case PAGE_STAGE: case PAGE_MIX: case PAGE_FX:
+        if(vocal_list()){
+            title="VOCAL";
+            if(vocal_typing){
+                TIP("SELECT","CHOOSE A LETTER");
+                TIP("OCT+","INSERT OR CONFIRM");
+                TIP("ENV","DELETE LAST LETTER");
+                TIP("REC","CLEAR TEXT");
+                TIP("SEL","APPLY AND PLAY");
+                TIP("OCT-","DISCARD CHANGES");
+                TIP("LENGTH","40 CHARACTERS");
+                break;
+            }
+            TIP("EDIT OR REC","TYPE A PHRASE");
+            TIP("SEL","PLAY OR STOP");
+            TIP("KEYS","PITCH THE PHRASE");
+            TIP("SEQ","ONCE / LOOP / BEAT");
+            TIP("BEAT","ONE WORD PER BEAT");
+            TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
+            TIP("POWER OFF","CLEARS YOUR PHRASE");
+            TIP("KNOBS 1 / 2","PITCH / SPEED");
+            TIP("KNOBS 3 / 4","CLARITY / LEVEL");
+            break;
+        }
         if(sample_list()){
             title="SAMPLE";
             TIP("REC","CAPTURE RADIO / UDP");
@@ -83,7 +106,7 @@ static void panel_help(void)
         TIP("TAP LFO / ENV","ROUTES / ENVELOPE");
         TIP("HOLD LFO / ENV","SOLO / MUTE");
         if(knob_bank==BANK_LFO)TIP("ALGORITHM","ROUTE A TO D");
-        else if(knob_bank==BANK_ENV)TIP("EDIT + ENV","LINK / EDIT ENV");
+        else if(knob_bank==BANK_ENV)TIP("EDIT + ENV","LINK / EDIT ENVELOPE");
         else if(knob_bank==BANK_COLOR)TIP("COLOR","GLOBAL TONE");
         else TIP("BLACK 1-4 / 5-10","SCENE / LAYERS");
         if(page==PAGE_STAGE){
@@ -94,7 +117,7 @@ static void panel_help(void)
             TIP("SEL / REC","MIX MENU / MIX A B");
             TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
         }else{
-            TIP("TAP / HOLD REC","TAKE / SKIN");
+            TIP("TAP / HOLD REC","RECORD / NEXT SKIN");
             if(take_active)TIP("OCT+","KEEP TAKE");else TIP("SEL","SCALE");
             footer=take_active?"OCT- CANCELS THE TAKE":"WHITE KEYS PLAY   SELECT LAYER";
         }
@@ -131,7 +154,7 @@ static void panel_help(void)
             TIP("OCT+","OPEN MIDI MONITOR");
             TIP("SELECT","CHOOSE REPORT");
             TIP("KNOB 1","USB / TRS / BLE");
-            TIP("ENV","RESET PORT STATS");
+            TIP("ENV","RESET PORT COUNTERS");
             TIP("CLOCK","ARRIVAL JITTER");
             TIP("SYNC","500 MS TIMEOUT");
             TIP("TRAFFIC","BURSTS / REPEATS");
@@ -166,29 +189,31 @@ static void panel_help(void)
             TIP("SELECT","OFF / WALK / RANDOM");
             TIP("OCT+","APPLY");
             TIP("OCT-","CANCEL OR BACK");
-            TIP("KNOB1","BARS PER CHANGE");
-            TIP("KNOB2","CHANGE CHANCE");
-            TIP("KNOB3","SCENE RANGE");
-            TIP("KNOB4","REPEATABLE SEED");
+            TIP("KNOB 1","BARS PER CHANGE");
+            TIP("KNOB 2","CHANGE CHANCE");
+            TIP("KNOB 3","SCENE RANGE");
+            TIP("KNOB 4","REPEATABLE SEED");
             TIP("SYNC","FOLLOWS GLO CLOCK");
             break;
         }
-        TIP("SELECT","CHOOSE SECTION");
-        TIP("OCT+","OPEN SECTION");
+        if(!advanced_detail){
+            TIP("SELECT","CHOOSE SECTION");
+            TIP("OCT+","OPEN SECTION");
+        }
         TIP("OCT-","CANCEL OR GO BACK");
         TIP("ALGORITHM","CHANGE CITY");
         if(advanced_row==ADV_BT){
             TIP("SELECT","MODE WHEN OFF");
-            TIP("OCT+","ENABLE OR PAIR");
+            TIP("OCT+",bt_role==BT_HEADPHONES?"SCAN OR CONNECT":bt_role==BT_MIDI?"ENABLE BLE MIDI":"ENABLE OR PAIR");
             TIP("ENV","DISABLE BLUETOOTH");
         }else if(advanced_row==ADV_WIFI){
             TIP("RADIO LOGIN","WEB LINK AND CODE");
             TIP("ENV","CLOSE RADIO LOGIN");
             TIP("UDP AUDIO","SEND FROM COMPUTER");
         }else if(advanced_row==ADV_RADIO){
-            TIP("OCT+","START LOCAL PAGE");
+            TIP("OCT+",hub_active()?"SEND CHOICE":"START LOCAL PAGE");
             TIP("BROWSER","ENTER DISPLAY CODE");
-            TIP("SELECT","CHOOSE STATION");
+            TIP("SELECT","STATION OR BACKUP");
             TIP("ENV","CLOSE RADIO");
         }else if(advanced_row==ADV_USB){
             TIP("KNOB 1","USB PLAYBACK LEVEL");
@@ -203,7 +228,7 @@ static void panel_help(void)
         }else{
             if(advanced_row!=ADV_DYNAMICS)TIP("SELECT","CHOOSE LAYER");
             if(advanced_row!=ADV_VISUAL){
-                TIP("KNOBS 1-4","ADJUST TOP TO BOTTOM");
+                TIP("KNOBS 1 TO 4","ADJUST TOP TO BOTTOM");
             }
         }
         TIP("HOME","RETURN TO INSTRUMENT");
@@ -213,7 +238,25 @@ static void panel_help(void)
         TIP("SELECT KNOB","SCROLL THROUGH ROWS");
         TIP("PRESETS","CHANGE CITY");
         if(global_row==GLO_MIDI || global_row==GLO_ADVANCED)TIP("ALGORITHM","CHANGE CITY");
-        if(global_row==GLO_MONITOR){
+        if(global_row==GLO_SILENT){
+            TIP("ALGORITHM","TOGGLE SILENT START");
+            TIP("CHECKED","ANIMATION ONLY");
+            TIP("UNCHECKED","SPEAK NAME AND MOTTO");
+            TIP("WAIT","IDLE WITH RADIOS OFF");
+        }else if(global_row>=GLO_SAVER){
+            TIP("ALGORITHM","CHANGE VALUE");
+            TIP("IDLE TIME","MINUTES WITHOUT INPUT");
+            TIP("ANY CONTROL","RETURN TO PANEL");
+            TIP("WAIT","IDLE WITH RADIOS OFF");
+        }else if(global_row==GLO_SKIN){
+            TIP("ALGORITHM","CHANGE SKIN");
+            TIP("HOLD REC","CYCLE SKINS IN LIST");
+            TIP("POWER ON","PRISMA");
+        }else if(global_row==GLO_PALETTE){
+            TIP("ALGORITHM","SET THIS CITY COLOR");
+            TIP("RADIO","HUB MATCHES THE CITY");
+            TIP("POWER ON","DEFAULT CITY COLOR");
+        }else if(global_row==GLO_MONITOR){
             TIP("ALGORITHM","TOGGLE KEY MONITOR");
             TIP("OFF","RECORD WITHOUT PREVIEW");
             TIP("PLAYBACK","STAYS AUDIBLE");

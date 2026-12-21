@@ -67,7 +67,7 @@ for (const [row,name] of pages.entries()) {
   const home=screen(), before=saves();
   let sampleSteps;
   // Both entry paths must land on the same Advanced list.
-  if(row%2){tap(7);x.fm1_enc(0,-1);advance(135);tap(1)}
+  if(row%2){tap(7);x.fm1_enc(0,-6);advance(135);tap(1)}
   else{tap(7);tap(7)}
   x.fm1_enc(0,row);advance(135);
   if(captures){
@@ -121,7 +121,7 @@ for (const [row,name] of pages.entries()) {
   assert.equal(screen(),home,name+' did not return to the normal instrument');
   if(name==='Sampler'){
     capture('list');
-    x.fm1_enc(0,-2);advance(120);capture('focus');
+    x.fm1_enc(0,-3);advance(120);capture('focus');
     assert.notEqual(screen(),home,'Sample did not receive focus');
     tap(11);advance(110);capture('steps');
     assert.equal(screen(),sampleSteps,'LIST shortcut did not return to Sample steps');

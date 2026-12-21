@@ -41,9 +41,9 @@ static char pin[7],title[TITLE_MAX+1];
  * PCM and idle browser polls leave the display alone. */
 static unsigned appearance,revision;
 unsigned hub_revision(void){return revision;}
-void hub_theme(unsigned prisma,uint16_t colour)
+void hub_theme(unsigned skin,uint16_t colour)
 {
-    appearance=(!!prisma<<16)|colour;
+    appearance=((skin<3?skin:1u)<<16)|colour;
 }
 
 /* A station poll hands off at most six frames. Keep TCP callbacks, reply

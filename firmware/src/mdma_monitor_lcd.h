@@ -74,5 +74,5 @@ static void panel_monitor(uint16_t ink)
         panel_text(120,196,1,PANEL_OFF,ALIGN_CENTER,"A LONG NOTE CAN BE INTENTIONAL");
         break;
     }}
-    panel_hint("SELECT VIEW  KNOB1 PORT  ENV RESET",PANEL_OFF);
+    panel_hint("SELECT VIEW  KNOB 1 PORT  ENV RESET",PANEL_OFF);
 }

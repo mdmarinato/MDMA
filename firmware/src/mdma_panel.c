@@ -50,14 +50,18 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
+enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_SILENT, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
 static unsigned held_seq_step=16,held_seq_key,held_seq_lane,held_seq_slot,held_seq_city;
 static bool shape_full,drum_solo;
 static unsigned held_seq_layer,held_seq_variation,step_bank;
-static bool prisma=true;
+/* Values are also transmitted in the Hub status nibble. */
+enum { SKIN_CLASSIC, SKIN_PRISMA, SKIN_FRACTAL, SKIN_COUNT };
+static uint8_t panel_skin=SKIN_PRISMA;
+static const char *const skin_names[SKIN_COUNT]={"CLASSIC","PRISMA","FRACTAL"};
+#include "mdma_display.h"
 static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
@@ -215,7 +219,17 @@ static unsigned bt_devices(void)
 }
 #include "mdma_network.h"
 #include "mdma_sample_panel.h"
+#include "mdma_vocal_panel.h"
 #include "mdma_lcd.c"
+
+static void reader_knob(unsigned k)
+{
+#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
+    if(reader.active)reader.knob=k+1;
+#else
+    (void)k;
+#endif
+}
 
 static unsigned panel_cycle(unsigned current, int32_t turn, unsigned count)
 {
@@ -231,7 +245,7 @@ static unsigned panel_layer_turn(unsigned layer, int32_t turn)
 
 static void panel_select_layer(unsigned layer)
 {
-    sample_focus=false;
+    sample_focus=vocal_focus=false;
     if (layer != selected_layer) edit_row = 0;
     selected_layer = layer;
 }
@@ -241,6 +255,10 @@ static void panel_select_layer(unsigned layer)
 static int panel_key(unsigned key)
 {
     glo_tapped=false;
+    if(vocal_list()){
+        if(!vocal_typing)vocal_send(SAY_TEXT,key<25?key:24);
+        return 1;
+    }
     if(page==PAGE_ADVANCED){
         if(sample_editor() && sample_bank==SAMPLE_STEPS && !glo_held)
             for(unsigned i=0;i<16;i++)if(sample_keys[i]==key)sample_toggle(i);
@@ -306,8 +324,17 @@ static void panel_adjust_global(int32_t direction)
         *choice=panel_cycle(*choice,direction,PALETTE_COUNT+1);
         break;
     }
-    case GLO_SKIN: if(direction&1)prisma=!prisma; break;
+    case GLO_SKIN: panel_skin=panel_cycle(panel_skin,direction,SKIN_COUNT); break;
     case GLO_CLOCK: panel_clock(direction); break;
+    case GLO_SAVER: case GLO_DELAY: case GLO_SPEED: case GLO_COLORS: case GLO_SILENT:
+        if(safe_boot){panel_feedback("SAFE BOOT");return;}
+        if(global_row==GLO_SAVER)saver_on^=direction&1;
+        if(global_row==GLO_DELAY)saver_time=panel_cycle(saver_time,direction,5);
+        if(global_row==GLO_SPEED)saver_speed=panel_cycle(saver_speed,direction,3);
+        if(global_row==GLO_COLORS)saver_color=panel_cycle(saver_color,direction,3);
+        if(global_row==GLO_SILENT)silent_startup^=direction&1;
+        display_changed=fm1_ms;display_error=false;
+        break;
     case GLO_MONITOR: if(direction&1)record_monitor=!record_monitor; break;
     case GLO_RESET: reset_all_cities ^= (unsigned)direction & 1u; break;
     default: return;
@@ -430,6 +457,7 @@ static void panel_scan_knobs(void)
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
         return;
     }
+    if(vocal_typing){vocal_knobs(select);return;}
     if(page==PAGE_ADVANCED && advanced_detail){
         if(select){
             if(advanced_row==ADV_MONITOR)monitor_view=panel_cycle(monitor_view,select,MON_END);
@@ -458,10 +486,8 @@ static void panel_scan_knobs(void)
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(!delta)continue;
-#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
-            if(reader.active && advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
-                reader.knob=k+1;
-#endif
+            if((advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS) ||
+               advanced_row==ADV_SAMPLER || advanced_row==ADV_SCENES)reader_knob(k);
             if(advanced_row==ADV_MONITOR && !k)monitor_port=panel_cycle(monitor_port,delta,MON_PORTS);
             else if(advanced_row==ADV_SAMPLER){
                 sample_turn(k,delta);
@@ -527,10 +553,13 @@ static void panel_scan_knobs(void)
                 panel_select_layer(panel_layer_turn(selected_layer,select));
                 break;
             }
-            unsigned row=LAYER_COUNT;
-            if(!sample_focus)for(unsigned i=0;i<LAYER_COUNT;i++)if(layer_order[i]==selected_layer)row=i;
-            row=panel_cycle(row,select,LAYER_COUNT+1);
-            if(row==LAYER_COUNT){sample_focus=true;tempo_direction=0;panel_event=0;}
+            unsigned row=vocal_focus?LAYER_COUNT+1:LAYER_COUNT;
+            if(!sample_focus && !vocal_focus)for(unsigned i=0;i<LAYER_COUNT;i++)if(layer_order[i]==selected_layer)row=i;
+            row=panel_cycle(row,select,LAYER_COUNT+2);
+            if(row>=LAYER_COUNT){
+                vocal_focus=row>LAYER_COUNT;sample_focus=!vocal_focus;
+                tempo_direction=0;panel_event=0;
+            }
             else panel_select_layer(layer_order[row]);
             break;
         }
@@ -561,6 +590,7 @@ static void panel_scan_knobs(void)
         }
         panel_show();
     }
+    if(vocal_list()){panel_scan_city();vocal_knobs(0);return;}
     if(sample_list()){
         panel_scan_city();
         for(unsigned k=0;k<4;k++){
@@ -645,9 +675,7 @@ static void panel_scan_knobs(void)
         int32_t motion=fm1_enc_take(ENC_KNOB1+knob);
         if(!motion)continue;
         glo_tapped=false;
-#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
-        if(reader.active && mix_page())reader.knob=knob+1;
-#endif
+        if(mix_page())reader_knob(knob);
         if (page == PAGE_SEQ) {
             if(held_seq_step<16){
                 if(!seq_held_valid() || fm1_ms-held_seq_at<275u)continue;
@@ -834,11 +862,11 @@ static void panel_advanced_buttons(uint32_t b)
             }else if(bt_role==BT_HEADPHONES){
                 if(!mdma_source_busy()){
                     bt_pick=0;
-                    if(mdma_source_enable(1))panel_feedback("CHECK WI-FI OR BT BUSY");
+                    if(mdma_source_enable(1))panel_feedback("TURN OFF WI-FI AND OTHER BLUETOOTH");
                 }else if(bt_pick>=bt_devices() || mdma_source_choose(bt_pick))panel_feedback("CHECK DEVICE LIST");
             }else if(!mdma_bt_enabled()){
                 int state=mdma_bt_enable(1);
-                if(state)panel_feedback(state==-2?"RADIO POWER CHECK FAILED":"CHECK BT MODE OR RADIO");
+                if(state)panel_feedback(state==-2?"RADIO POWER CHECK FAILED":"CHECK BLUETOOTH MODE OR RADIO");
             }
             else if(!mdma_bt_connected())mdma_bt_pair(!mdma_bt_pairing());
         }
@@ -896,6 +924,22 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(page==PAGE_ADVANCED){
         panel_advanced_buttons(b);
         return false;
+    }
+    if(vocal_typing){vocal_input(b);return false;}
+    if(!vocal_list())vocal_focus=false;
+    if(vocal_list() && b){
+        if(b==edit_key || b==(1u<<BTN_REC)){vocal_edit();return false;}
+        if(b==(1u<<BTN_SEQ)){vocal_change_mode();return false;}
+        if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
+            if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
+                panel_set_layers(qa_ready_mask^(GROOVE_DRUMS|GROOVE_BASS));
+            else vocal_send(vocal_active?SAY_STOP:SAY_TEXT,12);
+            panel_show();return false;
+        }
+        if(b==fx_key || b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO)){
+            panel_feedback("EDIT TEXT   SEQ MODE");return false;
+        }
+        vocal_focus=false;panel_show();
     }
     if(!sample_list())sample_focus=false;
     if(sample_list() && b){
@@ -1013,7 +1057,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         rec_gesture=page==PAGE_HOME?REC_SKIN:page==PAGE_STAGE?REC_MAP:REC_TOOL;
     }
     if(rec_gesture==REC_SKIN && fm1_ms-rec_at>=SKIN_HOLD_MS){
-        prisma=!prisma;
+        panel_skin=panel_cycle(panel_skin,-1,SKIN_COUNT);
         rec_gesture=REC_IDLE;
         panel_show();
     }

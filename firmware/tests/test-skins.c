@@ -53,8 +53,8 @@ static void check_palettes(void)
         if(i>=FACTORY_COUNT)city_recipe[3]=i-FACTORY_COUNT+1;
         assert(city_palette(i<FACTORY_COUNT?i:3)==&palettes[i]);
         display_palette=&palettes[i];
-        for(unsigned skin=0;skin<2;skin++){
-            prisma=skin;
+        for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+            panel_skin=skin;
             uint16_t ink[]={display_palette->accent,PANEL_OFF,C_WHITE,ALERT};
             for(unsigned k=0;k<sizeof ink/sizeof ink[0];k++){
                 double ratio=(light(ink[k])+.05)/(light(PANEL_ROW)+.05);
@@ -64,6 +64,7 @@ static void check_palettes(void)
             assert((light(display_palette->accent)+.05)/.05>=4.5);
         }
     }
+    panel_skin=SKIN_PRISMA;
     city_recipe[3]=0;page=PAGE_GLO;global_row=GLO_PALETTE;
     enc[ENC_ALGORITHM]=2;panel_scan_knobs();
     assert(city_palette(0)==&palettes[1] && city_palette(2)==&palettes[2]);
@@ -71,7 +72,7 @@ static void check_palettes(void)
     enc[ENC_ALGORITHM]=-2;panel_scan_knobs();
     assert(city_palette(0)==&palettes[0]);
     display_palette=palettes;page=PAGE_HOME;global_row=0;
-    fprintf(stderr,"%d city palettes on both skins, minimum text contrast %.2f:1\n",PALETTE_COUNT,minimum);
+    fprintf(stderr,"%d city palettes on all three skins, minimum text contrast %.2f:1\n",PALETTE_COUNT,minimum);
 }
 
 int main(int argc,char **argv)
@@ -81,20 +82,20 @@ int main(int argc,char **argv)
     panel_defaults();
     groove_publish();
     check_palettes();
-    assert(page==PAGE_HOME && prisma);
+    assert(page==PAGE_HOME && panel_skin==SKIN_PRISMA);
     panel_set_layers(GROOVE_ALL);
     snapshot(PAGE_HOME);
     if(change)press(BTN_REC);
     fm1_ms+=620;
     if(change)release(BTN_REC);
-    assert(prisma!=change);
+    assert(panel_skin==(change?SKIN_CLASSIC:SKIN_PRISMA));
     panel_key(3);
     snapshot(PAGE_HOME);
     tap(BTN_HOME);snapshot(PAGE_STAGE);
     tap(BTN_HOME);snapshot(PAGE_MIX);
     tap(BTN_SEL);assert(page==PAGE_MIX_TOOLS);
     enc[ENC_SELECT]=-1;panel_scan_knobs();tap(BTN_OCT_UP);
-    assert(mix_calibration && prisma!=change);
+    assert(mix_calibration && panel_skin==(change?SKIN_CLASSIC:SKIN_PRISMA));
     snapshot(PAGE_MIX);
     tap(BTN_REC);assert(!mix_calibration);
     tap(BTN_HOME);
@@ -118,7 +119,12 @@ int main(int argc,char **argv)
     if(change)press(BTN_REC);
     fm1_ms+=620;
     if(change)release(BTN_REC);
-    assert(prisma);
+    assert(panel_skin==(change?SKIN_FRACTAL:SKIN_PRISMA));
+    snapshot(PAGE_HOME);
+    if(change)press(BTN_REC);
+    fm1_ms+=620;
+    if(change)release(BTN_REC);
+    assert(panel_skin==SKIN_PRISMA);
     snapshot(PAGE_HOME);
     return fflush(stdout)!=0;
 }

@@ -22,6 +22,7 @@ run_sanitized studio
 run_sanitized advanced
 run_sanitized access
 run_sanitized mobile
+run_sanitized vocal
 run_sanitized monitor
 run_sanitized router
 run_sanitized usb-playback

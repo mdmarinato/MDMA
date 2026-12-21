@@ -103,7 +103,7 @@ static void panel_seq(void)
                 for(unsigned k=0;k<16;k++)if(mask&(1u<<k))reader_number(k+1);
             }
         }
-        uint16_t lane_ink=prisma?layer_ink[layer_order[lane]]:PANEL_HIT;
+        uint16_t lane_ink=panel_skin!=SKIN_CLASSIC?layer_ink[layer_order[lane]]:PANEL_HIT;
         if(muted){
             cv_line(9,y+8,13,y+12,C_WHITE);cv_line(9,y+12,13,y+8,C_WHITE);
         }
@@ -115,7 +115,7 @@ static void panel_seq(void)
             const int h=velocity<0?10+velocity*6/10:10+velocity*2/10;
             if(step && !(step%4))cv_rect(x-2,y+3,1,15,PANEL_OFF);
             if(hit && muted)panel_box(x,y+4,8,10,PANEL_OFF);
-            else if(prisma){
+            else if(panel_skin!=SKIN_CLASSIC){
                 if(hit)soft_rect(x,y+14-h,8,h,lane_ink);
                 else soft_rect(x,y+4,8,10,step%4?PANEL_DIM:RGB(87,94,97));
             }else{
@@ -150,7 +150,7 @@ static void panel_seq(void)
         const char *state=transfer?transfer:shape_full?"STEP MEMORY FULL":panel_event?panel_event:
             drum_solo?"DRUM SOLO":0;
         if(state)panel_hint(state,colour);
-        else if(prisma){
+        else if(panel_skin!=SKIN_CLASSIC){
             static const char *const actions[]={"GENERATE","LISTEN","APPLY","LAYER"};
             const bool pending=draft_matches(active_city,slot);
             for(unsigned i=0;i<4;i++){

@@ -1,22 +1,24 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Native 240 × 240 rendering. Both skins consume the same panel state. */
+/* Native 240 × 240 rendering. All three skins consume the same panel state. */
 #include "mdma_lcd_font.h"
 #include "mdma_palette.h"
 
 #define PANEL_BG C_BLACK
-#define PANEL_ROW (prisma?display_palette->row:RGB(16,16,16))
-#define PANEL_DIM (prisma?RGB(56,60,64):RGB(42,42,42))
-#define PANEL_OFF RGB(184,191,192)
-#define PANEL_HIT RGB(218,222,231)
+#define PANEL_ROW (panel_skin==SKIN_FRACTAL?RGB(28,15,59):panel_skin==SKIN_PRISMA?display_palette->row:RGB(16,16,16))
+#define PANEL_DIM (panel_skin==SKIN_FRACTAL?RGB(74,48,122):panel_skin==SKIN_PRISMA?RGB(66,55,91):RGB(48,43,56))
+#define PANEL_OFF RGB(204,198,221)
+#define PANEL_HIT RGB(232,224,246)
 
 static const uint8_t layer_order[] = {0,1,4,2,3,5}; /* display order, mapped to MIDI order */
-#define SUCCESS RGB(70,255,161)
-static const uint16_t classic_layers[]={RGB(251,181,99),RGB(166,203,224),RGB(228,212,142),
-                                       RGB(241,164,192),RGB(128,224,204),RGB(185,211,154)};
-static const uint16_t prisma_layers[]={RGB(255,150,62),RGB(118,202,255),RGB(255,227,69),
-                                      RGB(255,113,183),RGB(47,243,222),RGB(177,223,111)};
-#define layer_ink (prisma?prisma_layers:classic_layers)
-static const uint16_t scene_ink[] = {RGB(140,255,0), RGB(255,196,0), RGB(255,92,138), RGB(160,204,255)};
+#define SUCCESS RGB(255,244,74)
+static const uint16_t classic_layers[]={RGB(255,220,154),RGB(194,177,245),RGB(241,163,150),
+                                       RGB(247,174,219),RGB(178,173,237),RGB(233,220,234)};
+static const uint16_t prisma_layers[]={RGB(255,207,80),RGB(192,143,255),RGB(255,128,119),
+                                      RGB(248,126,204),RGB(165,166,255),RGB(255,244,122)};
+static const uint16_t fractal_layers[]={RGB(255,246,68),RGB(189,142,255),RGB(255,135,132),
+                                        RGB(247,192,251),RGB(255,204,100),RGB(164,165,255)};
+#define layer_ink (panel_skin==SKIN_FRACTAL?fractal_layers:panel_skin==SKIN_PRISMA?prisma_layers:classic_layers)
+static const uint16_t scene_ink[] = {RGB(255,244,74), RGB(255,196,80), RGB(255,127,138), RGB(187,155,255)};
 static const char *const scene_names[] = {"INTRO","GROOVE","TENSION","PEAK"};
 static const char *const note_names[] = {"A","A#","B","C","C#","D","D#","E","F","F#","G","G#"};
 static const char *const lcd_cities[] = {"B@ZIOS","RIO","IBIZA"};
@@ -107,12 +109,21 @@ static void panel_box(int x, int y, int width, int height, uint16_t colour)
 
 #include "mdma_prisma.c"
 
+/* Odd entries of Pascal’s triangle form the Sierpinski gasket. One
+ * integer test per point, no texture, recursion or extra frame buffer. */
+static void fractal_stamp(int x,int y,uint16_t ink)
+{
+    for(int row=0;row<8;row++)
+        for(int col=0;col<=row;col++)
+            if(!(col & (row-col)))cv_rect(x+7-row+col*2,y+2*row,1,2,ink);
+}
+
 static void panel_row(int y, int height, bool selected, uint16_t colour)
 {
 #if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
     reader.selected=selected;
 #endif
-    if(prisma){
+    if(panel_skin!=SKIN_CLASSIC){
         soft_rect(6,y,228,height,selected?colour:PANEL_ROW);
         if(selected){
             const uint16_t tint=(colour>>3)&RGB(24,28,24);
@@ -155,6 +166,39 @@ static const char *panel_status(void)
     return 0;
 }
 
+/* The transport stays in one column on every instrument page. */
+static unsigned visible_beat;
+static bool panel_running(void)
+{
+    return groove_enabled || qa_running || sample_pattern.solo;
+}
+
+static unsigned panel_beat(void)
+{
+    unsigned pos=panel_drum_position;
+    return panel_running() && pos!=~0u ? pos&15u : 16u;
+}
+
+static void panel_pulse(int x,int y,unsigned beat)
+{
+    cv_rect(x,y,41,4,PANEL_BG);
+    for(int i=0;i<16;i++){
+        bool now=(unsigned)i==beat;
+        cv_rect(x+11*(i/4)+2*(i%4),y+(now?0:2),2,now?4:2,
+                now?SUCCESS:(unsigned)(i/4)==beat/4?display_palette->accent:PANEL_DIM);
+    }
+}
+
+static void panel_step_update(void)
+{
+    unsigned next=panel_beat();
+    if(next==visible_beat)return;
+    visible_beat=next;
+    cv_begin(41,4,PANEL_BG);
+    panel_pulse(0,0,next);
+    panel_blit(138,18);
+}
+
 static void panel_header(const char *title, uint16_t colour)
 {
     reader_begin(title);
@@ -191,18 +235,30 @@ static void panel_header(const char *title, uint16_t colour)
     }
 
     /* Fixed columns. Status replaces the BPM label, never the title. */
-    if(prisma)prisma_word(8,4,title,2,colour);
+    if(panel_skin==SKIN_FRACTAL){
+        /* Leave the step strip, city and tempo columns unobstructed. */
+        int x=12+16*(int)panel_text_length(title);
+        if(x+15<136)fractal_stamp(x,5,city);
+        cv_rect(0,4,3,18,colour);
+        cv_rect(0,26,3,9,city);
+    }
+    if(panel_skin!=SKIN_CLASSIC)prisma_word(8,4,title,2,colour);
     else panel_text(8,19,2,colour,ALIGN_LEFT,title);
-    if(groove_enabled || qa_running || sample_pattern.solo){
-        for(int x=0;x<6;x++)cv_rect(138+x,7+x,1,11-2*x,SUCCESS);
-    }else cv_rect(138,9,6,6,PANEL_OFF);
+    if(panel_running()){
+        for(int x=0;x<6;x++)cv_rect(138+x,4+x,1,11-2*x,SUCCESS);
+    }else{
+        cv_rect(138,5,2,9,PANEL_OFF);
+        cv_rect(142,5,2,9,PANEL_OFF);
+    }
+    visible_beat=panel_beat();
+    panel_pulse(138,18,visible_beat);
     const char *status=panel_status();
     if(status){
         const uint16_t flag=safe_boot || (page==PAGE_SAVE && !groove_save_ready)?ALERT:scene_ink[1];
-        cv_rect(147,6,32,14,flag);
-        panel_text(163,16,1,C_BLACK,ALIGN_CENTER,status);
-    }else panel_text(178,16,1,PANEL_OFF,ALIGN_RIGHT,"BPM");
-    if(prisma)prisma_word(233-16*panel_text_length(tempo+4),4,tempo+4,2,C_WHITE);
+        cv_rect(147,3,32,13,flag);
+        panel_text(163,12,1,C_BLACK,ALIGN_CENTER,status);
+    }else panel_text(178,12,1,PANEL_OFF,ALIGN_RIGHT,"BPM");
+    if(panel_skin!=SKIN_CLASSIC)prisma_word(233-16*panel_text_length(tempo+4),4,tempo+4,2,C_WHITE);
     else panel_text(232,19,2,C_WHITE,ALIGN_RIGHT,tempo+4);
 
     /* The whole left column is reserved for the pending destination.
@@ -215,7 +271,7 @@ static void panel_header(const char *title, uint16_t colour)
         panel_text(54,34,1,C_WHITE,ALIGN_LEFT,panel_city_name(next));
     }else panel_text(8,34,1,city,ALIGN_LEFT,panel_city_name(active_city));
     panel_text(166,34,1,PANEL_OFF,ALIGN_RIGHT,key+4);
-    if(prisma)prisma_word(233-8*panel_text_length(master+7),26,master+7,1,C_WHITE);
+    if(panel_skin!=SKIN_CLASSIC)prisma_word(233-8*panel_text_length(master+7),26,master+7,1,C_WHITE);
     else panel_text(232,34,1,C_WHITE,ALIGN_RIGHT,master+7);
 }
 
@@ -226,7 +282,7 @@ static void panel_context(const char *label,uint16_t colour)
 
 static void panel_hint(const char *text,uint16_t ink)
 {
-    if(prisma)soft_rect(6,215,228,20,PANEL_ROW);
+    if(panel_skin!=SKIN_CLASSIC)soft_rect(6,215,228,20,PANEL_ROW);
     else panel_box(8,215,224,20,PANEL_DIM);
     panel_text(120,228,1,ink,ALIGN_CENTER,text);
 }
@@ -237,9 +293,9 @@ static void panel_confirm(bool notice,uint16_t accent)
     panel_box(x,165,102,21,PANEL_OFF);
     panel_text(x+51,178,1,C_WHITE,ALIGN_CENTER,notice?"OCT- BACK":"OCT- CANCEL");
     if(notice)return;
-    if(prisma)soft_rect(123,165,102,21,accent);
+    if(panel_skin!=SKIN_CLASSIC)soft_rect(123,165,102,21,accent);
     else panel_box(123,165,102,21,accent);
-    panel_text(174,178,1,prisma?C_BLACK:accent,ALIGN_CENTER,"OCT+ CONFIRM");
+    panel_text(174,178,1,panel_skin!=SKIN_CLASSIC?C_BLACK:accent,ALIGN_CENTER,"OCT+ CONFIRM");
 }
 
 static void panel_footer(int y, bool right)
@@ -287,7 +343,7 @@ static void panel_card(unsigned i,int x,int y)
     const uint8_t *values = fx ? panel_fx[active_city][l] : panel_mix[active_city][l];
     const uint16_t colour = live?display_palette->accent:knob_bank==BANK_COLOR?layer_ink[i]:layer_ink[l];
     const bool off=!live && (fx || (knob_bank==BANK_MIX && i==MIX_VOL)) && !values[i];
-    if(prisma)soft_rect(x,y,55,26,PANEL_ROW);
+    if(panel_skin!=SKIN_CLASSIC)soft_rect(x,y,55,26,PANEL_ROW);
     else{
         cv_rect(x,y+1,55,24,PANEL_ROW);
         panel_box(x,y+1,55,24,off?PANEL_DIM:colour);
@@ -318,7 +374,7 @@ static void panel_card(unsigned i,int x,int y)
         reader_number(amount/10);reader_word("point");reader_number(amount%10);reader_word("hertz");
     }else reader_number(amount);
     reader_focus(i,false);
-    if(!prisma){
+    if(panel_skin==SKIN_CLASSIC){
         char value[9],*digits=value;
         if(live || eq || tone || (lfo && i==2)){
             if(amount)*digits++=amount<0?'-':'+';
@@ -330,9 +386,9 @@ static void panel_card(unsigned i,int x,int y)
         }else panel_uint(digits,(unsigned)(amount<0?-amount:amount));
         panel_text(x+51,y+21,1,C_WHITE,ALIGN_RIGHT,off?"OFF":value);
     }
-    /* Use the full width on Prisma. Preserve a true center detent even
+    /* Use the full width on Prisma and Fractal. Preserve a true center detent even
      * though the negative and positive EQ ranges are asymmetric. */
-    const int width=prisma?46:live || lfo?19:24;
+    const int width=panel_skin!=SKIN_CLASSIC?46:live || lfo?19:24;
     const int mid=width/2;
     const int start=(live || tone || eq || pan || (lfo && i==2))?mid:0;
     const int end=live?mid+amount*mid/100:tone?mid+amount*mid/20:
@@ -345,31 +401,9 @@ static void panel_card(unsigned i,int x,int y)
     cv_rect(x+4+(end==width?width-1:end),y+16,1,5,colour);
 }
 
-/* Four quarter notes in the strip above the cards. A beat only needs a
- * 38 x 7 update, even when the map itself is frozen. */
-static unsigned visible_beat;
-static unsigned panel_beat(void)
-{
-    const unsigned position=panel_drum_position;
-    return groove_enabled && position!=~0u?(position>>2)&3u:4u;
-}
-
-static void panel_pulse(int x,int y,unsigned beat)
-{
-    for(unsigned i=0;i<4;i++){
-        const bool current=i==beat;
-        cv_rect(x+10*i,y+(current?0:2),8,current?7:3,current?display_palette->accent:PANEL_DIM);
-    }
-}
-
 static int panel_cards_baseline(void)
 {
     return page==PAGE_HOME || page==PAGE_FX?204:51;
-}
-
-static int panel_pulse_x(void)
-{
-    return 134;
 }
 
 static void panel_cards(void)
@@ -389,7 +423,6 @@ static void panel_cards(void)
         if(knob_bank==BANK_LFO)name=slots[lab_slot];
         panel_text(232,y,1,knob_bank==BANK_COLOR?C_WHITE:layer_ink[selected_layer],ALIGN_RIGHT,name);
     }
-    if(page!=PAGE_HOME || (!take_active && !panel_event))panel_pulse(panel_pulse_x(),y-6,visible_beat);
     for(unsigned i=0;i<4;i++)panel_card(i,8+56*i,210);
 }
 
@@ -420,49 +453,64 @@ static unsigned panel_scene(void)
     return groove_edits[active_city].scene;
 }
 
-static unsigned shown_sample;
+#include "mdma_vocal_lcd.h"
+static unsigned shown_sample,shown_vocal;
 static void panel_home(void)
 {
+    if(vocal_typing){vocal_keyboard();return;}
     const unsigned scene=panel_scene();
     panel_header(scene_names[scene],layer_ink[0]);
-    panel_play_context(sample_list()?"SAMPLE":take_active?(take_steps?"RECORDING":"PLAY KEYS"):
+    panel_play_context(vocal_list()?"VOCAL":sample_list()?"SAMPLE":take_active?(take_steps?"RECORDING":"PLAY KEYS"):
         sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":knob_bank==BANK_MIX?"HOLD GLO":"");
     for (unsigned i = 0; i < LAYER_COUNT; ++i) {
         const unsigned layer = layer_order[i];
-        const int y = 41 + 22 * (int)i;
-        const bool selected=!sample_list() && layer==selected_layer, on=qa_ready_mask&(1u<<layer);
+        const int y = 40 + 19 * (int)i;
+        const bool selected=!sample_list() && !vocal_list() && layer==selected_layer, on=qa_ready_mask&(1u<<layer);
         const bool muted=!(listen_mask&(1u<<layer));
         const uint16_t accent=layer_ink[layer], ink=on && !muted?C_WHITE:PANEL_OFF;
         const char v[]={'V',(char)('1'+layer_variation[active_city][layer]),0};
-        if(prisma){
+        if(panel_skin!=SKIN_CLASSIC){
             const uint16_t tint=(accent>>2)&RGB(56,60,56);
-            soft_rect(6,y,228,20,on && !muted?tint:PANEL_ROW);
-            if(selected)soft_rect(6,y,79,20,accent);
-            prisma_word(15,y+6,layer_label[layer],1,selected?C_BLACK:ink);
+            soft_rect(6,y,228,17,on && !muted?tint:PANEL_ROW);
+            if(selected)soft_rect(6,y,79,17,accent);
+            if(panel_skin==SKIN_FRACTAL && selected)fractal_stamp(66,y,C_BLACK);
+            prisma_word(15,y+5,layer_label[layer],1,selected?C_BLACK:ink);
             for(unsigned k=0;k<8;k++){
                 const bool here=k==layer_variation[active_city][layer];
                 cv_rect(90+4*k,y+(here?7:10),3,here?8:3,here?accent:PANEL_DIM);
             }
         }else{
-            panel_row(y,20,selected,accent);
-            panel_text(32,y+13,1,selected?accent:ink,ALIGN_LEFT,layer_label[layer]);
-            panel_text(93,y+13,1,ink,ALIGN_LEFT,v);
+            panel_row(y,17,selected,accent);
+            panel_text(32,y+12,1,selected?accent:ink,ALIGN_LEFT,layer_label[layer]);
+            panel_text(93,y+12,1,ink,ALIGN_LEFT,v);
         }
         char key[3];
         panel_uint(key,i+5u);
-        if(!prisma)panel_text(20,y+13,1,accent,ALIGN_CENTER,key);
-        panel_text(128,y+13,1,muted?ALERT:ink,ALIGN_LEFT,muted?"MUTE":on?"ON":"OFF");
-        cv_rect(171,y+8,55,6,PANEL_DIM);
-        cv_rect(171,y+8,visible_levels[layer],6,prisma || selected?accent:C_WHITE);
+        if(panel_skin==SKIN_CLASSIC)panel_text(20,y+12,1,accent,ALIGN_CENTER,key);
+        panel_text(128,y+12,1,muted?ALERT:ink,ALIGN_LEFT,muted?"MUTE":on?"ON":"OFF");
+        cv_rect(171,y+7,55,6,PANEL_DIM);
+        cv_rect(171,y+7,visible_levels[layer],6,panel_skin!=SKIN_CLASSIC || selected?accent:C_WHITE);
     }
     shown_sample=creative_state();
     uint16_t accent=panel_city_colour(active_city);
-    panel_row(173,20,sample_list(),accent);
-    panel_text(15,186,1,sample_list()?accent:C_WHITE,ALIGN_LEFT,"SAMPLE");
-    panel_text(92,186,1,accent,ALIGN_LEFT,shown_sample==CREATIVE_LIVE?
+    panel_row(154,17,sample_list(),accent);
+    panel_text(15,166,1,sample_list()?accent:C_WHITE,ALIGN_LEFT,"SAMPLE");
+    panel_text(92,166,1,accent,ALIGN_LEFT,shown_sample==CREATIVE_LIVE?
                (creative_ready()?"MUTED":"EMPTY"):sample_names[shown_sample]);
-    panel_text(224,186,1,PANEL_OFF,ALIGN_RIGHT,sample_modes[sample_pattern.mode]);
-    if(sample_list()){
+    panel_text(224,166,1,PANEL_OFF,ALIGN_RIGHT,sample_modes[sample_pattern.mode]);
+    shown_vocal=vocal_active==SAY_TEXT;
+    panel_row(173,17,vocal_list(),accent);
+    panel_text(15,185,1,vocal_list()?accent:C_WHITE,ALIGN_LEFT,"VOCAL");
+    panel_text(92,185,1,accent,ALIGN_LEFT,shown_vocal?"SPEAKING":"READY");
+    panel_text(224,185,1,PANEL_OFF,ALIGN_RIGHT,vocal_modes[vocal_mode]);
+    if(vocal_list()){
+        for(int i=0;i<4;i++){
+            char value[5];panel_uint(value,vocal_control[i]);
+            panel_text(36+56*i,202,1,accent,ALIGN_CENTER,vocal_labels[i]);
+            panel_text(36+56*i,213,1,C_WHITE,ALIGN_CENTER,value);
+        }
+        panel_hint(panel_event?panel_event:"EDIT TEXT    SEL PLAY    SEQ MODE",PANEL_OFF);
+    }else if(sample_list()){
         char level[12]="MIX ";
         panel_uint(level+4,creative_get(0));
         panel_text(12,207,1,accent,ALIGN_LEFT,level);
@@ -550,7 +598,8 @@ static void panel_edit(void)
     else if(!edit_until && !fill_active && !fill_queued)panel_hint("FX MIXER   SEL ENVELOPE   REC TOOLS",PANEL_OFF);
 }
 
-/* Shared list window. Each six-row span includes at most three headings. */
+/* Fit six rows including the clipped heading at the top. The last
+ * Advanced window contains four groups, so compact just its headings. */
 static void panel_settings(const char *const *names,const char *const *values,
                            const char *const *titles,unsigned row,unsigned count,
                            uint16_t colour,bool global)
@@ -559,6 +608,9 @@ static void panel_settings(const char *const *names,const char *const *values,
     _Static_assert(TOP+TRACK<215,"GLOBAL viewport");
     unsigned first=row>2?row-2:0;
     if(first>count-VISIBLE)first=count-VISIBLE;
+    unsigned headings=1;
+    for(unsigned i=first+1;i<first+VISIBLE;i++)if(titles[i])++headings;
+    const int heading=headings>3?3*HEADING/headings:HEADING;
     char position[12];
     char *end=panel_uint(position,row+1);
     *end++='/';
@@ -571,9 +623,9 @@ static void panel_settings(const char *const *names,const char *const *values,
         if(i==first || titles[i]){
             unsigned group=i;
             while(group && !titles[group])--group;
-            panel_text(11,y+10,1,colour,ALIGN_LEFT,titles[group]);
-            if(i==first)panel_text(229,y+10,1,PANEL_OFF,ALIGN_RIGHT,position);
-            y+=HEADING;
+            panel_text(11,y+heading/2+3,1,colour,ALIGN_LEFT,titles[group]);
+            if(i==first)panel_text(229,y+heading/2+3,1,PANEL_OFF,ALIGN_RIGHT,position);
+            y+=heading;
         }
         const bool selected=i==row;
         const uint16_t accent=global && (i==GLO_DELETE || i==GLO_RESET)?ALERT:colour;
@@ -601,7 +653,8 @@ static void panel_global(void)
 {
     static const char *const names[GLO_COUNT]={
         "BPM RELEASE","CLOCK","SWING","BASS MODE","LEAD MODE","SKIN","CITY COLOR",
-        "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","RECORD MONITOR","MIDI LEARN","ADVANCED"};
+        "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","RECORD MONITOR","MIDI LEARN","ADVANCED",
+        "SCREEN SAVER","IDLE TIME","ANIMATION SPEED","COLORS","SILENT STARTUP"};
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("GLOBAL", colour);
@@ -642,19 +695,32 @@ static void panel_global(void)
         memcpy(automatic+8,palette,panel_text_length(palette)+1);
         palette=automatic;
     }
+    static const char *const speed[]={"SLOW","NORMAL","FAST"};
+    static const char *const colors[]={"ORIGINAL","CITY","RANDOM"};
+    char minutes[12];
+    memcpy(panel_uint(minutes,idle_minutes[saver_time])," MIN",5);
     const char *const values[GLO_COUNT]={
         tempo_manual[active_city]?"MANUAL":"AUTO",sources[qa_source],swing,
         city_bass_alien[active_city]?"ALIEN":"HOLD",city_lead_alien[active_city]?"ALIEN":"HOLD",
-        prisma?"PRISMA":"CLASSIC",palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
-        reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF","OCT+","OCT+"};
+        skin_names[panel_skin],palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
+        reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF","OCT+","OCT+",
+        saver_on?"ON":"OFF",minutes,speed[saver_speed],colors[saver_color],
+        silent_startup?"[X] ON":"[ ] OFF"};
     /* Titles belong to the visible rows and never take a SELECT detent.
      * Six settings span at most three groups, including a clipped first group. */
     static const char *const titles[GLO_COUNT]={
         [GLO_RELEASE]="TEMPO",[GLO_BASS]="SOUND",[GLO_SKIN]="DISPLAY AND SYSTEM",
-        [GLO_CREATE]="CITIES",[GLO_MONITOR]="PERFORMANCE"};
+        [GLO_CREATE]="CITIES",[GLO_MONITOR]="PERFORMANCE",[GLO_SAVER]="DISPLAY"};
     const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET;
     panel_settings(names,values,titles,global_row,GLO_COUNT,colour,true);
     const char *hint="SELECT ROW    ALGORITHM VALUE";
+    if(global_row>=GLO_SAVER){
+        if(safe_boot)hint="SAFE BOOT    SETTINGS LOCKED";
+        else if(display_error)hint="STORAGE ERROR    CHANGE TO RETRY";
+        else if(display_saved!=display_options())hint="SAVES WHEN IDLE WITH RADIOS OFF";
+        else if(global_row==GLO_SILENT)hint=silent_startup?"SILENT    ALGORITHM ENABLE VOICE":"SPOKEN INTRO    ALGORITHM MUTE";
+        else if(global_row==GLO_DELAY)hint="ALGORITHM SET MINUTES WITHOUT INPUT";
+    }
     if(global_row==GLO_MONITOR)hint=record_monitor?"ALGORITHM   HEAR KEYS ON RECORD":"ALGORITHM   RECORD KEYS SILENTLY";
     if(global_row==GLO_ADVANCED)hint="OCT+ OPEN ADVANCED";
     if(global_row==GLO_MIDI)hint="OCT+ ASSIGN A MIDI KNOB";
@@ -804,7 +870,7 @@ static void panel_mix_page(void)
     for(unsigned strip=0;strip<6;++strip){
         unsigned l=layer_order[strip];
         int x=8+strip*37;
-        if(prisma){
+        if(panel_skin!=SKIN_CLASSIC){
             soft_rect(x,58,34,141,l==selected_layer?layer_ink[l]:PANEL_ROW);
             if(l==selected_layer)soft_rect(x+1,59,32,139,PANEL_ROW);
         }else panel_box(x,58,34,141,l==selected_layer?layer_ink[l]:PANEL_DIM);
@@ -814,7 +880,7 @@ static void panel_mix_page(void)
         meter_column(l,x+7,83);
         char key[3];
         panel_uint(key,strip+5u);
-        if(!prisma || muted)panel_text(x+17,207,1,muted?ALERT:PANEL_OFF,ALIGN_CENTER,muted?"MUTE":key);
+        if(panel_skin==SKIN_CLASSIC || muted)panel_text(x+17,207,1,muted?ALERT:PANEL_OFF,ALIGN_CENTER,muted?"MUTE":key);
     }
     panel_cards();
 }
@@ -839,23 +905,16 @@ static void panel_arp_keys(int x,int y)
 
 static void panel_live(void)
 {
-    if(page==PAGE_HOME || page==PAGE_FX || (page==PAGE_STAGE && !motion_menu) || (page==PAGE_MIX && !mix_calibration)){
-        const unsigned beat=panel_beat();
-        if(!sample_list() && beat!=visible_beat && (page!=PAGE_HOME || (!take_active && !panel_event))){
-            visible_beat=beat;
-            cv_begin(38,7,PANEL_BG);
-            panel_pulse(0,0,beat);
-            panel_blit(panel_pulse_x(),panel_cards_baseline()-6);
-        }
-    }
+    panel_step_update();
+    if(vocal_typing)return;
     if (page == PAGE_HOME || page == PAGE_FX) {
         for (unsigned i = 0; i < LAYER_COUNT; ++i) {
             const unsigned layer = layer_order[i], width = panel_peak_width(layer);
             if (width == visible_levels[layer]) continue;
             visible_levels[layer] = width;
             cv_begin(55, 6, PANEL_DIM);
-            cv_rect(0,0,width,6,prisma || (!sample_list() && layer==selected_layer)?layer_ink[layer]:C_WHITE);
-            panel_blit(171, 49 + 22 * i);
+            cv_rect(0,0,width,6,panel_skin!=SKIN_CLASSIC || (!sample_list() && !vocal_list() && layer==selected_layer)?layer_ink[layer]:C_WHITE);
+            panel_blit(171, 47 + 19 * i);
         }
     } else if(page==PAGE_PERF && arp_display!=arp_activity()){
         cv_begin(221,24,PANEL_BG);
@@ -920,7 +979,7 @@ static void panel_performance(bool header_only)
     const char *values[]={directions[arp_direction],rates[arp_rate],octave,gate};
     for(unsigned i=0;i<4;i++){
         int x=8+114*(i%2),y=102+48*(i/2);
-        if(prisma)soft_rect(x,y,110,44,PANEL_ROW);
+        if(panel_skin!=SKIN_CLASSIC)soft_rect(x,y,110,44,PANEL_ROW);
         else cv_rect(x,y,110,44,PANEL_ROW);
         panel_text(x+55,y+13,1,ink,ALIGN_CENTER,labels[i]);
         panel_text(x+55,y+35,2,C_WHITE,ALIGN_CENTER,values[i]);
@@ -1003,6 +1062,8 @@ static void panel_render(void)
     const bool show_help=glo_held && fm1_ms-glo_at>=HELP_HOLD_MS && !panel_modal();
     if(show_help!=help_visible){help_visible=show_help;panel_dirty=true;}
     if(help_visible || fx_picker){
+        if((visible_beat<16)!=panel_running())panel_dirty=true;
+        if(!panel_dirty){panel_step_update();return;}
         if(panel_dirty){
             cv_begin(240,240,PANEL_BG);
             if(fx_picker)draw_bank_picker();else panel_help();
@@ -1028,7 +1089,8 @@ static void panel_render(void)
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
     /* Wi-Fi and Radio update on state changes. Repainting even a static
      * login would tie up the LCD for about 77 ms every half second. */
-    if((page==PAGE_HOME || page==PAGE_FX) && shown_sample!=creative_state())panel_dirty=true;
+    if((page==PAGE_HOME || page==PAGE_FX) && !vocal_typing &&
+       (shown_sample!=creative_state() || shown_vocal!=(vocal_active==SAY_TEXT)))panel_dirty=true;
     bool wireless_page=advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO);
     if(page==PAGE_ADVANCED && !wireless_page && fm1_ms-full_at>=
        (advanced_detail && advanced_row==ADV_VISUAL?interval*2u:500u))panel_dirty=true;
@@ -1064,6 +1126,7 @@ static void panel_render(void)
 #if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
     if(card_updates && reader.active)panel_dirty=true;
 #endif
+    if(vocal_list() || sample_list())card_updates=0;
     if(card_updates && !panel_dirty){
         for(unsigned i=0;i<4;i++)if(card_updates&(1u<<i)){
             cv_begin(55,26,PANEL_BG);
@@ -1109,7 +1172,7 @@ static void panel_render(void)
     if(page==PAGE_HOME || page==PAGE_FX || page==PAGE_STAGE)
         background_draw(cv_px,rows,hub_background());
 #endif
-    if(!prisma)panel_box(0, 0, 240, 240, panel_city_colour(active_city));
+    if(panel_skin==SKIN_CLASSIC)panel_box(0, 0, 240, 240, panel_city_colour(active_city));
     switch (page) {
     case PAGE_HOME: case PAGE_FX: panel_home(); break;
     case PAGE_STAGE: panel_stage(); break;

@@ -58,6 +58,7 @@ static void app_audio(int32_t *out, uint32_t n)
 #endif
         !preview_kit() && !groove_sounding && !key_pending &&
         !qa_source && !tail_frames && !audio_lite && !groove_remaining){
+        vocal_render(out,n);
         if(scope_active)scope_capture(out,n);
         if(mod_mask)mod_advance(0,n);
         if(router_meter_active){
@@ -98,6 +99,9 @@ static void play(uint32_t note, uint32_t vel) { play_from(note, vel, 0); }
 static void stop(uint32_t note) { stop_from(note, 0); }
 static int quiet(void)
 {
+#ifdef MDMA_PANEL_LCD
+    if(vocal_active || sample_pattern.solo)return 0;
+#endif
     return !voice.gate && !groove_enabled && !groove_sounding;
 }
 
@@ -301,6 +305,22 @@ static void app_idle(void)
 #include "mdma_panel.c"
 #include "mdma_backup.c"
 #include "mdma_splash.c"
+#include "mdma_saver.h"
+
+static void display_save_poll(void)
+{
+    unsigned value=display_options();
+    if(safe_boot || display_error || value==display_saved || fm1_ms-display_changed<1000u ||
+       net.active || net.save>0 || hub_active() || mdma_bt_busy() || mdma_ble_enabled() ||
+       mdma_source_busy() || qa_save_pending || mdma_store_pending(&groove_store) ||
+       !quiet() || !groove_save_ready || qa_running || take_active || fm1_in.notes ||
+       fm1_in.buttons || creative_state()!=CREATIVE_LIVE || mdma_usb_alt)return;
+    if(mdma_startup_save(value)){
+        display_load(display_saved);
+        display_error=true;
+    }else display_saved=value;
+    panel_show();
+}
 #endif
 
 #if !defined(DINGHY_HOST) && !defined(MDMA_PANEL_LCD)
@@ -359,6 +379,10 @@ static void app_main(void)
     save_probe_boot();groove_autosave_boot();
     const uint32_t splash_at=fm1_ms;
     bool splash=!safe_boot && groove_save_ready;
+    vocal_compile(vocal_text);
+    display_load(safe_boot?512:mdma_startup_load());
+    if(splash && !silent_startup && !display_error && !fm1_in.buttons && !fm1_in.notes)
+        vocal_send(SAY_BOOT,12);
 #else
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(0, 18, 240, &FONT_L, APP_NAME, C_ACC, 1);
@@ -380,8 +404,11 @@ static void app_main(void)
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
         mdma_bt_poll();
         mdma_source_poll();
-        if(hub_active())hub_theme(prisma,city_palette(active_city)->accent);
+        if(hub_active())hub_theme(panel_skin,city_palette(active_city)->accent);
         network_poll();
+        display_save_poll();
+        bool touched=fm1_in.buttons || fm1_in.notes;
+        for(unsigned i=0;i<FM1_NENC;++i)if(fm1_in.enc_steps[i])touched=true;
         arp_poll();
         static uint32_t seen_event[5];
         static uint8_t sent_note[5],sent_channel[5];
@@ -400,13 +427,12 @@ static void app_main(void)
         }
         if (!qa_save_pending) {
             panel_city_poll();
-            if(splash)for(unsigned i=0;i<FM1_NENC;++i)
-                if(fm1_in.enc_steps[i])splash=false;
+            if(touched)splash=false;
             /* The knob scan precedes the button edges. Treat EDIT and a
              * detent sampled together as a gesture from the first click. */
-            if(mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
+            if(!vocal_list() && !sample_list() && mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
             static bool fx_down;
-            if(!fx_down && (fm1_in.buttons&(1u<<BTN_FX)))panel_begin_fx();
+            if(!vocal_list() && !sample_list() && !fx_down && (fm1_in.buttons&(1u<<BTN_FX)))panel_begin_fx();
             fx_down=!!(fm1_in.buttons&(1u<<BTN_FX));
             panel_scan_knobs();
         }
@@ -607,10 +633,16 @@ static void app_main(void)
 #ifdef MDMA_PANEL_LCD
         access_poll(usb.config!=0);
         const unsigned lcd_at=fm1_ticks();
-        if(splash)
-            splash=!(keys || b || rel || groove_enabled || qa_running || qa_save_pending ||
-                     page!=PAGE_HOME || groove_sounding) && boot_display(fm1_ms-splash_at);
-        if(!splash)panel_render();
+        touched=touched || keys || b || rel || voice.gate || key_pending;
+        bool cancel=touched || groove_enabled || qa_running || qa_save_pending ||
+                    page!=PAGE_HOME || groove_sounding;
+        if(cancel && (vocal_command&3)==SAY_BOOT)vocal_send(SAY_STOP,0);
+        if(splash)splash=!cancel && boot_display(fm1_ms-splash_at);
+        bool busy=touched || safe_boot || panel_modal() || page==PAGE_SAVE ||
+                  vocal_typing || learn_armed || take_active || help_visible ||
+                  reader.active || mirror.active || access_private() || mdma_bt_pairing() ||
+                  creative_state()==CREATIVE_CAPTURE || mdma_store_pending(&groove_store);
+        if(!splash && !saver_poll(fm1_ms,busy))panel_render();
         const unsigned duration=(fm1_ticks()-lcd_at)/FM1_TICKS_PER_US;
         if(duration>lcd_peak_us)lcd_peak_us=duration;
 #else

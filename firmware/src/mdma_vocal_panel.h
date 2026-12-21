@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+static bool vocal_focus,vocal_typing;
+static unsigned vocal_pick,vocal_len;
+static char vocal_draft[VOCAL_CHARS+1];
+static const char vocal_letters[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ -.";
+enum { VOCAL_DONE=sizeof vocal_letters-1,VOCAL_DELETE };
+static const char *const vocal_modes[]={"ONCE","LOOP","BEAT"};
+static const char *const vocal_labels[]={"PITCH","SPEED","CLARITY","LEVEL"};
+static bool vocal_list(void){return vocal_focus && (page==PAGE_HOME || page==PAGE_FX);}
+static void vocal_change_mode(void)
+{
+    vocal_mode=(vocal_mode+1)%3;
+    vocal_send(SAY_STOP,0);
+    panel_show();
+}
+static void vocal_edit(void)
+{
+    vocal_typing=true;vocal_pick=vocal_len=0;
+    while(vocal_text[vocal_len])++vocal_len;
+    memcpy(vocal_draft,vocal_text,vocal_len+1);
+    panel_show();
+}
+
+static void vocal_input(uint32_t b)
+{
+    if(!b)return;
+    panel_event=0;
+    if(b==(1u<<BTN_GLO)){
+        panel_feedback("SEL APPLY   OCT- CANCEL BEFORE GLO");
+    }else if(b&((1u<<BTN_OCT_DOWN)|(1u<<BTN_HOME))){
+        vocal_typing=false;
+    }else if(b==(1u<<BTN_REC)){
+        vocal_len=0;vocal_draft[0]=0;
+    }else if(b==(1u<<BTN_SEL) || (b==(1u<<BTN_OCT_UP) && vocal_pick==VOCAL_DONE)){
+        unsigned i=0;
+        while(vocal_draft[i] && (vocal_draft[i]<'A'||vocal_draft[i]>'Z'))++i;
+        if(!vocal_draft[i])panel_feedback("ENTER A WORD FIRST");
+        else{
+            memcpy(vocal_text,vocal_draft,vocal_len+1);
+            vocal_compile(vocal_text);
+            vocal_typing=false;
+            vocal_send(SAY_TEXT,12);
+        }
+    }else if(b==(1u<<BTN_ENV) || (b==(1u<<BTN_OCT_UP) && vocal_pick==VOCAL_DELETE)){
+        if(vocal_len)vocal_draft[--vocal_len]=0;
+    }else if(b==(1u<<BTN_OCT_UP)){
+        if(vocal_len==VOCAL_CHARS)panel_feedback("40 CHARACTERS MAXIMUM");
+        else{vocal_draft[vocal_len++]=vocal_letters[vocal_pick];vocal_draft[vocal_len]=0;}
+    }
+    panel_show();
+}
+
+static void reader_knob(unsigned k);
+static void vocal_knobs(int select)
+{
+    if(vocal_typing){
+        if(select){
+            vocal_pick=panel_cycle(vocal_pick,select,VOCAL_DELETE+1);
+            panel_event=0;panel_show();
+        }
+        fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
+    }
+    for(unsigned k=0;k<4;k++){
+        int d=fm1_enc_take(ENC_KNOB1+k);
+        if(!d)continue;
+        if(vocal_typing)continue;
+        reader_knob(k);
+        vocal_control[k]=groove_adjust(vocal_control[k],d,0,127);
+        panel_show();
+    }
+}

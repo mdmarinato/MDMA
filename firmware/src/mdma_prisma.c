@@ -67,6 +67,12 @@ static void prisma_word(int x,int y,const char *text,int scale,uint16_t ink)
                 if(!(g[row]&bit))continue;
                 int px=x+col*scale,py=y+row*scale;
                 if(scale==1){cv_pset(px,py,ink);continue;}
+                if(panel_skin==SKIN_FRACTAL){
+                    /* A heavy angular face with a two-tone printed baseline. */
+                    cv_rect(px,py,2,2,ink);
+                    if(row==8)cv_rect(px,py+1,2,1,RGB(161,96,255));
+                    continue;
+                }
                 bool left=g[row]&(bit<<1),right=g[row]&(bit>>1);
                 bool top=row && (g[row-1]&bit),bottom=row<8 && (g[row+1]&bit);
                 if(top||left)cv_pset(px,py,ink);
@@ -87,6 +93,12 @@ static void soft_rect(int x,int y,int w,int h,uint16_t colour)
         int edge=row<h-1-row?row:h-1-row;
         int inset=edge==0?radius:edge==1?radius/2:0;
         int left=x+inset,right=x+w-inset;
+        if(panel_skin==SKIN_FRACTAL){
+            /* Bevel opposite corners. Keep the centre clear on tiny steps. */
+            int cut=radius<w/2?radius:w/2;
+            left=x+(row>=h-cut?row-h+cut+1:0);
+            right=x+w-(row<cut?cut-row:0);
+        }
         if(left<0)left=0;
         if(right>(int)cv_w)right=(int)cv_w;
         int py=y+row+cv_oy;

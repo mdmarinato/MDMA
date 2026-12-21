@@ -1,5 +1,8 @@
 #include <stdbool.h>
 #include "mdma_scenes.h"
+#ifdef MDMA_PANEL_LCD
+#include "mdma_vocal.h"
+#endif
 #if defined(MDMA_TARGET) && MDMA_NETWORK
 #include "mdma_sample.h"
 #endif
@@ -437,6 +440,11 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             const GroovePattern *drums = &groove_patterns[city_pattern_bank(pattern_origin(origins, 0))][current_scene][drum_variation];
             const GroovePattern *bass = &groove_patterns[city_pattern_bank(pattern_origin(origins, 1))][0][bass_variation];
 #ifdef MDMA_PANEL_LCD
+            if(vocal_mode==VOCAL_BEAT && (enabled || (external && running)
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+                || solo_sample
+#endif
+                ) && !(groove_step&3u))vocal_at=i+1;
             panel_drum_position = ((current_scene + 4u * drum_variation) << 4) | groove_step;
 #endif
 #if defined(MDMA_TARGET) && MDMA_NETWORK
@@ -771,6 +779,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     }
     delivery(out,n);
 #ifdef MDMA_PANEL_LCD
+    vocal_render(out,n);
     if(router_meter_active)router_measure(out,n);
     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
         const unsigned decay = (panel_pcm_peaks[layer] * 15u) >> 4;

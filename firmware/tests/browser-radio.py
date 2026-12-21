@@ -35,12 +35,13 @@ checksum = zlib.crc32(project)
 
 def serve(route):
     req = route.request
+    state = "0002FFA9" if mobile else "0001FFA9"
     if req.url == origin:
         route.fulfill(content_type="text/html", body=html)
     elif req.url == origin + "background":
         assert req.headers.get("x-mdma") == "123456"
         assert (req.post_data_buffer or b"") in (b"", bytes([224])*3600)
-        route.fulfill(status=200,body="000147F5")
+        route.fulfill(status=200,body=state)
     elif req.url == origin + "snapshot":
         assert req.method == "POST" and req.headers.get("x-mdma") == "123456"
         route.fulfill(content_type="application/octet-stream", body=project + checksum.to_bytes(4, "little"))
@@ -49,7 +50,7 @@ def serve(route):
                             ("https://one.test/", "https://two.test/", "https://one.test/", "http://bad.test/")])
     elif req.url in (origin + "poll", origin + "stop", origin + "title", origin + "pcm"):
         ok = req.headers.get("x-mdma") == "123456"
-        route.fulfill(status=200 if ok else 403, body="000147F5" if ok else "")
+        route.fulfill(status=200 if ok else 403, body=state if ok else "")
     else:
         # A retired stream can redirect to an ordinary HTML page.
         route.fulfill(content_type="text/html", body="<title>Offline</title>")
@@ -75,6 +76,8 @@ with sync_playwright() as playwright:
                     if code == "000000":
                         page.get_by_text("OFFLINE", exact=True).wait_for()
                 page.wait_for_selector("#library")
+                assert page.locator("#skin").inner_text() == ("FRACTAL" if mobile else "PRISMA") + " / WI-FI"
+                assert page.locator("body").evaluate("el=>el.classList.contains('fractal')") == mobile
             logo = page.locator("header img").bounding_box()
             credit = page.get_by_text("by mdmarinato", exact=True).bounding_box()
             assert credit["x"] >= logo["x"] + logo["width"]

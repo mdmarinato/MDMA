@@ -118,7 +118,20 @@ static void sample_layer(void)
     review();press(BTN_OCT_UP);assert(sample_pattern.hits==32767);
     press(BTN_HOME);assert(sample_list());
     enc[ENC_SELECT]=1;panel_scan_knobs();
-    assert(!sample_focus && selected_layer==layer_order[0]);
+    assert(vocal_list() && !sample_focus);review();
+    press(BTN_EDIT);assert(vocal_typing);review();
+    press(BTN_REC);assert(!vocal_len);press(BTN_SEL);assert(vocal_typing);review();
+    press(BTN_OCT_UP);assert(vocal_len==1 && *vocal_draft=='A');
+    enc[ENC_SELECT]=1;panel_scan_knobs();
+    press(BTN_OCT_UP);press(BTN_ENV);press(BTN_OCT_UP);press(BTN_SEL);
+    assert(!vocal_typing && !strcmp(vocal_text,"AB") && (vocal_command&3)==SAY_TEXT);
+    press(BTN_EDIT);press(BTN_REC);press(BTN_OCT_DOWN);assert(!strcmp(vocal_text,"AB"));
+    unsigned pitch=vocal_control[0];
+    enc[ENC_KNOB1]=1;panel_scan_knobs();assert(vocal_control[0]==pitch+1);
+    for(int i=1;i<=3;i++){press(BTN_SEQ);assert(vocal_mode==i%3);review();}
+    assert(panel_key(16) && ((vocal_command>>2)&31)==16);
+    enc[ENC_SELECT]=1;panel_scan_knobs();
+    assert(!vocal_focus && !sample_focus && selected_layer==layer_order[0]);
     sample_pattern=(SamplePattern)SAMPLE_DEFAULTS;
     advanced_row=0;
 }
@@ -273,8 +286,8 @@ static void keyboard_and_midi(void)
 {
     net.active=true;net.state=NET_CONNECTED;net.ip=0xc0000201u;
     global_row=GLO_ADVANCED;
-    for(unsigned skin=0;skin<2;skin++){
-        prisma=skin;
+    for(unsigned skin=0;skin<3;skin++){
+        panel_skin=skin;
         for(unsigned run=0;run<8;run++){
             page=PAGE_ADVANCED;advanced_row=ADV_WIFI;advanced_detail=false;
             press(BTN_OCT_UP);
@@ -304,8 +317,8 @@ static void keyboard_and_midi(void)
 int main(void)
 {
     panel_defaults();groove_publish();
-    for(unsigned i=0;i<2;i++){
-        prisma=i;selected_layer=1;glo_shortcut();sample_layer();
+    for(unsigned i=0;i<3;i++){
+        panel_skin=i;selected_layer=1;glo_shortcut();sample_layer();
         for(selected_layer=0;selected_layer<LAYER_COUNT;selected_layer++)tour();
     }
     selected_layer=1;

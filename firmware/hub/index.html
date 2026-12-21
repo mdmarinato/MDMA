@@ -7,13 +7,13 @@
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--ink:#61eeaa;--dim:#bdc8c1;--row:#11221b;--line:#32493d;--radius:9px;--mono:ui-monospace,"Courier New",monospace}
-body{margin:0;background:#050706;color:#f8f7ef;font:16px/1.45 system-ui}
+:root{color-scheme:dark;--ink:#fff44a;--dim:#ccc6dd;--row:#1b1424;--line:#42375b;--radius:9px;--mono:ui-monospace,"Courier New",monospace}
+body{margin:0;background:#08060f;color:#faf8ff;font:16px/1.45 system-ui}
 main{width:min(100%,560px);margin:auto;padding:clamp(16px,5vh,54px) 16px 24px}
 header,.bar,.row,form,.strip{display:flex;align-items:center;gap:10px}
 header,.bar,.strip{justify-content:space-between}
 header{margin:0 0 16px}
-header img{width:112px;height:auto}
+header img{width:112px;height:auto;image-rendering:pixelated}
 header div{text-align:right}
 header small{margin-right:auto;letter-spacing:0;color:var(--dim);font-size:10px}
 header b{display:block;color:var(--ink);font-size:14px}
@@ -26,12 +26,12 @@ header strong{display:block;color:var(--ink);font:900 clamp(26px,6vw,40px)/1 var
 small,label,header span,.strip,.bar,footer{font:700 12px/1.5 var(--mono);letter-spacing:.06em}
 header span,.bar,label,a{color:var(--ink)}
 header span{display:block;margin-top:6px;color:var(--dim)}
-section{padding:18px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;background:#0c100e}
+section{padding:18px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;background:#100c1c}
 .strip{padding:10px 2px;border-block:1px solid var(--line);color:var(--dim);margin-bottom:14px}
 #link{color:var(--ink)}
 #link:before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;margin-right:8px}
 #link.on:before{border-radius:50%;box-shadow:0 0 9px var(--ink)}
-#link.error{color:#ff88a6}
+#link.error{color:#ff8585}
 h1{font:800 clamp(23px,5vw,30px)/1.15 var(--mono);letter-spacing:-.04em;margin:2px 0 10px;overflow-wrap:anywhere}
 p{font-size:15px;color:var(--dim);margin:0 0 16px;line-height:1.5}
 button,input,select,::file-selector-button{border:1px solid var(--line);border-radius:var(--radius);min-width:0;min-height:46px;background:var(--row);color:inherit;padding:11px;font:600 15px var(--mono)}
@@ -58,14 +58,18 @@ footer a{display:inline-block;padding:5px}
 body.live main{padding-top:12px}
 .live header img{width:94px}
 .live header{margin-bottom:4px}
-.classic{--row:#101010;--radius:0;--line:#484848}
+.fractal{--radius:0;--line:#7451bb;background:#05030d}
+.fractal header strong{text-shadow:2px 3px #5b00f1}
+.fractal header strong:before{content:"";display:inline-block;width:21px;height:22px;margin-right:9px;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%,25% 50%,75% 50%,50% 100%,25% 50%)}
+.fractal section{background:#120a26;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));border-top:2px solid var(--ink)}
+.classic{--row:#101010;--radius:0;--line:#484848;background:#000}
 .classic section{background:#000;border-color:var(--ink)}
 .classic header strong{font-weight:500;letter-spacing:0}
 @media(max-width:380px){section{padding:13px}form{gap:6px}.primary{padding-inline:12px}small,.strip,header span{font-size:11px}input{padding:8px}}
 .topic{display:flex;align-items:center;gap:8px;margin:6px 0}
 .tip{padding:0;min-height:26px;width:26px;border-radius:50%;color:var(--ink);font:700 15px var(--mono)}
 .tip[aria-expanded=true]{background:var(--ink);color:black}
-[role=tooltip]{position:fixed;z-index:2;width:min(300px,100vw - 24px);max-height:45vh;overflow:auto;padding:12px 14px;border:1px solid var(--ink);border-radius:var(--radius);background:#101414;color:white;font:14px/1.45 system-ui;letter-spacing:0;box-shadow:0 4px 16px #0009}
+[role=tooltip]{position:fixed;z-index:2;width:min(300px,100vw - 24px);max-height:45vh;overflow:auto;padding:12px 14px;border:1px solid var(--ink);border-radius:var(--radius);background:#1c0f3b;color:white;font:14px/1.45 system-ui;letter-spacing:0;box-shadow:0 4px 16px #0009}
 #transfer p{margin-block:8px;font-size:14px}
 #transfer b{color:var(--ink)}
 #transfer button:not(.tip){width:100%;overflow-wrap:anywhere}
@@ -215,12 +219,13 @@ let theme='',waiting,opening,retry;
 function applyTheme(state){
   if(theme===state)return;
   theme=state;
-  const classic=state[0]==='0', c=parseInt(state.slice(1),16);
+  const skin=Number(state[0]), c=parseInt(state.slice(1),16);
   const rgb=[(c>>11)*255/31,((c>>5)&63)*255/63,(c&31)*255/31].map(Math.round);
-  document.body.classList.toggle('classic',classic);
+  document.body.classList.toggle('classic',skin===0);
+  document.body.classList.toggle('fractal',skin===2);
   document.body.style.setProperty('--ink','rgb('+rgb+')');
-  document.body.style.setProperty('--row',classic?'#101010':'rgb('+rgb.map(n=>20+Math.floor(n/28))+')');
-  $('skin').textContent=(classic?'CLASSIC':'PRISMA')+' / WI-FI';
+  document.body.style.setProperty('--row',skin===0?'#101010':skin===2?'#1c0f3b':'rgb('+rgb.map((n,i)=>[18,12,34][i]+Math.floor(n/28))+')');
+  $('skin').textContent=['CLASSIC','PRISMA','FRACTAL'][skin]+' / WI-FI';
 }
 let code='',generation=0,serial='',busy=false,paired=false,ctx,node,player,local='',lastPoll=0;
 function halt(){
@@ -256,7 +261,7 @@ async function send(route,data){
     const r=await fetch('/'+route,{method:'POST',body:data,headers:{'X-MDMA':code},signal:ctl.signal});
     if(!r.ok)throw Error('Check the code and disconnect any other browser.');
     const state=await r.text();
-    if(!/^[0-9A-F]{2}[0-9][01][0-9A-F]{4}$/.test(state))throw Error('Unexpected reply');
+    if(!/^[0-9A-F]{2}[0-9][012][0-9A-F]{4}$/.test(state))throw Error('Unexpected reply');
     lastPoll=Date.now();applyTheme(state.slice(3));
     if(!paired){
       dismiss();document.body.classList.add('live');paired=true;$('code').value='';$('login').hidden=true;

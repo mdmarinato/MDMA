@@ -145,8 +145,8 @@ static void meters(void)
     scope.count=0;scope_capture(samples,512);
     assert(scope.peak[0]==32768 && scope_trigger()==0);
     for(unsigned b=0;b<12;b++)assert(scope_band(b)<=54);
-    for(unsigned skin=0;skin<2;skin++){
-        prisma=skin;
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
         for(lab_tab=0;lab_tab<LAB_COUNT;lab_tab++)panel_lab();
     }
 }

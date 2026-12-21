@@ -88,8 +88,9 @@ int main(void)
     draw();assert(speech==said);
     access_request(where,sizeof where);draw();assert(speech>said);
     page=PAGE_GLO;
-    for(unsigned skin=0;skin<2;skin++){
-        prisma=skin;
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
+        access_request(hello,sizeof hello);
         global_row=GLO_SWING;draw();
         assert(strstr(spoken,"SWING") && !strstr(spoken,"SOUND"));
         global_row=GLO_SYSTEM;draw();
@@ -148,8 +149,8 @@ int main(void)
     assert(rectangles==before && strstr(spoken,"Headphones"));
     bt_role=BT_RECEIVE;
     advanced_detail=false;draw();assert(rectangles>before);
-    for(unsigned skin=0;skin<2;skin++){
-        prisma=skin;
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
         for(page=PAGE_HOME;page<=PAGE_ADVANCED;page++){
             access_request(hello,sizeof hello);
             access_request(where,sizeof where);

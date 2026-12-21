@@ -16,7 +16,7 @@ static const char *network_status(void)
 #endif
     if(net.save>0){
 #if MDMA_RADIO
-        if(mdma_bt_pairing() || mdma_bt_connected() || mdma_ble_connected())return "SAVE AFTER BT DISCONNECT";
+        if(mdma_bt_pairing() || mdma_bt_connected() || mdma_ble_connected())return "SAVE AFTER BLUETOOTH DISCONNECT";
 #endif
         return "SAVE PENDING";
     }
@@ -36,7 +36,7 @@ static void network_draw(void)
     if(net.screen==NET_WEB){
         char link[24]="http://";
         network_address(link+7);
-        panel_text(120,57,1,ink,ALIGN_CENTER,"RADIO WEB LOGIN");
+        panel_text(120,57,1,ink,ALIGN_CENTER,"RADIO LOGIN");
         panel_row(69,83,true,ink);
         panel_text(120,88,1,C_WHITE,ALIGN_CENTER,link);
         panel_text(120,109,1,PANEL_OFF,ALIGN_CENTER,"BROWSER CODE");
