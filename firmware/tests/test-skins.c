@@ -48,11 +48,14 @@ static void check_palettes(void)
     uint8_t before[GROOVE_RECORD],after[GROOVE_RECORD];
     groove_encode(before);
     double minimum=100;
+    const unsigned saved_city=active_city;
+    uint16_t vocal_ink[SKIN_COUNT];
     for(unsigned i=0;i<PALETTE_COUNT;i++){
         for(unsigned j=0;j<i;j++)assert(palettes[i].accent!=palettes[j].accent);
         if(i>=FACTORY_COUNT)city_recipe[3]=i-FACTORY_COUNT+1;
         assert(city_palette(i<FACTORY_COUNT?i:3)==&palettes[i]);
         display_palette=&palettes[i];
+        active_city=i<FACTORY_COUNT?i:3;
         for(unsigned skin=0;skin<SKIN_COUNT;skin++){
             panel_skin=skin;
             uint16_t ink[]={display_palette->accent,PANEL_OFF,C_WHITE,ALERT};
@@ -62,12 +65,17 @@ static void check_palettes(void)
                 assert(ratio>=4.5);
             }
             assert((light(display_palette->accent)+.05)/.05>=4.5);
+            uint16_t vocal=list_ink(LAYER_COUNT+POST_VOCAL);
+            if(i==0)vocal_ink[skin]=vocal;
+            assert(vocal==vocal_ink[skin] && vocal!=list_ink(LAYER_COUNT+POST_SAMPLE));
         }
     }
     panel_skin=SKIN_PRISMA;
+    active_city=saved_city;
     city_recipe[3]=0;page=PAGE_GLO;global_row=GLO_PALETTE;
     enc[ENC_ALGORITHM]=2;panel_scan_knobs();
     assert(city_palette(0)==&palettes[1] && city_palette(2)==&palettes[1]);
+    assert(list_ink(LAYER_COUNT+POST_VOCAL)==vocal_ink[SKIN_PRISMA]);
     groove_encode(after);assert(!memcmp(before,after,sizeof after));
     enc[ENC_ALGORITHM]=-2;panel_scan_knobs();
     assert(city_palette(0)==&palettes[0]);
