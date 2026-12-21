@@ -69,6 +69,12 @@ for (const [row,name] of pages.entries()) {
   // Both entry paths must land on the same Advanced list.
   if(row%2){tap(7);x.fm1_enc(0,-1);advance(135);tap(1)}
   else{tap(7);tap(7)}
+  if(row===0){
+    const advanced=screen();
+    tap(7);assert.notEqual(screen(),advanced,'One GLO click must return to Global');
+    tap(7);tap(7);
+    assert.equal(screen(),advanced,'Two GLO clicks from Global must reopen Advanced');
+  }
   x.fm1_enc(0,row);advance(135);
   if(captures){
     x.fm1_key(7,1);advance(240);capture("help");
