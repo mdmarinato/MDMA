@@ -12,11 +12,14 @@
 static const uint8_t layer_order[] = {0,1,4,2,3,5}; /* display order, mapped to MIDI order */
 #define SUCCESS RGB(255,244,74)
 static const uint16_t classic_layers[]={RGB(255,220,154),RGB(194,177,245),RGB(241,163,150),
-                                       RGB(247,174,219),RGB(178,173,237),RGB(233,220,234)};
+                                       RGB(247,174,219),RGB(178,173,237),RGB(233,220,234),
+                                       RGB(167,221,209),RGB(201,197,239)};
 static const uint16_t prisma_layers[]={RGB(255,207,80),RGB(192,143,255),RGB(255,128,119),
-                                      RGB(248,126,204),RGB(165,166,255),RGB(255,244,122)};
+                                      RGB(248,126,204),RGB(165,166,255),RGB(255,244,122),
+                                      RGB(118,232,212),RGB(139,213,255)};
 static const uint16_t fractal_layers[]={RGB(255,246,68),RGB(189,142,255),RGB(255,135,132),
-                                        RGB(247,192,251),RGB(255,204,100),RGB(164,165,255)};
+                                        RGB(247,192,251),RGB(255,204,100),RGB(164,165,255),
+                                         RGB(169,246,111),RGB(103,221,255)};
 #define layer_ink (panel_skin==SKIN_FRACTAL?fractal_layers:panel_skin==SKIN_PRISMA?prisma_layers:classic_layers)
 static const uint16_t scene_ink[] = {RGB(255,244,74), RGB(255,196,80), RGB(255,127,138), RGB(187,155,255)};
 static const char *const scene_names[] = {"INTRO","GROOVE","TENSION","PEAK"};
@@ -238,11 +241,20 @@ static void panel_step_update(void)
     panel_blit(pulse_left(),pulse_top());
 }
 
+static bool panel_global_heading(void)
+{
+    if(page==PAGE_GLO || page==PAGE_MIDI)return true;
+    if(page!=PAGE_ADVANCED || advanced_fx_menu)return false;
+    return !advanced_detail || advanced_row==ADV_BT || advanced_row==ADV_WIFI ||
+        advanced_row==ADV_RADIO || advanced_row==ADV_USB || advanced_row==ADV_DYNAMICS ||
+        advanced_row==ADV_SCENES || advanced_row==ADV_MONITOR;
+}
+
 static void panel_header(const char *title, uint16_t colour)
 {
     reader_begin(title);
     /* Keep full names in Reader and the menus. Only shorten the LCD heading. */
-    if(page==PAGE_ADVANCED && (!advanced_detail || help_visible))title="ADV";
+    if(page==PAGE_ADVANCED && !advanced_fx_menu && (!advanced_detail || help_visible))title="ADV";
     if(page==PAGE_LAB && lab_tab==LAB_ENV && (!tool_menu || help_visible))title="ENV";
     if(!help_visible && (page==PAGE_HOME || page==PAGE_MIX || page==PAGE_STAGE ||
                          page==PAGE_ADVANCED || page==PAGE_MIDI ||
@@ -317,7 +329,12 @@ static void panel_header(const char *title, uint16_t colour)
     /* The whole left column is reserved for the pending destination.
      * Keep the current tempo and key until audio crosses the bar line. */
     const unsigned next=queued_city;
-    if(next<CITY_COUNT){
+    if(panel_global_heading()){
+        /* The visible city still supplies the accent, not the setting scope. */
+        const char *name=panel_city_name(active_city);
+        const int end=panel_text(8,34,1,city,ALIGN_LEFT,name);
+        if(end>8)cv_rect(8,31,end-9,1,PANEL_OFF);
+    }else if(next<CITY_COUNT){
         cv_rect(8,25,30,12,scene_ink[1]);
         panel_text(23,34,1,C_BLACK,ALIGN_CENTER,"NEXT");
         panel_text(43,34,1,scene_ink[1],ALIGN_LEFT,">");
@@ -507,6 +524,11 @@ static unsigned panel_scene(void)
 }
 
 static unsigned shown_sample;
+static bool shown_vocal;
+static bool vocal_list_active(void)
+{
+    return vocal_active==SAY_TEXT || (vocal_mode==VOCAL_BEAT && panel_running());
+}
 static unsigned list_layer(unsigned row){return row<LAYER_COUNT?layer_order[row]:row;}
 static bool list_selected(unsigned layer)
 {
@@ -515,8 +537,7 @@ static bool list_selected(unsigned layer)
 }
 static uint16_t list_ink(unsigned layer)
 {
-    return layer<LAYER_COUNT?layer_ink[layer]:
-        layer==LAYER_COUNT+POST_SAMPLE?RGB(108,229,201):RGB(156,208,255);
+    return layer<LAYER_COUNT+POST_COUNT?layer_ink[layer]:PANEL_OFF;
 }
 #include "mdma_vocal_lcd.h"
 static void panel_home(void)
@@ -527,6 +548,7 @@ static void panel_home(void)
     panel_play_context(vocal_list()?"VOCAL":sample_list()?"SAMPLE":take_active?(take_steps?"RECORDING":"PLAY KEYS"):
         sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":"");
     shown_sample=creative_state();
+    shown_vocal=vocal_list_active();
     for (unsigned i = 0; i < LAYER_COUNT+POST_COUNT; ++i) {
         const unsigned layer=list_layer(i);
         const int y = 40 + 19 * (int)i;
@@ -548,7 +570,7 @@ static void panel_home(void)
             v[0]=sample?'S':'V';
             v[1]+=variation;
             muted=!post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
-            on=!sample || creative_playing(shown_sample);
+            on=sample?creative_playing(shown_sample):shown_vocal;
             state=sample?(on?sample_modes[variation]:creative_ready()?"OFF":"EMPTY"):vocal_modes[variation];
         }
         const uint16_t accent=list_ink(layer), ink=on && !muted?C_WHITE:PANEL_OFF;
@@ -682,24 +704,29 @@ static void panel_settings(const char *const *names,const char *const *values,
 {
     enum { VISIBLE=6, TOP=40, PITCH=21, HEIGHT=19, HEADING=14, TRACK=VISIBLE*PITCH+3*HEADING };
     _Static_assert(TOP+TRACK<215,"GLOBAL viewport");
+    if(!count)return;
+    const unsigned visible=count<VISIBLE?count:VISIBLE;
+    const unsigned scroll=count-visible;
     unsigned first=row>2?row-2:0;
-    if(first>count-VISIBLE)first=count-VISIBLE;
+    if(first>scroll)first=scroll;
     unsigned headings=1;
-    for(unsigned i=first+1;i<first+VISIBLE;i++)if(titles[i])++headings;
+    for(unsigned i=first+1;i<first+visible;i++)if(titles[i])++headings;
     const int heading=headings>3?3*HEADING/headings:HEADING;
     char position[12];
     char *end=panel_uint(position,row+1);
     *end++='/';
     panel_uint(end,count);
-    const unsigned thumb=TRACK*VISIBLE/count;
-    cv_rect(235,TOP,3,TRACK,PANEL_DIM);
-    cv_rect(235,TOP+first*(TRACK-thumb)/(count-VISIBLE),3,thumb,colour);
+    const unsigned thumb=TRACK*visible/count;
+    if(scroll){
+        cv_rect(235,TOP,3,TRACK,PANEL_DIM);
+        cv_rect(235,TOP+first*(TRACK-thumb)/scroll,3,thumb,colour);
+    }
     int y=TOP;
-    for(unsigned i=first;i<first+VISIBLE;i++){
+    for(unsigned i=first;i<first+visible;i++){
         if(i==first || titles[i]){
             unsigned group=i;
             while(group && !titles[group])--group;
-            panel_text(11,y+heading/2+3,1,colour,ALIGN_LEFT,titles[group]);
+            panel_text(11,y+heading/2+3,1,colour,ALIGN_LEFT,titles[group]?titles[group]:"");
             if(i==first)panel_text(229,y+heading/2+3,1,PANEL_OFF,ALIGN_RIGHT,position);
             y+=heading;
         }
@@ -789,8 +816,8 @@ static void panel_global(void)
     /* Titles belong to the visible rows and never take a SELECT detent.
      * Six settings span at most three groups, including a clipped first group. */
     static const char *const titles[GLO_COUNT]={
-        [GLO_RELEASE]="TEMPO",[GLO_BASS]="SOUND",[GLO_SKIN]="DISPLAY AND SYSTEM",
-        [GLO_CREATE]="CITIES",[GLO_MONITOR]="PERFORMANCE",[GLO_SAVER]="DISPLAY"};
+        [GLO_RELEASE]="GLOBAL TIMING",[GLO_BASS]="GLOBAL SOUND",[GLO_SKIN]="DISPLAY AND SYSTEM",
+        [GLO_CREATE]="CITY ACTIONS",[GLO_MONITOR]="PERFORMANCE",[GLO_SAVER]="DISPLAY"};
     const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET;
     panel_settings(names,values,titles,global_row,GLO_COUNT,colour,true);
     const char *hint="SELECT ROW    ALGORITHM VALUE";
@@ -1187,7 +1214,7 @@ static void panel_render(void)
     /* Wi-Fi and Radio update on state changes. Repainting even a static
      * login would tie up the LCD for about 77 ms every half second. */
     if((page==PAGE_HOME || page==PAGE_FX) && !vocal_typing &&
-       shown_sample!=creative_state())panel_dirty=true;
+       (shown_sample!=creative_state() || shown_vocal!=vocal_list_active()))panel_dirty=true;
     bool wireless_page=advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO);
     if(page==PAGE_ADVANCED && !wireless_page && fm1_ms-full_at>=
        (advanced_detail && advanced_row==ADV_VISUAL?interval*2u:500u))panel_dirty=true;
