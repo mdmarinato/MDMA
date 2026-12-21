@@ -1,0 +1,30 @@
+name: FM-1 preview build
+on:
+  pull_request:
+    branches: [release/0.9.9]
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.event.pull_request.number == 38
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y python3-pil lib32z1 libc6-i386
+      - run: make build
+      - run: cd build && sha256sum -c SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fm1-preview-${{ github.event.pull_request.head.sha }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            build/mdma-0.9.9.fwsc
+            build/SHA256SUMS
+            build/memory.json
+      - name: Compare with recorded preview
+        run: cd build && sha256sum -c ../firmware/preview.sha256
