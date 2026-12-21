@@ -46,6 +46,89 @@ static unsigned fm1_sysvdd(void){return core;}
 #include "../src/mdma_radio_power.h"
 #include "../src/mdma_bluetooth_service.h"
 
+#ifdef MDMA_BT_INPUT_LABS
+#include "input.h"
+
+static int16_t frames[256][2];
+static unsigned received,gaps,observe;
+
+void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r)
+{
+    if(!observe)return;
+    if(!valid){++gaps;return;}
+    assert(!gaps && received<256);
+    frames[received][0]=l;
+    frames[received++][1]=r;
+}
+
+static void test_bt_input(unsigned rate)
+{
+    InputLoop loop={0};
+    Input in[SOURCES]={
+        [SYNTH]={{{1234,-4321}},1,true},
+        [BT]={{{0,0}},2,true},
+        [USB_IN]={{{-6000,5000}},3,true}
+    };
+    DeckControls ctl={.deck.b={BT,2,true}};
+    int32_t out[512];
+    int16_t tap[256][2];
+    const uint32_t start=UINT32_MAX-63,step=rate==44100?65536:71332;
+    btr_rate=rate;
+    btr_r=start;
+    btr_w=start+BTR_TARGET;
+    btr_servo=btr_phase=btr_primed=0;
+    for(unsigned i=0;i<BTR_TARGET;i++){
+        unsigned index=(start+i)&(BTR_RING-1);
+        btr_pcm[index][0]=i*5;
+        btr_pcm[index][1]=-(int)i*3;
+    }
+    for(unsigned i=0;i<512;i++)out[i]=in[SYNTH].pcm.ch[i%2];
+    received=gaps=0;
+    observe=1;
+    mdma_bt_mix(out,256);
+    assert(received==256 && !gaps);
+    memcpy(tap,frames,sizeof tap);
+    assert(btr_r-start==(256*step>>16) && btr_phase==((256*step)&65535));
+    assert(input_arm(&loop,BT,in,256));
+    for(int i=0;i<256;i++){
+        int q15=(i*(int)step)>>1;
+        assert(tap[i][0]==(q15*5>>15) && tap[i][1]==(-q15*3>>15));
+        for(int c=0;c<2;c++){
+            assert(out[2*i+c]==in[SYNTH].pcm.ch[c]+(tap[i][c]>>1));
+            in[BT].pcm.ch[c]=tap[i][c];
+        }
+        Mix m=deck_process(&ctl,in,(Stereo){{1000,2000}},(Mix){0},true,UNITY,UNITY);
+        if(i>=FADE){
+            assert(m.host.ch[0]==tap[i][0] && m.host.ch[1]==tap[i][1]);
+            assert(m.phones.ch[0]==tap[i][0]-6000 && m.phones.ch[1]==tap[i][1]+5000);
+        }
+        assert(input_record(&loop,in)==(i==255));
+    }
+    // A real short render must never publish the stale suffix as take B.
+    assert(input_arm(&loop,BT,in,256));
+    btr_w=btr_r+13;
+    received=0;
+    mdma_bt_mix(out,256);
+    assert(gaps==1);
+    assert(received>0 && received<=13 && btr_r==btr_w && !btr_primed);
+    for(unsigned i=0;i<256;i++){
+        in[BT].valid=i<received;
+        in[BT].pcm=(Stereo){{frames[i][0],frames[i][1]}};
+        assert(!input_record(&loop,in));
+        Mix m=deck_process(&ctl,in,(Stereo){0},(Mix){0},true,UNITY,UNITY);
+        if(i>=received+FADE)assert(!m.host.ch[0] && !m.host.ch[1]);
+    }
+    assert(!loop.tap.armed && !loop.written && !ctl.deck.b.armed);
+    mdma_bt_mix(out,256);
+    assert(gaps==2);
+    observe=0;
+    for(unsigned i=0;i<512;i++){
+        Stereo replay=input_replay(&loop);
+        assert(replay.ch[0]==tap[i%256][0] && replay.ch[1]==tap[i%256][1]);
+    }
+}
+#endif
+
 int main(void){
     int32_t out[512]={0};
     assert(!strcmp(mdma_bt_status(),"OFF"));
@@ -136,6 +219,10 @@ int main(void){
         mdma_bt_mix(out,1);
         assert(btr_primed && out[0]==6042 && out[1]==-3042);
     }
+#ifdef MDMA_BT_INPUT_LABS
+    test_bt_input(44100);
+    test_bt_input(48000);
+#endif
     mdma_bt_enable(0);
     brl.closing=1;
     assert(!strcmp(mdma_bt_status(),"CLOSING"));

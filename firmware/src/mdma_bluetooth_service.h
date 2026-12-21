@@ -75,13 +75,24 @@ void mdma_bt_poll(void)
        (mdma_bt_connected() || plat_ms()-pairing_at>=60000u))mdma_bt_pair(0);
 }
 
+#ifdef MDMA_BT_INPUT_LABS
+/* Mixer-clock observer. A gap terminates the current take. */
+extern void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r);
+#endif
+
 /* Single-core IRQ budget: interpolate stereo at the actual input clock,
  * with the receiver's occupancy servo. Half-scale leaves room for the synth. */
 void mdma_bt_mix(int32_t *out,uint32_t n)
 {
+#ifdef MDMA_BT_INPUT_LABS
+    if(!bt_enabled && n)mdma_bt_input_frame(0,0,0);
+#endif
     if(!bt_enabled)return;
     uint32_t r=btr_r,w=btr_w;
     if(!btr_primed){
+#ifdef MDMA_BT_INPUT_LABS
+        if(w-r<BTR_TARGET && n)mdma_bt_input_frame(0,0,0);
+#endif
         if(w-r<BTR_TARGET)return;
         btr_primed=1;
     }
@@ -92,11 +103,24 @@ void mdma_bt_mix(int32_t *out,uint32_t n)
     uint32_t step=(btr_rate==48000?71332:65536)+btr_servo/256;
     while(n--){
         /* Discard only the orphan from this snapshot after a real underrun. */
+#ifdef MDMA_BT_INPUT_LABS
+        if(w-r<2)mdma_bt_input_frame(0,0,0);
+#endif
         if(w-r<2){r=w;btr_primed=0;btr_phase=0;break;}
         const int16_t *a=btr_pcm[r&(BTR_RING-1)],*b=btr_pcm[(r+1)&(BTR_RING-1)];
         int32_t t=btr_phase>>1;
+#ifdef MDMA_BT_INPUT_LABS
+        int16_t pcm[2];
+        for(unsigned ch=0;ch<2;ch++){
+            int32_t value=a[ch]*(32768-t)+b[ch]*t;
+            pcm[ch]=(int16_t)(value>>15);
+            *out++ += value>>16;
+        }
+        mdma_bt_input_frame(1,pcm[0],pcm[1]);
+#else
         for(unsigned ch=0;ch<2;ch++)
             *out++ += (a[ch]*(32768-t)+b[ch]*t)>>16;
+#endif
         btr_phase+=step;
         r+=btr_phase>>16;
         btr_phase&=65535;
