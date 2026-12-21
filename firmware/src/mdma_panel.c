@@ -228,6 +228,7 @@ static unsigned mdma_radio_level=100;
 #endif
 #include "mdma_sample_panel.h"
 static void panel_scan_city(void);
+static void panel_preset_only(void);
 #include "mdma_vocal_panel.h"
 #include "mdma_glo_settings.h"
 #include "mdma_lcd.c"
@@ -477,6 +478,12 @@ static void panel_scan_city(void)
     if(algorithm || presets)panel_turn_city(algorithm?algorithm:presets);
 }
 
+static void panel_preset_only(void)
+{
+    const int32_t presets=fm1_enc_take(ENC_PRESETS);
+    if(presets)panel_turn_city(presets);
+}
+
 static void panel_scan_knobs(void)
 {
     const int32_t select=fm1_enc_take(ENC_SELECT);
@@ -526,7 +533,16 @@ static void panel_scan_knobs(void)
             }
             panel_show();
         }
-        panel_scan_city();
+        const bool session_strip=router_extra && (advanced_row==ADV_MIXER ||
+            advanced_row==ADV_FX || advanced_row==ADV_EQ || advanced_row==ADV_VISUAL);
+        if(advanced_row==ADV_SAMPLER || session_strip){
+            int32_t mode=fm1_enc_take(ENC_ALGORITHM);
+            if(mode){
+                if(advanced_row==ADV_SAMPLER || router_extra==1){sample_change_mode(mode);panel_show();}
+                else vocal_change_mode(mode);
+            }
+            panel_preset_only();
+        }else panel_scan_city();
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(!delta)continue;
@@ -636,9 +652,17 @@ static void panel_scan_knobs(void)
         }
         panel_show();
     }
-    if(vocal_list()){panel_scan_city();vocal_knobs(0);return;}
+    if(vocal_list()){
+        int32_t mode=fm1_enc_take(ENC_ALGORITHM);
+        if(mode)vocal_change_mode(mode);
+        panel_preset_only();
+        vocal_knobs(0);
+        return;
+    }
     if(sample_list()){
-        panel_scan_city();
+        int32_t mode=fm1_enc_take(ENC_ALGORITHM);
+        if(mode){sample_change_mode(mode);panel_show();}
+        panel_preset_only();
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(delta){
@@ -1054,7 +1078,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(!vocal_list())vocal_focus=false;
     if(vocal_list() && b){
         if(b==edit_key || b==(1u<<BTN_REC)){vocal_edit();return false;}
-        if(b==(1u<<BTN_SEQ)){vocal_change_mode();return false;}
+        if(b==(1u<<BTN_SEQ)){vocal_change_mode(1);return false;}
         if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
             if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
                 panel_set_layers(qa_ready_mask^(GROOVE_DRUMS|GROOVE_BASS));
