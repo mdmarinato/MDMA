@@ -19,6 +19,9 @@ A revisão de SAVE dizia `ENTIRE PROJECT` ou `ENTIRE SET` sem alertar que SAMPLE
 - `make quick TESTS="storage project cities creative vocal access"`: 6/6. Os pacotes do Reader são simulados; não houve síntese de fala real nem teste com usuário.
 - `MDMA_SAVE_WITH_VOCAL_SMOKE=1 node --single-threaded firmware/tests/test-lcd.mjs "$EMU_DIR" build/mdma-0.9.9-rc2.fwsc build/save-review`: aprovada a sequência cancelamento → confirmação no firmware final. A revisão independente repetiu o teste na imagem final e confirmou que os glifos não tocam a borda. Não cobre captura de SAMPLE físico.
 - FM-1 Emu `59842cab93571ad73a763165e5e730c0c946f928`: `jit.js` SHA-256 `0ed468667f668f3c471038ce6ba5cb4ac10bff51cb05b3b459552210e5d531d1`; WASM `02b623a0d59d280ccbd37dc0d491f9b2295bee9f2ed71562fb1d79de61a34de6`.
+- Imagem SAVE: `make verify` e `make panel` passaram; 1.540.096 frames estéreo idênticos à referência nos cenários play/six a 60/100 MHz. O executor exige desativar LeakSanitizer.
 - Aplicação 500.196 B (+84); código RAM e LOOP 23.856 B, dados e BSS 95.784 B, pool 298.436 B (sem mudança). As medições de pilha física continuam pendentes.
 
 O aceite de SAVE no host não substitui fala e Big Screen reais (E1-T10), captura física (E1-T09), nem SAVE/backup em cópias no aparelho (E1-DADOS). Referências do pacote público permanecem intactas.
+
+Reteste focado na imagem posterior `cf44cc84bc8a719b61f1dece378ca1b993f9fb586c1789906748740406c80125`: aprovado, sem nova implementação neste recorte. Ver [E1-RADIO](e1-radio.md).

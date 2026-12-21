@@ -26,7 +26,7 @@
 
 ### Linha de base histórica de áudio e memória
 
-O [checkpoint E1-SAVE](docs/revisao-2/rodadas/e1-save.md) registra a imagem de desenvolvimento atual e os testes específicos da mudança.
+O [checkpoint E1-RADIO](docs/revisao-2/rodadas/e1-radio.md) registra a imagem de desenvolvimento atual, com E1-SAVE e E7-CLOCK retestados.
 
 Firmware `25415b9`, identidade `FM-1_63900001`. [Dados da rodada](docs/revisao-2/evidencias/25415b9.json) · [Guia de qualificação](docs/revisao-2/qualificacao.md). Este é um registro histórico. Refazer a comparação quando os bytes ou as condições mudarem.
 
@@ -55,7 +55,7 @@ Cada linha tem um critério de saída. O primeiro ID elegível por ambiente apar
 | E1-USO | EMU | ABERTO | - | fm1-first-use | Fazer exploração independente sem manual da matriz completa. Identificar lacunas por família e repetir por outro caminho. | - |
 | E1-MIDI | HOST | ABERTO | - | fm1-recovery | Simular retirada de nota e clock por origem. Conferir liberação, foco, STOP e ausência de gravação involuntária. | - |
 | E1-PERF | EMU | ABERTO | - | fm1-realtime | Repetir City, Dry e stress nas duas frequências. Isolar o custo dos piores blocos e avaliar uma mudança por vez com PCM exato. | - |
-| E1-RADIO | HOST | ABERTO | - | fm1-realtime | Exercitar reconexão, fila cheia, silêncio e ataque sob groove. Testar player local e recuperação após falha. | - |
+| E1-RADIO | HOST | EM_CURSO | - | fm1-realtime | Confirmar reinício com fila antiga, silêncio e primeiro ataque sob groove. | docs/revisao-2/rodadas/e1-radio.md |
 | E1-FISICO | FM1 | ABERTO | - | fm1-qualification | Verificar partidas, Rádio, Wi-Fi, USB, BLE, TRS, MIDI Learn, notas, comandos, LEDs, pilhas, latência e sessão prolongada. | - |
 | E1-DADOS | FM1 | ABERTO | E1-SAVE | fm1-recovery | Em cópias descartáveis, conferir backup, SAVE, reinício e recuperação com áudio em curso. | - |
 | E8-STABLE | REVISAO | ABERTO | E1-T09,E1-T10,E1-SAVE,E1-USO,E1-MIDI,E1-PERF,E1-RADIO,E1-FISICO,E1-DADOS | fm1-cycle | Sobre a candidata exata, revisar regressões, documentação, créditos, compatibilidade, recuo e decisão humana de versão. | - |

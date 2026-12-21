@@ -8,3 +8,5 @@ Base funcional e imagem de desenvolvimento: `53591f6690e1f04127d9739cadcab09fb9e
 - **FM-1, não testado:** deriva acústica, fase, latência e rotas USB/TRS em T08. O [caderno da bancada](../clock.md#t08--caderno-para-a-bancada) continua sendo o próximo ensaio físico.
 
 A prova de transporte não fecha E1-MIDI: notas, perda de origem, MIDI Learn e foco têm critérios próprios.
+
+Reteste focado na imagem posterior `cf44cc84bc8a719b61f1dece378ca1b993f9fb586c1789906748740406c80125`: aprovado, sem nova implementação neste recorte. Ver [E1-RADIO](e1-radio.md).
