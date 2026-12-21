@@ -65,6 +65,7 @@ for (const [row,name] of pages.entries()) {
   const saves=()=>Array.from({length:5},(_,i)=>flashPair(x,i));
   advance(780);
   const home=screen(), before=saves();
+  let sampleSteps;
   // Both entry paths must land on the same Advanced list.
   if(row%2){tap(7);x.fm1_enc(0,-1);advance(135);tap(1)}
   else{tap(7);tap(7)}
@@ -89,10 +90,22 @@ for (const [row,name] of pages.entries()) {
     assert.notEqual(screen(),nameEntry);
     tap(0);advance(80);
   }
+  if(name==='Sampler'){
+    const edits=new Set([entered]);
+    for(const stage of ['trim','lorenz']){
+      tap(6);advance(75);capture(stage);edits.add(screen());
+    }
+    tap(11);advance(75);capture('sample-free');edits.add(screen());
+    x.fm1_enc(2,1);advance(95);capture('derive');edits.add(screen());
+    for(const key of [14,21,28,35])tap(key);
+    advance(75);capture('user');edits.add(screen());
+    assert.equal(edits.size,6,'Sample pages, derive and manual step entry');
+    x.fm1_enc(2,-2);advance(95);sampleSteps=screen();
+  }
   if(name==='MIDI Monitor'){
     const reports=new Set();
     for(let i=0;i<5;i++){
-      reports.add(screen());x.fm1_enc(0,1);advance(110);
+      capture('report-'+i);reports.add(screen());x.fm1_enc(0,1);advance(110);
     }
     assert.equal(reports.size,5);
     assert.equal(screen(),entered);
@@ -106,6 +119,13 @@ for (const [row,name] of pages.entries()) {
   assert.equal(screen(),confirmation,name+' lost its row');
   tap(8);advance(120);
   assert.equal(screen(),home,name+' did not return to the normal instrument');
+  if(name==='Sampler'){
+    capture('list');
+    x.fm1_enc(0,-2);advance(120);capture('focus');
+    assert.notEqual(screen(),home,'Sample did not receive focus');
+    tap(11);advance(110);capture('steps');
+    assert.equal(screen(),sampleSteps,'LIST shortcut did not return to Sample steps');
+  }
   assert.deepEqual(saves(),before,name+' changed an instrument save');
   console.log(name+' opened and returned. Five save pairs unchanged.');
 }
