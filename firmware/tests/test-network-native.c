@@ -143,6 +143,21 @@ int main(void)
      * a long HTTP stream at the FM-1 256-frame quantum. */
     read_at=write_at=UINT32_MAX-1000;
     for(unsigned k=0;k<sizeof block;k+=sizeof packet)memcpy(block+k,packet,sizeof packet);
+    /* Six contiguous HTTP blocks survive a burst even across counter wrap.
+     * A seventh must leave every unread sample intact. */
+    for(unsigned k=0;k<7;k++){
+        for(unsigned i=0;i<sizeof block;i+=4)block[i]=k;
+        hub_audio(block,sizeof block);
+    }
+    assert(write_at-read_at==6*2048);
+    for(unsigned i=0;i<6*2048;i++){
+        int32_t out[2]={0};
+        mdma_network_mix(out,1,4096);
+        if(i<6*2048-64)assert(primed);
+        if(i%2048==1024)assert(out[0]==32512+(int)(i/2048) && out[1]==-32768);
+    }
+    hub_audio(0,0);
+    for(unsigned k=0;k<sizeof block;k+=sizeof packet)memcpy(block+k,packet,sizeof packet);
     unsigned played=0;
     for(unsigned t=0;t<2048;t++){
         hub_audio(block,sizeof block);

@@ -4,10 +4,12 @@
 #pragma once
 #include <stdint.h>
 
-enum { AUDIO_PORT=49152, FRAMES=8192, START_FRAMES=2048 };
+enum { AUDIO_PORT=49152, FRAMES=12288, START_FRAMES=2048 };
 typedef struct { int16_t l, r; } Frame;
 static Frame samples[FRAMES] __attribute__((aligned(4),section(".pool")));
-static volatile uint32_t write_at, read_at;
+/* Counters wrap modulo 2^32. The physical slot wraps independently after
+ * six HTTP blocks. Only the foreground publishes the slot and counter. */
+static volatile uint32_t write_at, read_at, write_slot;
 static volatile unsigned primed;
 static uint32_t phase, source_ip, last_packet;
 static volatile unsigned listening;
@@ -32,15 +34,16 @@ static void listen_expire(uint32_t now)
 
 static void audio_write(const uint8_t *p,uint32_t n)
 {
-    uint32_t w=write_at;
-    if (w-read_at>FRAMES-n/4u) return;
-    for (uint32_t i=0; i<n; i+=4) {
-        samples[w++ & (FRAMES-1)] = (Frame){
-            (int16_t)(p[i] | p[i+1]<<8), (int16_t)(p[i+2] | p[i+3]<<8)};
-    }
-    /* Publish only complete frames. Both contexts run on the same CPU. */
+    const uint32_t w=write_at, count=n/4u, slot=write_slot;
+    if(count>FRAMES || w-read_at>FRAMES-count)return;
+    /* Network PCM and FM-1 both use little-endian signed stereo PCM16. */
+    _Static_assert(sizeof(Frame)==4,"PCM frame layout");
+    const uint32_t first=count<FRAMES-slot?count:FRAMES-slot;
+    memcpy(samples+slot,p,first*4u);
+    if(first<count)memcpy(samples,p+first*4u,(count-first)*4u);
     uint32_t mask=plat_lock();
-    write_at=w;
+    write_slot=slot+count>=FRAMES?slot+count-FRAMES:slot+count;
+    write_at=w+count;
     plat_unlock(mask);
 }
 
@@ -110,6 +113,8 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     if(wet==127)wet=128;
     if(gain>4096)gain=4096;
     uint32_t r=read_at, fill=write_at-r;
+    uint32_t slot=write_slot+FRAMES-fill;
+    if(slot>=FRAMES)slot-=FRAMES;
     /* The browser sends one block every 46 ms. Keep a full block in
      * reserve to absorb Wi-Fi jitter and avoid restarting at every edge. */
     const int radio=listening==2;
@@ -134,11 +139,13 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
             capture_source_lost();
             if(!playing)break;
         }else{
-            Frame a=samples[r & (FRAMES-1)], b=samples[(r+1) & (FRAMES-1)];
+            Frame a=samples[slot], b=samples[slot+1==FRAMES?0:slot+1];
             int f=(int)(phase>>2);
             l=a.l+((b.l-a.l)*f>>14);
             right=a.r+((b.r-a.r)*f>>14);
             phase+=step;
+            slot+=phase>>16;
+            if(slot>=FRAMES)slot-=FRAMES;
             r+=phase>>16;
             fill-=phase>>16;
             phase&=65535;

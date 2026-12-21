@@ -13,6 +13,10 @@ static int plat_net_udp_open(uint16_t port,void (*cb)(void *,uint32_t,uint16_t,c
     assert(port==49152 && cb && !ctx);
     return 0;
 }
+#define MDMA_CLIP_INSERT
+static unsigned inserted;
+static int mdma_clip_post_begin(int playing){return playing;}
+static void mdma_clip_post_frame(int *l,int *r){(void)l;(void)r;++inserted;}
 #include "mdma_network_listen.h"
 
 static uint8_t block[8192];
@@ -101,11 +105,14 @@ static void test_radio_bar(void)
     assert(creative_capture_bar(240,1));
     render();assert(creative_bar_waiting() && !capture_progress);
     creative_step(31,0,0,0,0,0);render();assert(!creative_bar_waiting() && capture_progress==225);
+    inserted=0;
     for(unsigned i=0;i<175 && !creative_ready();i++){
         if((i&7u)==0)hub_audio(block,sizeof block);
         render();
     }
     assert(creative_ready() && bar.frames==44100);
+    /* The insert must start at the exact commit, even mid-block. */
+    assert(inserted==256-(44100-225)%256);
     hub_audio(0,0);
     const unsigned offset=bar.offset;
     render();assert(bar.offset==(offset+256)%44100);
