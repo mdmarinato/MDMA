@@ -72,15 +72,7 @@ level(2);tap(9);turn(0,1);turn(1,1);tap(1);tap(1);
 turn(1,1);tap(1);tap(1);level(1);
 const raw=Buffer.from(x.memory.buffer,x.fm1_flash()+address,ss*2);
 assert(raw.includes(Buffer.from('MGR6')) && [0,ss].some(o=>raw.readUInt32LE(o+12)===1 && raw.readUInt32LE(o+ss-4)===0xc0ffee01));
-boot();level(2);tap(24);
-for(let view=0;view<3;view++){
-  const title=box(0,20),clear=area(88,22,55,14);
-  x.fm1_key(11,1);level(.42);x.fm1_key(11,0);level(.05);
-  assert.deepEqual(box(0,20),title);
-  assert.notDeepEqual(area(88,22,55,14),clear);
-  level(5);tap(8);
-}
-console.log('Migration POINT 2, single-point delete and held SEQ on LIST/MAP/MIXER passed.');
+console.log('Migration POINT 2 and single-point delete passed.');
 
 // Produce a real main save and a separate city backup with the public
 // firmware. Read the sequencer cells to distinguish restored edits from
@@ -201,3 +193,15 @@ for (const [version, format] of [['rc2','MGR6'], ['rc2','MGR7'], ['rc3','MGR7'],
   assert.deepEqual(flashPair(x, 2), point);
   console.log(name + ' ' + format + ' → development → ' + name + ' preserved edits and the city backup.');
 }
+
+// Exercise display gestures after all storage checks.
+bytes=readFileSync(currentFirmware);
+boot();level(2);tap(24);
+for(let view=0;view<3;view++){
+  const title=area(8,4,60,16),clear=area(88,22,55,14);
+  x.fm1_key(11,1);level(.42);x.fm1_key(11,0);level(.05);
+  assert.deepEqual(area(8,4,60,16),title);
+  assert.notDeepEqual(area(88,22,55,14),clear);
+  level(5);tap(8);
+}
+console.log('Held SEQ on LIST/MAP/MIXER passed.');

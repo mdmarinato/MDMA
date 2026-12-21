@@ -579,12 +579,13 @@ assert(box(171, 32).every((value, index) => value === sync[index]),
   'GHOST RATE/SYNC was not restored after restart');
 console.log('GHOST RATE/SYNC updated and restored on the emulated FM-1.');
 
-tap(7);
-turn(0, 3);
-const hold = box(110,19);
+tap(8); // Leave the layer editor.
+tap(2);tap(2);turn(0,1);tap(1); // TOOLS → Sound.
+const hold = area(110,54,108,61);
 turn(1, 1);
-assert.notDeepEqual(box(110,19), hold, 'BASS MODE did not switch to ALIEN');
-turn(0, 5);
+assert.notDeepEqual(area(110,54,108,61), hold, 'BASS MODE did not switch to ALIEN');
+tap(7);
+turn(0, 4); // Global → Generate City.
 const beforeCreate = headerCity();
 tap(1);
 tap(0);
@@ -616,7 +617,7 @@ assert.equal(x.fm1_flash_restore(copy(restore), restore.length), 0);
 level(2);
 assert.deepEqual(headerCity(), generatedCity, 'SAVE did not restore the generated city');
 tap(7);
-turn(0, 8);
+turn(0, 4);
 tap(1);
 const limit = box(82, 104);
 tap(1);
@@ -763,10 +764,10 @@ for (const skin of ['prisma', 'classic']) {
   assert.notDeepEqual(box(0,238),list,'LIST help missing');
   x.fm1_key(7,0);level(.25);
   assert.deepEqual(box(0,238),list,'Help release failed to restore LIST');
-  tap(2);shot('fx');
+  tap(2);level(.32);shot('fx');
   const cardHasDigits=()=>area(41,225,19,8).some(p=>p===0xffff);
   assert.equal(cardHasDigits(),skin==='classic',skin+' FX value style');
-  tap(2);shot('eq');
+  tap(2);level(.32);shot('eq');
   assert.equal(cardHasDigits(),skin==='classic',skin+' EQ value style');
   tap(2);tap(8);shot('map');
   tap(27);level(.3);tap(3);level(.26);shot('static');
@@ -805,25 +806,28 @@ for (const skin of ['prisma', 'classic']) {
   const top=box(40,168);
   const rail=()=>area(235,40,3,168);
   const start=rail();
-  for(let row=0;row<20;row++){
+  for(let row=0;row<19;row++){
     if(row)turn(0,1,.18);
     assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
     assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
     // The first title always belongs to the visible group. The others
     // precede group boundaries, never a separate selectable row.
-    const first=Math.min(14,Math.max(0,row-2));
+    const first=Math.min(13,Math.max(0,row-2));
+    const groups=[1,4,7,8,16,17];
+    const headings=1+groups.filter(i=>i>first && i<first+6).length;
+    const heading=Math.min(14,Math.floor(42/headings));
     let y=40;
     for(let i=first;i<first+6;i++){
-      if(i===first || [3,5,8,11,17].includes(i)){
+      if(i===first || groups.includes(i)){
         assert(area(10,y+3,95,9).some(Boolean),skin+' missing title above row '+i);
-        y+=14;
+        y+=heading;
       }
       assert(area(14,y+4,96,10).some(Boolean),skin+' missing setting '+i);
       y+=21;
     }
     assert(y<=208 && !box(y,215-y).some(Boolean),skin+' settings extend past viewport');
     if(row===5)shot('scroll');
-    if(row===19){
+    if(row===18){
       const settings=box(40,168);
       tap(1);shot('advanced');
       const wireless=box(40,168);assert.notDeepEqual(wireless,settings);
@@ -831,7 +835,7 @@ for (const skin of ['prisma', 'classic']) {
       assert.notDeepEqual(box(40,168),wireless);
       tap(0);assert.deepEqual(box(40,168),settings);
     }
-    if(row===17){
+    if(row===16){
       const on=box(40,168);turn(1,1);shot('record-monitor');
       assert.notDeepEqual(box(40,168),on,'Record monitor did not change');
       turn(1,-1);assert.deepEqual(box(40,168),on);
@@ -844,11 +848,11 @@ for (const skin of ['prisma', 'classic']) {
   turn(0,1);
   assert.deepEqual(rail(),start);
   assert.deepEqual(box(40,168),top);
-  turn(0,5);
-  const skinRow=box(110,19);
-  turn(1,1);assert.notDeepEqual(box(110,19),skinRow,'GLO skin switch failed');
-  turn(1,-1);assert.deepEqual(box(110,19),skinRow);
-  turn(0,-5);tap(7);
+  turn(0,1);
+  const skinRow=box(40,168);
+  turn(1,1);assert.notDeepEqual(box(40,168),skinRow,'GLO skin switch failed');
+  turn(1,-1);assert.deepEqual(box(40,168),skinRow);
+  turn(0,-1);tap(7);
   tap(9);shot('save');tap(1);shot('confirm');
   const dialog=box(82,104);
   x.fm1_key(7,1);level(.7);x.fm1_key(7,0);level(.2);
