@@ -1,3 +1,9 @@
+# Entre Frequências · Revisão 2
+
+**Estado desta branch** · Planejamento registrado. Implementação e medições pendentes de autorização.
+
+Comece pelo [plano e quadro de etapas](docs/revisao-2/README.md). Consulte a [proposta integral](docs/mdma-revisao-2.md) e o [anexo original](docs/revisao-2/original.md.txt). Abaixo está o histórico da beta.
+
 # MDMA 0.9.9 Beta
 
 [Pacote e checksums](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Validação](docs/qualification.md) · [Protocolo de uso](docs/ux/Protocolo-UX.md)

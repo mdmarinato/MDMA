@@ -1,6 +1,6 @@
 # MDMA — Entre Frequências
 
-![Baixar MDMA\_Entre\_Frequencias\_v2.md](visualize\:fde1_bGliZmlsZV9TUkM4cEJ2QlFfRWQ2Tzg5dU4wRmhn_FileDrive_79639a418b7c8191ae1c590371ad085b)
+[Baixar o Markdown original](revisao-2/original.md.txt) · [Plano e acompanhamento](revisao-2/README.md)
 
 **Arquitetura, roadmap e caderno de execução para agentes · revisão 2**\
 Base de comparação [MDMA 0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · M-VAVE FM-1 · proposta para discussão

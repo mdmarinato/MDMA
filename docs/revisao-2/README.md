@@ -1,0 +1,62 @@
+# Entre Frequências · plano de retomada
+
+**Última entrega** — documentação da Revisão 2. Nenhuma etapa E0–E8 foi executada. O próximo passo sugerido é E0 em leitura, quando o mantenedor autorizar. As versões futuras são propostas.
+
+**Objetivo musical** — capturar um compasso do celular, tocar por cima, retirar a fonte externa e continuar com o trecho local. A primeira incerteza é se o trecho gravado contém só a fonte escolhida.
+
+## Abrir em outra sessão
+
+Em uma pasta nova, use os comandos abaixo. Se já houver checkout, confira o estado local antes de trocar de branch e preserve o trabalho em andamento.
+
+```sh
+git clone --branch feature/mdma-revisao-2 https://github.com/mdmarinato/MDMA.git MDMA-revisao-2
+cd MDMA-revisao-2
+git status -sb
+git log --oneline 631b4bc4e947cc3ea88745d1c241439ee144cd0a..HEAD
+git diff --name-status 631b4bc4e947cc3ea88745d1c241439ee144cd0a HEAD
+sha256sum docs/revisao-2/original.md.txt
+```
+
+- O mantenedor escolheu explicitamente a [v0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) após a criação inicial sobre v0.8.5. A branch avançou até a beta sem commit de merge. A referência de firmware é [preview.sha256](../../firmware/preview.sha256).
+- [Original](original.md.txt) — preserve os bytes de “MDMA — Entre Frequências · Revisão 2.md”. SHA-256 `78c80d433ea3b7efac2971efbf3ae79396954aecb69857f8c0c5eabe1f925658`. O commit `ea3890a` contém o arquivo com a extensão original. A cópia textual evita que o verificador interprete o endereço privado de exportação.
+- [Edição de leitura](../mdma-revisao-2.md) — somente a linha 3 mudou. Leia §§1–6 para produto, §§7–8 para etapas e testes, §11 para contratos. Os prompts dos §§9 e 12 são material para uso futuro. O pedido atual cobre apenas documentação, sem alterações no firmware, integração ou publicação de release.
+
+## Primeira investigação proposta
+
+Em [capture_render](../../firmware/src/mdma_capture.h), o caminho de isolamento chama `mdma_network_mix` e `mdma_bt_mix` sobre o mesmo buffer. O rótulo RADIO sozinho não comprova isolamento de Bluetooth no SAMPLE. Verificar quais fontes podem estar ativas juntas e onde o sampler lê os dados antes de propor outro buffer.
+
+1. **E0** — rastrear Rádio, Bluetooth, USB IN e síntese até SAMPLE, USB OUT e DAC. Para cada ligação, registrar símbolo, produtor, consumidor, taxa, canais, formato, ganho, ordem, contexto de execução e vida útil. Marcar filas que perderiam dados com uma segunda leitura.
+2. Separar evidência do código, emulador e FM-1 físico. Registrar lacunas e propor limites para pior bloco, p95, p99, atrasos, RAM simultânea, pilha e latência. Consultar [build](../build.md), [qualificação](../qualification.md) e [hardware](../hardware.md). Reproduzir a referência somente dentro do escopo autorizado.
+3. **Primeiro teste futuro de INPUT** — tocar tons distintos no celular e no sintetizador, monitorar ambos e inspecionar o take local após desconectar. Repetir nas duas taxas de T01. Anotar vazamento e variação de velocidade. Se o take incluir síntese, localizar a primeira soma antes de avançar para USB.
+
+## Quadro de trabalho
+
+Todas as linhas estão pendentes. T01–T10 remetem ao §8. A distribuição abaixo é uma sugestão de execução.
+
+| Etapa | Depende de | Evidência para decidir |
+| --- | --- | --- |
+| E0 · referência | autorização da rodada | Mapa de áudio, identidade da imagem, limites e matriz por ambiente |
+| E1 · Stable | E0 | Regressão da beta nas três skins, Reader, projetos e recuperação. T09 e T10 sem falha crítica |
+| E2 · INPUT | E0 | Bluetooth isolado em T01. Depois USB com e sem monitor em T02, sem retorno duplicado |
+| E3 · DECK | E2 | A interno e B externo. T06 nos extremos e centro, sem pico perigoso. Desligado reproduz a referência |
+| E4 · RESAMPLE | E2 e RAM medida | Recaptura local antes de RETRO. T07 na volta do anel e T09 durante captura. Adiar histórico se faltar reserva |
+| E5 · LINK | Prova MIDI após E0, integração após E2 e E3 | T03–T05 e T09 por dispositivo. Separar gesto–som de ida e volta. Recuperar controle local ao perder o cabo |
+| E6 · STUDIO | E5 e rota física estável | Validar player, biblioteca, gravação e looper em incrementos. Medir latência e reconexão em cada plataforma |
+| E7 · TRANSFORM | E3–E6 e confirmação do músico | T08 por 30 minutos. Medir deriva, pausa e retomada. Validar retorno ao relógio local |
+| E8 · revisão independente | Fim de cada rodada | Reproduzir falhas, conferir correções e registrar decisão, riscos e reversão |
+
+Manter expansões em Labs, isoladas e desativáveis. Para cada experimento, usar R0 para comparar a hipótese com a alternativa mais simples, R1 para carga e R2 para dados e acessibilidade. Usar R3 ao avaliar promoção para Stable. Registrar ambientes sem evidência como “não testado”.
+
+## Como encerrar e retomar
+
+Acrescente uma entrada por rodada ao final deste arquivo. Atualize o estado no topo e em [RETOMADA](../../RETOMADA.md). Registre a referência testada e links relativos para evidências sem dados pessoais ou credenciais.
+
+> Data e etapa · escopo autorizado · commit e hash da imagem · ambiente · hipótese e limite · passos · esperado e observado · evidências · decisão e reversão · pendências · próxima ação.
+
+**Mensagem pronta para outra sessão**
+
+> Na branch feature/mdma-revisao-2, leia RETOMADA.md e docs/revisao-2/README.md. Confira o histórico desde a beta e o último registro. Resuma o que está comprovado e proponha uma única próxima ação dentro do pedido atual. Preserve o original e as alterações locais.
+
+## Registro
+
+- Preparação documental sobre `631b4bc` — original arquivado, proposta navegável e plano consolidados. O [plano preliminar](historico-preliminar.md) foi arquivado como histórico. As orientações preliminares anteriores foram substituídas pelo roteiro do documento recebido. Nenhum teste funcional das expansões. Próxima decisão do mantenedor: autorizar E0 em leitura.
