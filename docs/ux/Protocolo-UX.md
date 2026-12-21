@@ -38,3 +38,17 @@ Sua missão é decidir, com evidência repetível, se uma pessoa consegue tocar,
 8. **Feche com critérios verificáveis.** Encerre a rodada de software quando o agente usuário fizer uma passagem independente na última imagem, sem encontrar nova alteração acionável, todos os achados reproduzidos estiverem retestados e a cobertura disponível estiver registrada. Qualquer nova correção reabre o ciclo. Um bloqueio externo encerra apenas o teste afetado. Informe falhas e lacunas pelo nome; use “qualificação parcial” quando faltar uma verificação. Aprovação em bancada física e decisão de publicação são etapas distintas.
 
 **Entrega.** Escreva em português. Abra o relatório com a decisão para esta imagem e seus limites. Inclua a matriz, o histórico dos IDs por rodada, a contagem de testes executados, os hashes e um roteiro curto de bancada física. Forneça firmware local, checksum e relatório juntos. Registre uma sugestão não reproduzida como hipótese até existir evidência para alterá-la.
+
+## Retomada e contraprova
+
+Ao retomar o PR #38, confira primeiro a [qualificação](../qualification.md), a ponta da branch e o manifesto. Resolva divergências antes de reutilizar evidências. Leia apenas as linhas abertas da matriz e os arquivos alterados desde a última rodada. Preserve o histórico completo em disco. Se o ambiente mudar, confira a disponibilidade das evidências antes de marcar cobertura herdada.
+
+**Teste o aprendizado em três tentativas.** Registre por tarefa se conseguiu sozinho, se conseguiu depois do GLO ou se precisou de ajuda externa. Após outra tarefa, tente novamente de memória. Anote onde procurou primeiro, qual indicação levou ao erro e quantas ações precisou desfazer. Separe falta de descoberta, instrução errada, erro de execução e dificuldade de recuperação. Verifique também se abrir a ajuda preservou o que estava em andamento.
+
+**Faça uma passagem independente.** Entregue ao agente usuário apenas a imagem identificada, o estado inicial e objetivos musicais, sem revelar as correções esperadas. Peça que prepare uma apresentação, mude de ideia durante a execução e recupere o projeto após reiniciar. Depois de registrar a exploração livre, revele os IDs anteriores para o reteste dirigido. Se a equipe tiver só um agente, identifique a autoavaliação e deixe a passagem independente pendente.
+
+**Economize contexto.** Em cada troca envie apenas o hash, IDs novos ou reabertos, passos mínimos, evidência e lacunas. Agrupe sintomas pela causa depois de reproduzir cada um. Se duas rodadas repetirem o mesmo bloqueio, investigue a dependência e avance nas famílias acessíveis. Preserve o bloqueio na decisão final. Nenhuma contagem de rodadas substitui os critérios de encerramento.
+
+| Rodada e hash | Tarefa e estado | Descoberta e repetição | ID e efeito no uso | Evidência | Próxima ação e responsável |
+| --- | --- | --- | --- | --- | --- |
+| A preencher | | | | | |
