@@ -56,6 +56,18 @@ static void panel_help(void)
         }
         break;
     case PAGE_HOME: case PAGE_STAGE: case PAGE_MIX: case PAGE_FX:
+        if(sample_list()){
+            title="SAMPLE";
+            TIP("REC","CAPTURE RADIO / UDP");
+            TIP("EDIT","OPEN SAMPLER");
+            TIP("SEQ","FREE / DERIVE / USER");
+            TIP("FX","LORENZ GRAINS");
+            TIP("SEL","MUTE / RESUME");
+            TIP("KNOBS 1 TO 4","MIX POSITION SIZE TONE");
+            TIP("SELECT","CHOOSE LAYER");
+            TIP("POWER OFF","CLEARS THE SAMPLE");
+            break;
+        }
         if(page==PAGE_MIX && mix_calibration){
             title="ENCODERS";
             TIP("KNOBS 1 TO 4","COUNT CLICKS");
@@ -127,17 +139,38 @@ static void panel_help(void)
             TIP("OCT-","BACK");
             break;
         }
-        if(advanced_detail && advanced_row>=ADV_SAMPLER){
-            bool scenes=advanced_row==ADV_SCENES;
-            TIP("SELECT",scenes?"OFF / WALK / RANDOM":"CHOOSE ACTION");
+        if(sample_editor()){
+            title="SAMPLE";
+            if(sample_bank==SAMPLE_STEPS){
+                TIP("KNOB 1","FREE / DERIVE / USER");
+                TIP("DERIVE","CITY KICK PATTERN");
+                TIP("KNOB 4","DERIVE VARIATION");
+                TIP("SELECT","STEP 1 TO 16");
+                TIP("OCT+ / WHITE KEY","TOGGLE USER HIT");
+                TIP("KNOBS 2 TO 4","SLICE PITCH LEVEL");
+                TIP("PLAY","PLAY / MUTE SAMPLE");
+                TIP("SEQ","RETURN TO SOUND");
+            }else{
+                TIP("SELECT","CHOOSE ACTION");
+                TIP("OCT+","APPLY / CONFIRM");
+                TIP("EDIT","SOUND TRIM LORENZ");
+                TIP("KNOBS 1 TO 4","EDIT SHOWN VALUES");
+                TIP("SEQ","PATTERN AND SLICES");
+                TIP("CAPTURE","PLAY RADIO FIRST");
+                TIP("LIVE","KEEP CLIP IN RAM");
+            }
+            TIP("OCT-","CANCEL OR BACK");
+            break;
+        }
+        if(advanced_detail && advanced_row==ADV_SCENES){
+            TIP("SELECT","OFF / WALK / RANDOM");
             TIP("OCT+","APPLY");
             TIP("OCT-","CANCEL OR BACK");
-            TIP("KNOB1",scenes?"BARS PER CHANGE":"CLIP MIX");
-            TIP("KNOB2",scenes?"CHANGE CHANCE":"GRAIN POSITION");
-            TIP("KNOB3",scenes?"SCENE RANGE":"GRAIN SIZE");
-            TIP("KNOB4",scenes?"REPEATABLE SEED":"TONE");
-            if(scenes){TIP("SYNC","FOLLOWS GLO CLOCK");}
-            else{TIP("CAPTURE","PLAY RADIO FIRST");TIP("LIVE","KEEP CLIP IN RAM");}
+            TIP("KNOB1","BARS PER CHANGE");
+            TIP("KNOB2","CHANGE CHANCE");
+            TIP("KNOB3","SCENE RANGE");
+            TIP("KNOB4","REPEATABLE SEED");
+            TIP("SYNC","FOLLOWS GLO CLOCK");
             break;
         }
         TIP("SELECT","CHOOSE SECTION");

@@ -82,7 +82,14 @@ void hub_audio(const uint8_t *data,uint32_t size)
 
 void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
 {
-    const int playing=clip_mode==CREATIVE_LOOP || clip_mode==CREATIVE_GRAIN;
+    const int playing=creative_playing(clip_mode);
+    unsigned at=event.at;
+    event.at=0;
+    unsigned sequence=sample_pattern.mode;
+    if(playing){
+        if(clip.sequenced!=sequence)clip.gate=0;
+        clip_region(sequence);
+    }
     if(!listening && !playing)return;
     const int tone=clip_control[CREATIVE_TONE]+1;
     int wet=clip_control[CREATIVE_MIX];
@@ -104,7 +111,7 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         int l=0,right=0;
         if (!primed || fill<2) {
             phase=primed=0;
-            if(clip_mode!=CREATIVE_LOOP && clip_mode!=CREATIVE_GRAIN)break;
+            if(!creative_playing(clip_mode))break;
         }else{
             Frame a=samples[r & (FRAMES-1)], b=samples[(r+1) & (FRAMES-1)];
             int f=(int)(phase>>2);
@@ -114,6 +121,14 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
             r+=phase>>16;
             fill-=phase>>16;
             phase&=65535;
+        }
+        if(at==i+1 && sequence && creative_playing(clip_mode)){
+            clip.gate=event.hit;
+            if(clip.gate){
+                clip.slice=event.slice;clip.pitch=event.pitch;clip.level=event.level;
+                clip_restart();
+                clip_region(sequence);
+            }
         }
         if(effects)clip_process(clip_mode,&l,&right,wet,tone);
         l=lr[2*i]+((l*(int)gain)>>12);

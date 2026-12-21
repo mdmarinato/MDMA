@@ -32,6 +32,64 @@ static void constant(int16_t l,int16_t r)
         block[i+2]=(uint8_t)r;block[i+3]=(uint16_t)r>>8;
     }
 }
+static void test_sample(void)
+{
+    creative_set(CREATIVE_TONE,127);
+    for(unsigned i=0;i<CLIP_LEN;i++)clip_pcm[i]=(int16_t)(i*16-32768);
+    int16_t original[CLIP_LEN];
+    memcpy(original,clip_pcm,sizeof original);
+    int32_t baseline[512];
+    assert(creative_action(CREATIVE_GRAIN));render();
+    memcpy(baseline,mix,sizeof baseline);
+    creative_set(CREATIVE_BEND,0);creative_set(CREATIVE_SCAN,0);creative_set(CREATIVE_PAN,0);
+    assert(creative_action(CREATIVE_LORENZ));render();
+    assert(!memcmp(baseline,mix,sizeof baseline));
+    creative_set(CREATIVE_BEND,127);creative_set(CREATIVE_SCAN,127);creative_set(CREATIVE_PAN,127);
+    assert(creative_action(CREATIVE_LORENZ));render();
+    assert(memcmp(baseline,mix,sizeof baseline));
+    assert(mix[510]!=mix[511]);
+    memcpy(baseline,mix,sizeof baseline);
+    assert(creative_action(CREATIVE_LORENZ));render();
+    assert(!memcmp(baseline,mix,sizeof baseline));
+    Lorenz v={512,512,20*512};
+    int wings=0;
+    for(unsigned i=0;i<100000;i++){
+        lorenz_advance(&v,80);
+        assert(v.x>=-32768 && v.x<=32768 && v.y>=-32768 && v.y<=32768 && v.z>=-32768 && v.z<=32768);
+        if(v.x>4096)wings|=1;
+        if(v.x< -4096)wings|=2;
+    }
+    assert(wings==3);
+    for(unsigned i=0;i<2048;i++){
+        creative_set(CREATIVE_START,(i*13)&127);
+        creative_set(CREATIVE_LENGTH,(i*53)&127);
+        creative_set(CREATIVE_REVERSE,i&1);
+        creative_set(CREATIVE_PITCH,i%25);
+        creative_set(CREATIVE_SPEED,i&127);
+        creative_set(CREATIVE_SIZE,i%128);
+        render();
+        assert(clip.length>=128 && clip.base+clip.length<=CLIP_LEN);
+        assert(clip_read(0)==original[clip.base+(clip.reverse?clip.length-1:0)]);
+    }
+    assert(!memcmp(original,clip_pcm,sizeof original));
+    assert(creative_action(CREATIVE_LOOP));
+    creative_set(CREATIVE_START,0);creative_set(CREATIVE_LENGTH,127);
+    creative_set(CREATIVE_REVERSE,0);creative_set(CREATIVE_PITCH,12);
+    sample_pattern.mode=SAMPLE_USER;sample_pattern.hits=1;
+    sample_pattern.slice[0]=15;sample_pattern.pitch[0]=24;
+    creative_transport(1);creative_step(63,0,2,1,0,0);render();
+    for(unsigned i=0;i<126;i++)assert(!mix[i]);
+    assert(mix[510]>0 && clip.rate==2048 && clip.base>3400);
+    creative_transport(1);creative_step(0,1,2,1,0xffff,0xffff);render();
+    assert(!mix[511] && !clip.gate);
+    sample_pattern.mode=SAMPLE_DERIVE;sample_pattern.variation=1;
+    creative_transport(1);creative_step(0,1,0,1,0x1111,0);render();
+    assert(clip.gate && sample_pattern.derived==0x2222 && sample_pattern.hits==1);
+    creative_transport(0);render();
+    assert(!clip.gate && !mix[511] && sample_pattern.playhead==16);
+    sample_pattern.mode=SAMPLE_FREE;
+}
+
 int main(void)
 {
     assert(!creative_ready() && creative_state()==CREATIVE_LIVE);
@@ -71,6 +129,7 @@ int main(void)
         creative_set(CREATIVE_TONE,i%128);
         render();
     }
+    test_sample();
     assert(creative_action(CREATIVE_LIVE) && creative_ready());
     render();assert(!mix[0] && !mix[511]);
     assert(creative_action(CREATIVE_CLEAR) && !creative_ready());
@@ -83,5 +142,5 @@ int main(void)
     assert(creative_action(CREATIVE_CAPTURE));render();
     listen_set(0);
     assert(creative_state()==CREATIVE_LIVE && !creative_ready());
-    puts("Radio sampler, loop, granular windows, tone, UDP cancellation and clearing passed");
+    puts("Radio sampler, loop, Lorenz grains, trim, slices, user/derived gates, UDP cancellation and clearing passed");
 }

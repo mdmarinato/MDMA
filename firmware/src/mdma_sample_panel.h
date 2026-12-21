@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+enum { SAMPLE_SOUND, SAMPLE_TRIM, SAMPLE_CHAOS, SAMPLE_STEPS };
+static unsigned sample_bank,sample_step,sample_last=CREATIVE_LOOP;
+static bool sample_focus;
+static const uint8_t sample_keys[]={0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26};
+static const char *const sample_names[]={"LIVE","CAPTURE","LOOP","GRAIN","LORENZ","CLEAR"};
+static const char *const sample_modes[]={"FREE","DERIVE","USER"};
+static bool sample_list(void){return sample_focus && (page==PAGE_HOME || page==PAGE_FX);}
+static bool sample_editor(void){return page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_SAMPLER;}
+
+static unsigned sample_mask(void)
+{
+    return sample_pattern.mode==SAMPLE_DERIVE?sample_pattern.derived:sample_pattern.hits;
+}
+
+static void sample_toggle(unsigned step)
+{
+    sample_step=step;
+    sample_pattern.hits^=1u<<step;
+    sample_pattern.mode=SAMPLE_USER;
+    panel_event=0;
+    panel_show();
+}
+
+static void sample_apply(unsigned action)
+{
+    if((action==CREATIVE_CLEAR || (action==CREATIVE_CAPTURE && creative_ready())) && !clear_armed){
+        clear_armed=true;
+        return;
+    }
+    clear_armed=false;
+    if(!creative_action(action))panel_feedback(action==CREATIVE_CAPTURE?"PLAY RADIO FIRST":"CAPTURE AUDIO FIRST");
+    else if(creative_playing(action))sample_last=action;
+    else{
+        sample_pattern.solo=0;
+        if(action==CREATIVE_CAPTURE)sample_last=CREATIVE_LOOP;
+    }
+}
+
+static void sample_play(void)
+{
+    clear_armed=false;
+    if(!creative_ready()){panel_feedback("CAPTURE AUDIO FIRST");return;}
+    if(!sample_pattern.mode || groove_enabled || qa_running){
+        sample_apply(creative_playing(creative_state())?CREATIVE_LIVE:sample_last);
+    }else if(qa_source)panel_feedback("START MIDI CLOCK");
+    else{
+        if(!creative_playing(creative_state()))sample_apply(sample_last);
+        sample_pattern.solo^=1;
+    }
+}
+
+static void sample_turn(unsigned k,int delta)
+{
+    clear_armed=false;panel_event=0;
+    if(sample_bank!=SAMPLE_STEPS){
+        unsigned i=4*sample_bank+k;
+        creative_set(i,groove_adjust(creative_get(i),delta,0,creative_limit(i)));
+    }else if(!k){
+        sample_pattern.mode=panel_cycle(sample_pattern.mode,delta,3);
+        if(!sample_pattern.mode)sample_pattern.solo=0;
+    }
+    else if(sample_pattern.mode==SAMPLE_DERIVE && k==3)
+        sample_pattern.variation=panel_cycle(sample_pattern.variation,delta,8);
+    else if(sample_pattern.mode==SAMPLE_USER){
+        volatile uint8_t *row=k==1?sample_pattern.slice:k==2?sample_pattern.pitch:sample_pattern.level;
+        row[sample_step]=groove_adjust(row[sample_step],delta,0,k==1?15:k==2?24:127);
+    }else panel_feedback("CHOOSE USER FOR STEP EDITS");
+}
+
+static void sample_open(unsigned bank)
+{
+    advanced_row=ADV_SAMPLER;advanced_detail=true;page=PAGE_ADVANCED;
+    sample_bank=bank;
+    sample_choice=bank==SAMPLE_CHAOS?3:creative_ready()?sample_last-CREATIVE_LOOP+1:0;
+    clear_armed=false;panel_event=0;
+    panel_show();
+}

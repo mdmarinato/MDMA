@@ -1,11 +1,21 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #pragma once
 #include <stdint.h>
+#include "mdma_sample.h"
+#include "mdma_lorenz.h"
 
 /* One RAM clip shared by Radio and UDP. Capture replaces the old take.
  * LIVE bypasses the clip without discarding it. */
-enum { CREATIVE_LIVE, CREATIVE_CAPTURE, CREATIVE_LOOP, CREATIVE_GRAIN, CREATIVE_CLEAR };
-enum { CREATIVE_MIX, CREATIVE_POSITION, CREATIVE_SIZE, CREATIVE_TONE, CREATIVE_KNOBS };
+enum { CREATIVE_LIVE, CREATIVE_CAPTURE, CREATIVE_LOOP, CREATIVE_GRAIN, CREATIVE_LORENZ, CREATIVE_CLEAR };
+enum { CREATIVE_MIX, CREATIVE_POSITION, CREATIVE_SIZE, CREATIVE_TONE,
+       CREATIVE_START, CREATIVE_LENGTH, CREATIVE_REVERSE, CREATIVE_PITCH,
+       CREATIVE_SPEED, CREATIVE_SCAN, CREATIVE_BEND, CREATIVE_PAN, CREATIVE_KNOBS };
+#define CLIP_DEFAULTS {96,0,64,127,0,127,0,12,50,90,20,65}
+static inline int creative_playing(unsigned mode){return mode>=CREATIVE_LOOP && mode<=CREATIVE_LORENZ;}
+static inline unsigned creative_limit(unsigned k)
+{
+    return k==CREATIVE_REVERSE?1:k==CREATIVE_PITCH?24:127;
+}
 #if MDMA_NETWORK || defined(MDMA_CREATIVE_IMPLEMENTATION)
 int creative_action(unsigned action);
 unsigned creative_state(void);
@@ -14,45 +24,114 @@ unsigned creative_get(unsigned knob);
 void creative_set(unsigned knob,unsigned value);
 #else
 /* The offline panel harness has no radio source or audio ISR. */
-static unsigned creative_preview[CREATIVE_KNOBS]={96,0,64,127};
+static unsigned creative_preview[CREATIVE_KNOBS]=CLIP_DEFAULTS;
 static inline int creative_action(unsigned action){return action==CREATIVE_LIVE || action==CREATIVE_CLEAR;}
 static inline unsigned creative_state(void){return CREATIVE_LIVE;}
 static inline int creative_ready(void){return 0;}
 static inline unsigned creative_get(unsigned i){return i<CREATIVE_KNOBS?creative_preview[i]:0;}
-static inline void creative_set(unsigned i,unsigned v){if(i<CREATIVE_KNOBS)creative_preview[i]=v>127?127:v;}
+static inline void creative_set(unsigned i,unsigned v){if(i<CREATIVE_KNOBS)creative_preview[i]=v>creative_limit(i)?creative_limit(i):v;}
 #endif
 
 #ifdef MDMA_CREATIVE_IMPLEMENTATION
 enum { CLIP_LEN=4096, CLIP_FADE=64 };
 static int16_t clip_pcm[CLIP_LEN] __attribute__((aligned(4),section(".pool")));
 static volatile unsigned clip_mode,clip_valid;
-static volatile uint8_t clip_control[CREATIVE_KNOBS]={96,0,64,127};
+static volatile uint8_t clip_control[CREATIVE_KNOBS]=CLIP_DEFAULTS;
 static struct {
     unsigned cursor,sub,half,shift,start[2],voice,ramp;
-    int sum,a,b,tone[2];
+    int sum,a,b,tone[2],scan,pan,bend;
+    unsigned base,length,reverse,rate,mod_count,trigger,gate,slice,pitch,level,sequenced;
+    Lorenz orbit;
 } clip;
 
 unsigned creative_state(void){return clip_mode;}
 int creative_ready(void){return clip_valid!=0;}
 unsigned creative_get(unsigned i){return i<CREATIVE_KNOBS?clip_control[i]:0;}
-void creative_set(unsigned i,unsigned v){if(i<CREATIVE_KNOBS)clip_control[i]=v>127?127:v;}
+void creative_set(unsigned i,unsigned v){if(i<CREATIVE_KNOBS)clip_control[i]=v>creative_limit(i)?creative_limit(i):v;}
+
+/* One sixteenth note is longer than a 256-frame block at every supported
+ * tempo. Groove and the network mixer run in order on the same audio ISR. */
+static struct { unsigned at,hit,slice,pitch,level; } event;
+
+void creative_transport(int running)
+{
+    event.at=0;
+    if(!running){clip.gate=0;sample_pattern.playhead=16;}
+}
+
+void creative_step(unsigned frame,unsigned step,unsigned city,unsigned scene,uint16_t kick,uint16_t accents)
+{
+    unsigned mode=sample_pattern.mode;
+    if(!mode || step>=16)return;
+    unsigned turn=sample_pattern.variation&7u;
+    unsigned mask=kick;
+    if(turn&4u)mask|=accents;
+    mask=((mask<<turn)|(mask>>(16-turn)))&65535u;
+    sample_pattern.derived=mask;
+    sample_pattern.playhead=step;
+    event.at=frame+1;
+    event.hit=((mode==SAMPLE_USER?sample_pattern.hits:mask)>>step)&1;
+    unsigned seed=city*13u+scene*7u+step*5u+turn;
+    event.slice=mode==SAMPLE_USER?sample_pattern.slice[step]:(seed&15u);
+    event.pitch=mode==SAMPLE_USER?sample_pattern.pitch[step]:12u+((seed>>2)%3)*5;
+    event.level=mode==SAMPLE_USER?sample_pattern.level[step]:((accents>>step)&1?127:98);
+}
+
+static void clip_restart(void)
+{
+    clip.cursor=clip.sub=clip.half=clip.voice=clip.ramp=0;
+    clip.a=clip.b=0;
+    clip.trigger=1;
+}
 
 int creative_action(unsigned action)
 {
     uint32_t mask=plat_lock();
     if(action>CREATIVE_CLEAR || (action==CREATIVE_CAPTURE && (!listening || !primed)) ||
-       ((action==CREATIVE_LOOP || action==CREATIVE_GRAIN) && !clip_valid)){
+       (creative_playing(action) && !clip_valid)){
         plat_unlock(mask);
         return 0;
     }
     if(action==CREATIVE_CAPTURE || action==CREATIVE_CLEAR)clip_valid=0;
-    clip.cursor=clip.sub=clip.half=clip.voice=clip.ramp=0;
-    clip.sum=clip.a=clip.b=0;
+    clip_restart();
+    /* New playback resets the attractor. Slices and retriggers keep its orbit. */
+    clip.scan=clip.pan=clip.bend=clip.mod_count=0;
+    clip.orbit=(Lorenz){512,512,20*512};
+    clip.gate=clip.sum=0;
+    event.at=0;
     clip_mode=action==CREATIVE_CLEAR?CREATIVE_LIVE:action;
     plat_unlock(mask);
     /* Once invalid, the ISR cannot touch the clip until the next capture. */
     if(action==CREATIVE_CLEAR)for(unsigned i=0;i<CLIP_LEN;i++)clip_pcm[i]=0;
     return 1;
+}
+
+static inline int clip_read(unsigned i)
+{
+    return clip_pcm[clip.base+(clip.reverse?clip.length-1-i:i)];
+}
+
+/* Latch trim and rate once per block or onset. The last slice still has
+ * room for the minimum grain and the seam. All edits are non-destructive. */
+static void clip_region(unsigned sequenced)
+{
+    static const uint16_t rate[]={512,542,575,609,645,683,724,767,813,861,912,967,
+        1024,1085,1149,1218,1290,1367,1448,1534,1625,1722,1825,1933,2048};
+    unsigned base=clip_control[CREATIVE_START]*(CLIP_LEN-128)/127;
+    unsigned length=128+clip_control[CREATIVE_LENGTH]*(CLIP_LEN-base-128)/127;
+    unsigned reverse=clip_control[CREATIVE_REVERSE];
+    int pitch=clip_control[CREATIVE_PITCH];
+    if(sequenced){
+        unsigned offset=((length-128)*(clip.slice&15u))>>4;
+        base+=offset;length-=offset;
+        pitch+=(int)clip.pitch-12;
+    }
+    clip.rate=rate[pitch<0?0:pitch>24?24:pitch];
+    if(clip.base!=base || clip.length!=length || clip.reverse!=reverse || sequenced!=clip.sequenced){
+        clip_restart();
+        clip.base=base;clip.length=length;clip.reverse=reverse;
+        clip.sequenced=sequenced;
+    }
 }
 
 /* Generate one 11.025 kHz mono sample. Loop overlaps its head and tail
@@ -62,20 +141,19 @@ static inline int clip_next(unsigned mode)
 {
     if(mode==CREATIVE_LOOP){
         unsigned i=clip.cursor;
-        int a=clip_pcm[i];
-        if(i>=CLIP_LEN-CLIP_FADE){
-            unsigned t=i-(CLIP_LEN-CLIP_FADE);
-            a+=((clip_pcm[t]-a)*(int)t)>>6;
+        int a=clip_read(i);
+        if(i>=clip.length-CLIP_FADE){
+            unsigned t=i-(clip.length-CLIP_FADE);
+            a+=((clip_read(t)-a)*(int)t)>>6;
         }
-        clip.cursor=i+1==CLIP_LEN?CLIP_FADE:i+1;
+        clip.cursor=i+1==clip.length?CLIP_FADE:i+1;
         return a;
     }
     if(!clip.cursor){
         unsigned shift=6+((clip_control[CREATIVE_SIZE]*5u)>>7);
-        unsigned pos=clip_control[CREATIVE_POSITION]*32u;
-        /* Keep the full grain in the recording, even at the last position. */
-        unsigned end=CLIP_LEN-(2u<<shift);
-        if(pos>end)pos=end;
+        while((2u<<shift)>clip.length)--shift;
+        int head=clip_control[CREATIVE_POSITION]+clip.scan;
+        unsigned pos=(head<0?0:head>127?127:head)*(clip.length-(2u<<shift))/127u;
         if(!clip.half || clip.shift!=shift){
             clip.shift=shift;
             clip.half=1u<<shift;
@@ -85,8 +163,8 @@ static inline int clip_next(unsigned mode)
         clip.start[clip.voice]=pos;
     }
     unsigned i=clip.cursor;
-    int a=clip_pcm[clip.start[clip.voice^1]+clip.half+i];
-    int b=clip_pcm[clip.start[clip.voice]+i];
+    int a=clip_read(clip.start[clip.voice^1]+clip.half+i);
+    int b=clip_read(clip.start[clip.voice]+i);
     clip.cursor=(i+1)&(clip.half-1);
     return a+(((b-a)*(int)i)>>clip.shift);
 }
@@ -103,16 +181,34 @@ static inline void clip_process(unsigned mode,int *l,int *r,int wet,int tone)
             if(clip.cursor==CLIP_LEN){
                 clip.cursor=0;
                 clip_valid=1;
+                clip_restart();
+                clip_region(sample_pattern.mode);
                 clip_mode=CREATIVE_LOOP;
             }
         }
-    }else if(mode==CREATIVE_LOOP || mode==CREATIVE_GRAIN){
-        if(!clip.sub){clip.a=clip.b;clip.b=clip_next(mode);}
-        int x=clip.a+(((clip.b-clip.a)*(int)clip.sub)>>2);
-        clip.sub=(clip.sub+1)&3u;
+    }else if(creative_playing(mode) && (!clip.sequenced || clip.gate)){
+        if(mode==CREATIVE_LORENZ && !(clip.mod_count++&127u)){
+            lorenz_advance(&clip.orbit,clip_control[CREATIVE_SPEED]);
+            clip.scan=(clip.orbit.x*clip_control[CREATIVE_SCAN])>>14;
+            clip.bend=(clip.orbit.y*clip_control[CREATIVE_BEND])>>12;
+            clip.pan=((clip.orbit.z-24*512)*clip_control[CREATIVE_PAN])>>14;
+            if(clip.pan>100)clip.pan=100;
+            if(clip.pan< -100)clip.pan=-100;
+        }
+        if(clip.trigger || clip.sub>=4096){
+            clip.trigger=0;
+            clip.sub&=4095;
+            clip.a=clip.b;clip.b=clip_next(mode);
+        }
+        int x=clip.a+(((clip.b-clip.a)*(int)clip.sub)>>12);
+        int inc=(int)clip.rate+clip.bend;
+        clip.sub+=inc<256?256:inc;
+        if(clip.sequenced)x=x*(int)clip.level/127;
         if(clip.ramp<128)wet=wet*(int)++clip.ramp>>7;
-        *l+=((x-*l)*wet)>>7;
-        *r+=((x-*r)*wet)>>7;
+        int left=clip.pan>0?x*(128-clip.pan)>>7:x;
+        int right=clip.pan<0?x*(128+clip.pan)>>7:x;
+        *l+=((left-*l)*wet)>>7;
+        *r+=((right-*r)*wet)>>7;
     }
     if(tone<128){
         clip.tone[0]+=((*l-clip.tone[0])*tone)>>7;

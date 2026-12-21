@@ -12,7 +12,7 @@ assert(dist && path,'Usage: node test-modes.mjs EMULATOR FIRMWARE.fwsc [SCREENSH
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 const binary=readFileSync(path);
 const wasm=await WebAssembly.compile(readFileSync(resolve(dist,'fm1_web.wasm')));
-const pages=['Bluetooth','Wi-Fi','Radio','USB audio','Mixer','FX','EQ','Dynamics','MIDI','Meters','Sampler','Scenes'];
+const pages=['Bluetooth','Wi-Fi','Radio','USB audio','Mixer','FX','EQ','Dynamics','MIDI','Meters','Sampler','Scenes','MIDI Monitor'];
 const screens=new Set();
 
 for (const [row,name] of pages.entries()) {
@@ -88,6 +88,14 @@ for (const [row,name] of pages.entries()) {
     for(let i=0;i<16;i++){x.fm1_enc(0,6);advance(35);}
     assert.notEqual(screen(),nameEntry);
     tap(0);advance(80);
+  }
+  if(name==='MIDI Monitor'){
+    const reports=new Set();
+    for(let i=0;i<5;i++){
+      reports.add(screen());x.fm1_enc(0,1);advance(110);
+    }
+    assert.equal(reports.size,5);
+    assert.equal(screen(),entered);
   }
   if(name==='MIDI'){
     for(let i=0;i<8;i++){x.fm1_enc(0,1);advance(40);}

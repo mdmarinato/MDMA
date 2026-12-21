@@ -1,5 +1,8 @@
 #include <stdbool.h>
 #include "mdma_scenes.h"
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+#include "mdma_sample.h"
+#endif
 /* SPDX-License-Identifier: GPL-3.0-only */
 typedef struct {
     uint16_t hit[6];
@@ -267,6 +270,11 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     if (queued_city == CITY_COUNT) playing_city = active_city;
     voice_edits(playing_city);
     unsigned enabled=groove_enabled;
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+    const bool solo_sample=sample_pattern.solo && !qa_source;
+#else
+    const bool solo_sample=false;
+#endif
 #ifdef MDMA_PANEL_LCD
     bool audition=preview_kit();
     if(audition && (qa_source && !qa_running)){
@@ -305,7 +313,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     }
     manual |= key_gate[3]!=0;
     unsigned drum_vol = (cfg >> 13) & 127u, bass_vol = (cfg >> 20) & 127u;
-    if (!enabled && !manual_bass_inc && !external) early_lanes=groove_remaining=groove_step=groove_bar=0;
+    if (!enabled && !solo_sample && !manual_bass_inc && !external) early_lanes=groove_remaining=groove_step=groove_bar=0;
     drum_mute_tails();
     if(!(enabled&1u) || (rolling&drum_mutes)){
         for(unsigned lane=0;lane<6;lane++)if(!(enabled&1u) || drum_muted(lane)){
@@ -369,7 +377,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             }
         }
 #endif
-        if (step_due && (enabled || manual_bass_inc || external)) {
+        if (step_due && (enabled || solo_sample || manual_bass_inc || external)) {
             elapsed=0;
             if (external) ++consumed_ticks;
             if (!groove_step) {
@@ -387,7 +395,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 pattern_city = playing_city;
                 if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
                 static SceneFlow flow;
-                if((enabled || external)
+                if((enabled || solo_sample || external)
 #ifdef MDMA_PANEL_LCD
                    && !audition
 #endif
@@ -430,6 +438,13 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             const GroovePattern *bass = &groove_patterns[city_pattern_bank(pattern_origin(origins, 1))][0][bass_variation];
 #ifdef MDMA_PANEL_LCD
             panel_drum_position = ((current_scene + 4u * drum_variation) << 4) | groove_step;
+#endif
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+            if(sample_pattern.mode && (enabled || solo_sample || (external && running))){
+                unsigned slot=current_scene+4u*drum_variation;
+                creative_step(i,groove_step,pattern_city,current_scene,
+                              drums->hit[0]^live_mask(pattern_city,0,slot),bass->accent);
+            }
 #endif
             const uint16_t bit = (uint16_t)(1u << groove_step);
             if (enabled & 1u) {
@@ -606,7 +621,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             (external || !groove_remaining || (groove_remaining>=4 &&
             !(groove_remaining>706 && groove_remaining<710)));
         const unsigned frames=batch?4:1;
-        if ((enabled || manual_bass_inc) && !external) groove_remaining-=frames;
+        if ((enabled || solo_sample || manual_bass_inc) && !external) groove_remaining-=frames;
         if (stage && (!was_stage || !(stage_clock & 127u))) {
             const unsigned step=(16u*groove_bar+groove_step-1u)&31u;
             const uint32_t phase=(step<<27)+(uint32_t)(((elapsed<step_frames?elapsed:step_frames)*32768u/step_frames)<<12);

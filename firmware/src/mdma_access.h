@@ -132,6 +132,12 @@ static void reader_begin(const char *title)
     }
     if(help_visible)return;
     if(safe_boot)reader_word("Safe mode. Writes disabled.");
+    if(sample_list()){
+        reader_word("Sample");reader_word(sample_names[creative_state()]);
+        reader_word(sample_modes[sample_pattern.mode]);reader_word("Mix");reader_number(creative_get(0));
+        if(panel_event)reader_word(panel_event);
+        return;
+    }
     if(page==PAGE_HOME || page==PAGE_MIX || page==PAGE_STAGE || page==PAGE_FX ||
        page==PAGE_EDIT || page==PAGE_SEQ || page==PAGE_PERF || page==PAGE_LAB){
         reader_word(layer_label[page==PAGE_SEQ?seq_layer:selected_layer]);

@@ -120,8 +120,8 @@ level(1.16);
 assert(!hasInk(0xffa0),'Splash did not exit');
 assert(level(0.3) < 0.0001, 'Layers active at boot');
 assert.notDeepEqual(box(3,18),box(38,18),'Missing title');
-for (let row = 0; row < 6; row++)
-  assert.notEqual(pixel(224, 43 + row * 25), pixel(224, 66 + row * 25), 'Missing layer row');
+for (let row = 0; row < 7; row++)
+  assert.notEqual(pixel(224, 43 + row * 22), pixel(224, 62 + row * 22), 'Missing layer row');
 const idleRevision = x.fm1_lcd_revision();
 level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
@@ -301,7 +301,7 @@ assert(level(0.5) > 0.001, 'PLAY produced no audio');
 let meterLit=false;
 for(let frame=0;frame<32&&!meterLit;frame++){
   level(.05);
-  meterLit=area(171,50,55,6).some(pixel=>pixel===((31<<11)|(37<<5)|7));
+  meterLit=area(171,49,55,6).some(pixel=>pixel===((31<<11)|(37<<5)|7));
 }
 assert(meterLit,'DRUMS meter inactive for 1.6 seconds');
 tap(39);

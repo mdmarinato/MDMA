@@ -93,6 +93,36 @@ static void tour(void)
     used=0;help=0;draw_bank_picker();++frames;
 }
 
+static void sample_layer(void)
+{
+    page=PAGE_HOME;advanced_detail=false;sample_focus=false;
+    panel_select_layer(layer_order[5]);
+    unsigned last=selected_layer;
+    enc[ENC_SELECT]=1;panel_scan_knobs();
+    assert(sample_list() && selected_layer==last);review();
+    press(BTN_REC);assert(sample_editor() && panel_event && !take_active);review();
+    press(BTN_HOME);press(BTN_EDIT);
+    assert(sample_editor() && sample_bank==SAMPLE_SOUND);review();
+    press(BTN_EDIT);assert(sample_bank==SAMPLE_TRIM);review();
+    press(BTN_EDIT);assert(sample_bank==SAMPLE_CHAOS);review();
+    press(BTN_SEQ);assert(sample_bank==SAMPLE_STEPS);review();
+    enc[ENC_KNOB1]=1;panel_scan_knobs();assert(sample_pattern.mode==SAMPLE_DERIVE);review();
+    enc[ENC_KNOB1+3]=1;panel_scan_knobs();assert(sample_pattern.variation==1);
+    for(unsigned j=0;j<16;j++){
+        assert(panel_key(sample_keys[j]));
+        assert(sample_pattern.mode==SAMPLE_USER && sample_step==j);
+        assert(sample_pattern.hits==(1u<<(j+1))-1);
+    }
+    enc[ENC_KNOB1+1]=3;enc[ENC_KNOB1+2]=-2;enc[ENC_KNOB1+3]=-1;panel_scan_knobs();
+    assert(sample_pattern.slice[15]==3 && sample_pattern.pitch[15]==10 && sample_pattern.level[15]==126);
+    review();press(BTN_OCT_UP);assert(sample_pattern.hits==32767);
+    press(BTN_HOME);assert(sample_list());
+    enc[ENC_SELECT]=1;panel_scan_knobs();
+    assert(!sample_focus && selected_layer==layer_order[0]);
+    sample_pattern=(SamplePattern)SAMPLE_DEFAULTS;
+    advanced_row=0;
+}
+
 static void switching(void)
 {
     page=PAGE_GLO;
@@ -275,7 +305,7 @@ int main(void)
 {
     panel_defaults();groove_publish();
     for(unsigned i=0;i<2;i++){
-        prisma=i;selected_layer=1;glo_shortcut();
+        prisma=i;selected_layer=1;glo_shortcut();sample_layer();
         for(selected_layer=0;selected_layer<LAYER_COUNT;selected_layer++)tour();
     }
     selected_layer=1;

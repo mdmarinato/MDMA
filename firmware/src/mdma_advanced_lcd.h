@@ -51,35 +51,33 @@ static void panel_radio(uint16_t ink)
 }
 
 static const char *const flow_names[]={"OFF","WALK","RANDOM"};
-static const char *const sample_names[]={"LIVE","CAPTURE","LOOP","GRAIN","CLEAR"};
-static void panel_creative(uint16_t ink,bool scenes)
+#include "mdma_sample_lcd.h"
+static void panel_scenes(uint16_t ink)
 {
-    static const char *const fx[]={"MIX","POSITION","SIZE","TONE"};
     static const char *const gen[]={"BARS","CHANCE %","SCENES","SEED"};
-    unsigned current=scenes?flow_mode:creative_state();
-    panel_header(scenes?"SCENES":"SAMPLER",ink);
+    unsigned current=flow_mode;
+    panel_header("SCENES",ink);
     panel_row(43,30,true,ink);
     panel_text(15,62,1,C_WHITE,ALIGN_LEFT,"SELECT");
-    panel_text(222,62,1,ink,ALIGN_RIGHT,scenes?flow_names[scene_choice]:sample_names[sample_actions[sample_choice]]);
-    panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,scenes?(qa_source==1?"USB CLOCK":qa_source?"TRS CLOCK":"INTERNAL"):creative_ready()?"CLIP READY":"RADIO / UDP");
-    panel_text(222,89,1,ink,ALIGN_RIGHT,scenes?flow_names[current]:sample_names[current]);
+    panel_text(222,62,1,ink,ALIGN_RIGHT,flow_names[scene_choice]);
+    panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,qa_source==1?"USB CLOCK":qa_source?"TRS CLOCK":"INTERNAL");
+    panel_text(222,89,1,ink,ALIGN_RIGHT,flow_names[current]);
     for(unsigned k=0;k<4;k++){
         int y=98+28*k;
-        unsigned value=scenes?flow_controls[k]:creative_get(k);
-        unsigned lo=scenes?flow_low[k]:0,hi=scenes?flow_high[k]:127;
+        unsigned value=flow_controls[k];
+        unsigned lo=flow_low[k],hi=flow_high[k];
         char number[12];
         panel_uint(number,value);
         reader_focus(k,true);
         panel_row(y,24,false,ink);
-        panel_text(14,y+12,1,C_WHITE,ALIGN_LEFT,scenes?gen[k]:fx[k]);
+        panel_text(14,y+12,1,C_WHITE,ALIGN_LEFT,gen[k]);
         panel_text(225,y+12,1,ink,ALIGN_RIGHT,number);
         reader_focus(k,false);
         cv_rect(15,y+17,208,3,PANEL_DIM);
         int width=208*(value-lo)/(hi-lo);
         if(width)cv_rect(15,y+17,width,3,ink);
     }
-    panel_hint(!scenes && clear_armed?"OCT+ CONFIRM   OCT- CANCEL":
-               panel_event?panel_event:"OCT+ APPLY   KNOB1-KNOB4   OCT- BACK",PANEL_OFF);
+    panel_hint(panel_event?panel_event:"OCT+ APPLY   KNOB1-KNOB4   OCT- BACK",PANEL_OFF);
 }
 
 #include "mdma_monitor_lcd.h"
@@ -118,7 +116,8 @@ static void panel_advanced(void)
     }
     if(advanced_row==ADV_MONITOR){panel_monitor(ink);return;}
     if(advanced_row==ADV_SAMPLER || advanced_row==ADV_SCENES){
-        panel_creative(ink,advanced_row==ADV_SCENES);return;
+        if(advanced_row==ADV_SAMPLER)panel_sample(ink);else panel_scenes(ink);
+        return;
     }
     if(advanced_row==ADV_WIFI){network_draw();return;}
     if(advanced_row==ADV_RADIO){panel_radio(ink);return;}
