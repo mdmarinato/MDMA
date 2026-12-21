@@ -12,6 +12,7 @@ enum { SAY_STOP, SAY_BOOT, SAY_TEXT, SAY_WORD };
 static char vocal_text[VOCAL_CHARS+1]=VOCAL_DEFAULT_TEXT;
 static uint8_t vocal_score[2][VOCAL_PHONES];
 static volatile uint8_t vocal_bank,vocal_mode,vocal_active;
+static volatile bool vocal_beat_on;
 static volatile uint8_t vocal_control[4]=VOCAL_DEFAULT_CONTROLS;
 static volatile uint32_t vocal_command;
 static const char intro_phones[]="em di em Ei  mEik myuzik  nat prajekts";

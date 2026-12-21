@@ -72,13 +72,13 @@ static void tour(void)
                 const uint8_t *rows=advanced_menu_rows();
                 for(unsigned i=0;i<advanced_menu_count();i++){
                     advanced_row=rows[i];review();
-                    if(advanced_row!=ADV_CITY_SOUND){advanced_detail=true;review();advanced_detail=false;}
+                    advanced_detail=true;review();advanced_detail=false;
                 }
             }
             advanced_fx_menu=false;
             advanced_row=ADV_WIFI;advanced_detail=true;
             net.state=NET_CONNECTED;net.ip=0xc0a8ffff;net.row=NET_WEB_ROW;
-            review();net.screen=NET_WEB;review();
+            review();
             net.screen=NET_LIST;net.row=NET_UDP_ROW;net.audio=1;review();
             memset(&net,0,sizeof net);
             advanced_detail=false;advanced_row=0;
@@ -103,11 +103,29 @@ static void tour(void)
 
 static void sample_layer(void)
 {
+    advanced_fx_menu=false;advanced_detail=true;page=PAGE_ADVANCED;advanced_row=ADV_WIFI;
+    net.state=NET_CONNECTED;net.ip=0xc0000201u;net.screen=NET_LIST;net.row=NET_WEB_ROW;
+    press(BTN_OCT_UP);
+    assert(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_WIFI && net.screen==NET_LIST);
+    press(BTN_OCT_DOWN);
+    assert(advanced_detail && advanced_row==ADV_WIFI && net.row==NET_WEB_ROW && radio_back==RADIO_BACK_MENU);
+    memset(&net,0,sizeof net);
     page=PAGE_HOME;advanced_detail=false;sample_focus=false;vocal_focus=false;
     creative_mock_ready=false;sample_capture_loop=false;
     panel_select_layer(layer_order[5]);
     enc[ENC_SELECT]=1;panel_scan_knobs();
-    assert(vocal_list() && !sample_list() && sample_list_count()==7);review();
+    assert(vocal_list() && !sample_list() && LIST_COUNT==8 &&
+           list_first()==LAYER_COUNT && list_end(list_first())==LIST_COUNT);review();
+    enc[ENC_SELECT]=1;panel_scan_knobs();
+    assert(sample_list() && !creative_ready());review();
+    unsigned before_mix=creative_get(CREATIVE_MIX);
+    enc[ENC_KNOB1]=-3;panel_scan_knobs();assert(creative_get(CREATIVE_MIX)==before_mix);
+    press(BTN_SEL);assert(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST);
+    press(BTN_OCT_DOWN);assert(page==PAGE_HOME && sample_list());
+    press(BTN_REC);assert(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST);
+    press(BTN_REC);assert(sample_editor() && sample_bank==SAMPLE_CAPTURE && radio_back==RADIO_BACK_LIST);
+    press(BTN_OCT_DOWN);assert(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST);
+    press(BTN_OCT_DOWN);assert(page==PAGE_HOME && sample_list());
     sample_open(SAMPLE_TRIM);
     assert(sample_editor() && sample_bank==SAMPLE_CAPTURE);review();
     enc[ENC_SELECT]=1;panel_scan_knobs();assert(sample_capture_loop);review();
@@ -119,11 +137,16 @@ static void sample_layer(void)
     unsigned tone=creative_get(CREATIVE_TONE);
     enc[ENC_KNOB1+1]=-4;panel_scan_knobs();
     assert(creative_get(CREATIVE_TONE)==tone-4);
+    unsigned vl=post_controls[POST_VOCAL].eq[0],vh=post_controls[POST_VOCAL].eq[3];
+    enc[ENC_KNOB1+2]=-2;enc[ENC_KNOB1+3]=3;panel_scan_knobs();
+    assert(post_controls[POST_SAMPLE].eq[0]==EQ_FLAT-2 && post_controls[POST_SAMPLE].eq[3]==EQ_FLAT+3 &&
+           post_controls[POST_VOCAL].eq[0]==vl && post_controls[POST_VOCAL].eq[3]==vh);
+    enc[ENC_KNOB1+2]=2;enc[ENC_KNOB1+3]=-3;panel_scan_knobs();
     press(BTN_SEQ);assert(sample_bank==SAMPLE_TRIM);review();
     creative_mock_bar=false;
     press(BTN_HOME);panel_select_layer(layer_order[5]);
     enc[ENC_SELECT]=2;panel_scan_knobs();
-    assert(sample_list() && sample_list_count()==8);
+    assert(sample_list() && LIST_COUNT==8);
     press(BTN_SEQ);assert(sample_editor() && sample_bank==SAMPLE_STEPS);
     press(BTN_HOME);assert(sample_list());
     press(BTN_EDIT);assert(sample_editor() && sample_bank==SAMPLE_TRIM);review();
@@ -134,18 +157,22 @@ static void sample_layer(void)
         unsigned old_step=sample_step;
         press(BTN_OCT_UP);
         assert(panel_key(sample_keys[4]));
-        enc[ENC_SELECT]=3;enc[ENC_KNOB1+1]=3;panel_scan_knobs();
+        enc[ENC_SELECT]=3;enc[ENC_KNOB1]=1;enc[ENC_KNOB1+1]=3;panel_scan_knobs();
         assert(sample_pattern.mode==mode && !sample_pattern.hits && sample_step==old_step);
         assert(!sample_pattern.slice[old_step]);review();
-        if(mode==SAMPLE_FREE){enc[ENC_KNOB1]=1;panel_scan_knobs();}
+        if(mode==SAMPLE_FREE){enc[ENC_ALGORITHM]=1;panel_scan_knobs();}
     }
     enc[ENC_KNOB1+3]=1;panel_scan_knobs();assert(sample_pattern.variation==1);
+    sample_pattern.derived=0x5555;
+    assert(sample_mask()==0); /* No grid or step LEDs in DERIVE. */
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(sample_pattern.mode==SAMPLE_USER);
     for(unsigned j=0;j<16;j++){
         assert(panel_key(sample_keys[j]));
         assert(sample_pattern.mode==SAMPLE_USER && sample_step==j);
         assert(sample_pattern.hits==(1u<<(j+1))-1);
     }
+    enc[ENC_KNOB1]=-1;panel_scan_knobs();assert(sample_pattern.hits==32767);
+    enc[ENC_KNOB1]=2;panel_scan_knobs();assert(sample_pattern.hits==65535);
     enc[ENC_KNOB1+1]=3;enc[ENC_KNOB1+2]=-2;enc[ENC_KNOB1+3]=-1;panel_scan_knobs();
     assert(sample_pattern.slice[15]==3 && sample_pattern.pitch[15]==10 && sample_pattern.level[15]==126);
     review();press(BTN_OCT_UP);assert(sample_pattern.hits==32767);
@@ -164,7 +191,9 @@ static void sample_layer(void)
     vocal_mode=VOCAL_ONCE;vocal_steps=VOCAL_DEFAULT_STEPS;
     press(BTN_SEQ);assert(page==PAGE_VOCAL_SEQ);review();
     press(BTN_OCT_UP);assert(vocal_steps==VOCAL_DEFAULT_STEPS);
-    enc[ENC_ALGORITHM]=2;panel_scan_knobs();assert(vocal_mode==VOCAL_BEAT);review();
+    enc[ENC_ALGORITHM]=2;panel_scan_knobs();assert(vocal_mode==VOCAL_BEAT && !vocal_beat_on);review();
+    press(BTN_SEL);assert(vocal_beat_on);
+    press(BTN_SEL);assert(!vocal_beat_on && (vocal_command&3)==SAY_STOP);
     enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);
     assert(vocal_steps==(VOCAL_DEFAULT_STEPS|2));
     assert(panel_key(sample_keys[1]) && vocal_steps==VOCAL_DEFAULT_STEPS);
@@ -376,9 +405,21 @@ static void switching(void)
         press(BTN_SEL);assert(!advanced_detail);
         press(BTN_OCT_UP);
         if(i==ADV_CITY_SOUND){
-            assert(page==PAGE_EDIT && detail_return==PAGE_ADVANCED);
+            assert(advanced_detail && !panel_global_heading());
+            unsigned city=active_city,other=city_turn(city,1);
+            unsigned b=city_bass_alien[city],l=city_lead_alien[city];
+            unsigned ob=city_bass_alien[other],ol=city_lead_alien[other];
+            city_sound_row=SOUND_BASS;
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(city_bass_alien[city]==(b^1u));
+            enc[ENC_SELECT]=1;enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+            assert(city_lead_alien[city]==(l^1u) && city_bass_alien[other]==ob && city_lead_alien[other]==ol);
+            enc[ENC_KNOB1]=1;enc[ENC_KNOB2]=1;panel_scan_knobs();
+            assert(city_bass_alien[city]==b && city_lead_alien[city]==l);
+            enc[ENC_SELECT]=1;panel_scan_knobs();review();
+            press(BTN_OCT_UP);assert(page==PAGE_EDIT && detail_return==PAGE_ADVANCED);
             press(BTN_EDIT);release(BTN_EDIT);
-            assert(page==PAGE_ADVANCED && !advanced_detail && advanced_fx_menu);
+            assert(page==PAGE_ADVANCED && advanced_detail && advanced_fx_menu);
+            press(BTN_OCT_DOWN);assert(!advanced_detail);
             enc[ENC_SELECT]=1;panel_scan_knobs();
             continue;
         }
@@ -431,8 +472,10 @@ static void switching(void)
             assert(battery_estimate(0)<0 && battery_estimate(501)==0 &&
                    battery_estimate(531)==25 && battery_estimate(561)==50 &&
                    battery_estimate(591)==75 && battery_estimate(621)==100);
-            assert(battery_decode(0,1,0)==BAT_CELL && battery_decode(32,1,0)==BAT_CHARGING &&
-                   battery_decode(32,1,1)==BAT_FULL && battery_decode(32,0,0)==BAT_USB);
+            assert(battery_decode(0,1,0,0)==BAT_CELL && battery_decode(32,1,0,0)==BAT_CHARGING &&
+                   battery_decode(32,1,1,1)==BAT_FULL && battery_decode(32,0,0,0)==BAT_USB);
+            assert(battery_decode(0,0,0,1)==BAT_USB && battery_decode(0,0,0,0)==BAT_CELL &&
+                   battery_decode(255,255,255,0)==BAT_UNKNOWN && battery_decode(255,255,255,1)==BAT_USB);
             const unsigned layer=selected_layer;
             enc[ENC_SELECT]=1;panel_scan_knobs();assert(selected_layer==layer);
             battery_percent=100;battery_supply=BAT_CHARGING;review();

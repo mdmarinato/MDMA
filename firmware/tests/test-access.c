@@ -179,8 +179,8 @@ int main(void)
     strcpy(net.input,"privatepass");net.len=11;draw();
     assert(strstr(spoken,"Private password") && !strstr(spoken,"PRIVATE NAME") && !strstr(spoken,"privatepass"));
     for(unsigned i=0;i<240*240;i++)assert(!remote[i]);
-    net.ip=0xC0000201u;net.screen=NET_WEB;draw();
-    assert(strstr(spoken,"Web login") && !strstr(spoken,"192.0.2.1"));
+    net.ip=0xC0000201u;net.screen=NET_LIST;net.state=NET_CONNECTED;net.row=NET_WEB_ROW;draw();
+    assert(strstr(spoken,"Open Radio") && !strstr(spoken,"192.0.2.1"));
     before=rectangles;advanced_row=ADV_RADIO;draw();
     assert(rectangles==before && strstr(spoken,"Radio"));
     advanced_row=ADV_BT;bt_role=BT_MIDI;draw();

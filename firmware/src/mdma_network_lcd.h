@@ -33,19 +33,6 @@ static void network_draw(void)
 {
     const uint16_t ink=panel_city_colour(active_city);
     panel_header("WI-FI",ink);
-    if(net.screen==NET_WEB){
-        char link[24]="http://";
-        network_address(link+7);
-        panel_text(120,57,1,ink,ALIGN_CENTER,"RADIO LOGIN");
-        panel_row(69,83,true,ink);
-        panel_text(120,88,1,C_WHITE,ALIGN_CENTER,link);
-        panel_text(120,109,1,PANEL_OFF,ALIGN_CENTER,"BROWSER CODE");
-        panel_text(120,137,2,ink,ALIGN_CENTER,hub_code());
-        panel_text(120,174,1,C_WHITE,ALIGN_CENTER,hub_connected()?"BROWSER CONNECTED":"OPEN ON THE SAME WI-FI");
-        panel_text(120,195,1,PANEL_OFF,ALIGN_CENTER,"OCT- KEEPS THE PAGE OPEN");
-        panel_hint("ENV CLOSE PAGE    OCT- BACK",PANEL_OFF);
-        return;
-    }
     panel_text(120,55,1,ink,ALIGN_CENTER,network_status());
     if(net.screen==NET_NAME || net.screen==NET_PASS){
         bool name=net.screen==NET_NAME;
@@ -96,7 +83,7 @@ static void network_draw(void)
             if(k==0)label=net.ip?"DISCONNECT AND SCAN":"SCAN NETWORKS";
             else if(k==1)label="ENTER NETWORK NAME";
             else if(k==2)label=net.active?"TURN WI-FI OFF":"TURN WI-FI ON";
-            else if(k==NET_WEB_ROW && net.state==NET_CONNECTED)label=hub_active()?"SHOW RADIO LOGIN":"OPEN RADIO LOGIN";
+            else if(k==NET_WEB_ROW && net.state==NET_CONNECTED)label="OPEN RADIO";
             else if(k==NET_UDP_ROW && net.state==NET_CONNECTED)label=!hub_active() && net.audio?"STOP UDP AUDIO":"UDP AUDIO FROM COMPUTER";
             else {
                 unsigned i=k-network_first_ssid();
@@ -105,7 +92,7 @@ static void network_draw(void)
             }
             panel_text(15,y+13,1,selected?ink:C_WHITE,ALIGN_LEFT,label);
         }
-        panel_hint(net.state==NET_CONNECTED && net.row==NET_WEB_ROW?"OCT+ SHOW LINK AND CODE":
+        panel_hint(net.state==NET_CONNECTED && net.row==NET_WEB_ROW?"OCT+ OPEN RADIO":
                    net.state==NET_CONNECTED && net.row==NET_UDP_ROW?hub_active()?"CLOSE RADIO WITH ENV FIRST":"SEND WITH FFMPEG TO PORT 49152":
                    "TURN SELECT   OCT+ OPEN   OCT- BACK",PANEL_OFF);
     }

@@ -33,6 +33,7 @@ static void session_recall(unsigned city)
     vocal_compile(vocal_text);
     for(unsigned i=0;i<4;i++)vocal_control[i]=used?s->controls[i]:voice[i];
     vocal_steps=used?s->voice_steps:VOCAL_DEFAULT_STEPS;
+    vocal_beat_on=false;
     vocal_mode=s->mode;
     if(vocal_typing)vocal_load_draft(city);
 

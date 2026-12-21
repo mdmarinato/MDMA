@@ -5,15 +5,14 @@ static bool sample_focus,sample_capture_loop,sample_return_radio;
 static const uint8_t sample_keys[]={0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26};
 static const char *const sample_names[]={"LIVE","CAPTURE","LOOP","GRAIN","LORENZ","CLEAR"};
 static const char *const sample_modes[]={"FREE","DERIVE","USER"};
-static bool sample_list(void){return creative_ready() && sample_focus && (page==PAGE_HOME || page==PAGE_FX);}
+static bool sample_list(void){return sample_focus && (page==PAGE_HOME || page==PAGE_FX);}
 static bool sample_editor(void){return page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_SAMPLER;}
 
-static unsigned sample_list_count(void){return LAYER_COUNT+1u+!!creative_ready();}
+enum { LIST_COUNT=LAYER_COUNT+2 };
 
 static unsigned sample_mask(void)
 {
-    if(creative_bar() || sample_pattern.mode==SAMPLE_FREE)return 0;
-    return sample_pattern.mode==SAMPLE_DERIVE?sample_pattern.derived:sample_pattern.hits;
+    return !creative_bar() && sample_pattern.mode==SAMPLE_USER?sample_pattern.hits:0;
 }
 
 static void sample_toggle(unsigned step)
@@ -75,17 +74,28 @@ static void sample_change_mode(int32_t turn)
     if(!sample_pattern.mode)sample_pattern.solo=0;
 }
 
+static int sample_mix_value(unsigned k)
+{
+    return k<2?(int)creative_get(k?CREATIVE_TONE:CREATIVE_MIX):
+        (int)post_controls[POST_SAMPLE].eq[k==2?0:3]-EQ_FLAT;
+}
+
+static void sample_mix_turn(unsigned k,int delta)
+{
+    if(k<2){
+        const unsigned i=k?CREATIVE_TONE:CREATIVE_MIX;
+        creative_set(i,groove_adjust(creative_get(i),delta,0,127));
+    }else{
+        uint8_t *eq=&post_controls[POST_SAMPLE].eq[k==2?0:3];
+        *eq=groove_adjust(*eq,delta,0,15);
+    }
+}
+
 static void sample_turn(unsigned k,int delta)
 {
     clear_armed=false;panel_event=0;
     if(sample_bank==SAMPLE_CAPTURE)return;
-    if(creative_bar()){
-        if(k<2){
-            unsigned i=k?CREATIVE_TONE:CREATIVE_MIX;
-            creative_set(i,groove_adjust(creative_get(i),delta,0,127));
-        }
-        return;
-    }
+    if(creative_bar()){sample_mix_turn(k,delta);return;}
     if(sample_bank==SAMPLE_SOUND){
         if(k==0 || k==3 || sample_last!=CREATIVE_LOOP)
             creative_set(k,groove_adjust(creative_get(k),delta,0,127));
@@ -94,10 +104,15 @@ static void sample_turn(unsigned k,int delta)
     if(sample_bank!=SAMPLE_STEPS){
         unsigned i=4*sample_bank+k;
         creative_set(i,groove_adjust(creative_get(i),delta,0,creative_limit(i)));
-    }else if(!k)sample_change_mode(delta);
-    else if(sample_pattern.mode==SAMPLE_DERIVE && k==3)
+    }else if(sample_pattern.mode==SAMPLE_DERIVE && k==3)
         sample_pattern.variation=panel_cycle(sample_pattern.variation,delta,8);
     else if(sample_pattern.mode==SAMPLE_USER){
+        if(!k){
+            uint16_t bit=1u<<sample_step;
+            if(delta>0)sample_pattern.hits|=bit;
+            else sample_pattern.hits&=~bit;
+            return;
+        }
         volatile uint8_t *row=k==1?sample_pattern.slice:k==2?sample_pattern.pitch:sample_pattern.level;
         row[sample_step]=groove_adjust(row[sample_step],delta,0,k==1?15:k==2?24:127);
     }else panel_feedback("CHOOSE USER FOR STEP EDITS");

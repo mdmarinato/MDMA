@@ -81,8 +81,8 @@ function turn(encoder, delta, seconds = 0.4) {
 function changeSkin() {
   level(.36);
   tap(7);tap(7);tap(7); // ADVANCED anchors the row; one GLO returns to the GLO list.
-  turn(0,4,.2);turn(1,-1,.2); // From the final ADVANCED row, wrap to SKIN.
-  turn(0,-3,.2);tap(7);level(.36); // Restore first GLO row; leave the double-tap window.
+  turn(0,2,.2);turn(1,-1,.2); // From the final ADVANCED row, wrap to SKIN.
+  turn(0,-1,.2);tap(7);level(.36); // Restore first GLO row; leave the double-tap window.
 }
 
 function seqTransfer(octave) {
@@ -123,7 +123,7 @@ level(2.5);
 assert(!hasInk(0xffa0),'Splash did not exit');
 assert(level(0.3) < 0.0001, 'Layers active at boot');
 assert.notDeepEqual(box(3,18),box(38,18),'Missing title');
-for (let row = 0; row < 7; row++)
+for (let row = 0; row < 6; row++)
   assert.notEqual(pixel(224, 42 + row * 19), pixel(224, 58 + row * 19), 'Missing layer row');
 const idleRevision = x.fm1_lcd_revision();
 level(0.4);
@@ -137,10 +137,10 @@ if(process.env.MDMA_FACTORY_SMOKE){
   tap(8);tap(9);turn(0,1);tap(1);tap(1);level(2);
   assert.equal(latestSave(flashPair(x,2),'MGR7',2).sequence,1,'No internal backup to erase');
   tap(8);
-  tap(7);turn(0,16);turn(1,1);level(2);
+  tap(7);turn(0,15);turn(1,1);level(2);
   const block=(at,n)=>Buffer.from(new Uint8Array(x.memory.buffer,x.fm1_flash()+at,n));
   assert(!block(0xd2000,8192).every(b=>b===255),'No preferences to erase');
-  turn(0,-7); // Factory Reset.
+  turn(0,-8); // Factory Reset.
   const before=x.fm1_flash_revision();
   const firmwareBefore=block(0x200,4096);
   tap(1);tap(1);assert.equal(x.fm1_flash_revision(),before,'OCT+ erased without SEL');
@@ -166,9 +166,40 @@ if(process.env.MDMA_FACTORY_SMOKE){
   console.log('Factory Reset confirmation, cancellation, user sectors and firmware protection passed.');
   process.exit(0);
 }
-if(process.env.MDMA_VOCAL_SEQ_SMOKE){
+if(process.env.MDMA_CITY_SOUND_SMOKE){
+  const soundRows=()=>area(110,54,108,61);
+  tap(2);tap(2); // FX double tap -> TOOLS.
+  turn(0,1);tap(1);
+  capture('city-sound');
+  turn(6,1);const other=soundRows();turn(6,-1);
+  const original=soundRows();turn(1,1);
+  const alien=soundRows();assert.notDeepEqual(original,alien);
+  turn(6,1);assert.deepEqual(other,soundRows(),'Sound mode leaked to the next city');
+  turn(6,-1);assert.deepEqual(alien,soundRows(),'Sound mode was lost when returning to the city');
+  const title=area(8,5,35,9);
+  turn(0,2);tap(1);assert.notDeepEqual(title,area(8,5,35,9));
+  tap(6);assert.deepEqual(title,area(8,5,35,9));capture('city-sound-back');
+  console.log('Native city Sound menu keeps HOLD / ALIEN local to the selected city.');
+  process.exit(0);
+}
+if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   turn(0,-2);
+  const empty=area(6,38,228,49), title=area(8,5,35,9);
+  capture('sample-empty');
+  tap(3);assert.notDeepEqual(title,area(8,5,35,9));capture('sample-radio');
+  tap(13);const captureTitle=area(8,5,35,9);
+  assert.notDeepEqual(title,captureTitle);tap(0);tap(0);
+  assert.deepEqual(empty,area(6,38,228,49));capture('sample-empty-return');
+  console.log('Sample EMPTY row, direct Radio, capture and return passed.');
+  process.exit(0);
+}
+if(process.env.MDMA_VOCAL_SEQ_SMOKE){
+  turn(0,-3);
   const list=box(40,199);
+  const sessionRows=area(6,40,228,36);
+  const voiceCards=area(8,210,223,26);
+  turn(0,2);assert.notDeepEqual(sessionRows,area(6,40,228,36));
+  turn(0,-2);assert.deepEqual(voiceCards,area(8,210,223,26));
   tap(11);
   const once=box(42,166);
   assert.notDeepEqual(once,list);
@@ -177,13 +208,13 @@ if(process.env.MDMA_VOCAL_SEQ_SMOKE){
   turn(1,2);
   const first=grid();turn(0,1);tap(1);assert.notDeepEqual(grid(),first);
   tap(11);assert.notDeepEqual(box(42,166),once);
-  console.log('Vocal SEQ entry, read-only ONCE, BEAT hit editing and return passed.');
+  console.log('Vocal SEQ entry, read-only PUNCH, BEAT hit editing and return passed.');
   process.exit(0);
 }
 if(process.env.MDMA_MASTER_FX_SMOKE){
   tap(12);
   for(const layer of ['synth','vocal']){
-    if(layer==='vocal')turn(0,-2);
+    if(layer==='vocal')turn(0,-3);
     const original=mixer();
     if(layer==='synth'){
       x.fm1_key(6,1);level(.5);assert.deepEqual(mixer(),original,'EDIT armed a live effect');
@@ -210,7 +241,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   assert.equal(pixel(92,5),0,'Unexpected prism triangle');
   assert(pixel(106,5) && pixel(106,20),'Prism waves must reach Fractal bounds');
   assert.equal(pixel(66,63),0,'Missing prism wave on the selected strip');
-  turn(0,-2);capture('vocal');
+  turn(0,-3);capture('vocal');
   tap(6);capture('vocal-editor');
   tap(13);tap(1);turn(0,1);tap(1);capture('vocal-ab');
   x.fm1_key(3,1);assert(level(.10)>.0001,'Applying text did not play the phrase');
@@ -231,10 +262,10 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   changeSkin();capture('fractal-home');
   assert(mark().some(Boolean) && !mark().includes(0xffff),'Missing Fractal icon');
   const fractalHome=box(0,238);
-  tap(7);turn(0,-5);capture('fractal-display');
+  tap(7);turn(0,-4);capture('fractal-display');
   const flashBefore=x.fm1_flash_revision();
   turn(1,1,.2); // Silent startup.
-  turn(0,-2,.2);turn(1,1,.2); // Saver Style: LOGO.
+  turn(0,-3,.2);turn(1,1,.2); // Saver Style: LOGO.
   turn(0,-3,.2);turn(1,-2,.2); // Idle: one minute.
   level(1.8);capture('display-saved');
   assert(x.fm1_flash_revision()>flashBefore && !x.fm1_flash_busy(),'Display preferences did not commit');
@@ -254,7 +285,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   assert(logo.includes(0x581e),'Splash background did not survive a reboot');
   level(.4);assert.notDeepEqual(box(0,238),logo,'Logo did not move');
   tap(7);capture('wake');assert.notDeepEqual(box(0,238),fractalHome,'GLO lost during wake');
-  turn(0,-4);tap(1);level(.2);
+  turn(0,-6);tap(1);level(.2);
   const preview=box(0,238);
   level(.35);assert.notDeepEqual(box(0,238),preview,'Manual preview did not move');
   tap(8);level(.3);assert.deepEqual(box(0,238),fractalHome);
@@ -264,7 +295,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   level(.35);assert.notDeepEqual(area(138,18,41,4),menuStep);
   tap(8);level(.25);
   const dark=area(232,212,6,5);
-  tap(7);turn(0,-2);turn(1,1); // START SAVER minus two rows -> Wallpaper Light.
+  tap(7);turn(0,1);turn(1,1); // START SAVER plus one row -> Wallpaper Light.
   tap(8);level(.25);
   assert.deepEqual(area(232,212,6,5),dark.map(p=>p^0xffff),'Light wallpaper did not invert Dark');
   console.log('Voice, display preferences, silent reboot, logo, wallpaper, wake and steps passed.');
@@ -838,7 +869,7 @@ const systemTitles={};
 for(const skin of ['prisma','classic']){
   boot();level(1.7);
   if(skin==='classic')changeSkin();
-  tap(7);turn(0,7);tap(1);level(.55);
+  tap(7);turn(0,3);tap(1);level(.55);
   const version=box(46,12),mode=box(148,32),writes=x.fm1_flash_revision();
   systemTitles[skin]=area(8,4,126,18);
   capture(skin+'-system-test');
@@ -864,7 +895,7 @@ turn(2,1);turn(3,2);turn(4,24);
 let diagnostics,systemTitle;
 const titles=[];
 for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
-  if(name==='system'){tap(7);turn(0,7);tap(1)}
+  if(name==='system'){tap(7);turn(0,3);tap(1)}
   if(name==='tuning')turn(2,-12);
   if(name==='groups')turn(2,1);
   level(.6);
@@ -930,7 +961,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
   detail(); help('edit');
   for(const layer of ['bass','amb','pluck','lead','sparks','drums']){shot('edit-'+layer);tap(1)}
   shortEdit();tap(3);help('scale');tap(3);
-  tap(7);help('global');turn(0,6);shot('palette');
+  tap(7);help('global');turn(0,2);shot('palette');
   const original=headerCity();
   turn(1,2);shot('custom');
   assert.notDeepEqual(headerCity(),original,'Palette did not update the city');
@@ -946,7 +977,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
   // RESET CITIES to MIDI LEARN, skipping DISPLAY and RECORD MONITOR.
-  tap(7);turn(0,8);tap(1);tap(1);shot('learn');tap(4);shot('unassigned');tap(8);
+  tap(7);turn(0,11);tap(1);tap(1);shot('learn');tap(4);shot('unassigned');tap(8);
   tap(10);turn(1,-2);shot('fill');tap(10);
   tap(8);tap(8);tap(13);tap(1);shot('snapshot');tap(8);
   tap(11);turn(5,-2);
@@ -955,7 +986,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
   tap(12);detail();tap(13);turn(2,1);turn(3,2);turn(4,24);
   for(const name of ['matrix','contour','tuning','groups','scope','studio','live','system']){
     if(name==='system'){
-      tap(7);turn(0,-5);tap(1);level(.55);
+      tap(7);turn(0,5);tap(1);level(.55);
       assert.deepEqual(area(8,4,126,18),systemTitles[skin],skin+' guide missed SYSTEM');
     }
     if(name==='tuning')turn(2,-12);
@@ -970,7 +1001,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
 if(captureDir){
   boot();level(2);
   for(const name of ['ibiza','rio','generated']){
-    if(name==='generated'){tap(7);turn(0,8);tap(1);tap(1);level(.3);}
+    if(name==='generated'){tap(7);turn(0,4);tap(1);tap(1);level(.3);}
     else turn(6,1);
     capture('prisma-'+name);changeSkin();capture('classic-'+name);changeSkin();capture('fractal-'+name);changeSkin();
   }

@@ -77,7 +77,7 @@ static uint8_t city_tonic[CITY_COUNT], city_major[CITY_COUNT], city_swing[CITY_C
 /* Global performance controls override the live engine only. Legacy
  * city values stay round-trippable in projects and older firmware. */
 #ifdef MDMA_PANEL_LCD
-static volatile uint8_t global_swing=10,global_bass,global_lead;
+static volatile uint8_t global_swing=10;
 static uint8_t global_release;
 #define LIVE_SETTING(global,legacy) (global)
 #else
@@ -225,7 +225,7 @@ static void groove_lead_controls(unsigned city, unsigned origin)
     bool grid=city_ghost_grid[city] && !(lead_edits&(1u<<(24+LEAD_EDIT_RATE)));
     if(grid!=ghost_grid)ghost_sync_slot=~0u;
     ghost_grid=grid;
-    lead_alien = LIVE_SETTING(global_lead,city_lead_alien[city]) != 0;
+    lead_alien = city_lead_alien[city] != 0;
 }
 
 
@@ -326,7 +326,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     const unsigned next = (cfg >> 8) & 31u;
     unsigned lead_city = pattern_origin(enabled && (groove_step || groove_remaining) ? origins : layer_origins_command, 3);
     unsigned lead_profile = lead_city < FACTORY_COUNT ? lead_city : 0;
-    bool bass_alien_active = LIVE_SETTING(global_bass,city_bass_alien[playing_city]) != 0;
+    bool bass_alien_active = city_bass_alien[playing_city] != 0;
     groove_lead_controls(playing_city, lead_city);
     keys_audio();
     unsigned held=enabled&GROOVE_AMB;
@@ -452,7 +452,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             }
             lead_city = pattern_origin(origins, 3);
             lead_profile = lead_city < FACTORY_COUNT ? lead_city : 0;
-            bass_alien_active = LIVE_SETTING(global_bass,city_bass_alien[pattern_city]) != 0;
+            bass_alien_active = city_bass_alien[pattern_city] != 0;
             groove_lead_controls(pattern_city, lead_city);
             grouped=group_allowed && !(lead_edits & (1u<<(24+LEAD_EDIT_GLIDE)));
             for(unsigned l=0;l<6;++l)voice_bank[l]=city_pattern_bank(pattern_origin(origins,l));
@@ -462,7 +462,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             const GroovePattern *drums = &groove_patterns[city_pattern_bank(pattern_origin(origins, 0))][current_scene][drum_variation];
             const GroovePattern *bass = &groove_patterns[city_pattern_bank(pattern_origin(origins, 1))][0][bass_variation];
 #ifdef MDMA_PANEL_LCD
-            if(vocal_mode==VOCAL_BEAT && (enabled || (external && running)
+            if(vocal_beat_on && vocal_mode==VOCAL_BEAT && (enabled || (external && running)
 #if defined(MDMA_TARGET) && MDMA_NETWORK
                 || solo_sample
 #endif

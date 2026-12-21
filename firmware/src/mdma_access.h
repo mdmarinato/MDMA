@@ -97,10 +97,7 @@ static void reader_private_summary(void)
         }
     }else{
         reader_word("Wi-Fi");
-        if(net.screen==NET_WEB){
-            reader_word(hub_connected()?"Browser connected.":"Web login for Radio. Address and code hidden.");
-            reader_word("Envelope closes the page.");
-        }else if(net.screen==NET_PASS || net.screen==NET_NAME){
+        if(net.screen==NET_PASS || net.screen==NET_NAME){
             reader_word(net.screen==NET_PASS?"Private password entry":"Private network name entry");
             reader_word(net.key==NET_DONE?"Done":net.key==NET_DEL?"Delete":"Character hidden");
             reader_word("Length");reader_number(net.len);
@@ -113,7 +110,7 @@ static void reader_private_summary(void)
             else if(net.row==1)reader_word("Enter network name");
             else if(net.row==2)reader_word(net.active?"Turn off":"Turn on");
             else if(net.state==NET_CONNECTED && net.row==NET_WEB_ROW)
-                reader_word(hub_active()?"Show Radio login":"Open Radio login");
+                reader_word("Open Radio");
             else if(net.state==NET_CONNECTED && net.row==NET_UDP_ROW)
                 reader_word(!hub_active() && net.audio?"Stop UDP audio":"Receive UDP audio from a computer. Requires a sender.");
             else{
@@ -161,7 +158,7 @@ static void reader_begin(const char *title)
         }else{
             reader_word("Vocal");
             reader_word(vocal_text);reader_word(vocal_modes[vocal_mode]);
-            if(vocal_mode==VOCAL_BEAT)reader_word("SEL plays full phrase");
+            if(vocal_mode==VOCAL_BEAT)reader_word("SEL toggles beat voice");
             for(int k=0;k<4;k++){
                 reader_focus(k,true);
                 reader_word(vocal_labels[k]);reader_number(vocal_control[k]);
@@ -171,9 +168,14 @@ static void reader_begin(const char *title)
         return;
     }
     if(sample_list()){
-        reader_word("Sample");reader_word(sample_names[creative_state()]);
+        reader_word("Sample");
+        if(!creative_ready()){reader_word("Empty. Sel or record opens Radio.");return;}
+        reader_word(sample_names[creative_state()]);
         if(!creative_bar())reader_word(sample_modes[sample_pattern.mode]);
-        reader_word("Level");reader_number(creative_get(0));
+        static const char *const labels[]={"Level","Tone","Low EQ","High EQ"};
+        for(unsigned k=0;k<4;k++){
+            reader_focus(k,true);reader_word(labels[k]);reader_number(sample_mix_value(k));reader_focus(k,false);
+        }
         if(panel_event)reader_word(panel_event);
         return;
     }

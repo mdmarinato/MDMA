@@ -29,7 +29,7 @@ Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meter
 | Sampler | [Capture and edit](creative-tools.md#sampler) a network clip. FX opens the selected Sample effect strip; NORMAL, GRAIN and LORENZ are playback choices in Sampler → SOUND. |
 | Scenes | [Walk or randomize scenes](creative-tools.md#scenes) on bar boundaries. |
 | MIDI Monitor | [Diagnose clock, sync, traffic and notes](midi-monitor.md) on USB, TRS or BLE. |
-| Battery | Read the estimated percentage and power state. CHARGING uses the charger registers. USB POWER means the supply is present but charge is not reported. The level is not a calibrated capacity reading. |
+| Battery | Read the estimated percentage and power state. CHARGING uses the charger registers. USB POWER means a supply or an active USB host was detected but the charger state is not reported. USB charging-only adapters require the hardware detector. The level is not a calibrated capacity reading. |
 
 **Scope.** Mixer, FX, EQ, Dynamics and Meters use the instrument's own signal path. The RC1 router's six output routes, separate effects presets and visualizers belong to the archived version. MIDI opens the same learn page as GLO → MIDI LEARN. Verify radio, USB and audio performance on a physical FM-1 using the [device test plan](hardware.md).
 
@@ -52,8 +52,8 @@ In Mixer, FX, EQ and Meters, SELECT steps through all eight strips. The FX page 
 **Connect** in the browser enables audio for commands from the FM-1. Choose a station on the instrument and press OCT+. If the browser blocks playback, press Play once in the tab. The Hub links to City Designer and [Live Visual](live.md). The local Radio connection and USB MIDI recording can run together.
 
 1. Disable Bluetooth and join a trusted private network in **Advanced → Wi-Fi**. If the UDP receiver is running, select **STOP UDP AUDIO** first.
-2. Highlight **OPEN RADIO LOGIN** and press **OCT+**, or start **Advanced → Radio** with **OCT+**. Both show the same temporary address and six digits. Type the full `http://` address in a browser on the same Wi-Fi, without an extra port. Client isolation on a guest network can block this connection. The two routes share a browser session. The Radio screen also lets you request stations or stop the audio.
-   - **OCT-** hides the login without stopping playback. **SHOW RADIO LOGIN** brings it back. **ENV** closes it and clears the code from either the pop-up or the Radio screen.
+2. Highlight **OPEN RADIO** and press **OCT+** to open the Radio page directly, or start **Advanced → Radio** with **OCT+**. The Radio page shows the temporary address and six digits. Type the full `http://` address in a browser on the same Wi-Fi, without an extra port. Client isolation on a guest network can block this connection. The two routes share a browser session. The Radio screen also lets you request stations or stop the audio.
+   - **OCT-** returns without stopping playback (to Wi-Fi if opened from there). **OPEN RADIO** brings the page back. **ENV** on Radio closes the session and clears its code.
    - The browser reuses the splash artwork. After login it follows the skin and active city color. The browser receives a skin flag and RGB565 accent, without the name of the city or network.
    - Hover over **?**, focus it with the keyboard or tap it for help. The link to MDMA on GitHub opens the source.
 3. Start with MASTER low. Try a local WAV first, then select **Nightride**, **FIP** or **FIP Electro** and press **Play**. **Find** sends a station name to Radio Browser. Only direct HTTPS streams appear. If multiple streams share a name, the player numbers the alternatives. Repeating a search keeps one entry per address. Some stations restrict regions, block browser audio or change their stream address. A failed request leaves the station stopped.

@@ -103,7 +103,7 @@ static void map_record_state(uint8_t *v)
     v[3]=bpm&127u;v[4]=bpm>>7;
     v[5]=(panel_running()?1u:0u)|(moving?2u:0u)|(map_static?4u:0u);
     v[10]=map_axis(XY_X);v[11]=map_axis(XY_Y);
-    const unsigned count=sample_list_count();
+    const unsigned count=(LAYER_COUNT+1u+!!creative_ready());
     for(unsigned i=0;i<count;i++){
         unsigned layer=list_layer(i);
         present|=1u<<layer;
@@ -123,7 +123,7 @@ static void map_record_state(uint8_t *v)
 static void panel_stage(void)
 {
     if(motion_menu){panel_motion();return;}
-    const unsigned horizontal=map_axis(XY_X),vertical=map_axis(XY_Y),count=sample_list_count();
+    const unsigned horizontal=map_axis(XY_X),vertical=map_axis(XY_Y),count=(LAYER_COUNT+1u+!!creative_ready());
     MapStrip state[LAYER_COUNT+POST_COUNT];
     PanelRect boxes[LAYER_COUNT+POST_COUNT+2] = {{9,57,55,14},{175,190,56,14}};
     unsigned boxes_used = 2, focus=0;

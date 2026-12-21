@@ -54,6 +54,24 @@ static void sample_value(unsigned row,const char *label,unsigned v,unsigned limi
     reader_focus(row,false);
 }
 
+static void sample_eq_value(unsigned row,const char *label,int gain,uint16_t ink)
+{
+    int y=116+23*(int)row;
+    char value[6];
+    char *digits=value;
+    if(gain)*digits++=gain<0?'-':'+';
+    panel_uint(digits,gain<0?-gain:gain);
+    reader_focus(row,true);
+    panel_row(y,20,false,ink);
+    panel_text(14,y+13,1,C_WHITE,ALIGN_LEFT,label);
+    panel_text(225,y+13,1,ink,ALIGN_RIGHT,value);
+    reader_focus(row,false);
+    const int middle=119,width=gain<0?-104*gain/EQ_FLAT:104*gain/(15-EQ_FLAT);
+    cv_rect(15,y+17,208,2,PANEL_DIM);
+    cv_rect(middle-(gain<0?width:0),y+17,width,2,ink);
+    cv_rect(middle,y+16,1,4,PANEL_OFF);
+}
+
 static void panel_sample(uint16_t ink)
 {
     const bool ready=creative_ready(),bar=creative_bar(),recording=creative_state()==CREATIVE_CAPTURE;
@@ -86,26 +104,28 @@ static void panel_sample(uint16_t ink)
         if(bar){
             sample_value(0,"K1 LEVEL",creative_get(CREATIVE_MIX),127,false,ink);
             sample_value(1,"K2 TONE",creative_get(CREATIVE_TONE),127,false,ink);
-            panel_text(15,173,1,PANEL_OFF,ALIGN_LEFT,"ONE FULL BAR");
+            sample_eq_value(2,"K3 LOW EQ",post_controls[POST_SAMPLE].eq[0]-EQ_FLAT,ink);
+            sample_eq_value(3,"K4 HIGH EQ",post_controls[POST_SAMPLE].eq[3]-EQ_FLAT,ink);
         }else if(steps){
             const unsigned mode=sample_pattern.mode;
             const bool user=mode==SAMPLE_USER;
-            for(unsigned i=0;i<16;i++){
-                int x=10+i*14;
-                bool hit=mode && (sample_mask()>>i&1);
-                cv_rect(x,90,10,12,hit?(user?ink:PANEL_OFF):PANEL_DIM);
-                if(user && i==sample_step)cv_rect(x,105,10,3,C_WHITE);
-                if(mode && i==sample_pattern.playhead)cv_rect(x,85,10,3,ink);
-            }
             if(user){
+                const unsigned mask=sample_mask();
+                for(unsigned i=0;i<16;i++){
+                    int x=10+i*14;
+                    cv_rect(x,90,10,12,mask&(1u<<i)?ink:PANEL_DIM);
+                    if(i==sample_step)cv_rect(x,105,10,3,C_WHITE);
+                    if(i==sample_pattern.playhead)cv_rect(x,85,10,3,ink);
+                }
                 char label[12]="STEP ";
                 panel_uint(label+5,sample_step+1);
                 panel_text(15,82,1,PANEL_OFF,ALIGN_LEFT,label);
+                sample_value(0,"K1 HIT",(mask>>sample_step)&1u,0,false,ink);
                 sample_value(1,"K2 SLICE",sample_pattern.slice[sample_step]+1,16,false,ink);
                 sample_value(2,"K3 PITCH",sample_pattern.pitch[sample_step],24,true,ink);
                 sample_value(3,"K4 LEVEL",sample_pattern.level[sample_step],127,false,ink);
             }else{
-                panel_text(15,130,1,PANEL_OFF,ALIGN_LEFT,mode==SAMPLE_DERIVE?"DRUM PATTERN":"NO STEP GATE");
+                panel_text(15,130,1,PANEL_OFF,ALIGN_LEFT,mode==SAMPLE_DERIVE?"DRUM PATTERN GATE":"NO STEP GATE");
                 if(mode==SAMPLE_DERIVE)sample_value(3,"K4 VARIATION",sample_pattern.variation+1,8,false,ink);
             }
         }else{
@@ -122,7 +142,7 @@ static void panel_sample(uint16_t ink)
             }
         }
         hint=clear_armed?"OCT+ CLEAR   OCT- CANCEL":steps?(sample_pattern.mode==SAMPLE_USER?
-            "ALGO MODE   OCT+ HIT":"ALGO MODE   SEQ BACK"):bar?"SEL PLAY   REC CAPTURE":
+            "SELECT STEP   ALGO MODE":"ALGO MODE   SEQ BACK"):bar?"SEL PLAY   REC CAPTURE":
             trim?"EDIT SOUND   SEL PLAY":chaos?"EDIT CHOP   SEL PLAY":"SELECT PLAYBACK   EDIT CHOP";
     }
     panel_hint(panel_event?panel_event:hint,PANEL_OFF);

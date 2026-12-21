@@ -4,6 +4,16 @@ The pinned download remains the 0.9.6 public test archive. Private hardware cand
 
 ## 0.9.9 · private hardware candidate
 
+### Panel follow-up
+
+- Move HOLD / ALIEN for Bass and Lead to TOOLS → Sound. Each city keeps its own modes. Group the saver preview with Saver Style and show Silent Startup as a checkbox.
+- Keep six instrument rows on the first LIST page. SELECT reaches Vocal and Sample on the next page. An EMPTY Sample opens Radio directly. Both layers use shared footer cards and display playback modes separately from on/off status.
+- Open the actual Radio screen from Wi-Fi, using one pairing screen and one session. Let a detected USB host identify external power when the internal charger flags do not report it. Do not infer charging from a USB connection.
+- Show the Sample pattern grid only in USER. KNOB1–4 set hit, slice, pitch and level; FREE and DERIVE show their gate behavior without exposing step edits.
+- Add centered LOW EQ and HIGH EQ to the LOOP editor, using the existing Sample insert without changing its default sound.
+
+### Live Visual
+
 - Add Vocal and recorded Sample to MAP, using the same strip controls as the instrument.
 - Record a MAP snapshot and subsequent parameter changes over USB MIDI with the instrument audio-frame clock. The matching Live Visual exports the track in JSON and suggests an optional transient cue without shifting audio. Existing video, audio and CSV capture remain available.
 

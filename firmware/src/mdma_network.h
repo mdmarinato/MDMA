@@ -7,7 +7,7 @@
 #endif
 /* UI state lives in the instrument. The main loop owns the station even
  * after closing the page. No passwords in the project or panel feedback. */
-enum { NET_LIST, NET_NAME, NET_PASS, NET_ACTION, NET_FORGET, NET_WEB };
+enum { NET_LIST, NET_NAME, NET_PASS, NET_ACTION, NET_FORGET };
 enum { NET_OFF, NET_START, NET_READY, NET_JOIN, NET_ADDRESS, NET_CONNECTED, NET_FAILED };
 static struct {
     unsigned screen,row,count,index,len,key;
@@ -131,12 +131,6 @@ static void network_poll(void)
     if((unsigned)state>NET_FAILED)state=NET_FAILED;
     uint32_t ip=state==NET_CONNECTED?plat_wifi_addr():0;
     bool refresh=false;
-    if(net.screen==NET_WEB && !hub_active()){
-        net.screen=NET_LIST;
-        net.notice="WEB SESSION CLOSED";
-        net.row=0;
-        refresh=true;
-    }
     if(net.scan==1 && !plat_wifi_scan()){
         net.sweep=plat_wifi_scans();
         net.scan=2;
@@ -186,7 +180,7 @@ static unsigned network_choices(void)
 {
     if(net.screen==NET_NAME || net.screen==NET_PASS)return NET_DEL+1;
     if(net.screen==NET_ACTION)return 3;
-    if(net.screen==NET_FORGET || net.screen==NET_WEB)return 1;
+    if(net.screen==NET_FORGET)return 1;
     return net.count+network_first_ssid();
 }
 static void network_turn(int delta)
@@ -247,6 +241,12 @@ static const char *network_web_start(void)
     return 0;
 }
 #endif
+static bool network_radio_requested(uint32_t b)
+{
+    return b==(1u<<BTN_OCT_UP) && net.screen==NET_LIST &&
+        net.state==NET_CONNECTED && net.row==NET_WEB_ROW;
+}
+
 static bool network_buttons(uint32_t b)
 {
     if(b&(1u<<BTN_OCT_DOWN)){
@@ -256,15 +256,6 @@ static bool network_buttons(uint32_t b)
         net.screen=next;
 #if MDMA_NETWORK
         if(next==NET_LIST && net.active)network_refresh();
-#endif
-        return true;
-    }
-    if(net.screen==NET_WEB){
-#if MDMA_NETWORK
-        if(b==(1u<<BTN_ENV)){
-            hub_close();
-            network_close();
-        }
 #endif
         return true;
     }
@@ -335,10 +326,7 @@ static bool network_buttons(uint32_t b)
         }
     }else if(net.row==1){network_clear();net.screen=NET_NAME;}
     else if(net.state==NET_CONNECTED && net.row==NET_WEB_ROW){
-#if MDMA_NETWORK
-        net.notice=network_web_start();
-        if(!net.notice)net.screen=NET_WEB;
-#endif
+        /* The panel handles this route and owns the Radio detail screen. */
     }else if(net.state==NET_CONNECTED && net.row==NET_UDP_ROW){
 #if MDMA_NETWORK
         if(hub_active())net.notice="CLOSE RADIO WITH ENV FIRST";

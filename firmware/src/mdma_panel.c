@@ -52,7 +52,7 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_CLOCK, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_FACTORY_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_STYLE, GLO_WALLPAPER, GLO_SILENT, GLO_LAUNCH, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
+enum { GLO_CLOCK, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_FACTORY_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_STYLE, GLO_LAUNCH, GLO_WALLPAPER, GLO_SILENT, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
@@ -71,6 +71,8 @@ static unsigned advanced_row,radio_choice;
 enum { RADIO_MAIN,RADIO_KEYBOARD,RADIO_RESULTS };
 static unsigned radio_screen,radio_key,radio_len,radio_row;
 static bool advanced_detail,advanced_fx_menu;
+enum { RADIO_BACK_MENU,RADIO_BACK_WIFI,RADIO_BACK_LIST };
+static unsigned radio_back;
 static unsigned fx_menu_return=PAGE_HOME;
 static unsigned advanced_selected[2]={ADV_BT,ADV_CITY_TEMPO};
 static const uint8_t advanced_global_rows[]={
@@ -96,6 +98,7 @@ static void advanced_open_menu(bool city,unsigned back)
 {
     advanced_selected[advanced_fx_menu]=advanced_menu_rows()[advanced_menu_index()];
     advanced_fx_menu=city;
+    radio_back=RADIO_BACK_MENU;
     if(city)fx_menu_return=back;
     advanced_row=advanced_selected[city];
     advanced_detail=false;
@@ -107,6 +110,8 @@ static void advanced_city_detail(unsigned row)
     advanced_selected[true]=advanced_row=row;
     advanced_detail=true;
 }
+enum { SOUND_BASS, SOUND_LEAD, SOUND_EDIT, SOUND_COUNT };
+static unsigned city_sound_row;
 static unsigned global_row, seq_layer, drum_lane, edit_row;
 static bool edit_held, edit_used, help_visible;
 static uint32_t edit_at, seq_at, observed_city_switch;
@@ -171,6 +176,14 @@ static void panel_show(void)
     panel_dirty = true;
 }
 
+static void city_sound_turn(unsigned row,int32_t ticks)
+{
+    if(!(ticks&1) || row>=SOUND_EDIT)return;
+    volatile uint8_t *mode=row==SOUND_BASS?&city_bass_alien[active_city]:&city_lead_alien[active_city];
+    *mode^=1u;
+    groove_publish();
+    panel_show();
+}
 static void select_bank(unsigned bank)
 {
     if(bank!=knob_bank){
@@ -382,8 +395,6 @@ static void panel_clock(int direction)
 static void panel_adjust_global(int32_t direction)
 {
     switch (global_row) {
-    case GLO_BASS: global_bass ^= (unsigned)direction & 1u; break;
-    case GLO_LEAD: global_lead ^= (unsigned)direction & 1u; break;
     case GLO_PALETTE:{
         uint8_t *choice=&palette_override;
         *choice=panel_cycle(*choice,direction,PALETTE_COUNT+1);
@@ -553,6 +564,7 @@ static void panel_scan_knobs(void)
     if(page==PAGE_ADVANCED && advanced_detail){
         if(select){
             if(advanced_row==ADV_MONITOR)monitor_view=panel_cycle(monitor_view,select,MON_END);
+            else if(advanced_row==ADV_CITY_SOUND)city_sound_row=panel_cycle(city_sound_row,select,SOUND_COUNT);
             else if(advanced_row==ADV_SAMPLER){
                 if(sample_bank==SAMPLE_STEPS){
                     if(sample_pattern.mode==SAMPLE_USER && !creative_bar())sample_step=panel_cycle(sample_step,select,16);
@@ -602,7 +614,8 @@ static void panel_scan_knobs(void)
             }
             panel_preset_only();
         }else{
-            fm1_enc_take(ENC_ALGORITHM);
+            int32_t mode=fm1_enc_take(ENC_ALGORITHM);
+            if(advanced_row==ADV_CITY_SOUND)city_sound_turn(city_sound_row,mode);
             panel_preset_only();
         }
         for(unsigned k=0;k<4;k++){
@@ -625,6 +638,9 @@ static void panel_scan_knobs(void)
                     global_swing=groove_adjust(global_swing,delta,0,40);
                     groove_publish();
                 }
+            }else if(advanced_row==ADV_CITY_SOUND && k<SOUND_EDIT){
+                city_sound_row=k;
+                city_sound_turn(k,delta);
             }else if(advanced_row==ADV_RADIO && !k && !radio_screen)
                 mdma_radio_level=groove_adjust(mdma_radio_level,delta,0,100);
             else if(advanced_row==ADV_USB && !k)
@@ -693,7 +709,7 @@ static void panel_scan_knobs(void)
             }
             unsigned row=vocal_focus?LAYER_COUNT:sample_list()?LAYER_COUNT+1:0;
             if(!sample_list() && !vocal_focus)for(unsigned i=0;i<LAYER_COUNT;i++)if(layer_order[i]==selected_layer)row=i;
-            row=panel_cycle(row,select,sample_list_count());
+            row=panel_cycle(row,select,LIST_COUNT);
             if(row>=LAYER_COUNT){
                 vocal_focus=row==LAYER_COUNT;sample_focus=!vocal_focus;
                 tempo_direction=0;panel_event=0;
@@ -737,12 +753,12 @@ static void panel_scan_knobs(void)
     }
     if(sample_list()){
         int32_t mode=fm1_enc_take(ENC_ALGORITHM);
-        if(mode && !creative_bar()){sample_change_mode(mode);panel_show();}
+        if(mode && creative_ready() && !creative_bar()){sample_change_mode(mode);panel_show();}
         panel_preset_only();
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
-            if(delta && !k){
-                creative_set(CREATIVE_MIX,groove_adjust(creative_get(CREATIVE_MIX),delta,0,127));
+            if(delta && creative_ready()){
+                reader_knob(k);sample_mix_turn(k,delta);
                 panel_show();
             }
         }
@@ -877,10 +893,6 @@ static void panel_scan_knobs(void)
             panel_voice_edit(knob,panel_knob_motion(knob,motion,true));
             groove_publish();
             panel_show();
-        } else if (page == PAGE_GLO && knob>=2) {
-            global_confirmation = 0;
-            global_row=knob==2?GLO_BASS:GLO_LEAD;
-            panel_adjust_global(motion);
         } else if (page == PAGE_SCL && knob < 2) {
             if (knob == 0) city_tonic[active_city] = (uint8_t)panel_cycle(city_tonic[active_city], motion, 12);
             else city_major[active_city] ^= (unsigned)motion & 1u;
@@ -992,11 +1004,11 @@ static void panel_advanced_buttons(uint32_t b)
     const bool wifi=advanced_detail && advanced_row==ADV_WIFI;
     if(b&((1u<<BTN_HOME)|(1u<<BTN_GLO))){
         if(wifi)network_close();
-        if(sample_editor() && creative_ready() && b&(1u<<BTN_HOME)){
+        if((sample_editor() || (advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST)) && b&(1u<<BTN_HOME)){
             sample_focus=true;vocal_focus=false;
         }
         if(advanced_detail && advanced_row==ADV_RADIO && radio_screen)radio_search_close();
-        advanced_detail=false;advanced_fx_menu=false;sample_return_radio=false;
+        advanced_detail=false;advanced_fx_menu=false;sample_return_radio=false;radio_back=RADIO_BACK_MENU;
         page=b&(1u<<BTN_HOME)?PAGE_HOME:PAGE_GLO;
     }else if(advanced_detail && advanced_row==ADV_RADIO && radio_screen){
         radio_search_buttons(b);
@@ -1011,8 +1023,9 @@ static void panel_advanced_buttons(uint32_t b)
             router_extra=1;advanced_row=ADV_FX;
         }
     }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_REC)){
+        unsigned back=radio_back;
         sample_open(SAMPLE_CAPTURE);
-        sample_return_radio=true;
+        radio_back=back;sample_return_radio=true;
     }else if(sample_editor() && b==(1u<<BTN_ENV)){
         if(sample_bank==SAMPLE_CAPTURE && creative_state()!=CREATIVE_CAPTURE){
             sample_capture_loop=!sample_capture_loop;
@@ -1035,6 +1048,14 @@ static void panel_advanced_buttons(uint32_t b)
             else sample_bank=SAMPLE_TRIM;
         }
         clear_armed=false;
+    }else if(wifi && network_radio_requested(b)){
+        network_close();
+        advanced_selected[false]=advanced_row=ADV_RADIO;
+        radio_back=RADIO_BACK_WIFI;
+#if MDMA_NETWORK
+        const char *error=network_web_start();
+        if(error)panel_feedback(error);
+#endif
     }else if(wifi){
         if(!network_buttons(b)){network_close();advanced_detail=false;}
     }else if(b==(1u<<BTN_OCT_DOWN)){
@@ -1050,6 +1071,18 @@ static void panel_advanced_buttons(uint32_t b)
             advanced_selected[false]=advanced_row=ADV_RADIO;
             panel_show();return;
         }
+        if(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST){
+            radio_back=RADIO_BACK_MENU;
+            advanced_detail=false;page=PAGE_HOME;sample_focus=true;vocal_focus=false;
+            panel_show();return;
+        }
+        if(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_WIFI){
+            radio_back=RADIO_BACK_MENU;
+            advanced_selected[false]=advanced_row=ADV_WIFI;
+            network_enter();
+            net.row=net.state==NET_CONNECTED?NET_WEB_ROW:0;
+            panel_show();return;
+        }
         if(!advanced_detail){
             page=advanced_fx_menu?fx_menu_return:PAGE_GLO;
             advanced_fx_menu=false;
@@ -1060,18 +1093,16 @@ static void panel_advanced_buttons(uint32_t b)
             if(advanced_row==ADV_MIDI){
                 learn_armed=false;
                 page=PAGE_MIDI;
-            }else if(advanced_row==ADV_CITY_SOUND){
-                /* Use the existing per-layer instrument editor. EDIT BACK
-                 * returns here without copying a city's synthesis settings. */
-                panel_select_layer(selected_layer);
-                detail_return=PAGE_ADVANCED;
-                page=PAGE_EDIT;
             }else{
                 advanced_detail=true;
                 if(advanced_row==ADV_WIFI)network_enter();
                 if(advanced_row==ADV_SCENES)scene_choice=flow_mode;
                 if(advanced_row==ADV_SAMPLER){sample_focus=false;sample_open(SAMPLE_TRIM);}
             }
+        }else if(advanced_row==ADV_CITY_SOUND && city_sound_row==SOUND_EDIT){
+            panel_select_layer(selected_layer);
+            detail_return=PAGE_ADVANCED;
+            page=PAGE_EDIT;
         }else if(advanced_row==ADV_SCENES){
             flow_mode=scene_choice;
             ++flow_restart;
@@ -1254,7 +1285,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         else if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
             panel_set_layers(qa_ready_mask^(GROOVE_DRUMS|GROOVE_BASS));
         else if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
-            vocal_send(vocal_active==SAY_TEXT?SAY_STOP:SAY_TEXT,12);
+            vocal_toggle();
             panel_show();
         }
         return false;
@@ -1307,16 +1338,27 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
             if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
                 panel_set_layers(qa_ready_mask^(GROOVE_DRUMS|GROOVE_BASS));
-            else vocal_send(vocal_active==SAY_TEXT?SAY_STOP:SAY_TEXT,12);
+            else vocal_toggle();
             panel_show();return false;
         }
         if(b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO)){
-            panel_feedback("EDIT TEXT   SEQ MODE");return false;
+            panel_feedback("EDIT TEXT   SEQ PATTERN");return false;
         }
         router_extra=2;vocal_focus=false;panel_show();
     }
     if(!sample_list())sample_focus=false;
     if(sample_list() && b){
+        if(!creative_ready()){
+            if(b==(1u<<BTN_SEL) || b==(1u<<BTN_REC) || b==edit_key){
+                panel_wireless_shortcut(ADV_RADIO);
+                radio_back=RADIO_BACK_LIST;
+                return false;
+            }
+            if(b==((1u<<BTN_SEQ)) || b==(1u<<BTN_PLAY)){
+                panel_feedback("SEL OR REC OPENS RADIO");
+                return false;
+            }
+        }
         if(b==(1u<<BTN_SEL)){
             sample_play();
             panel_show();return false;
@@ -1330,7 +1372,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         }
         if(b==(1u<<BTN_PLAY)){sample_play();panel_show();return false;}
         if(b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO)){
-            panel_feedback("EDIT SOUND   FX LORENZ");return false;
+            panel_feedback("EDIT CLIP   FX EFFECTS");return false;
         }
         router_extra=1;sample_focus=false;panel_show();
     }

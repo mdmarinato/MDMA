@@ -10,7 +10,7 @@ static bool preferences_pending;
 static GlobalPreferences preferences_current(void)
 {
     GlobalPreferences p={panel_skin,palette_override,record_monitor,qa_source,
-                         global_swing,global_release,global_bass,global_lead,{0}};
+                         global_swing,global_release,preferences_saved.bass,preferences_saved.lead,{0}};
     memcpy(p.cc,learned_cc,sizeof p.cc);
     return p;
 }
@@ -31,8 +31,9 @@ static void preferences_apply(const GlobalPreferences *p)
     qa_source=p->clock;
     global_swing=p->swing;
     global_release=p->release;
-    global_bass=p->bass;
-    global_lead=p->lead;
+    /* Reserved for downgrade compatibility; city records own the live modes. */
+    preferences_saved.bass=p->bass;
+    preferences_saved.lead=p->lead;
     memcpy(learned_cc,p->cc,sizeof p->cc);
     groove_publish();
 }

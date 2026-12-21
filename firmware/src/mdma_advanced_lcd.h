@@ -236,6 +236,17 @@ static void panel_advanced(void)
         panel_hint("PRESETS CITY   OCT+ OPEN   OCT- BACK",PANEL_OFF);
         return;
     }
+    if(advanced_row==ADV_CITY_SOUND){
+        static const char *const names[]={"BASS MODE","LEAD MODE","LAYER EDIT"};
+        static const char *const groups[]={"CITY VOICES",0,0};
+        const char *const values[]={city_bass_alien[active_city]?"ALIEN":"HOLD",
+            city_lead_alien[active_city]?"ALIEN":"HOLD","OCT+"};
+        panel_header("SOUND",ink);
+        panel_settings(names,values,groups,city_sound_row,SOUND_COUNT,ink,false);
+        panel_hint(city_sound_row==SOUND_EDIT?"OCT+ EDIT LAYER   OCT- BACK":
+                   "ALGORITHM MODE   PRESETS CITY   OCT-",PANEL_OFF);
+        return;
+    }
     if(advanced_row==ADV_CITY_TEMPO){
         panel_header("TEMPO",ink);
         advanced_strip(0,"CITY BPM",groove_edits[active_city].bpm,60,240,ink);

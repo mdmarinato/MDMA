@@ -115,16 +115,17 @@ Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previ
 
 From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose the root note. The first 12 white keys also select the 12 roots, starting at A. ALGORITHM or knob 2 switches between major and minor. Press SEL again to return to LIST.
 
-## GLO · tempo, modes and cities
+**Session layers in LIST.** Turn SELECT past SPARKS to reach VOCAL and SAMPLE. Both use the same footer layout as the instrument layers. If SAMPLE is EMPTY, SEL or REC opens Radio. Press REC there to capture after choosing a source. See [Sample and Vocal](creative-tools.md).
+
+## GLO · global settings and city management
 
 The 14 panel buttons have a faint backlight. GLO brightens in Global, Advanced, MIDI Learn, System and Help. FX lights in Advanced FX and EQ. PLAY follows playback even when Drums and Bass are silent. The OCT lights follow the buttons while pressed. The raised keys keep separate scene and layer indicators.
 
-Press GLO to open or close the page. Turn SELECT to scroll through Global settings. The struck-through city name is a scope cue, not a lock: PRESETS still changes the active city and its accent. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. KNOB3 and KNOB4 adjust BASS MODE and LEAD MODE. KNOB1 and KNOB2 do not change the GLO settings. The headings distinguish global timing, sound, display, workflow, maintenance and city actions. Generate, Delete and Reset Cities stay here as explicit project actions. Reset Current City restores its controls, stops Vocal and clears the shared Sample clip. Other cities retain their own phrases, steps and edits. Reset All Cities restores the factory cities and clears the shared clip. Radio is a separate global input. **Factory Reset** is separate: stop playback and wireless, then choose GLO → Factory Reset, press OCT+ to review and SEL to erase user data and restart. OCT− cancels. This clears city records, internal return points, saved Wi-Fi and global preferences, and session clips, voices and images. It does not erase the firmware, stock settings or radio calibration. Back up projects first and keep power connected until restart. Unowned areas are never erased. An unrecognized main save or Wi-Fi area blocks the reset; unowned optional backup slots are preserved. A reset does not delete backups exported to a computer or browser favorites. Double-tap FX for **TOOLS**, ordered Tempo, Sound, Mixer, EQ, FX, Sampler and Meters. In Tempo, KNOB1 edits CITY BPM. KNOB2 selects BPM RELEASE: AUTO returns to the starting BPM after a tempo sweep; MANUAL keeps the tempo reached. KNOB3 sets SWING (0–40%). BPM RELEASE and SWING are global but have no duplicate controls in GLO.
+Press GLO to open or close the page. Turn SELECT to scroll through Global settings. The struck-through city name is a scope cue, not a lock: PRESETS still changes the active city and its accent. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. The headings distinguish timing, display, workflow, maintenance and city actions. Generate, Delete and Reset Cities stay here as explicit project actions. Reset Current City restores its controls, stops Vocal and clears the shared Sample clip. Other cities retain their own phrases, steps and edits. Reset All Cities restores the factory cities and clears the shared clip. Radio is a separate global input. **Factory Reset** is separate: stop playback and wireless, then choose GLO → Factory Reset, press OCT+ to review and SEL to erase user data and restart. OCT− cancels. This clears city records, internal return points, saved Wi-Fi and global preferences, and session clips, voices and images. It does not erase the firmware, stock settings or radio calibration. Back up projects first and keep power connected until restart. Unowned areas are never erased. An unrecognized main save or Wi-Fi area blocks the reset; unowned optional backup slots are preserved. A reset does not delete backups exported to a computer or browser favorites. Double-tap FX for **TOOLS**, ordered Tempo, Sound, Mixer, EQ, FX, Sampler and Meters. In Tempo, KNOB1 edits CITY BPM. KNOB2 selects BPM RELEASE: AUTO returns to the starting BPM after a tempo sweep; MANUAL keeps the tempo reached. KNOB3 sets SWING (0–40%). BPM RELEASE and SWING are global but have no duplicate controls in GLO. In **TOOLS → Sound**, SELECT chooses BASS MODE or LEAD MODE; ALGORITHM switches HOLD / ALIEN for the displayed city. KNOB1 and KNOB2 also edit those two modes directly. LAYER EDIT opens the selected instrument's existing editor. The modes are saved with the city; older global overrides are not copied over existing city settings.
 
 | Row | Setting |
 | --- | --- |
 | CLOCK | Select internal timing or external sync over USB or TRS. |
-| BASS MODE / LEAD MODE | Switch the corresponding layer between HOLD and ALIEN. |
 | SKIN | Choose Prisma, Classic or Fractal. |
 | CITY COLOR | Use DEFAULT for the [city accent](skins.md) or select one of 19 global accent colors. |
 | SYSTEM | Press OCT+ for firmware, flash, memory and audio timing. Press GLO to return. |
@@ -136,14 +137,14 @@ Press GLO to open or close the page. Turn SELECT to scroll through Global settin
 | ANIMATION SPEED | Slow, Normal or Fast. |
 | COLORS | Original, City or Random. |
 | SAVER STYLE | Type (default), Logo or Custom from the Hub. |
+| START SAVER | Press OCT+ to preview the selected Saver Style. Press a key to wake. |
 | WALLPAPER | Dark (default), Light or Custom from the Hub. |
-| SILENT STARTUP | Silence the optional introduction. |
-| START SAVER | Press OCT+ to start the moving logo immediately. Press a key to wake. |
+| SILENT STARTUP | Check the box to skip the spoken introduction. |
 | RECORD MONITOR | ON auditions white keys during a take. OFF records silently. |
 | MIDI LEARN | OCT+ opens the [controller assignments](performance.md#midi). |
 | ADVANCED | OCT+ opens [Advanced](advanced.md). SELECT highlights a section, OCT+ enters, OCT- returns. Double-tap GLO from the instrument for a shortcut. |
 
-BPM Release and Swing are edited in TOOLS → Tempo and apply across cities. Other shared preferences include bass and lead modes, clock, skin, color override, record monitoring, MIDI assignments and [display settings](skins.md#display). Stop playback, disable Wi-Fi and Bluetooth and stop USB playback. Leave the panel idle for at least one second and wait for the save indicator to clear. Preferences are separate from city backups. City management rows perform actions only when confirmed.
+BPM Release and Swing are edited in TOOLS → Tempo and apply across cities. Other shared preferences include clock, skin, color override, record monitoring, MIDI assignments and [display settings](skins.md#display). Stop playback, disable Wi-Fi and Bluetooth and stop USB playback. Leave the panel idle for at least one second and wait for the save indicator to clear. Preferences are separate from city backups. City management rows perform actions only when confirmed.
 
 To generate, delete or reset, press OCT+ to open the confirmation. Press OCT+ again to proceed or OCT- to cancel.
 

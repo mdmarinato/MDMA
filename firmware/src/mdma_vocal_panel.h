@@ -4,17 +4,26 @@ static unsigned vocal_pick,vocal_len,vocal_step;
 static char vocal_draft[VOCAL_CHARS+1],vocal_clipboard[VOCAL_CHARS+1];
 static const char vocal_letters[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ -.";
 enum { VOCAL_DONE=sizeof vocal_letters-1,VOCAL_DELETE };
-static const char *const vocal_modes[]={"ONCE","LOOP","BEAT"};
+static const char *const vocal_modes[]={"PUNCH","LOOP","BEAT"};
 static const char *const vocal_labels[]={"PITCH","SPEED","CLARITY","LEVEL"};
 static bool vocal_list(void){return vocal_focus && (page==PAGE_HOME || page==PAGE_FX);}
 static void vocal_change_mode(int32_t turn)
 {
     unsigned mode=panel_cycle(vocal_mode,turn,3);
     if(mode==vocal_mode)return;
+    vocal_beat_on=false;
     vocal_mode=mode;
     vocal_send(SAY_STOP,0);
     panel_show();
 }
+static void vocal_toggle(void)
+{
+    if(vocal_mode==VOCAL_BEAT){
+        vocal_beat_on=!vocal_beat_on;
+        if(!vocal_beat_on)vocal_send(SAY_STOP,0);
+    }else vocal_send(vocal_active==SAY_TEXT?SAY_STOP:SAY_TEXT,12);
+}
+
 #include "mdma_city_session.h"
 static void vocal_seq_hit(unsigned step)
 {

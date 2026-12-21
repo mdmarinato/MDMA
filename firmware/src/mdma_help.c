@@ -25,11 +25,11 @@ static void panel_help(void)
         break;
     case PAGE_VOCAL_SEQ:
         title="VOCAL";
-        TIP("ALGORITHM","ONCE / LOOP / BEAT");
+        TIP("ALGORITHM","PUNCH / LOOP / BEAT");
         TIP("SELECT","CHOOSE BEAT STEP");
         TIP("OCT+ / WHITE KEY","TOGGLE BEAT HIT");
-        TIP("SEL","PREVIEW THE PHRASE");
-        TIP("PLAY","START / STOP GROOVE");
+        TIP("SEL","VOCAL ON / OFF");
+        TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"VOCAL ON / OFF");
         TIP("SEQ / OCT-","BACK TO LIST");
         break;
     case PAGE_SEQ:
@@ -79,7 +79,8 @@ static void panel_help(void)
                 break;
             }
             TIP("EDIT OR REC","TYPE A PHRASE");
-            TIP("SEL","FULL PHRASE / STOP");
+            TIP("SEL","VOCAL ON / OFF");
+            TIP("K1-K4","PITCH SPEED CLARITY LEVEL");
             TIP("KEYS","PITCH THE PHRASE");
             TIP("SEQ","OPEN VOCAL PATTERN");
             TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
@@ -91,12 +92,18 @@ static void panel_help(void)
         }
         if(sample_list()){
             title="SAMPLE";
+            if(!creative_ready()){
+                TIP("SEL OR REC","OPEN RADIO");
+                TIP("IN RADIO","REC TO CAPTURE AUDIO");
+                TIP("SELECT","CHOOSE A LAYER");
+                break;
+            }
             TIP("REC","OPEN CAPTURE");
             TIP("EDIT","OPEN SAMPLER");
             TIP("SEQ","FREE / DERIVE / USER");
             TIP("FX TAP / DOUBLE","EFFECTS / TOOLS");
             TIP("SEL","MUTE / RESUME");
-            TIP("KNOB 1","SAMPLE LEVEL");
+            TIP("K1-K4","LEVEL TONE LOW EQ HIGH EQ");
             TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             TIP("ALGORITHM","PATTERN MODE");
             TIP("PRESETS","CITY SETTINGS");
@@ -186,16 +193,20 @@ static void panel_help(void)
             }else if(creative_bar()){
                 TIP("KNOB 1","SAMPLE LEVEL");
                 TIP("KNOB 2","TONE");
+                TIP("KNOBS 3 / 4","LOW / HIGH EQ");
                 TIP("SEL","PLAY / MUTE");
                 TIP("REC","OPEN CAPTURE");
                 TIP("ENV THEN OCT+","CLEAR CLIP");
             }else if(sample_bank==SAMPLE_STEPS){
-                TIP("ALGORITHM / K1","FREE / DERIVE / USER");
-                TIP("DERIVE","CITY KICK PATTERN");
-                TIP("KNOB 4","DERIVE VARIATION");
-                TIP("SELECT","USER STEP 1 TO 16");
-                TIP("OCT+ / WHITE KEY","USER HIT ON / OFF");
-                TIP("KNOBS 2 TO 4","USER SLICE PITCH LEVEL");
+                TIP("ALGORITHM","FREE / DERIVE / USER");
+                if(sample_pattern.mode==SAMPLE_USER){
+                    TIP("SELECT","STEP 1 TO 16");
+                    TIP("K1 / OCT+ / KEYS","HIT ON / OFF");
+                    TIP("KNOBS 2 TO 4","SLICE PITCH LEVEL");
+                }else if(sample_pattern.mode==SAMPLE_DERIVE){
+                    TIP("DERIVE","DRUM PATTERN GATE");
+                    TIP("KNOB 4","DERIVE VARIATION");
+                }else TIP("FREE","NO STEP GATE");
                 TIP("SEL","PLAY / MUTE SAMPLE");
                 TIP("SEQ","RETURN TO CHOP");
             }else{
@@ -245,7 +256,11 @@ static void panel_help(void)
         }
         TIP("OCT-","CANCEL OR GO BACK");
         TIP("PRESETS","CHANGE CITY");
-        if(advanced_row==ADV_BATTERY){
+        if(advanced_row==ADV_CITY_SOUND && advanced_detail){
+            TIP("SELECT","BASS, LEAD OR LAYER EDIT");
+            TIP("ALGORITHM","HOLD / ALIEN FOR THIS CITY");
+            TIP("OCT+","OPEN LAYER EDIT");
+        }else if(advanced_row==ADV_BATTERY){
             TIP("LEVEL","ESTIMATED PERCENTAGE");
             TIP("POWER","CHARGER STATUS");
             TIP("USB POWER","CHARGE NOT REPORTED");
@@ -254,8 +269,7 @@ static void panel_help(void)
             TIP("OCT+",bt_role==BT_HEADPHONES?"SCAN OR CONNECT":bt_role==BT_MIDI?"ENABLE BLE MIDI":"ENABLE OR PAIR");
             TIP("ENV","DISABLE BLUETOOTH");
         }else if(advanced_row==ADV_WIFI){
-            TIP("RADIO LOGIN","WEB LINK AND CODE");
-            TIP("ENV","CLOSE RADIO LOGIN");
+            TIP("OPEN RADIO","LINK AND CODE IN RADIO");
             TIP("UDP AUDIO","SEND FROM COMPUTER");
         }else if(advanced_row==ADV_RADIO){
             if(radio_screen==RADIO_KEYBOARD){
@@ -311,7 +325,7 @@ static void panel_help(void)
         }else if(global_row==GLO_LAUNCH){
             TIP("OCT+","PREVIEW SCREEN SAVER");
             TIP("ANY CONTROL","RETURN TO PANEL");
-        }else if(global_row>=GLO_SAVER && global_row<GLO_LAUNCH){
+        }else if(global_row>=GLO_SAVER && global_row<=GLO_SILENT){
             TIP("ALGORITHM","CHANGE VALUE");
             TIP("IDLE TIME","MINUTES WITHOUT INPUT");
             TIP("ANY CONTROL","RETURN TO PANEL");

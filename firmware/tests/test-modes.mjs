@@ -109,10 +109,13 @@ for (const [row,name] of pages.entries()) {
   tap(1);advance(500);
   assert.equal(cityStroke(), !cityTool, name+' detail strike does not match scope');
   if(name==='Sound'){
-    assert.notEqual(screen(),confirmation,'Sound did not enter the existing editor');
-    tap(6);advance(120);assert.equal(screen(),confirmation,'Sound did not return to TOOLS');
+    assert.notEqual(screen(),confirmation,'Sound did not enter its detail page');
+    x.fm1_enc(0,2);advance(120);
+    const detail=screen();tap(1);assert.notEqual(screen(),detail,'LAYER EDIT did not open');
+    tap(6);advance(120);assert.equal(screen(),detail,'LAYER EDIT did not return to Sound');
+    tap(0);advance(120);assert.equal(screen(),confirmation,'Sound did not return to TOOLS');
     tap(8);advance(120);assert.equal(screen(),home);
-    console.log('Sound editor returned to TOOLS. Five save pairs checked.');
+    console.log('Sound and Layer Edit returned to TOOLS. Five save pairs checked.');
     for(const [i,label] of before.entries())assert.deepEqual(saves()[i],label);
     continue;
   }

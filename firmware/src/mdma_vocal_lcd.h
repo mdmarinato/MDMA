@@ -64,5 +64,5 @@ static void panel_vocal_sequence(void)
         panel_text(224,y+12,1,ink,ALIGN_RIGHT,number);
         reader_focus(k,false);
     }
-    panel_hint(beat?"OCT+ HIT   SEL PREVIEW   SEQ BACK":"ALGO MODE   SEL PREVIEW   SEQ BACK",PANEL_OFF);
+    panel_hint(beat?"OCT+ HIT   SEL ON / OFF   SEQ BACK":"ALGO MODE   SEL ON / OFF   SEQ BACK",PANEL_OFF);
 }
