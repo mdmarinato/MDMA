@@ -135,6 +135,8 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     for (uint32_t i=0; i<n; ++i) {
         int l=0,right=0;
         if (!primed || fill<2) {
+            /* Only a running stream can leave a stale interpolation tail. */
+            if(primed)r+=fill;
             phase=primed=0;
             capture_source_lost();
             if(!playing)break;

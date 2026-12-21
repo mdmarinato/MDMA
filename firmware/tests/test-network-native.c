@@ -174,6 +174,27 @@ int main(void)
     mdma_network_mix(audio,1,2048);
     assert(primed && write_at-read_at==4096);
     hub_audio(0,0);assert(!listening && write_at==read_at);
+    /* Starve a primed stream, then restart without an explicit stop.
+     * Preserve a one-frame startup packet but discard the old interpolation tail. */
+    memset(block,0x33,sizeof block);
+    hub_audio(block,sizeof block);
+    hub_audio(block,sizeof block);
+    for(unsigned i=0;i<17;i++){
+        int32_t out[512]={0};
+        mdma_network_mix(out,256,4096);
+        if(!i)assert(out[0]==0x3333 && out[1]==0x3333);
+    }
+    assert(!primed);
+    hub_audio(packet,4);
+    int32_t fresh[2]={0};
+    mdma_network_mix(fresh,1,4096);
+    assert(!primed && !fresh[0] && !fresh[1]);
+    memset(block,0,sizeof block);
+    hub_audio(block,sizeof block);
+    hub_audio(block,sizeof block-4);
+    mdma_network_mix(fresh,1,4096);
+    assert(primed && fresh[0]==32767 && fresh[1]==-32768);
+    hub_audio(0,0);
     /* Exercise wraparound, underflow, a stalled DAC and stop/start during
      * a long HTTP stream at the FM-1 256-frame quantum. */
     read_at=write_at=UINT32_MAX-1000;

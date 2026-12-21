@@ -99,9 +99,25 @@ int main(void){
     start=btr_r;
     mdma_bt_mix(out,256);
     assert(btr_r-start==278 && out[0]==-32768 && out[511]==32766);
-    btr_w=btr_r+1;
-    mdma_bt_mix(out,256);
-    assert(!btr_primed && !btr_phase && btr_r==btr_w-1);
+    for(unsigned rate=44100;rate<=48000;rate+=3900){
+        btr_rate=rate;
+        btr_r=UINT32_MAX;
+        btr_w=0;
+        btr_pcm[BTR_RING-1][0]=-30000;
+        out[0]=42;out[1]=-42;
+        mdma_bt_mix(out,1);
+        assert(!btr_primed && !btr_phase && out[0]==42 && out[1]==-42);
+        for(unsigned i=0;i<BTR_TARGET;i++){
+            btr_pcm[i][0]=12000;
+            btr_pcm[i][1]=-6000;
+        }
+        btr_w=1;
+        mdma_bt_mix(out,1);
+        assert(!btr_primed && out[0]==42);
+        btr_w=BTR_TARGET;
+        mdma_bt_mix(out,1);
+        assert(btr_primed && out[0]==6042 && out[1]==-3042);
+    }
     mdma_bt_enable(0);
     brl.closing=1;
     assert(!strcmp(mdma_bt_status(),"CLOSING"));

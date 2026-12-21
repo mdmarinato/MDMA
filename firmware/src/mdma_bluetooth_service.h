@@ -91,7 +91,8 @@ void mdma_bt_mix(int32_t *out,uint32_t n)
     btr_servo+=(err*256-btr_servo)/32;
     uint32_t step=(btr_rate==48000?71332:65536)+btr_servo/256;
     while(n--){
-        if(w-r<2){btr_primed=0;btr_phase=0;break;}
+        /* Discard only the orphan from this snapshot after a real underrun. */
+        if(w-r<2){r=w;btr_primed=0;btr_phase=0;break;}
         const int16_t *a=btr_pcm[r&(BTR_RING-1)],*b=btr_pcm[(r+1)&(BTR_RING-1)];
         int32_t t=btr_phase>>1;
         for(unsigned ch=0;ch<2;ch++)
