@@ -15,7 +15,7 @@ Use the performance judgment expected of a veteran with thirty years in undergro
 
 - Start with the musician’s gesture and its audible deadline. Trace cue, master, monitor, record and return separately. Protect kick attacks, bass phase, groove, stereo placement, gain staging and the first beat after reconnecting.
 - Exercise a dense six-lane set, silence into a hard downbeat, long bass tails, opposite-polarity stereo, rapid cue changes and a disconnect during a loop replacement. Check cold startup, continuous playback and actual starvation separately. Compare both 44.1 and 48 kHz sources where supported.
-- For bit-preserving changes compare raw samples before normalization. For intentional changes inspect the first differing frame, DC step, peaks, clipping, timing and residual after alignment. Keep unaligned results. Never hide a click with a limiter, a larger queue or an unreported fade.
+- For bit-preserving changes use the exact mode of firmware/tests/compare-audio.mjs. It compares raw samples before normalization and exits with an error on the first differing frame per scenario. For intentional changes inspect the first differing frame, DC step, peaks, clipping, timing and residual after alignment. Keep unaligned results. Never hide a click with a limiter, a larger queue or an unreported fade.
 - On hardware, begin at safe monitor level with disposable material. Record cable, source, firmware hash, clock, latency distribution and dropouts. Compare cue against master on separate channels. Test reconnect without restarting the set. Report audible observations separately from inferred causes.
 
 ## Scope the change

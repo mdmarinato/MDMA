@@ -7,9 +7,9 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 
 const [dist, reference, candidate, output, option, clock='100'] = process.argv.slice(2);
-assert(dist && reference && candidate, 'Usage: compare-audio.mjs EMU_DIR REFERENCE CANDIDATE [OUTPUT_DIR] [matrix|live|baseline] [60|100]');
+assert(dist && reference && candidate, 'Usage: compare-audio.mjs EMU_DIR REFERENCE CANDIDATE [OUTPUT_DIR] [matrix|live|baseline|exact] [60|100]');
 assert(['60','100'].includes(clock));
-assert(!option || ['matrix','live','baseline'].includes(option),'Unknown comparison mode');
+assert(!option || ['matrix','live','baseline','exact'].includes(option),'Unknown comparison mode');
 const {jitImports} = await import(pathToFileURL(resolve(dist, 'jit.js')));
 const wasm = await WebAssembly.compile(readFileSync(resolve(dist, 'fm1_web.wasm')));
 const db = x => +(20*Math.log10(x)).toFixed(2);
@@ -114,11 +114,15 @@ for(const scenario of option==='live'?['six']:['play','six']){
     assert(changed,'EDIT gestures did not change the mix');
     assert.equal(b.metrics.clipped,0);
   }
-  if(option==='baseline'){
+  if(option==='baseline'||option==='exact'){
     // Compare raw samples before RMS matching or WAV quantization. The
     // adaptive guard may switch modes at different times on different builds.
     assert.equal(a.pcm.length,b.pcm.length);
     const first=a.pcm.findIndex((v,i)=>v!==b.pcm[i]);
+    if(option==='exact' && first>=0){
+      console.error(`${scenario}: PCM mismatch at frame ${first>>1}, channel ${first%2?'R':'L'} (${a.pcm[first]} vs ${b.pcm[first]})`);
+      process.exitCode=1;
+    }
     const delta=20*Math.log10(b.rms/a.rms);
     console.log(JSON.stringify({scenario,clockMHz:+clock,frames:a.pcm.length/2,
       identical:first<0,firstChangedFrame:first<0?null:Math.floor(first/2),rmsDeltaDb:+delta.toFixed(4)}));
