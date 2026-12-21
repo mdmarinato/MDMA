@@ -90,6 +90,90 @@ static void test_sample(void)
     sample_pattern.mode=SAMPLE_FREE;
 }
 
+static void test_radio_bar(void)
+{
+    hub_audio(0,0);
+    constant(10000,20000);
+    mdma_radio_level=100;
+    hub_audio(block,sizeof block);hub_audio(block,sizeof block);
+    creative_set(CREATIVE_MIX,127);creative_set(CREATIVE_TONE,127);
+    render();
+    assert(creative_capture_bar(240,1));
+    render();assert(creative_bar_waiting() && !bar.progress);
+    creative_step(31,0,0,0,0,0);render();assert(!creative_bar_waiting() && bar.progress==225);
+    for(unsigned i=0;i<175 && !creative_ready();i++){
+        if((i&7u)==0)hub_audio(block,sizeof block);
+        render();
+    }
+    assert(creative_ready() && bar.frames==44100);
+    hub_audio(0,0);
+    const unsigned offset=bar.offset;
+    render();assert(bar.offset==(offset+256)%44100);
+    assert(mix[511]>14500 && mix[511]<15500);
+    assert(creative_action(CREATIVE_CLEAR) && !creative_ready());
+}
+
+static void test_bar_capture(void)
+{
+    creative_set(CREATIVE_MIX,127);creative_set(CREATIVE_TONE,127);
+    for(unsigned tempo=60;tempo<=240;tempo++){
+        listening=primed=1;
+        assert(creative_capture_bar(tempo,1) && creative_bar_waiting());
+        int l=17000,r=13000;
+        clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+        assert(!bar.progress && !creative_ready());
+        creative_step(4,0,0,0,0,0);
+        assert(bar_start==5);
+        bar_armed=0;bar_start=0;
+        unsigned expected=(44100u*240u+tempo/2)/tempo;
+        assert(bar.frames==expected);
+        for(unsigned i=0;i<expected;i++){
+            l=17000;r=13000;clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+            assert(creative_ready()==(i+1==expected));
+        }
+        assert(creative_state()==CREATIVE_LOOP && bar.count<=BAR_CAPACITY);
+        assert(creative_bar() && !creative_midi_chop(60,100));
+        assert(!creative_action(CREATIVE_GRAIN));
+        int lo,hi;creative_wave(0,56,&lo,&hi);assert(lo==0 && hi>14600 && hi<15400);
+        for(unsigned i=0;i<expected;i++){
+            assert(bar.offset==i);
+            l=r=0;clip_process(CREATIVE_LOOP,&l,&r,128,128);
+            assert(l==r);
+            if(i>BAR_FADE && i+BAR_FADE<expected)assert(l==hi);
+        }
+        assert(bar.offset==0 && bar.index==0);
+    }
+    assert(creative_capture_bar(120,1));
+    creative_transport(0);assert(!creative_bar_waiting() && !creative_ready());
+    assert(creative_action(CREATIVE_CAPTURE));
+    for(unsigned i=0;i<4u*CLIP_LEN;i++){
+        int l=17000,r=13000;clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+    }
+    assert(creative_ready() && !creative_bar());
+    for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==15000);
+    creative_set(CREATIVE_PITCH,12);creative_set(CREATIVE_START,0);
+    creative_set(CREATIVE_LENGTH,127);creative_set(CREATIVE_REVERSE,0);
+    clip.bend=190;clip.pan=60;
+    assert(creative_midi_chop(60,100));
+    assert(!clip.bend && !clip.pan);
+    clip_region(0);
+    unsigned heard=0,i=0;
+    for(;i<20000 && chop_active;i++){
+        int l=0,r=0;clip_process(CREATIVE_LOOP,&l,&r,128,128);
+        heard+=l!=0;
+    }
+    assert(i>=4u*CLIP_LEN-4 && i<=4u*CLIP_LEN+4 && heard>16000);
+    assert(creative_state()==CREATIVE_LIVE && creative_ready());
+    assert(creative_midi_chop(72,100));
+    clip_region(0);
+    i=0;
+    for(;i<12000 && chop_active;i++){
+        int l=0,r=0;clip_process(CREATIVE_LOOP,&l,&r,128,128);
+    }
+    assert(i>=2u*CLIP_LEN-2 && i<=2u*CLIP_LEN+2);
+    puts("CHOP MIDI one-shot, unchanged short PCM and 181 exact 4/4 Loop lengths passed");
+}
+
 int main(void)
 {
     assert(!creative_ready() && creative_state()==CREATIVE_LIVE);
@@ -151,4 +235,6 @@ int main(void)
     listen_set(0);
     assert(creative_state()==CREATIVE_LIVE && !creative_ready());
     puts("Radio sampler, loop, Lorenz grains, trim, slices, user/derived gates, UDP cancellation and clearing passed");
+    test_radio_bar();
+    test_bar_capture();
 }

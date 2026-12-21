@@ -31,7 +31,7 @@ The rest of this review applies only to **MDMA 0.8.6-rc1**.
 | Area | Checked in software | Confirm on the FM-1 |
 | --- | --- | --- |
 | LIST, MAP, MIXER | Pending city feedback, skin changes, live/static map, six layers, stage banks, mixer tools, A/B and encoder page | Check button timing, LEDs, knob acceleration, dim text and contrast in daylight. Listen for clicks at scene changes. |
-| EDIT, SOUND, FX, EQ | Six layer pages, parameter values, quick banks, route and envelope shortcuts and hold/release gestures | Verify EDIT alone, EDIT + FX, EDIT + knob, LFO and ENV tap versus hold. Compare the restored mix by ear. |
+| EDIT, SOUND, FX, EQ | Six layer pages, parameter values, quick banks, route and envelope shortcuts and hold/release gestures | Verify EDIT alone, EDIT + FX, FX hold + knob, LFO and ENV tap versus hold. Compare the restored mix by ear. |
 | SEQ, ARP, SCALE | Drum and melodic steps, held-step banks, draft audition and cancellation, direct play, copy, paste, undo, redo and fills | Check held chords, fast key release, step selection and tempo sweep. Repeat with USB and TRS clock. |
 | Performance tools | Routes, Envelope, Tuning, Mutes, Scope, Studio, Levels and System. Layer labels and OCT- / OCT+ follow the selected layer. | Confirm a layer change preserves the tuning pitch, mute group and trace. Tuning applies across pitched layers. Scope shows the complete mix. |
 | GLO, SAVE, MIDI LEARN | Fourteen rows, inline headings, six visible settings, rail and footer, review dialogs, factory protections, record monitor, assignment and cancellation | Check long names, slow and fast SELECT, first and last rows, generated cities and a copy of a project. Reopen help during a confirmation. |

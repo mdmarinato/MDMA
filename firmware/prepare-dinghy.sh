@@ -21,6 +21,14 @@ git apply "$package/patches/dinghy.patch"
 git apply "$package/patches/usb.patch"
 git apply "$package/patches/fault-report.patch"
 git apply "$package/patches/lcd-st7789v.patch"
+# Use otherwise unallocated SRAM after the copied RAM code for the session loop.
+python3 - <<'LINK'
+from pathlib import Path
+p=Path("firmware/app.ld")
+s=p.read_text()
+line=next(line for line in s.splitlines() if "_rt_load = LOADADDR(.ram_text)" in line)
+p.write_text(s.replace(line,line+"\n    .loop_audio (NOLOAD) : { _loop_start = .; *(.loop_audio) . = ALIGN(4); _loop_end = .; } > RAMTEXT",1))
+LINK
 cp "$package"/src/*.c "$package"/src/*.h firmware/src/
 cp "$package"/tools/*.py "$package"/tools/*.cjs tools/
 node tools/mdma_patterns.cjs "$package/stable-v0.5.html"

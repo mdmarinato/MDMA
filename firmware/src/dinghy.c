@@ -17,6 +17,7 @@ static void access_drain(void);
 #include "platform.c"
 #include "mdma_ble.h"
 #include "mdma_midi_monitor.h"
+#include "mdma_creative.h"
 #include <stdbool.h>
 #if BOARD_SMK37
 #include "smk_wheel.h"
@@ -100,7 +101,7 @@ static void stop(uint32_t note) { stop_from(note, 0); }
 static int quiet(void)
 {
 #ifdef MDMA_PANEL_LCD
-    if(vocal_active || sample_pattern.solo)return 0;
+    if(vocal_active || sample_pattern.solo || creative_state()!=CREATIVE_LIVE)return 0;
 #endif
     return !voice.gate && !groove_enabled && !groove_sounding;
 }
@@ -270,6 +271,13 @@ static void midi_in(void)
         if (set.ch && (st & 15u) != set.ch - 1u) continue;      /* not our channel */
         const unsigned source = 1u + ((unsigned)src - 1u) * 16u + (st & 15u);
         #ifdef MDMA_PANEL_LCD
+        #if MDMA_NETWORK
+        if((ty==0x90u || ty==0x80u) && (st&15u)==6 && !qa_save_pending &&
+           creative_midi_chop(d1,ty==0x90u?d2:0)){
+            midi_src=(uint32_t)src;
+            continue;
+        }
+        #endif
         if((ty==0x90u||ty==0x80u) && (st&15u)<6){
             const unsigned id=(source<<8)+d1;
             if(ty==0x90u&&d2&&!qa_save_pending){
@@ -439,10 +447,10 @@ static void app_main(void)
             panel_city_poll();
             if(touched)splash=false;
             /* The knob scan precedes the button edges. Treat EDIT and a
-             * detent sampled together as a gesture from the first click. */
+             * detent sampled together before routing either one. */
             if(!vocal_list() && !sample_list() && mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
             static bool fx_down;
-            if(!vocal_list() && !sample_list() && !fx_down && (fm1_in.buttons&(1u<<BTN_FX)) &&
+            if(!vocal_typing && !fx_down && (fm1_in.buttons&(1u<<BTN_FX)) &&
                !(fm1_in.buttons&(1u<<BTN_GLO)))panel_begin_fx();
             fx_down=!!(fm1_in.buttons&(1u<<BTN_FX));
             panel_scan_knobs();
@@ -601,7 +609,7 @@ static void app_main(void)
         fm1_led_key(BTN_FX, fx_held || (mix_page() && (knob_bank==BANK_FX || knob_bank==BANK_EQ || knob_bank==BANK_COLOR)) ||
                     (page==PAGE_ADVANCED && advanced_detail && (advanced_row==ADV_FX || advanced_row==ADV_EQ)));
         fm1_led_key(BTN_SEQ, page == PAGE_SEQ || (sample_editor() && sample_bank==SAMPLE_STEPS) || fill_active || fill_queued);
-        fm1_led_key(BTN_EDIT, page == PAGE_EDIT || sound_bank() || gesture_active || live_ready);
+        fm1_led_key(BTN_EDIT, page == PAGE_EDIT || sound_bank());
         fm1_led_key(BTN_REC,take_active || creative_state()==CREATIVE_CAPTURE);
         fm1_led_key(BTN_LFO,(page==PAGE_LAB && lab_tab==LAB_MATRIX) || (mix_page() && knob_bank==BANK_LFO));
         fm1_led_key(BTN_ENV,(page==PAGE_LAB && lab_tab==LAB_ENV) || (mix_page() && knob_bank==BANK_ENV));

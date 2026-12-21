@@ -9,7 +9,7 @@ enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, P
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
 enum { REC_IDLE, REC_TAKE, REC_TOOL, REC_MAP };
-enum { TOOL_HOLD_MS=350 };
+enum { TOOL_HOLD_MS=350,LIVE_FX_HOLD_MS=250 };
 static unsigned rec_gesture,tool_choice;
 static bool tool_menu,motion_menu;
 static uint32_t rec_at;
@@ -22,7 +22,7 @@ static const char *const bank_names[BANK_COUNT+1]={
     "MIX","FX","EQ","SOUND","ENV","LFO","COLOR","STUDIO"};
 static unsigned knob_bank,bank_return[BANK_COUNT],detail_return;
 static unsigned fx_choice;
-static bool fx_held,fx_picker,glo_held,live_ready;
+static bool fx_held,fx_used,fx_picker,glo_held,live_ready;
 static uint32_t glo_at,glo_release_at;
 static bool glo_tapped,glo_shortcut_used;
 enum { HELP_HOLD_MS=500, GLO_DOUBLE_MS=330 };
@@ -498,7 +498,8 @@ static void panel_begin_edit(void)
 
 static void panel_begin_fx(void)
 {
-    if(fx_held || edit_held || glo_held || mix_calibration || !mix_page())return;
+    if(fx_held || edit_held || glo_held || mix_calibration || !mix_page() || panel_modal())return;
+    gesture_cancelled=fx_used=false;
     fx_held=true;fx_choice=knob_bank;fx_at=fm1_ms;
 }
 
@@ -511,15 +512,22 @@ static void panel_preset_only(void)
 static void panel_scan_knobs(void)
 {
     const int32_t select=fm1_enc_take(ENC_SELECT);
-    if(select){glo_tapped=fx_tapped=false;session_fx_state=SESSION_FX_IDLE;}
+    if(select){glo_tapped=fx_tapped=false;if(!fx_held)session_fx_state=SESSION_FX_IDLE;}
     if(glo_held || fx_held){
-        if(fx_held && select && !glo_held){
-            fx_picker=true;
+        if(fx_held && select && !glo_held && !fx_used){
+            fx_picker=true;live_ready=false;
+            session_fx_state=SESSION_FX_IDLE;
             fx_choice=panel_cycle(fx_choice,select,BANK_COUNT+1);
             panel_show();
         }
         fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
-        for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
+        for(unsigned k=0;k<4;k++){
+            int motion=fm1_enc_take(ENC_KNOB1+k);
+            if(motion && fx_held && !glo_held && !fx_picker){
+                fx_tapped=false;session_fx_state=SESSION_FX_IDLE;
+                reader_knob(k);gesture_turn(k,motion);
+            }
+        }
         return;
     }
     if(vocal_typing){vocal_knobs(select);return;}
@@ -528,7 +536,7 @@ static void panel_scan_knobs(void)
             if(advanced_row==ADV_MONITOR)monitor_view=panel_cycle(monitor_view,select,MON_END);
             else if(advanced_row==ADV_SAMPLER){
                 if(sample_bank==SAMPLE_STEPS){
-                    if(sample_pattern.mode==SAMPLE_USER)sample_step=panel_cycle(sample_step,select,16);
+                    if(sample_pattern.mode==SAMPLE_USER && !creative_bar())sample_step=panel_cycle(sample_step,select,16);
                 }
                 else sample_choice=panel_cycle(sample_choice,select,SAMPLE_ACTIONS);
                 clear_armed=false;
@@ -810,7 +818,7 @@ static void panel_scan_knobs(void)
             else continue;
             panel_show();
         } else if(edit_held && mix_page() && !(page==PAGE_MIX && mix_calibration)){
-            gesture_turn(knob,motion);
+            edit_used=true; /* Holding EDIT must not touch the resting mix. */
         } else if(mix_page() && !mix_calibration && knob_bank>=BANK_ENV){
             if(knob_bank==BANK_COLOR)
                 studio[DRUM_BODY+knob]=groove_adjust(studio[DRUM_BODY+knob],motion,0,127);
@@ -971,6 +979,12 @@ static void panel_advanced_buttons(uint32_t b)
     }else if(sample_editor() && b==(1u<<BTN_FX)){
         clear_armed=false;
         router_extra=1;advanced_row=ADV_FX;
+    }else if(sample_editor() && b==(1u<<BTN_ENV)){
+        sample_capture_loop=!sample_capture_loop;
+        clear_armed=false;
+        panel_feedback(sample_capture_loop?"CAPTURE LOOP 4/4":"CAPTURE CHOP 0.37S");
+    }else if(sample_editor() && b==(1u<<BTN_REC)){
+        sample_apply(CREATIVE_CAPTURE);
     }else if(sample_editor() && b==(1u<<BTN_PLAY)){
         sample_play();
     }else if(sample_editor() && b==(1u<<BTN_SEQ)){
@@ -983,6 +997,9 @@ static void panel_advanced_buttons(uint32_t b)
     }else if(wifi){
         if(!network_buttons(b)){network_close();advanced_detail=false;}
     }else if(b==(1u<<BTN_OCT_DOWN)){
+        if(sample_editor() && creative_bar() && creative_state()==CREATIVE_CAPTURE){
+            creative_action(CREATIVE_CLEAR);panel_show();return;
+        }
         if(advanced_detail && advanced_row==ADV_SAMPLER && clear_armed){
             clear_armed=false;panel_show();return;
         }
@@ -1177,6 +1194,44 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         return false;
     }
     if(vocal_typing){vocal_input(b);return false;}
+    const bool session_layer=sample_list() || vocal_list();
+    if(b==fx_key)panel_begin_fx();
+    if(fx_held && (b&~fx_key)){
+        gesture_end();fx_held=fx_picker=live_ready=false;panel_show();
+    }
+    if(fx_held){
+        const bool long_press=fx_used || fm1_ms-fx_at>=LIVE_FX_HOLD_MS;
+        if(released&fx_key){
+            fx_held=false;
+            if(fx_picker){
+                session_fx_state=SESSION_FX_IDLE;
+                fx_tapped=false;
+                if(fx_choice==BANK_COUNT){studio_page=9;open_lab(LAB_STUDIO,page);}
+                else select_bank(fx_choice);
+            }else if(long_press){
+                session_fx_state=SESSION_FX_IDLE;
+                fx_tapped=false;gesture_end();
+                live_ready=false;panel_show();
+            }else if(session_layer){
+                panel_session_fx(b,released);
+            }else if(fx_tapped && fx_at-fx_tap_at<=FX_DOUBLE_MS &&
+                     page==fx_first_page && knob_bank==fx_next_bank){
+                bank_return[fx_next_bank]=fx_next_return;
+                knob_bank=fx_first_bank;knob_context=~0u;fx_tapped=false;
+                panel_fx_menu();
+            }else{
+                fx_tapped=true;fx_tap_at=fm1_ms;fx_first_page=page;fx_first_bank=knob_bank;
+                fx_next_bank=knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_FX;
+                fx_next_return=bank_return[fx_next_bank];
+                select_bank(fx_next_bank);
+            }
+            fx_picker=false;
+        }else if(long_press && !fx_picker){
+            if(!live_ready){live_ready=true;panel_show();}
+            session_fx_state=SESSION_FX_IDLE;
+        }else if(session_layer && !fx_picker)panel_session_fx(b,released);
+        return false;
+    }
     if(panel_session_fx(b,released))return false;
     if(!vocal_list())vocal_focus=false;
     if(vocal_list() && b){
@@ -1211,7 +1266,6 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         router_extra=1;sample_focus=false;panel_show();
     }
     if(b&edit_key)panel_begin_edit();
-    if(fx_held && (b&~fx_key)){fx_held=fx_picker=false;panel_show();}
     if(edit_held && mix_page() && !mix_calibration &&
        (b&(fx_key|(1u<<BTN_ENV)|(1u<<BTN_LFO)))){
         gesture_end();live_ready=false;edit_used=true;
@@ -1220,44 +1274,14 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         else open_lab((b&(1u<<BTN_ENV))?LAB_ENV:LAB_MATRIX,page);
         return false;
     }
-    if((b&fx_key) && mix_page() && !mix_calibration)panel_begin_fx();
-    if(fx_held){
-        if(released&fx_key){
-            fx_held=false;
-            if(fx_picker || fm1_ms-fx_at>=TOOL_HOLD_MS){
-                fx_tapped=false;
-                if(fx_choice==BANK_COUNT){studio_page=9;open_lab(LAB_STUDIO,page);}
-                else select_bank(fx_choice);
-            }else if(fx_tapped && fx_at-fx_tap_at<=FX_DOUBLE_MS &&
-                     page==fx_first_page && knob_bank==fx_next_bank){
-                /* Keep single FX taps immediate. Undo their bank focus
-                 * only on a deliberate double; no synthesis was edited. */
-                bank_return[fx_next_bank]=fx_next_return;
-                knob_bank=fx_first_bank;knob_context=~0u;fx_tapped=false;
-                panel_fx_menu();
-            }else{
-                fx_tapped=true;fx_tap_at=fm1_ms;fx_first_page=page;fx_first_bank=knob_bank;
-                fx_next_bank=knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_FX;
-                fx_next_return=bank_return[fx_next_bank];
-                select_bank(fx_next_bank);
-            }
-            fx_picker=false;
-        }else if(!fx_picker && fm1_ms-fx_at>=TOOL_HOLD_MS){
-            fx_picker=true;panel_show();
-        }
-        return false;
-    }
     if(page!=PAGE_MIDI)learn_armed=false;
     if(page!=PAGE_MIX)mix_calibration=false;
     const uint32_t end_gesture=(1u<<BTN_LFO)|(1u<<BTN_ENV)|(1u<<BTN_HOME)|(1u<<BTN_GLO)|(1u<<BTN_ARP)|
         (1u<<BTN_SEQ)|(1u<<BTN_SAVE)|(1u<<BTN_SEL)|(1u<<BTN_PLAY)|(1u<<BTN_REC);
-    if((released&edit_key) || (b&end_gesture)){
+    if(b&end_gesture){
         gesture_end();
         if(live_ready){live_ready=false;panel_show();}
         if(edit_held && (b&end_gesture))edit_used=true;
-    }else if(edit_held && !edit_used && mix_page() && !mix_calibration && !live_ready &&
-             fm1_ms-edit_at>=250u){
-        live_ready=true;panel_show();
     }
     /* SAVE and ARP can return before the regular EDIT release handler. */
     if(gesture_cancelled && (released&(1u<<BTN_EDIT)))edit_held=false;

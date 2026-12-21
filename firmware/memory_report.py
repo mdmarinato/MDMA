@@ -10,7 +10,7 @@ def measure(compiler, build):
     addresses, sizes = {}, {}
     for line in table.splitlines():
         fields = line.split()
-        if len(fields) >= 4 and fields[-3] in (".text", ".data", ".bss", ".pool", ".ram_text", "*ABS*"):
+        if len(fields) >= 4 and fields[-3] in (".text", ".data", ".bss", ".pool", ".ram_text", ".loop_audio", "*ABS*"):
             addresses[fields[-1]] = int(fields[0], 16)
             sizes[fields[-1]] = int(fields[-2], 16)
 
@@ -35,7 +35,7 @@ def measure(compiler, build):
             limits[fields[0]] = int(fields[2], 16)
     regions = {
         "Application": ((build / "dinghy.bin").stat().st_size, limits["XIP"]),
-        "RAM code": (span("rt_end", "rt_start"), limits["RAMTEXT"]),
+        "RAM code and Loop buffer": (span("loop_end", "rt_start"), limits["RAMTEXT"]),
         "Data and BSS": (span("bss_end", "data_start"), limits["RAM"]),
         "Pool": (span("pool_end", "pool_start"), limits["POOL"]),
     }
@@ -46,7 +46,7 @@ def measure(compiler, build):
     groups = {
         "LCD canvas": ["cv_px"],
         "Delay and room": ["delay_line", "room_lines", "fdn_line", "delivery.ring"],
-        "Audio buffers": ["abuf", "ua_ring", "mdma_usb_ring", "btr_pcm", "samples"],
+        "Audio buffers": ["clip_store", "abuf", "ua_ring", "mdma_usb_ring", "btr_pcm", "samples"],
         "DMA": ["mdma_usb_dma", "wifi_rxb", "wifi_txb"],
         "Voice pools": ["drum_pool", "plucks", "sparks_pool"],
         "Storage": ["groove_store", "storage_wire", "stored_rows", "project_work",

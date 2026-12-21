@@ -58,6 +58,12 @@ static uint32_t pack_controls(const uint8_t *v)
 #ifdef MDMA_PANEL_LCD
 static bool gesture_active;
 static int live_gesture[4];
+static void live_wet_offsets(uint32_t *target,unsigned layer)
+{
+    strip_add(target,4+FX_DLY,live_gesture[1]/(layer<2?3:2));
+    strip_add(target,4+FX_REV,live_gesture[2]/(layer<2?3:2));
+    strip_add(target,4+FX_SAT,live_gesture[3]/2);
+}
 #endif
 static void panel_publish_layer(unsigned layer)
 {
@@ -70,9 +76,7 @@ static void panel_publish_layer(unsigned layer)
     if(gesture_active){
         const int tone=live_gesture[0];
         strip_add(target,MIX_FLT,tone/(layer<2 && tone>0?4:2));
-        strip_add(target,4+FX_DLY,live_gesture[1]/(layer<2?3:2));
-        strip_add(target,4+FX_REV,live_gesture[2]/(layer<2?3:2));
-        strip_add(target,4+FX_SAT,live_gesture[3]/2);
+        live_wet_offsets(target,layer);
     }
 #endif
     mix_controls[layer]=target[0];
@@ -172,7 +176,10 @@ static void mixer_slew(void)
         uint32_t target[]={stage_enabled?stage_mix[l]:mix_controls[l],stage_enabled?stage_fx[l]:fx_controls[l]};
 #ifdef MDMA_PANEL_LCD
         uint32_t recorded=scene_effects(l);
-        if(recorded)target[1]=recorded&0x7f7f7f7fu;
+        if(recorded){
+            target[1]=recorded&0x7f7f7f7fu;
+            if(gesture_active)live_wet_offsets(target,l);
+        }
 #endif
         if(!l && (groove_enabled&1u)){
             for(unsigned k=0;k<4;k++)if(drum_lock[k]){

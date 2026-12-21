@@ -21,16 +21,16 @@ On LIST turn SELECT to **VOCAL**, directly below SAMPLE. EDIT opens a 40-charact
 
 ## Sampler
 
-**First loop.** Play a station or local WAV in the Hub. From LIST, turn SELECT to SAMPLE and tap REC. The FM-1 records about 0.37 seconds and loops it. Back on the SAMPLE row, use KNOB1 to blend the live source with the loop and SEL to toggle playback. Open **TOOLS → Sampler**, press EDIT until **TRIM**, then adjust Start, Length, Reverse or Pitch. Start in FREE before using DERIVE (drum-derived timing) or USER (manual steps). There is one shared recording in RAM; it clears at power-off.
+**First loop.** Play a station or local WAV in the Hub. From LIST, turn SELECT to SAMPLE and tap REC. CHOP records about 0.37 seconds and previews the clip. Back on the SAMPLE row, use KNOB1 to blend the live source with the loop and SEL to toggle playback. Open **TOOLS → Sampler**, press EDIT until **CHOP**, then adjust Start, Length, Reverse or Pitch. The waveform highlights the selected region; the adjacent curve displays the TONE filter response. Start in FREE before using DERIVE (drum-derived timing) or USER (manual steps). There is one shared recording in RAM; it clears at power-off.
 
-Each city has its own edit controls, step pattern and FX. All cities use one shared 4,096-sample recording. Capturing again replaces that recording everywhere. Session edits and clips disappear at power off. Use PRESETS to switch cities in LIST and in the editor. ALGORITHM cycles the Sample pattern mode (FREE, DERIVE, USER) on the Sample row and in its editor.
+Each city has its own edit controls, step pattern and FX. All cities use one shared RAM recording. Capturing again replaces that recording everywhere. Session edits and clips disappear at power off. Use PRESETS to switch cities in LIST and in the editor. ALGORITHM cycles the Sample pattern mode (FREE, DERIVE, USER) on the Sample row and in its editor.
 
-On LIST choose **SAMPLE**. REC requests a capture. EDIT opens the sound editor. FX opens Lorenz and applies it to an existing clip. SEL toggles the clip and live input. SEQ opens the pattern. Press EDIT inside the editor to move between SOUND, TRIM and LORENZ.
+On LIST choose **SAMPLE**. REC requests a capture. EDIT opens the sound editor. FX opens Lorenz and applies it to an existing clip. SEL toggles the clip and live input. SEQ opens the pattern. Press EDIT inside the editor to move between SOUND, CHOP and LORENZ.
 
 | Bank | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
 | --- | --- | --- | --- | --- |
 | SOUND | Mix | Position | Grain length | Tone |
-| TRIM | Start | Length | Reverse | Pitch ±12 semitones |
+| CHOP | Start | Length | Reverse | Pitch ±12 semitones |
 | LORENZ | Rate | Position depth | Pitch depth | Stereo movement |
 | STEPS | Mode | Slice | Step pitch | Level or variation |
 
@@ -38,10 +38,17 @@ LORENZ moves grain position, pitch and pan along a bounded chaotic trajectory. I
 
 ![Lorenz controls](screens/v0.9.5/lorenz-10.png) ![Step editor](screens/v0.9.5/user-10.png)
 
-### Capture a first loop
+### CHOP and LOOP capture
+
+In the Sampler editor press **ENV** to pick CHOP or LOOP for the next recording, then **REC**. When replacing an existing clip, press REC again to confirm or OCT- to cancel.
+
+- **CHOP** preserves the 4,096-sample, 11,025 Hz capture. Use the 16-step pattern or trigger the trimmed recording as a one-shot with MIDI channel 7 at C4 (note 60) for original pitch. Velocity controls the contribution. Note-off does not cut the hit. Channel 7 retains its normal behavior when no CHOP is loaded; a matching global MIDI channel filter still applies.
+- **LOOP** records exactly one 4/4 bar at the tempo selected at capture (1–4 seconds). With the transport running, it waits for the next downbeat. When stopped, it starts immediately. The longer, companded mono clip uses the same sample memory with a more compact encoding and a lower sample rate than CHOP. LOOP plays continuously and does not use CHOP trim, grains or the step gate. Recapture after a significant tempo change. Press OCT- to cancel an armed or active LOOP, or choose LIVE to retain a finished clip without playing it.
+
+### First CHOP walkthrough
 
 1. Play a local file or station through Radio, or start the UDP input. Press **OCT-** to leave the audio running.
-2. Open Sampler. Use **SELECT** to highlight **CAPTURE**, then press **OCT+**. A full capture records 4096 mono samples at 11,025 Hz (about 372 ms) and starts looping. Replacing a clip or clearing it requires a second **OCT+**. Cancel the confirmation with **OCT-**.
+2. Open Sampler. Use **SELECT** to highlight **CAPTURE**, then press **OCT+**. A default CHOP records 4,096 mono samples at 11,025 Hz (about 372 ms) and previews the recording. Replacing a clip or clearing it requires a second **OCT+**. Cancel the confirmation with **OCT-**.
 3. Choose **GRAIN** and press **OCT+**. Start with **KNOB1** high. Sweep **KNOB2** through the sound, then turn **KNOB3** to change the grain duration. **LOOP** returns to the whole clip with a short crossfade.
 4. **LIVE** stops the clip and retains it. **CLEAR** erases it. Stopping the station leaves a completed loop or grain playing. Stop both and wait for 33 seconds of silence for autosave.
 

@@ -130,6 +130,27 @@ level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
 capture('home');
 const initialHome=box(0,238);
+if(process.env.MDMA_MASTER_FX_SMOKE){
+  tap(12);
+  for(const layer of ['synth','sample','vocal']){
+    if(layer==='sample')turn(0,-3);
+    if(layer==='vocal')turn(0,1);
+    const original=mixer();
+    if(layer==='synth'){
+      x.fm1_key(6,1);level(.5);assert.deepEqual(mixer(),original,'EDIT armed a live effect');
+      x.fm1_key(6,0);level(.4);
+    }
+    x.fm1_key(2,1);assert(level(.6)>.0001,'FX hold interrupted the backing');
+    capture('master-ready-'+layer);
+    const armed=mixer();assert.notDeepEqual(armed,original,'FX hold did not open live controls: '+layer);
+    turn(2,-12,.26);turn(3,10,.22);
+    assert.notDeepEqual(mixer(),armed,'Live controls did not move: '+layer);
+    capture('master-active-'+layer);
+    x.fm1_key(2,0);level(.5);assert.deepEqual(mixer(),original,'Resting bank changed: '+layer);
+  }
+  console.log('LIVE MASTER FX hold, movement and release passed on synth, Sample and Vocal focus.');
+  process.exit(0);
+}
 // Use the real PI32v2 image and two reserved sectors for a short boot,
 // editing and wake-up check. The regular tour stays independent.
 if(process.env.MDMA_DISPLAY_SMOKE){
@@ -981,12 +1002,12 @@ for(const skin of ['prisma','classic']){
       assert.deepEqual(bank(),label,view+' beat overwrote the bank');
     }
     assert(moved,view+' beat is frozen');
-    x.fm1_key(6,1);level(.62);
+    x.fm1_key(2,1);level(.62);
     const help=mixer();
-    assert.notDeepEqual(help,original,view+' EDIT hold did not arm live controls');
+    assert.notDeepEqual(help,original,view+' FX hold did not arm live controls');
     turn(2,-25,.2);
-    assert.notDeepEqual(mixer(),help,'Turning a knob left EDIT help on screen');
-    assert.notDeepEqual(bank(),label,view+' live mix label missing');
+    assert.notDeepEqual(mixer(),help,'Turning a knob left FX hint on screen');
+    assert.notDeepEqual(bank(),label,view+' LIVE MASTER FX label missing');
     for(const [encoder,delta] of [[3,25],[4,12],[5,8]]){
       const card=()=>area(8+56*(encoder-2),210,55,26),before=card();
       turn(encoder,delta,.18);
@@ -995,8 +1016,8 @@ for(const skin of ['prisma','classic']){
     if(view==='list')liveCards=mixer();
     else assert.deepEqual(mixer(),liveCards,view+' changed the live controls');
     capture(skin+'-gesture-'+view);
-    assert(level(.35)>.001,'Live mix interrupted playback');
-    x.fm1_key(6,0);level(.25);
+    assert(level(.35)>.001,'LIVE MASTER FX interrupted playback');
+    x.fm1_key(2,0);level(.25);
     assert.deepEqual(bank(),label,view+' lost its bank on release');
     assert.deepEqual(mixer(),original,view+' kept a temporary edit');
   }

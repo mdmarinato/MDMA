@@ -470,7 +470,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             panel_drum_position = ((current_scene + 4u * drum_variation) << 4) | groove_step;
 #endif
 #if defined(MDMA_TARGET) && MDMA_NETWORK
-            if(sample_pattern.mode && (enabled || solo_sample || (external && running))){
+            if((sample_pattern.mode || !groove_step) && (enabled || solo_sample || (external && running))){
                 unsigned slot=current_scene+4u*drum_variation;
                 creative_step(i,groove_step,pattern_city,current_scene,
                               drums->hit[0]^live_mask(pattern_city,0,slot),bass->accent);

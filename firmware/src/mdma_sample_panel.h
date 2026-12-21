@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 enum { SAMPLE_SOUND, SAMPLE_TRIM, SAMPLE_CHAOS, SAMPLE_STEPS };
 static unsigned sample_bank,sample_step,sample_last=CREATIVE_LOOP;
-static bool sample_focus;
+static bool sample_focus,sample_capture_loop;
 static const uint8_t sample_keys[]={0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26};
 static const char *const sample_names[]={"LIVE","CAPTURE","LOOP","GRAIN","LORENZ","CLEAR"};
 static const char *const sample_modes[]={"FREE","DERIVE","USER"};
@@ -10,12 +10,13 @@ static bool sample_editor(void){return page==PAGE_ADVANCED && advanced_detail &&
 
 static unsigned sample_mask(void)
 {
+    if(creative_bar() || sample_pattern.mode==SAMPLE_FREE)return 0;
     return sample_pattern.mode==SAMPLE_DERIVE?sample_pattern.derived:sample_pattern.hits;
 }
 
 static void sample_toggle(unsigned step)
 {
-    if(sample_pattern.mode!=SAMPLE_USER)return;
+    if(sample_pattern.mode!=SAMPLE_USER || creative_bar())return;
     sample_step=step;
     sample_pattern.hits^=1u<<step;
     panel_event=0;
@@ -29,7 +30,14 @@ static void sample_apply(unsigned action)
         return;
     }
     clear_armed=false;
-    if(!creative_action(action))panel_feedback(action==CREATIVE_CAPTURE?"PLAY RADIO FIRST":"CAPTURE AUDIO FIRST");
+    bool ok;
+    if(action==CREATIVE_CAPTURE && sample_capture_loop){
+        unsigned bpm=qa_source && qa_running && qa_external_bpm?qa_external_bpm:groove_edits[active_city].bpm;
+        if(bpm<60)bpm=60;else if(bpm>240)bpm=240;
+        ok=creative_capture_bar(bpm,qa_source?qa_running:groove_enabled);
+    }else ok=creative_action(action);
+    if(!ok)panel_feedback(action==CREATIVE_CAPTURE?"PLAY RADIO FIRST":
+        creative_bar()?"CHOP ONLY":"CAPTURE AUDIO FIRST");
     else if(creative_playing(action))sample_last=action;
     else{
         sample_pattern.solo=0;
@@ -41,7 +49,7 @@ static void sample_play(void)
 {
     clear_armed=false;
     if(!creative_ready()){panel_feedback("CAPTURE AUDIO FIRST");return;}
-    if(!sample_pattern.mode || groove_enabled || qa_running){
+    if(creative_bar() || !sample_pattern.mode || groove_enabled || qa_running){
         sample_apply(creative_playing(creative_state())?CREATIVE_LIVE:sample_last);
     }else if(qa_source)panel_feedback("START MIDI CLOCK");
     else{
@@ -52,6 +60,7 @@ static void sample_play(void)
 
 static void sample_change_mode(int32_t turn)
 {
+    if(sample_editor() && sample_bank==SAMPLE_STEPS && creative_bar())return;
     clear_armed=false;
     panel_event=0;
     sample_pattern.mode=panel_cycle(sample_pattern.mode,turn,3);
@@ -61,6 +70,8 @@ static void sample_change_mode(int32_t turn)
 static void sample_turn(unsigned k,int delta)
 {
     clear_armed=false;panel_event=0;
+    if(creative_bar() && sample_bank==SAMPLE_TRIM)return;
+    if(creative_bar() && sample_bank==SAMPLE_STEPS){panel_feedback("CHOP ONLY");return;}
     if(sample_bank!=SAMPLE_STEPS){
         unsigned i=4*sample_bank+k;
         creative_set(i,groove_adjust(creative_get(i),delta,0,creative_limit(i)));

@@ -70,6 +70,24 @@ int main(void)
         live_scene=0;assert(router_value(ADV_FX,1)==86);
         panel_advanced_buttons(1u<<BTN_ENV);
         assert(!scene_effects(router_layer()));
+        const PostControls saved=post_controls[id];
+        post_controls[id]=(PostControls)POST_DEFAULTS;
+        const PostControls dry=post_controls[id];
+        gesture_active=true;
+        live_gesture[0]=-20;live_gesture[1]=24;live_gesture[2]=80;live_gesture[3]=64;
+        for(unsigned j=0;j<8;j++)assert(post_begin(id));
+        assert((post_state[id].mix>>16&127)==54);
+        assert(post_state[id].fx==(40u|12u<<8|32u<<24));
+        l=456;r=-123;
+        post_frame(id,&l,&r);
+        assert(l!=456 || r!=-123);
+        assert(!memcmp(&dry,&post_controls[id],sizeof dry));
+        gesture_active=false;
+        for(unsigned j=0;j<8;j++)post_begin(id);
+        l=456;r=-123;post_frame(id,&l,&r);
+        assert(l==456 && r==-123);
+        assert(!memcmp(&dry,&post_controls[id],sizeof dry));
+        post_controls[id]=saved;
     }
     puts("Session inserts, neutral PCM, meters, stereo pan, tails and automated FX passed");
     puts("Native mixer, EQ, FX, ducking and stereo meters passed");

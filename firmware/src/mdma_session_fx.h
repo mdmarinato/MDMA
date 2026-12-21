@@ -11,6 +11,7 @@ typedef struct {
     EqWeights eq;
     uint32_t mix,fx,serial;
     unsigned tick,di,ai,bi,tail;
+    int8_t live_offset[4];
     int32_t sum[2],last[2],target[2],room,echo,feed;
     int16_t delay[512],a[137],b[101];
 } PostState;
@@ -32,9 +33,23 @@ static int post_begin(unsigned id)
     PostState *p=&post_state[id];
     if(p->serial!=post_generation)post_reset(id);
     const PostControls *v=&post_controls[id];
-    uint32_t mix=pack_controls(v->mix),eq=pack_controls(v->eq);
-    unsigned fx=scene_effects(LAYER_COUNT+id);
-    fx=fx?fx&0x7f7f7f7fu:pack_controls(v->fx);
+    unsigned scene=scene_effects(LAYER_COUNT+id);
+    uint32_t target[]={pack_controls(v->mix),scene?scene&0x7f7f7f7fu:pack_controls(v->fx)};
+    /* Apply the temporary master gesture after scene FX without writing
+     * to either source. Match the synth layers' short block-rate slew. */
+    if(gesture_active || p->live_offset[0] || p->live_offset[1] ||
+       p->live_offset[2] || p->live_offset[3]){
+        for(unsigned k=0;k<4;k++){
+            int want=gesture_active?live_gesture[k]/2:0;
+            int delta=want-p->live_offset[k];
+            p->live_offset[k]+=delta>8?8:delta< -8?-8:delta;
+        }
+        strip_add(target,MIX_FLT,p->live_offset[0]);
+        strip_add(target,4+FX_DLY,p->live_offset[1]);
+        strip_add(target,4+FX_REV,p->live_offset[2]);
+        strip_add(target,4+FX_SAT,p->live_offset[3]);
+    }
+    uint32_t mix=target[0],fx=target[1],eq=pack_controls(v->eq);
     /* Returning to dry must not keep the low-rate insert clock running
      * indefinitely on a continuous input. */
     if(p->tail && !fx && eq==0x09090909u && ((mix>>16)&127)==64)post_reset(id);

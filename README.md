@@ -25,7 +25,7 @@ In the test build, play six instrument layers and two [session layers](docs/crea
 
 1. Press **HOME** to reach LIST. Turn **PRESETS** to choose a city.
 2. With all layers off, press **PLAY/STOP** for drums and bass. Turn the **SELECT** encoder to choose a layer. Play white keys and use black keys **1–4** to change the drum scene.
-3. Tap **EDIT** to shape the sound or **FX** for effects and EQ. Hold **EDIT** and turn **KNOB1** through **KNOB4** for a temporary transition. Release **EDIT** to bring the mix back.
+3. Tap **EDIT** to shape the sound or **FX** for effects and EQ. Hold **FX** and turn **KNOB1** through **KNOB4** for a temporary transition. Release **FX** to bring the mix back. This gesture is called LIVE MASTER FX.
 4. Press **HOME** for MAP. Press the separate **SEL** button to switch views. Press **HOME** again for MIXER. Hold **GLO** for help.
 
 ## Guides

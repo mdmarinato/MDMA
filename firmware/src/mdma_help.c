@@ -73,12 +73,11 @@ static void panel_help(void)
             TIP("SEL","FULL PHRASE / STOP");
             TIP("KEYS","PITCH THE PHRASE");
             TIP("SEQ","ONCE / LOOP / BEAT");
-            TIP("BEAT","ONE WORD PER BEAT");
             TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
             TIP("ALGORITHM","PLAYBACK MODE");
             TIP("PRESETS","CITY VOICE");
-            TIP("FX","VOCAL EFFECTS");
-            TIP("K1 / K2","PITCH / SPEED");
+            TIP("FX TAP / DOUBLE","EFFECTS / TOOLS");
+            TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             break;
         }
         if(sample_list()){
@@ -86,13 +85,12 @@ static void panel_help(void)
             TIP("REC","CAPTURE RADIO / UDP");
             TIP("EDIT","OPEN SAMPLER");
             TIP("SEQ","FREE / DERIVE / USER");
-            TIP("FX","LORENZ GRAINS");
+            TIP("FX TAP / DOUBLE","LORENZ / TOOLS");
             TIP("SEL","MUTE / RESUME");
             TIP("KNOBS 1 TO 4","MIX POSITION SIZE TONE");
-            TIP("SELECT","CHOOSE LAYER");
+            TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             TIP("ALGORITHM","PATTERN MODE");
             TIP("PRESETS","CITY SETTINGS");
-            TIP("POWER OFF","CLEARS THE SAMPLE");
             break;
         }
         if(page==PAGE_MIX && mix_calibration){
@@ -104,9 +102,10 @@ static void panel_help(void)
         }
         title=page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST";
         TIP("EDIT",sound_bank()?"PREVIOUS BANK":"SOUND BANK");
-        TIP("EDIT + KNOBS","TEMPORARY MIX");
+        TIP("HOLD FX + KNOBS","LIVE MASTER FX");
         TIP("EDIT + FX","DETAILED EDIT");
         TIP("FX / FX + SELECT","CYCLE / PICK BANK");
+        TIP("DOUBLE FX","OPEN TOOLS");
         TIP("TAP LFO / ENV","ROUTES / ENVELOPE");
         TIP("HOLD LFO / ENV","SOLO / MUTE");
         if(knob_bank==BANK_LFO)TIP("ALGORITHM","ROUTE A TO D");
@@ -180,7 +179,11 @@ static void panel_help(void)
             }else{
                 TIP("SELECT","CHOOSE ACTION");
                 TIP("OCT+","APPLY / CONFIRM");
-                TIP("EDIT","SOUND TRIM LORENZ");
+                TIP("EDIT","SOUND CHOP LORENZ");
+                TIP("ENV","CAPTURE CHOP / LOOP");
+                TIP("REC","RECORD SELECTED FORMAT");
+                TIP("CHOP","0.37S / MIDI CH 7");
+                TIP("LOOP","ONE 4/4 BAR");
                 TIP("KNOBS 1 TO 4","EDIT SHOWN VALUES");
                 TIP("SEQ","PATTERN AND SLICES");
                 TIP("CAPTURE","PLAY RADIO FIRST");

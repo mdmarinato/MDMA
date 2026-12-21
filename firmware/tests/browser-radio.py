@@ -9,6 +9,7 @@ from io import BytesIO
 import os
 from pathlib import Path
 import sys
+from time import sleep
 import wave
 
 from playwright.sync_api import sync_playwright
@@ -60,6 +61,8 @@ def serve(route):
     elif req.url in (origin + "poll", origin + "stop", origin + "title", origin + "pcm"):
         ok = req.headers.get("x-mdma") == "123456"
         headers = {"X-MDMA-Search": remote["cmd"]} if ok and remote["cmd"] else {}
+        if req.url.endswith("/pcm") and remote.get("slow"):
+            sleep(.067) # Keep PCM continuously queued on the same request lane.
         route.fulfill(status=200 if ok else 403, body=state if ok else "",headers=headers)
     else:
         # A retired stream can redirect to an ordinary HTML page.
@@ -164,12 +167,18 @@ with sync_playwright() as playwright:
         page.keyboard.press("Escape")
         assert page.locator("#stations option").all_text_contents() == ["Nightride", "FIP", "FIP Electro", "FIP Jazz", "FIP Groove", "Chillsynth", "RMF FM", "Datawave"]
         assert "Full Radio" not in page.content()
+        remote["slow"] = True
+        with page.expect_request(lambda r: r.url == origin+"pcm" and any(r.post_data_buffer)):
+            page.click("#play")
         with page.expect_request(lambda r: r.url == origin+"search-results"):
             remote["cmd"] = "S:0001:Flashback"
+        assert page.locator("#title").inner_text() == "Nightride"
+        remote["slow"] = False
         assert page.locator("#stations option").filter(has_text="Flashback").count() == 2
+        remote["cmd"] = "P:0001:" + remote["tab"] + ":0"
+        page.wait_for_function("document.querySelector('#title').textContent === 'Flashback'")
         with page.expect_request(lambda r: r.url == origin+"pcm" and any(r.post_data_buffer)):
-            remote["cmd"] = "P:0001:" + remote["tab"] + ":0"
-        assert page.locator("#title").inner_text() == "Flashback"
+            page.wait_for_function("document.querySelector('#status').textContent.startsWith('Sending audio')")
         remote["cmd"] = ""
         page.click("#stop")
 

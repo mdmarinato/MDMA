@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Generate the read-only HTTP response and add the pinned raw TCP port."""
 import base64
-import gzip
 from pathlib import Path
 import re
 import struct
@@ -35,10 +34,13 @@ def splash():
                 struct.pack(">I", zlib.crc32(name + payload)))
 
     pixels = b"".join(b"\0" + row for row in rows)
+    # Favor short line runs without altering the original palette or pixels.
+    png = zlib.compressobj(9, zlib.DEFLATED, 15, 9, zlib.Z_FILTERED)
+    idat = png.compress(pixels) + png.flush()
     return (b"\x89PNG\r\n\x1a\n" +
             chunk(b"IHDR", struct.pack(">IIBBBBB", 240, len(rows), 8, 3, 0, 0, 0)) +
             chunk(b"PLTE", bytes.fromhex("000000 000000 faf8ff 5b00f1 30008e fff600 f81315")) +
-            chunk(b"tRNS", b"\0") + chunk(b"IDAT", zlib.compress(pixels, 9)) + chunk(b"IEND", b""))
+            chunk(b"tRNS", b"\0") + chunk(b"IDAT", idat) + chunk(b"IEND", b""))
 
 
 def page_response():
@@ -53,7 +55,8 @@ def page_response():
         html = opening + b"<script>" + script + b"</script>" + closing
     html = html.replace(b"MDMA_SPLASH", base64.b64encode(splash()))
     # One GET, compressed on the build host. Fix time and OS in the gzip header.
-    payload = bytearray(gzip.compress(html, compresslevel=9, mtime=0))
+    page = zlib.compressobj(9, zlib.DEFLATED, 31, 7)
+    payload = bytearray(page.compress(html) + page.flush())
     payload[9] = 255
     response = (b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
                 b"Content-Encoding: gzip\r\nCache-Control: no-store\r\n"

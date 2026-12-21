@@ -479,12 +479,12 @@ static int panel_cards_baseline(void)
 static void panel_cards(void)
 {
     const int y=panel_cards_baseline();
-    if(page==PAGE_HOME && (take_active || panel_event)){
+    if(gesture_active || live_ready){
+        panel_text(8,y,1,C_WHITE,ALIGN_LEFT,gesture_active?"RELEASE FX TO END":"TURN KNOBS");
+        panel_text(232,y,1,display_palette->accent,ALIGN_RIGHT,"LIVE MASTER FX");
+    }else if(page==PAGE_HOME && (take_active || panel_event)){
         panel_text(120,y,1,take_active?ALERT:C_WHITE,ALIGN_CENTER,
             take_active?(record_monitor?"REC   OCT+ KEEP  OCT- CANCEL":"MONITOR OFF   OCT+ KEEP  OCT- CANCEL"):panel_event);
-    }else if(gesture_active || live_ready){
-        panel_text(8,y,1,C_WHITE,ALIGN_LEFT,gesture_active?"RELEASE EDIT TO END":"TURN KNOBS");
-        panel_text(232,y,1,display_palette->accent,ALIGN_RIGHT,"LIVE MIX");
     }else{
         if(knob_bank==BANK_COLOR)panel_text(8,y,1,C_WHITE,ALIGN_LEFT,"GLOBAL");
         else panel_footer(y,false);
@@ -509,7 +509,7 @@ static void panel_play_context(const char *idle)
     const unsigned all=63u, mask=listen_mask&all;
     if(mask==all){
         if(fill_active || fill_queued)panel_fill_banner(95,34,ALIGN_CENTER);
-        else panel_context(gesture_active?"ALL LAYERS":idle,PANEL_OFF);
+        else panel_context(gesture_active || live_ready?"ALL LAYERS":idle,PANEL_OFF);
         return;
     }
     const bool solo=(mask&(mask-1u))==0u;
@@ -601,7 +601,8 @@ static void panel_home(void)
         cv_rect(171,y+7,visible_levels[layer],6,panel_skin!=SKIN_CLASSIC || selected?accent:C_WHITE);
     }
     uint16_t accent=list_ink(LAYER_COUNT+(vocal_list()?POST_VOCAL:POST_SAMPLE));
-    if(vocal_list()){
+    if(gesture_active || live_ready)panel_cards();
+    else if(vocal_list()){
         for(int i=0;i<4;i++){
             char value[5];panel_uint(value,vocal_control[i]);
             panel_text(36+56*i,202,1,accent,ALIGN_CENTER,vocal_labels[i]);
@@ -1162,7 +1163,7 @@ static bool panel_modal(void)
 static void draw_bank_picker(void)
 {
     panel_header("KNOBS",layer_ink[selected_layer]);
-    panel_context("FX HELD",PANEL_OFF);
+    panel_context("BANK PICKER",PANEL_OFF);
     static const char *const hints[]={"LEVEL / PAN / FILTER","SENDS / DRIVE","FOUR BANDS",
         "INSTRUMENT","ADSR","MOD ROUTE","GLOBAL TONE","ALL 14 BANKS"};
     for(unsigned i=0;i<=BANK_COUNT;i++){
@@ -1248,7 +1249,7 @@ static void panel_render(void)
 #if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
     if(card_updates && reader.active)panel_dirty=true;
 #endif
-    if(vocal_list() || sample_list())card_updates=0;
+    if((vocal_list() || sample_list()) && !gesture_active && !live_ready)card_updates=0;
     if(card_updates && !panel_dirty){
         for(unsigned i=0;i<4;i++)if(card_updates&(1u<<i)){
             cv_begin(55,26,PANEL_BG);

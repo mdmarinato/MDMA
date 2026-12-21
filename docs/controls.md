@@ -21,7 +21,7 @@ Start in LIST with the layers off. Press PLAY/STOP for drums and bass. Turn SELE
 | In LIST, MAP or MIXER | What you hear or see |
 | --- | --- |
 | Tap EDIT | Shape the selected layer with the four SOUND knobs. Tap again to recover the previous bank. |
-| Hold EDIT and turn knobs 1–4 | Change Tone, Echo, Space and Drive across the mix. Release EDIT to return smoothly. |
+| Hold FX and turn knobs 1–4 | LIVE MASTER FX changes Tone, Echo, Space and Drive across all eight layers. Release FX to return smoothly. |
 | Tap FX | Cycle MIX, FX and EQ. |
 | Hold FX and turn SELECT | Choose a bank, including SOUND, ENV, LFO, COLOR or STUDIO. Release FX to enter it. |
 | Tap ENV or LFO | Open the compact envelope or modulation controls. ENV stays labeled ENV even with no route. Opening it leaves the sound unchanged. Tap again to go back. In LFO, ALGORITHM selects slot A–D. |

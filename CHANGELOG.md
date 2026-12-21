@@ -8,6 +8,15 @@
 - Added Fractal alongside Prisma and Classic, refreshed all city colors and the browser tools, and aligned the transport with a shared 16-step strip.
 - Added a moving bitmap and persistent display settings, including Silent Startup. City and export formats stay unchanged.
 
+### Current hardware candidate
+
+The newer candidate is distributed separately for device testing. The numbered archive above is unchanged until it is validated.
+
+- Double-tap FX for TOOLS; keep global preferences separate from the city sound and mix. BPM Release and Swing are shared, with controls only in Tempo.
+- Hold FX for LIVE MASTER FX across the eight layers, including Sample and Vocal. Releasing FX restores the mix. EDIT no longer opens the live gesture.
+- CHOP keeps the original 0.37-second capture and adds MIDI one-shots, a waveform and TONE response. LOOP captures one 4/4 bar. FREE and DERIVE show the step grid without allowing manual edits.
+- Add the native Radio volume, meter and search. Return station results without waiting for streaming to stop. Align the Hub, device help and user guides with the new controls.
+
 ## 0.9.5 · frozen test checkpoint
 
 [Archived test build](downloads/v0.9.5/README.md) includes Sample editing, Lorenz modulation, automatic and manual patterns, Scenes, MIDI Monitor, mobile display support and Hub backgrounds. Stable 0.8.5 remains published.

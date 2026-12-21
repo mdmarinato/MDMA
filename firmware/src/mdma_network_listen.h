@@ -61,7 +61,10 @@ static void listen_set(int enabled)
 {
     if (listening==1) plat_net_udp_close(AUDIO_PORT);
     uint32_t mask=plat_lock();
-    if(clip_mode==CREATIVE_CAPTURE)clip_mode=CREATIVE_LIVE;
+    if(clip_mode==CREATIVE_CAPTURE){
+        clip_mode=CREATIVE_LIVE;
+        bar.frames=bar.follow=bar_armed=bar_start=0;
+    }
     clip.tone[0]=clip.tone[1]=0;
     read_at=write_at;
     phase=primed=source_ip=listening=0;
@@ -88,8 +91,10 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     const int playing=creative_playing(clip_mode);
     unsigned at=event.at;
     event.at=0;
-    unsigned sequence=sample_pattern.mode;
-    if(playing){
+    const unsigned armed_at=bar_start;
+    bar_start=0;
+    unsigned sequence=bar.frames || chop_active?0:sample_pattern.mode;
+    if(playing && !bar.frames){
         if(clip.sequenced!=sequence)clip.gate=0;
         clip_region(sequence);
     }
@@ -124,7 +129,12 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         int l=0,right=0;
         if (!primed || fill<2) {
             phase=primed=0;
-            if(!creative_playing(clip_mode))break;
+            if(!creative_playing(clip_mode)){
+                if(clip_mode==CREATIVE_CAPTURE && bar.frames && !bar_armed && bar.progress){
+                    clip_mode=CREATIVE_LIVE;bar.frames=bar.follow=0;
+                }
+                break;
+            }
         }else{
             Frame a=samples[r & (FRAMES-1)], b=samples[(r+1) & (FRAMES-1)];
             int f=(int)(phase>>2);
@@ -139,6 +149,12 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
                 if(left>peak)peak=left;
                 if(right_peak>peak)peak=right_peak;
             }
+        }
+        if(armed_at==i+1){
+            if(bar_armed)bar_armed=0;
+            else if(clip_mode==CREATIVE_LOOP && bar.frames &&
+                    (bar.offset<64 || bar.frames-bar.offset<=64))
+                bar_rewind();
         }
         if(at==i+1 && sequence && creative_playing(clip_mode)){
             clip.gate=event.hit;

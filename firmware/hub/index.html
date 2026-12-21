@@ -237,7 +237,7 @@ let code='',generation=0,serial='',busy=false,paired=false,ctx,node,player,local
 // Tab tag only routes a selected index back to the tab that submitted its
 // labels. The existing pairing code and source-IP owner remain the checks.
 const deviceTab=Array.from(crypto.getRandomValues(new Uint8Array(4)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
-let deviceSeen='',deviceRows=[],deviceEpoch=0;
+let deviceSeen='',deviceRows=[],deviceEpoch=0,pendingSearch,pendingControl;
 function halt(){
   generation++;waiting=null;clearTimeout(opening);clearTimeout(retry);retry=null;
   if(player){player.onwaiting=player.onplaying=player.onerror=player.onended=null;player.pause();player.removeAttribute('src');player.load();player=null}
@@ -259,11 +259,11 @@ function fail(msg){
 async function send(route,data){
   if(!code)return;
   if(busy){
-    if(route==='title'||route==='stop'){
-      const token=generation;
-      while(busy&&generation===token)await new Promise(done=>setTimeout(done,10));
-      if(generation===token)return send(route,data);
-    }
+    if(route==='search-results')pendingSearch={data,epoch:deviceEpoch};
+    if(route==='title'||route==='stop')return new Promise(done=>{
+      pendingControl?.done();
+      pendingControl={route,data,token:generation,done};
+    });
     return;
   }
   busy=true;
@@ -299,8 +299,16 @@ async function send(route,data){
   }catch(e){fail(e.name==='Error'?e.message:'Check Wi-Fi and reopen Radio on your FM-1.')}
   finally{
     clearTimeout(timer);busy=false;
-    if(waiting&&paired){
-      const block=waiting;waiting=null;send('pcm',block);
+    const control=pendingControl;pendingControl=null;
+    if(control&&paired&&control.token===generation){
+      send(control.route,control.data).finally(control.done);
+    }else{
+      control?.done();
+      const result=pendingSearch;pendingSearch=null;
+      if(result&&paired&&result.epoch===deviceEpoch)send('search-results',result.data);
+      else if(waiting&&paired){
+        const block=waiting;waiting=null;send('pcm',block);
+      }
     }
   }
 }
@@ -382,7 +390,7 @@ async function play(attempt=0){
 $('play').onclick=()=>play();$('stop').onclick=()=>stop('Stopped.');
 list.onchange=()=>{file.value='';refreshStar();stop('Press Play to start.');$('title').textContent=selected()};
 file.onchange=()=>{refreshStar();stop('Press Play to start.');$('title').textContent=selected()};
-async function findStations(term){
+async function findStations(term,current){
   const q=new URLSearchParams({name:term.trim(),limit:30,hidebroken:true,order:'votes',reverse:true});
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);
   try{
@@ -390,6 +398,7 @@ async function findStations(term){
     if(!r.ok)throw Error();
     const rows=await r.json();
     if(!Array.isArray(rows))throw Error();
+    if(!current())return [];
     const matched=new Map(),options=Array.from(list.options);
     const known=new Map(options.map(o=>[o.value,o])),labels=new Set(options.map(o=>o.text));
     for(const row of rows.slice(0,30)){
@@ -410,17 +419,22 @@ async function findStations(term){
       }
       matched.set(url,option);
     }
+    // Keep the presets, favorites, playing choice and the active device list.
+    for(const o of options.slice(8,-30))
+      if(!o.selected&&!matched.has(o.value)&&!favorites.some(r=>r[0]===o.value)&&!deviceRows.some(r=>r.option===o))o.remove();
     return Array.from(matched.values());
   }finally{clearTimeout(timer)}
 }
 function stationStatus(rows){
   $('results').textContent=rows.length?rows.length+(rows.length===1?' result':' results')+'. Some streams block browser playback.':'No supported HTTPS streams found.';
 }
+let searchSerial=0;
 $('search').onsubmit=async e=>{
   e.preventDefault();
+  const n=++searchSerial,current=()=>n===searchSerial;
   $('results').textContent='Searching…';
-  try{stationStatus(await findStations($('query').value))}
-  catch{$('results').textContent='Directory unavailable. Presets and local files still work.'}
+  try{const rows=await findStations($('query').value,current);if(current())stationStatus(rows)}
+  catch{if(current())$('results').textContent='Directory unavailable. Presets and local files still work.'}
 };
 async function deviceCommand(value){
   if(!paired)return;
@@ -435,14 +449,15 @@ async function deviceCommand(value){
   }
   const search=/^S:([0-9A-F]{4}):([A-Za-z0-9 .'-]{1,24})$/.exec(value);
   if(!search)return;
-  const epoch=++deviceEpoch;
+  const epoch=++deviceEpoch,n=++searchSerial;
   $('query').value=search[2];$('results').textContent='Searching from FM-1…';
   let rows=[],failed=false;
-  try{rows=await findStations(search[2]);stationStatus(rows)}
-  catch{failed=true;$('results').textContent='Directory unavailable. Presets still work.'}
-  // Wait for the in-flight PCM upload, then submit via the same paired lane.
-  while(busy && paired && epoch===deviceEpoch)await new Promise(resolve=>setTimeout(resolve,10));
+  try{rows=await findStations(search[2],()=>paired&&epoch===deviceEpoch)}catch{failed=true}
   if(!paired || epoch!==deviceEpoch)return;
+  if(n===searchSerial){
+    if(failed)$('results').textContent='Directory unavailable. Presets still work.';
+    else stationStatus(rows);
+  }
   const shown=rows.slice(0,6);
   deviceRows=shown.map(option=>({id:search[1],option}));
   const body=new Uint8Array(12+22*shown.length);

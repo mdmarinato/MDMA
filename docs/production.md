@@ -12,7 +12,7 @@ Use the [control guide](controls.md) to play, shape the selected instrument, swi
 
 ### Shape a phrase while it plays
 
-Start playback in LIST. Hold EDIT and turn knob 1 for Tone, 2 for Echo, 3 for Space or 4 for Drive. Try adding echo on the last two beats, then release EDIT on the downbeat. The four controls act together across the mix. Release EDIT or stop to return smoothly to your current settings. The gesture is temporary and leaves saved controls alone. The same gesture works on MAP and MIX in either skin.
+Start playback in LIST. Hold FX and turn knob 1 for Tone, 2 for Echo, 3 for Space or 4 for Drive. Try adding echo on the last two beats, then release FX on the downbeat. LIVE MASTER FX acts on all six synth layers, not Sample or Vocal. Release FX or stop to return smoothly to your current settings. The gesture is temporary and leaves saved controls alone. The same gesture works on MAP and MIX in either skin.
 
 ### Move a pattern
 

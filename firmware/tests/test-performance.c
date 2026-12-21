@@ -141,7 +141,7 @@ static void display_gestures(void)
     ++fm1_ms;panel_render();assert(help_visible);
     release(BTN_GLO);panel_render();assert(!help_visible && page==PAGE_HOME);
     press(BTN_EDIT);fm1_ms+=500;panel_buttons(0,0);panel_render();
-    assert(live_ready && !help_visible);
+    assert(!live_ready && !help_visible);
     unsigned original=layer_origin[active_city][selected_layer];
     enc[ENC_PRESETS]=1;panel_scan_knobs();panel_render();
     assert(!help_visible && layer_origin[active_city][selected_layer]!=original);
@@ -272,11 +272,11 @@ static void live_mix(void)
     for(unsigned view=0;view<3;view++){
         page=views[view];knob_bank=view;
         assert(project_encode(before));
-        press(BTN_EDIT);
+        press(BTN_FX);
         fm1_ms+=500;panel_buttons(0,0);panel_render();assert(live_ready && !help_visible);
         for(unsigned k=0;k<4;k++)enc[ENC_KNOB1+k]=5*(int)(k+1);
         panel_scan_knobs();panel_render();
-        assert(gesture_active && !help_visible && edit_used);
+        assert(gesture_active && !help_visible && fx_used);
         for(unsigned k=0;k<4;k++)assert(live_gesture[k]==20*(int)(k+1));
         for(unsigned l=0;l<6;l++){
             assert((mix_controls[l]>>16&127)==(l<2?69:74));
@@ -286,56 +286,73 @@ static void live_mix(void)
             assert((mix_controls[l]&127)==102 && (mix_controls[l]>>8&127)==64);
         }
         assert(project_encode(after) && !memcmp(before,after,sizeof before));
-        release(BTN_EDIT);
-        assert(!gesture_active && !edit_held && page==views[view] && knob_bank==view);
+        release(BTN_FX);
+        assert(!gesture_active && !fx_held && page==views[view] && knob_bank==view);
         for(unsigned l=0;l<6;l++){
             assert(mix_controls[l]==pack_controls(panel_mix[0][l]));
             assert(fx_controls[l]==pack_controls(panel_fx[0][l]));
         }
     }
+    /* A recorded FX scene still gets the temporary offsets. */
+    page=PAGE_HOME;
+    unsigned slot=fx_scene();
+    scene_fx[0][slot][2]=0x80000006u;
+    press(BTN_FX);enc[ENC_KNOB2]=10;panel_scan_knobs();
+    slew_ready=false;mixer_slew();
+    assert((heard_fx[2]&127)==6 && (heard_fx[2]>>8&127)==20);
+    release(BTN_FX);
+    slew_ready=false;mixer_slew();assert(heard_fx[2]==6 && scene_fx[0][slot][2]==0x80000006u);
+    scene_fx[0][slot][2]=0;
     /* MIDI changes during a gesture become the new resting mix. */
     page=PAGE_HOME;
-    press(BTN_EDIT);
+    press(BTN_FX);
     enc[ENC_KNOB1]=INT32_MIN;enc[ENC_KNOB2]=INT32_MAX;panel_scan_knobs();
     panel_mix[0][3][MIX_FLT]=37;panel_fx[0][3][FX_DLY]=110;
     panel_publish_layer(3);
     assert((mix_controls[3]>>16&127)==0 && (fx_controls[3]>>8&127)==127);
-    release(BTN_EDIT);
+    release(BTN_FX);
     assert((mix_controls[3]>>16&127)==37 && (fx_controls[3]>>8&127)==110);
-    /* Neither changing layers nor ending a gesture may redirect an edit. */
-    press(BTN_EDIT);enc[ENC_SELECT]=1;panel_scan_knobs();
-    assert(selected_layer==4 && !gesture_active);
-    enc[ENC_KNOB1]=6;panel_scan_knobs();assert(gesture_active);
+    /* Holding EDIT no longer applies performance offsets or writes to the mix. */
+    assert(project_encode(before));
+    press(BTN_EDIT);fm1_ms+=500;panel_buttons(0,0);
+    enc[ENC_KNOB1]=9;panel_scan_knobs();
+    assert(!live_ready && !gesture_active);release(BTN_EDIT);
+    assert(project_encode(after) && !memcmp(before,after,sizeof before));
+    /* SELECT before turning the live knobs still opens the explicit bank shortcut. */
+    press(BTN_FX);enc[ENC_SELECT]=1;panel_scan_knobs();
+    assert(fx_picker && !gesture_active);
+    release(BTN_FX);assert(!fx_picker);
+    press(BTN_FX);enc[ENC_KNOB1]=6;panel_scan_knobs();assert(gesture_active);
     press(BTN_HOME);assert(!gesture_active && page==PAGE_STAGE);
     enc[ENC_KNOB1]=8;panel_scan_knobs();assert(!gesture_active);
-    release(BTN_EDIT);assert(page==PAGE_STAGE);
-    press(BTN_EDIT);enc[ENC_KNOB4]=5;panel_scan_knobs();
+    release(BTN_FX);assert(page==PAGE_STAGE);
+    press(BTN_FX);enc[ENC_KNOB4]=5;panel_scan_knobs();
     queued_city=1;++city_switch_serial;panel_city_poll();
     assert(active_city==1 && !gesture_active && fx_controls[3]==pack_controls(panel_fx[1][3]));
-    release(BTN_EDIT);
-    press(BTN_EDIT);enc[ENC_KNOB3]=8;panel_scan_knobs();press(BTN_PLAY);
-    assert(!gesture_active);release(BTN_EDIT);
-    press(BTN_EDIT);enc[ENC_KNOB2]=8;panel_scan_knobs();assert(gesture_active);
-    qa_save_pending=true;arp_poll();assert(!gesture_active && !edit_held);
+    release(BTN_FX);
+    press(BTN_FX);enc[ENC_KNOB3]=8;panel_scan_knobs();press(BTN_PLAY);
+    assert(!gesture_active);release(BTN_FX);
+    press(BTN_FX);enc[ENC_KNOB2]=8;panel_scan_knobs();assert(gesture_active);
+    qa_save_pending=true;arp_poll();assert(!gesture_active && !fx_held);
     qa_save_pending=false;
     /* Hardware polls the encoder queue before consuming button edges. */
     page=PAGE_HOME;
     assert(project_encode(before));
-    panel_begin_edit();enc[ENC_KNOB1]=1;panel_scan_knobs();press(BTN_EDIT);
-    assert(gesture_active && edit_used && live_gesture[0]==4);
+    panel_begin_fx();enc[ENC_KNOB1]=1;panel_scan_knobs();press(BTN_FX);
+    assert(gesture_active && fx_used && live_gesture[0]==4);
     fm1_ms+=100;panel_render();
     enc[ENC_KNOB3]=2;panel_scan_knobs();assert(card_updates==(1u<<2));
-    panel_buttons(1u<<BTN_SAVE,1u<<BTN_EDIT);
-    assert(page==PAGE_SAVE && !gesture_active && !edit_held);
+    panel_buttons(1u<<BTN_SAVE,1u<<BTN_FX);
+    assert(page==PAGE_SAVE && !gesture_active && !fx_held);
     assert(project_encode(after) && !memcmp(before,after,sizeof before));
     press(BTN_SAVE);assert(page==PAGE_HOME);
     qa_source=1;qa_running=1;
-    press(BTN_EDIT);enc[ENC_KNOB2]=8;panel_scan_knobs();assert(gesture_active);
+    press(BTN_FX);enc[ENC_KNOB2]=8;panel_scan_knobs();assert(gesture_active);
     qa_running=0;arp_poll();assert(!gesture_active);
-    release(BTN_EDIT);qa_source=0;
+    release(BTN_FX);qa_source=0;
     safe_boot=true;
-    press(BTN_EDIT);enc[ENC_KNOB2]=4;panel_scan_knobs();assert(!gesture_active);
-    release(BTN_EDIT);safe_boot=false;
+    press(BTN_FX);enc[ENC_KNOB2]=4;panel_scan_knobs();assert(!gesture_active);
+    release(BTN_FX);safe_boot=false;
     puts("Live TONE / ECHO / SPACE / DRIVE, clean save, MIDI refresh and cancellation passed");
 }
 

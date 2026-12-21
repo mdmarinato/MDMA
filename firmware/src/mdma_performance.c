@@ -21,7 +21,7 @@ enum { ARP_KEY_ID=1024 };
 static bool gesture_cancelled,gesture_running;
 static void gesture_turn(unsigned knob,int32_t motion)
 {
-    edit_used=true;
+    fx_used=true;
     if(gesture_cancelled || safe_boot || qa_save_pending)return;
     if(motion>50)motion=50;
     if(motion< -50)motion=-50;
@@ -92,11 +92,11 @@ static bool arp_waiting(void)
 
 static void arp_poll(void)
 {
-    /* USB restore can take over while EDIT is held. Release edges are
+    /* USB restore can take over while FX is held. Release edges are
      * deliberately ignored during flash writes, so disarm the hold here. */
     if(qa_save_pending){
         gesture_end();
-        edit_held=false;
+        edit_held=fx_held=live_ready=fx_picker=false;
     }
     if(gesture_active && qa_source){
         if(gesture_running && !qa_running)gesture_end();

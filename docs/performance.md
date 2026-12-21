@@ -4,8 +4,8 @@
 
 ## Play a transition
 
-1. Start PLAY. Count four beats. Hold EDIT and turn knob 1 to the left to soften the mix.
-2. Turn knob 2 up on the last beat. Release EDIT on beat one. The mix comes back and the echo decays. Try knob 3 for space or knob 4 for drive. The four knobs affect all sounding layers. [Both skins](screens.md#playing-live)
+1. Start PLAY. Count four beats. Hold FX and turn knob 1 to the left to soften the mix.
+2. Turn knob 2 up on the last beat. Release FX on beat one. The mix comes back and the echo decays. Try knob 3 for space or knob 4 for drive. The four knobs affect all eight layers, including Sample and Vocal. [Both skins](screens.md#playing-live)
 3. In SEQ hold SEQ and tap OCT-. Choose a new variation. Hold SEQ and tap OCT+ to paste. Try REC to undo, then SEL to redo. [What gets copied](production.md#move-a-pattern)
 
 ## Choose any combination of drums

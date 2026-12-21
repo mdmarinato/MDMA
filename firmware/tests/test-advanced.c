@@ -110,6 +110,10 @@ static void sample_layer(void)
     press(BTN_REC);assert(sample_editor() && panel_event && !take_active);review();
     press(BTN_HOME);press(BTN_EDIT);
     assert(sample_editor() && sample_bank==SAMPLE_SOUND);review();
+    assert(!sample_capture_loop);
+    press(BTN_ENV);assert(sample_capture_loop);
+    press(BTN_REC);assert(panel_event && sample_capture_loop);review();
+    press(BTN_ENV);assert(!sample_capture_loop);review();
     press(BTN_EDIT);assert(sample_bank==SAMPLE_TRIM);review();
     press(BTN_EDIT);assert(sample_bank==SAMPLE_CHAOS);review();
     press(BTN_SEQ);assert(sample_bank==SAMPLE_STEPS);review();
@@ -493,8 +497,13 @@ static void fx_menu_gesture(void)
     assert(sample_editor() && sample_bank==SAMPLE_CHAOS && advanced_fx_menu);
     press(BTN_HOME);sample_focus=false;vocal_focus=false;
     assert(page==PAGE_HOME);
-    press(BTN_FX);fm1_ms+=TOOL_HOLD_MS;panel_buttons(0,0);assert(fx_picker);
-    release(BTN_FX);assert(page==PAGE_HOME && !fx_picker && !advanced_fx_menu);
+    press(BTN_FX);fm1_ms+=LIVE_FX_HOLD_MS;panel_buttons(0,0);assert(live_ready && !fx_picker);
+    release(BTN_FX);assert(page==PAGE_HOME && !live_ready && !fx_picker && !advanced_fx_menu);
+    sample_focus=true;
+    press(BTN_FX);fm1_ms+=LIVE_FX_HOLD_MS;panel_buttons(0,0);
+    assert(live_ready && sample_list() && session_fx_state==SESSION_FX_IDLE);
+    release(BTN_FX);assert(sample_list() && !live_ready && creative_state()==state);
+    sample_focus=false;
 }
 
 static void global_scope(void)
