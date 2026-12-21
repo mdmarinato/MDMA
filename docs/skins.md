@@ -27,7 +27,7 @@ Under **GLO → Display**, above Performance, turn SELECT to a row and ALGORITHM
 
 The default startup speaks “MDMA. Make music, not projects.” Start with MASTER low. A control input skips the voice. The voice and [Vocal layer](creative-tools.md#vocal) run on the FM-1. Safe boot skips the intro and locks preference writes.
 
-The saver graphic travels diagonally. Type keeps the original wordmark; Logo moves the splash graphic, and Custom puts the wordmark over your photo. Wallpaper Light inverts the Dark panel on Home, FX and Stage on every skin. One Hub photo serves both Custom settings and lasts until restart; without one, Custom falls back to Dark wallpaper and the Type saver. Playback can continue. A panel input wakes the display and performs its action. Recording, text entry, confirmation prompts, saving, protected wireless screens and connected accessibility clients keep the display awake.
+The saver graphic travels diagonally. Type keeps the original wordmark; Logo moves the splash graphic, and Custom puts the wordmark over your photo. Wallpaper Light inverts the Dark panel on Home, FX and Stage on every skin. The Hub has independent Wallpaper and Screensaver panels. Upload or clear either image separately. Both images last until restart. If a custom slot is empty, Wallpaper falls back to Dark and Screensaver falls back to Type. Playback can continue. A panel input wakes the display and performs its action. Recording, text entry, confirmation prompts, saving, protected wireless screens and connected accessibility clients keep the display awake.
 
 Use **Start Saver → OCT+** to preview the logo even with automatic activation off. The moving bitmap reduces static exposure. The LCD backlight stays on behind black pixels.
 

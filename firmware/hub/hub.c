@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Foreground-only raw lwIP service. Photos live in RAM only. */
 #include "mdma_background.h"
-static uint8_t picture[BG_SIZE] __attribute__((section(".pool"),aligned(4)));
+static uint8_t picture[2][BG_SIZE] __attribute__((section(".pool"),aligned(4)));
 static unsigned picture_active;
-const uint8_t *hub_background(void){return picture_active?picture:0;}
+const uint8_t *hub_background(void){return picture_active&1u?picture[0]:0;}
+const uint8_t *hub_saver_background(void){return picture_active&2u?picture[1]:0;}
 #include "lwip/init.h"
 #include "lwip/tcp.h"
 #include "lwip/priv/tcp_priv.h"
@@ -21,7 +22,7 @@ uint32_t hub_random(void)
 }
 
 enum { HEADER_MAX=1536, BLOCK=8192, TITLE_MAX=28, CLIENTS=2 };
-enum { READING, PAGE, POLL, TITLE, PCM, STOP, SNAPSHOT, BACKGROUND, SEARCH_RESULTS, INVALID };
+enum { READING, PAGE, POLL, TITLE, PCM, STOP, SNAPSHOT, BACKGROUND, SAVER_IMAGE, SEARCH_RESULTS, INVALID };
 typedef struct {
     struct tcp_pcb *pcb;
     uint32_t seen;
@@ -195,7 +196,8 @@ static unsigned parse(Client *c,uint32_t ip)
             if(equal(line,"POST /search-results HTTP/1.1"))kind=SEARCH_RESULTS;
             if(equal(line,"POST /pcm HTTP/1.1"))kind=PCM;
             if(equal(line,"POST /stop HTTP/1.1"))kind=STOP;
-            if(equal(line,"POST /background HTTP/1.1"))kind=BACKGROUND;
+            if(equal(line,"POST /wallpaper HTTP/1.1"))kind=BACKGROUND;
+            if(equal(line,"POST /saver-image HTTP/1.1"))kind=SAVER_IMAGE;
             if(equal(line,"POST /snapshot HTTP/1.1"))kind=SNAPSHOT;
         }else if((p=field(line,"content-length:"))){
             if(has_length++ || !*p)return INVALID;
@@ -222,7 +224,7 @@ static unsigned parse(Client *c,uint32_t ip)
         return INVALID;
     }
     denied=0;
-    if(kind==BACKGROUND)return !c->needed || c->needed==BG_SIZE?BACKGROUND:INVALID;
+    if(kind==BACKGROUND || kind==SAVER_IMAGE)return !c->needed || c->needed==BG_SIZE?kind:INVALID;
     if(kind==PCM)return c->needed==BLOCK?PCM:INVALID;
     if(kind==TITLE)return c->needed && c->needed<=TITLE_MAX?TITLE:INVALID;
     if(kind==SEARCH_RESULTS)return owner && c->needed>=12 &&
@@ -275,9 +277,15 @@ static err_t reply(Client *c)
         memset(c->body,0,4076);
         return finish(c,failed);
     }
-    if(c->route==BACKGROUND){
-        if(c->needed)memcpy(picture,c->body,BG_SIZE);
-        picture_active=c->needed!=0;
+    if(c->route==BACKGROUND || c->route==SAVER_IMAGE){
+        unsigned slot=c->route==SAVER_IMAGE,bit=1u<<slot;
+        if(c->needed){
+            memcpy(picture[slot],c->body,BG_SIZE);
+            picture_active|=bit;
+        }else{
+            memset(picture[slot],0,BG_SIZE);
+            picture_active&=~bit;
+        }
         ++revision;
     }else if(c->route==TITLE){
         for(unsigned i=0;i<c->needed;i++){

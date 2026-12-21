@@ -41,9 +41,12 @@ def serve(route):
         route.fulfill(content_type="audio/wav", headers={"Access-Control-Allow-Origin": "*"}, body=stereo_wav())
     elif req.url == origin:
         route.fulfill(content_type="text/html", body=html)
-    elif req.url == origin + "background":
+    elif req.url in (origin + "wallpaper", origin + "saver-image"):
         assert req.headers.get("x-mdma") == "123456"
-        assert (req.post_data_buffer or b"") in (b"", bytes([224])*3600)
+        target = req.url.rsplit("/",1)[1]
+        payload = req.post_data_buffer or b""
+        assert payload in (b"", bytes([224 if target=="wallpaper" else 28])*3600)
+        images[target]=payload
         route.fulfill(status=200,body=state)
     elif req.url == origin + "search-results":
         assert req.headers.get("x-mdma") == "123456"
@@ -73,6 +76,7 @@ with sync_playwright() as playwright:
     chrome = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
     for mobile in (False, True):
         command = "000"
+        images = {}
         remote = {"cmd": "", "tab": ""}
         page = chrome.new_page(viewport={"width": 320 if mobile else 750, "height": 720},
                                has_touch=mobile)
@@ -130,25 +134,30 @@ with sync_playwright() as playwright:
                 page.keyboard.press("Escape")
                 assert tip.count() == 0
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert len(seen) == 10
-        red = page.evaluate("""() => {
-          const c=document.createElement('canvas'),ctx=c.getContext('2d');
-          ctx.fillStyle='red';ctx.fillRect(0,0,c.width,c.height);
-          return c.toDataURL().split(',')[1];
-        }""")
-        page.set_input_files("#photo", {"name":"red.png","mimeType":"image/png","buffer":base64.b64decode(red)})
-        page.get_by_text("Preview ready.", exact=True).wait_for()
-        assert page.locator("#preview").is_visible()
+        assert len(seen) == 11
+        wall = page.locator('[data-image="wallpaper"]')
+        saver = page.locator('[data-image="saver-image"]')
+        for box,color in ((wall,"red"),(saver,"lime")):
+            image = page.evaluate("""color => {
+              const c=document.createElement('canvas'),ctx=c.getContext('2d');
+              ctx.fillStyle=color;ctx.fillRect(0,0,c.width,c.height);
+              return c.toDataURL().split(',')[1];
+            }""", color)
+            box.locator("input").set_input_files({"name":color+".png","mimeType":"image/png","buffer":base64.b64decode(image)})
+            box.get_by_text("Preview ready.", exact=True).wait_for()
+            assert box.locator("canvas").is_visible()
+            box.get_by_role("button",name="Send image").click()
+            box.get_by_text("Sent. Select CUSTOM", exact=False).wait_for()
+        assert images["wallpaper"] != images["saver-image"]
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        page.click("#applyBg")
-        page.get_by_text("Sent. Select CUSTOM", exact=False).wait_for()
-        page.click("#clearBg")
-        page.get_by_text("Custom image cleared.", exact=True).wait_for()
-        assert not page.locator("#preview").is_visible()
-        assert page.locator("#applyBg").is_disabled() and not page.input_value("#photo")
-        page.set_input_files("#photo", {"name":"broken.png","mimeType":"image/png","buffer":b"bad"})
-        page.get_by_text("Choose a supported photo", exact=False).wait_for()
-        assert page.locator("#applyBg").is_disabled()
+        wall.get_by_role("button",name="Clear image").click()
+        wall.get_by_text("Custom image cleared.", exact=True).wait_for()
+        assert not wall.locator("canvas").is_visible() and saver.locator("canvas").is_visible()
+        assert images["wallpaper"]==b"" and images["saver-image"]==bytes([28])*3600
+        assert wall.get_by_role("button",name="Send image").is_disabled()
+        wall.locator("input").set_input_files({"name":"broken.png","mimeType":"image/png","buffer":b"bad"})
+        wall.get_by_text("Choose a supported photo", exact=False).wait_for()
+        assert wall.get_by_role("button",name="Send image").is_disabled()
         with page.expect_download() as backup:
             page.click("#snapshot")
         assert backup.value.suggested_filename == "MDMA-cities.json"

@@ -171,7 +171,8 @@ static void reader_begin(const char *title)
     }
     if(sample_list()){
         reader_word("Sample");reader_word(sample_names[creative_state()]);
-        reader_word(sample_modes[sample_pattern.mode]);reader_word("Mix");reader_number(creative_get(0));
+        if(!creative_bar())reader_word(sample_modes[sample_pattern.mode]);
+        reader_word("Level");reader_number(creative_get(0));
         if(panel_event)reader_word(panel_event);
         return;
     }

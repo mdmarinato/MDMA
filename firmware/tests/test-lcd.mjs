@@ -123,7 +123,7 @@ level(2.5);
 assert(!hasInk(0xffa0),'Splash did not exit');
 assert(level(0.3) < 0.0001, 'Layers active at boot');
 assert.notDeepEqual(box(3,18),box(38,18),'Missing title');
-for (let row = 0; row < 8; row++)
+for (let row = 0; row < 7; row++)
   assert.notEqual(pixel(224, 42 + row * 19), pixel(224, 58 + row * 19), 'Missing layer row');
 const idleRevision = x.fm1_lcd_revision();
 level(0.4);
@@ -132,9 +132,8 @@ capture('home');
 const initialHome=box(0,238);
 if(process.env.MDMA_MASTER_FX_SMOKE){
   tap(12);
-  for(const layer of ['synth','sample','vocal']){
-    if(layer==='sample')turn(0,-3);
-    if(layer==='vocal')turn(0,1);
+  for(const layer of ['synth','vocal']){
+    if(layer==='vocal')turn(0,-2);
     const original=mixer();
     if(layer==='synth'){
       x.fm1_key(6,1);level(.5);assert.deepEqual(mixer(),original,'EDIT armed a live effect');
@@ -148,7 +147,7 @@ if(process.env.MDMA_MASTER_FX_SMOKE){
     capture('master-active-'+layer);
     x.fm1_key(2,0);level(.5);assert.deepEqual(mixer(),original,'Resting bank changed: '+layer);
   }
-  console.log('LIVE MASTER FX hold, movement and release passed on synth, Sample and Vocal focus.');
+  console.log('LIVE MASTER FX hold, movement and release passed on synth and Vocal focus.');
   process.exit(0);
 }
 // Use the real PI32v2 image and two reserved sectors for a short boot,

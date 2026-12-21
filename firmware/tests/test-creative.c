@@ -110,6 +110,11 @@ static void test_radio_bar(void)
     const unsigned offset=bar.offset;
     render();assert(bar.offset==(offset+256)%44100);
     assert(mix[511]>14500 && mix[511]<15500);
+    int audible=mix[511];
+    mdma_radio_level=0;render();assert(mix[511]==audible);
+    assert(creative_action(CREATIVE_LIVE) && creative_ready());
+    render();assert(!mix[511]);
+    assert(creative_action(CREATIVE_LOOP));render();assert(mix[511]==audible);
     assert(creative_action(CREATIVE_CLEAR) && !creative_ready());
 }
 
@@ -179,7 +184,7 @@ int main(void)
     assert(!creative_ready() && creative_state()==CREATIVE_LIVE);
     assert(!creative_action(CREATIVE_CAPTURE));
     assert(!creative_action(CREATIVE_LOOP) && !creative_action(CREATIVE_GRAIN));
-    assert(creative_get(0)==96 && creative_get(3)==127);
+    assert(creative_get(0)==127 && creative_get(3)==127);
     constant(10000,20000);
     hub_audio(block,sizeof block);hub_audio(block,sizeof block);
     render();assert(mix[0]==10000 && mix[1]==20000 && mdma_radio_peak==20000);
@@ -198,9 +203,10 @@ int main(void)
     for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==15000);
     creative_set(CREATIVE_MIX,200);assert(creative_get(CREATIVE_MIX)==127);
     render();assert(mix[510]==15000 && mix[511]==15000);
-    creative_set(CREATIVE_MIX,0);render();assert(!mix[0] && !mix[1]);
-    mdma_radio_level=100;
-    render();assert(mix[510]==10000 && mix[511]==20000);
+    mdma_radio_level=50;
+    render();assert(mix[510]==20000 && mix[511]==25000);
+    creative_set(CREATIVE_MIX,0);render();
+    assert(mix[510]==5000 && mix[511]==10000);
     creative_set(CREATIVE_MIX,127);
     hub_audio(0,0);assert(!mdma_radio_peak);
     /* Live input stopped. The RAM loop must play across more than one seam. */
@@ -230,7 +236,7 @@ int main(void)
     constant(20000,-20000);
     for(unsigned i=0;i<16;i++)receive_audio(NULL,1,1,block,512,0);
     creative_set(CREATIVE_TONE,0);render();
-    assert(mix[0]>0 && mix[0]<20000 && mix[1]<0 && mix[1]>-20000);
+    assert(mix[0]==20000 && mix[1]==-20000);
     assert(creative_action(CREATIVE_CAPTURE));render();
     listen_set(0);
     assert(creative_state()==CREATIVE_LIVE && !creative_ready());

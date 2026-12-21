@@ -16,6 +16,7 @@ const char *hub_search_label(unsigned row);
 int hub_search_pick(unsigned row);
 extern volatile unsigned mdma_radio_level,mdma_radio_peak;
 const uint8_t *hub_background(void);
+const uint8_t *hub_saver_background(void);
 int hub_snapshot(uint8_t *dst,unsigned capacity);
 int hub_open(uint32_t ip);
 void hub_close(void);

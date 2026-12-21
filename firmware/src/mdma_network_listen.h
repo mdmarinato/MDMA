@@ -65,7 +65,6 @@ static void listen_set(int enabled)
         clip_mode=CREATIVE_LIVE;
         bar.frames=bar.follow=bar_armed=bar_start=0;
     }
-    clip.tone[0]=clip.tone[1]=0;
     read_at=write_at;
     phase=primed=source_ip=listening=0;
     mdma_radio_peak=0;
@@ -105,7 +104,6 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     const int tone=clip_control[CREATIVE_TONE]+1;
     int wet=clip_control[CREATIVE_MIX];
     if(wet==127)wet=128;
-    const int effects=clip_mode!=CREATIVE_LIVE || tone!=128;
     if(gain>4096)gain=4096;
     uint32_t r=read_at, fill=write_at-r;
     /* The browser sends one block every 46 ms. Keep a full block in
@@ -164,24 +162,24 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
                 clip_region(sequence);
             }
         }
-        /* Attenuate only the live Radio contribution, never a stored clip
-         * or raw frames written by Sample capture. Ramp changes over <=256 frames. */
+        /* Capture the source before Radio gain. The finished clip is a
+         * separate strip: gain, filter, inserts and mute never alter Radio. */
+        unsigned mode=clip_mode;
+        if(mode==CREATIVE_CAPTURE)clip_process(mode,&l,&right,128,128);
         if(attenuate){
             const int delta=level-heard_gain;
             heard_gain+=delta>16?16:delta< -16?-16:delta;
-            if(clip_mode==CREATIVE_CAPTURE){
-                clip_process(CREATIVE_CAPTURE,&l,&right,wet,tone);
-                l=l*heard_gain>>12;
-                right=right*heard_gain>>12;
-            }else{
-                l=l*heard_gain>>12;
-                right=right*heard_gain>>12;
-                if(effects)clip_process(clip_mode,&l,&right,wet,tone);
-            }
-        }else if(effects)clip_process(clip_mode,&l,&right,wet,tone);
+            l=l*heard_gain>>12;
+            right=right*heard_gain>>12;
+        }
+        if(creative_playing(mode)){
+            int clip_l=0,clip_r=0;
+            clip_process(mode,&clip_l,&clip_r,wet,tone);
 #ifdef MDMA_CLIP_INSERT
-        if(process)mdma_clip_post_frame(&l,&right);
+            if(process)mdma_clip_post_frame(&clip_l,&clip_r);
 #endif
+            l+=clip_l;right+=clip_r;
+        }
         l=lr[2*i]+((l*(int)gain)>>12);
         right=lr[2*i+1]+((right*(int)gain)>>12);
         lr[2*i]=l>32767?32767:l< -32768?-32768:l;

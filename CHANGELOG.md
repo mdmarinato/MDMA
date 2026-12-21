@@ -16,6 +16,8 @@ The newer candidate is distributed separately for device testing. The numbered a
 - Hold FX for LIVE MASTER FX across the eight layers, including Sample and Vocal. Releasing FX restores the mix. EDIT no longer opens the live gesture.
 - CHOP keeps the original 0.37-second capture and adds MIDI one-shots, a waveform and TONE response. LOOP captures one 4/4 bar. FREE and DERIVE show the step grid without allowing manual edits.
 - Add the native Radio volume, meter and search. Return station results without waiting for streaming to stop. Align the Hub, device help and user guides with the new controls.
+- Separate Sample playback and level from the Radio input. Show Sample in LIST only after capture. Keep recording format in CAPTURE and grain or Lorenz playback in SOUND.
+- Split Hub Wallpaper, Screensaver and City Backup into separate panels. Keep image uploads independent, and distinguish GLO Workflow from Advanced Performance.
 
 ## 0.9.5 · frozen test checkpoint
 

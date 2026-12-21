@@ -82,12 +82,12 @@ static void panel_help(void)
         }
         if(sample_list()){
             title="SAMPLE";
-            TIP("REC","CAPTURE RADIO / UDP");
+            TIP("REC","OPEN CAPTURE");
             TIP("EDIT","OPEN SAMPLER");
             TIP("SEQ","FREE / DERIVE / USER");
-            TIP("FX TAP / DOUBLE","LORENZ / TOOLS");
+            TIP("FX TAP / DOUBLE","EFFECTS / TOOLS");
             TIP("SEL","MUTE / RESUME");
-            TIP("KNOBS 1 TO 4","MIX POSITION SIZE TONE");
+            TIP("KNOB 1","SAMPLE LEVEL");
             TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             TIP("ALGORITHM","PATTERN MODE");
             TIP("PRESETS","CITY SETTINGS");
@@ -167,27 +167,36 @@ static void panel_help(void)
         }
         if(sample_editor()){
             title="SAMPLE";
-            if(sample_bank==SAMPLE_STEPS){
-                TIP("KNOB 1","FREE / DERIVE / USER");
+            if(sample_bank==SAMPLE_CAPTURE || !creative_ready()){
+                TIP("SELECT","CHOP OR LOOP");
+                TIP("CHOP","0.37 SEC / MIDI CH 7");
+                TIP("LOOP","ONE BAR 4/4");
+                TIP("REC","RECORD / CONFIRM");
+                TIP("OCT-","CANCEL OR BACK");
+                TIP("EDIT","OPEN RECORDED CLIP");
+            }else if(creative_bar()){
+                TIP("KNOB 1","SAMPLE LEVEL");
+                TIP("KNOB 2","TONE");
+                TIP("SEL","PLAY / MUTE");
+                TIP("REC","OPEN CAPTURE");
+                TIP("ENV THEN OCT+","CLEAR CLIP");
+            }else if(sample_bank==SAMPLE_STEPS){
+                TIP("ALGORITHM / K1","FREE / DERIVE / USER");
                 TIP("DERIVE","CITY KICK PATTERN");
                 TIP("KNOB 4","DERIVE VARIATION");
                 TIP("SELECT","USER STEP 1 TO 16");
                 TIP("OCT+ / WHITE KEY","USER HIT ON / OFF");
                 TIP("KNOBS 2 TO 4","USER SLICE PITCH LEVEL");
-                TIP("PLAY","PLAY / MUTE SAMPLE");
-                TIP("SEQ","RETURN TO SOUND");
+                TIP("SEL","PLAY / MUTE SAMPLE");
+                TIP("SEQ","RETURN TO CHOP");
             }else{
-                TIP("SELECT","CHOOSE ACTION");
-                TIP("OCT+","APPLY / CONFIRM");
-                TIP("EDIT","SOUND CHOP LORENZ");
-                TIP("ENV","CAPTURE CHOP / LOOP");
-                TIP("REC","RECORD SELECTED FORMAT");
-                TIP("CHOP","0.37S / MIDI CH 7");
-                TIP("LOOP","ONE 4/4 BAR");
-                TIP("KNOBS 1 TO 4","EDIT SHOWN VALUES");
-                TIP("SEQ","PATTERN AND SLICES");
-                TIP("CAPTURE","PLAY RADIO FIRST");
-                TIP("LIVE","KEEP CLIP IN RAM");
+                TIP("EDIT","CHOP / SOUND");
+                TIP("SOUND SELECT","NORMAL/GRAIN/LORENZ");
+                TIP("KNOBS 1 TO 4","EDIT LABELLED VALUES");
+                TIP("SEL","PLAY / MUTE");
+                TIP("SEQ","PATTERN");
+                TIP("REC","OPEN CAPTURE");
+                TIP("ENV THEN OCT+","CLEAR CLIP");
             }
             TIP("FX","SAMPLE EFFECTS");
             TIP("OCT-","CANCEL OR BACK");
@@ -250,6 +259,7 @@ static void panel_help(void)
             TIP("BROWSER","ENTER DISPLAY CODE");
             TIP("SELECT","STATION OR BACKUP");
             TIP("KNOB1","RADIO VOLUME 0 TO 100%");
+            TIP("REC","OPEN CAPTURE");
             TIP("ENV","CLOSE RADIO");
             }
         }else if(advanced_row==ADV_USB){

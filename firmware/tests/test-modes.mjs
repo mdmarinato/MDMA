@@ -70,7 +70,6 @@ for (const [row,name] of pages.entries()) {
   const saves=()=>Array.from({length:5},(_,i)=>flashPair(x,i));
   advance(780);
   const home=screen(), before=saves();
-  let sampleSteps;
   const cityTool=row>=globalPages.length;
   const index=cityTool?row-globalPages.length:row;
   function cityStroke(){
@@ -135,20 +134,14 @@ for (const [row,name] of pages.entries()) {
     tap(0);advance(80);
   }
   if(name==='Sampler'){
-    const edits=new Set([entered]);
-    for(const stage of ['trim','lorenz']){
-      tap(6);advance(75);capture(stage);edits.add(screen());
-    }
-    tap(11);advance(75);capture('sample-free');edits.add(screen());
-    x.fm1_enc(2,1);advance(95);capture('derive');edits.add(screen());
-    const locked=screen();
-    for(const key of [14,21,28,35])tap(key);
-    advance(75);assert.equal(screen(),locked,'Keys changed the read-only DERIVE grid');
-    x.fm1_enc(2,1);advance(95);
-    for(const key of [14,21,28,35])tap(key);
-    advance(75);capture('user');edits.add(screen());
-    assert.equal(edits.size,6,'Sample pages, derive and manual step entry');
-    x.fm1_enc(2,-2);advance(95);sampleSteps=screen();
+    const chop=screen();
+    x.fm1_enc(0,1);advance(95);
+    const loop=screen();
+    assert.notEqual(loop,chop,'SELECT did not switch capture format');
+    capture('capture-loop');
+    tap(6);advance(95);assert.equal(screen(),loop,'An empty Sampler entered clip edit');
+    x.fm1_enc(0,-1);advance(95);assert.equal(screen(),chop);
+    capture('capture-chop');
   }
   if(name==='MIDI Monitor'){
     const reports=new Set();
@@ -169,10 +162,8 @@ for (const [row,name] of pages.entries()) {
   assert.equal(screen(),home,name+' did not return to the normal instrument');
   if(name==='Sampler'){
     capture('list');
-    x.fm1_enc(0,-3);advance(120);capture('focus');
-    assert.notEqual(screen(),home,'Sample did not receive focus');
-    tap(11);advance(110);capture('steps');
-    assert.equal(screen(),sampleSteps,'LIST shortcut did not return to Sample steps');
+    x.fm1_enc(0,-2);advance(120);capture('vocal-focus');
+    assert.notEqual(screen(),home,'Vocal did not receive focus');
   }
   assert.deepEqual(saves(),before,name+' changed an instrument save');
   console.log(name+' opened and returned. Five save pairs unchanged.');

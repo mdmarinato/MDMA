@@ -10,7 +10,7 @@ enum { CREATIVE_LIVE, CREATIVE_CAPTURE, CREATIVE_LOOP, CREATIVE_GRAIN, CREATIVE_
 enum { CREATIVE_MIX, CREATIVE_POSITION, CREATIVE_SIZE, CREATIVE_TONE,
        CREATIVE_START, CREATIVE_LENGTH, CREATIVE_REVERSE, CREATIVE_PITCH,
        CREATIVE_SPEED, CREATIVE_SCAN, CREATIVE_BEND, CREATIVE_PAN, CREATIVE_KNOBS };
-#define CLIP_DEFAULTS {96,0,64,127,0,127,0,12,50,90,20,65}
+#define CLIP_DEFAULTS {127,0,64,127,0,127,0,12,50,90,20,65}
 static inline int creative_playing(unsigned mode){return mode>=CREATIVE_LOOP && mode<=CREATIVE_LORENZ;}
 static inline unsigned creative_limit(unsigned k)
 {
@@ -33,12 +33,23 @@ void creative_set(unsigned knob,unsigned value);
 static unsigned creative_preview[CREATIVE_KNOBS]=CLIP_DEFAULTS;
 static inline int creative_action(unsigned action){return action==CREATIVE_LIVE || action==CREATIVE_CLEAR;}
 static inline int creative_capture_bar(unsigned bpm,int wait){(void)bpm;(void)wait;return 0;}
+#ifdef MDMA_CREATIVE_UI_TEST
+static bool creative_mock_bar;
+static inline int creative_bar(void){return creative_mock_bar;}
+#else
 static inline int creative_bar(void){return 0;}
+#endif
 static inline int creative_bar_waiting(void){return 0;}
 static inline int creative_midi_chop(unsigned note,unsigned velocity){(void)note;(void)velocity;return 0;}
 static inline unsigned creative_state(void){return CREATIVE_LIVE;}
+#ifdef MDMA_CREATIVE_UI_TEST
+static bool creative_mock_ready;
+static inline int creative_ready(void){return creative_mock_ready;}
+static inline unsigned creative_wave_revision(void){return 1;}
+#else
 static inline int creative_ready(void){return 0;}
 static inline unsigned creative_wave_revision(void){return 0;}
+#endif
 static inline void creative_wave(unsigned column,unsigned columns,int *low,int *high)
 {
     (void)column;(void)columns;*low=*high=0;

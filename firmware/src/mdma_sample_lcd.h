@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 static void panel_sample_wave(uint16_t ink)
 {
-    enum { COLS=72, X=13, CENTER=79, HALF=13 };
+    enum { COLS=72, X=13, CENTER=94, HALF=13 };
     unsigned start=(unsigned)creative_get(CREATIVE_START)*(COLS-2)/127u;
     unsigned end=start+2u+(COLS-start-2u)*creative_get(CREATIVE_LENGTH)/127u;
     if(creative_bar()){start=0;end=COLS;}
     if(!creative_ready()){
-        panel_text(X,85,1,PANEL_OFF,ALIGN_LEFT,creative_bar_waiting()?"WAITING FOR BAR":
+        panel_text(X,100,1,PANEL_OFF,ALIGN_LEFT,creative_bar_waiting()?"WAITING FOR BAR":
             creative_state()==CREATIVE_CAPTURE?"RECORDING":"NO CLIP");
     }else{
         static uint8_t top[COLS],height[COLS];
@@ -23,9 +23,9 @@ static void panel_sample_wave(uint16_t ink)
         }
         for(unsigned i=0;i<COLS;i++)
             cv_rect(X+2*i,top[i],1,height[i],i>=start && i<end?ink:PANEL_OFF);
-        cv_rect(X+2*start,93,2*(end-start)-1,2,ink);
+        cv_rect(X+2*start,109,2*(end-start)-1,2,ink);
     }
-    panel_text(224,72,1,PANEL_OFF,ALIGN_RIGHT,"TONE");
+    panel_text(224,83,1,PANEL_OFF,ALIGN_RIGHT,"TONE");
     /* Relative gain of the existing one-pole TONE filter. The table is
      * 2*(1-cos(w)) in Q8, sampled at increasing audible frequencies. */
     static const uint16_t bin[]={0,1,3,6,11,22,44,88,176,341,618,1024};
@@ -33,79 +33,97 @@ static void panel_sample_wave(uint16_t ink)
     for(unsigned i=0;i<sizeof bin/sizeof *bin;i++){
         unsigned den=a*a+((128-a)*bin[i]>>1);
         unsigned gain=a*a*15/den;
-        cv_rect(178+i*4,93-gain,2,1,ink);
+        cv_rect(178+i*4,109-gain,2,1,ink);
     }
+}
+
+static void sample_value(unsigned row,const char *label,unsigned v,unsigned limit,bool pitch,uint16_t ink)
+{
+    int y=116+23*(int)row;
+    char value[12];
+    if(pitch){
+        value[0]=v<12?'-':'+';
+        panel_uint(value+1,v<12?12-v:v-12);
+    }else if(!limit)memcpy(value,v?"ON\0":"OFF",4);
+    else panel_uint(value,v);
+    reader_focus(row,true);
+    panel_row(y,20,false,ink);
+    panel_text(14,y+13,1,C_WHITE,ALIGN_LEFT,label);
+    panel_text(225,y+13,1,ink,ALIGN_RIGHT,value);
+    if(limit)cv_rect(15,y+17,208*v/limit,2,ink);
+    reader_focus(row,false);
 }
 
 static void panel_sample(uint16_t ink)
 {
-    static const char *const pages[]={"SOUND","CHOP","LORENZ","PATTERN"};
-    static const char *const labels[]={
-        "MIX","GRAIN POSITION","GRAIN SIZE","TONE",
-        "START","LENGTH","REVERSE","PITCH",
-        "ORBIT SPEED","POSITION DEPTH","PITCH DEPTH","STEREO DEPTH",
-        "MODE","STEP SLICE","STEP PITCH","STEP LEVEL"};
-    bool steps=sample_bank==SAMPLE_STEPS;
-    bool bar=creative_bar();
-    bool user=sample_pattern.mode==SAMPLE_USER && !bar;
-    panel_header("SAMPLE",ink);
-    panel_row(43,25,true,ink);
-    panel_text(15,58,1,C_WHITE,ALIGN_LEFT,bar && sample_bank==SAMPLE_TRIM?"LOOP":pages[sample_bank]);
-    if(steps){
-        char step[10]="STEP ";
-        panel_uint(step+5,sample_step+1);
-        panel_text(224,58,1,user?ink:PANEL_OFF,ALIGN_RIGHT,user?step:bar?"CHOP ONLY":"READ ONLY");
-        for(unsigned i=0;i<16;i++){
-            int x=10+i*14;
-            bool hit=!bar && sample_pattern.mode && (sample_mask()>>i&1);
-            cv_rect(x,75,10,12,hit?(user?ink:PANEL_OFF):PANEL_DIM);
-            if(user && i==sample_step)cv_rect(x,89,10,3,C_WHITE);
-            if(!bar && sample_pattern.mode && i==sample_pattern.playhead)cv_rect(x,70,10,3,user?ink:PANEL_OFF);
+    const bool ready=creative_ready(),bar=creative_bar(),recording=creative_state()==CREATIVE_CAPTURE;
+    const bool capture=sample_bank==SAMPLE_CAPTURE || !ready;
+    const bool steps=!capture && sample_bank==SAMPLE_STEPS && !bar;
+    const bool trim=!capture && (sample_bank==SAMPLE_TRIM || bar);
+    const bool chaos=!capture && sample_bank==SAMPLE_CHAOS && !bar;
+    const char *hint=0;
+    panel_header(capture?"CAPTURE":"SAMPLE",ink);
+    if(capture){
+        const char *const labels[]={"CHOP","LOOP"};
+        const char *const details[]={"0.37 SEC","1 BAR 4/4"};
+        for(unsigned i=0;i<2;i++){
+            int y=44+32*i;
+            panel_row(y,27,i==sample_capture_loop,ink);
+            panel_text(15,y+16,1,C_WHITE,ALIGN_LEFT,labels[i]);
+            panel_text(224,y+16,1,ink,ALIGN_RIGHT,details[i]);
         }
+        panel_text(15,132,1,PANEL_OFF,ALIGN_LEFT,
+            creative_bar_waiting()?"WAITING FOR DOWNBEAT":recording?"RECORDING":
+            ready?(bar?"LOOP READY":"CHOP READY"):"SOURCE: RADIO OR UDP");
+        hint=clear_armed?"REC AGAIN TO REPLACE":recording?"OCT- CANCEL":
+            ready?"REC RECORD   EDIT CLIP":"SELECT FORMAT   REC RECORD";
     }else{
-        unsigned action=sample_actions[sample_choice];
-        panel_text(223,58,1,ink,ALIGN_RIGHT,action==CREATIVE_CAPTURE?
-            (sample_capture_loop?"REC LOOP":"REC CHOP"):sample_names[action]);
-        if(sample_bank==SAMPLE_TRIM)panel_sample_wave(ink);
-        else{
-            panel_text(15,86,1,PANEL_OFF,ALIGN_LEFT,creative_bar_waiting()?"WAITING FOR BAR":
-                creative_ready()?(bar?"LOOP 4/4":"CHOP READY"):"RADIO / UDP");
-            panel_text(223,86,1,ink,ALIGN_RIGHT,sample_names[creative_state()]);
+        panel_row(43,23,true,ink);
+        panel_text(15,57,1,C_WHITE,ALIGN_LEFT,steps?"PATTERN":bar?"LOOP":trim?"CHOP":chaos?"LORENZ":"SOUND");
+        panel_text(224,57,1,ink,ALIGN_RIGHT,steps?sample_modes[sample_pattern.mode]:
+            trim?(creative_playing(creative_state())?"ON":"OFF"):sample_last==CREATIVE_LOOP?"NORMAL":sample_names[sample_last]);
+        if(trim)panel_sample_wave(ink);
+        if(bar){
+            sample_value(0,"K1 LEVEL",creative_get(CREATIVE_MIX),127,false,ink);
+            sample_value(1,"K2 TONE",creative_get(CREATIVE_TONE),127,false,ink);
+            panel_text(15,173,1,PANEL_OFF,ALIGN_LEFT,"ONE FULL BAR");
+        }else if(steps){
+            const unsigned mode=sample_pattern.mode;
+            const bool user=mode==SAMPLE_USER;
+            for(unsigned i=0;i<16;i++){
+                int x=10+i*14;
+                bool hit=mode && (sample_mask()>>i&1);
+                cv_rect(x,90,10,12,hit?(user?ink:PANEL_OFF):PANEL_DIM);
+                if(user && i==sample_step)cv_rect(x,105,10,3,C_WHITE);
+                if(mode && i==sample_pattern.playhead)cv_rect(x,85,10,3,ink);
+            }
+            if(user){
+                char label[12]="STEP ";
+                panel_uint(label+5,sample_step+1);
+                panel_text(15,82,1,PANEL_OFF,ALIGN_LEFT,label);
+                sample_value(1,"K2 SLICE",sample_pattern.slice[sample_step]+1,16,false,ink);
+                sample_value(2,"K3 PITCH",sample_pattern.pitch[sample_step],24,true,ink);
+                sample_value(3,"K4 LEVEL",sample_pattern.level[sample_step],127,false,ink);
+            }else{
+                panel_text(15,130,1,PANEL_OFF,ALIGN_LEFT,mode==SAMPLE_DERIVE?"DRUM PATTERN":"NO STEP GATE");
+                if(mode==SAMPLE_DERIVE)sample_value(3,"K4 VARIATION",sample_pattern.variation+1,8,false,ink);
+            }
+        }else{
+            static const char *const labels[12]={
+                "K1 LEVEL","K2 POSITION","K3 GRAIN SIZE","K4 TONE",
+                "K1 START","K2 LENGTH","K3 REVERSE","K4 PITCH",
+                "K1 SPEED","K2 POSITION","K3 PITCH DEPTH","K4 STEREO"};
+            unsigned bank=trim?SAMPLE_TRIM:chaos?SAMPLE_CHAOS:SAMPLE_SOUND;
+            for(unsigned k=0;k<4;k++){
+                if(bank==SAMPLE_SOUND && sample_last==CREATIVE_LOOP && (k==1 || k==2))continue;
+                unsigned j=4*bank+k;
+                sample_value(k,labels[j],creative_get(j),j==CREATIVE_REVERSE?0:creative_limit(j),
+                    j==CREATIVE_PITCH,ink);
+            }
         }
+        hint=clear_armed?"OCT+ CLEAR   OCT- CANCEL":steps?(sample_pattern.mode==SAMPLE_USER?
+            "ALGO MODE   OCT+ HIT":"ALGO MODE   SEQ BACK"):bar?"SEL PLAY   REC CAPTURE":
+            trim?"EDIT SOUND   SEL PLAY":chaos?"EDIT CHOP   SEL PLAY":"SELECT PLAYBACK   EDIT CHOP";
     }
-    for(unsigned k=0;k<4;k++){
-        int y=97+28*k;
-        unsigned i=sample_bank*4+k;
-        const char *label=labels[i],*text=0;
-        char number[12];
-        unsigned v=creative_get(i),limit=creative_limit(i);
-        if(bar && (steps || sample_bank==SAMPLE_TRIM))text="--";
-        else if(steps){
-            if(!k)text=sample_modes[sample_pattern.mode];
-            else if(!user){
-                if(k==3 && sample_pattern.mode==SAMPLE_DERIVE){
-                    label="VARIATION";v=sample_pattern.variation+1;limit=8;
-                }else text="--";
-            }else if(k==1){v=sample_pattern.slice[sample_step]+1;limit=16;}
-            else if(k==2){v=sample_pattern.pitch[sample_step];limit=24;}
-            else{v=sample_pattern.level[sample_step];limit=127;}
-        }else if(i==CREATIVE_REVERSE)text=v?"ON":"OFF";
-        if(!text){
-            if(i==CREATIVE_PITCH || (steps && k==2)){
-                number[0]=v<12?'-':'+';
-                panel_uint(number+1,v<12?12-v:v-12);
-            }else panel_uint(number,v);
-            text=number;
-            cv_rect(15,y+23,208*v/limit,2,ink);
-        }
-        reader_focus(k,true);
-        panel_row(y,22,false,ink);
-        bool locked=(bar && (steps || sample_bank==SAMPLE_TRIM)) ||
-            (steps && k && !user && !(k==3 && sample_pattern.mode==SAMPLE_DERIVE));
-        panel_text(14,y+13,1,locked?PANEL_OFF:C_WHITE,ALIGN_LEFT,label);
-        panel_text(225,y+13,1,locked?PANEL_OFF:ink,ALIGN_RIGHT,text);
-        reader_focus(k,false);
-    }
-    panel_hint(clear_armed?"OCT+ CONFIRM   OCT- CANCEL":panel_event?panel_event:
-        steps?(user?"ALGO MODE    OCT+ HIT    SEQ SOUND":"ALGO MODE    SEQ SOUND"):"ENV CHOP / LOOP    REC CAPTURE",PANEL_OFF);
+    panel_hint(panel_event?panel_event:hint,PANEL_OFF);
 }

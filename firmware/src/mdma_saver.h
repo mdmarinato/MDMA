@@ -66,7 +66,7 @@ static bool saver_poll(uint32_t now,bool busy)
     }
     const uint8_t *photo=0;
 #if MDMA_NETWORK
-    if(saver_style==SAVER_CUSTOM)photo=hub_background();
+    if(saver_style==SAVER_CUSTOM)photo=hub_saver_background();
 #endif
     const bool logo=saver_style==SAVER_LOGO;
     const int width=photo || logo?LOGO_W:TYPE_W;

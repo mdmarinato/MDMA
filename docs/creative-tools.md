@@ -21,43 +21,18 @@ On LIST turn SELECT to **VOCAL**, directly below SAMPLE. EDIT opens a 40-charact
 
 ## Sampler
 
-**First loop.** Play a station or local WAV in the Hub. From LIST, turn SELECT to SAMPLE and tap REC. CHOP records about 0.37 seconds and previews the clip. Back on the SAMPLE row, use KNOB1 to blend the live source with the loop and SEL to toggle playback. Open **TOOLS → Sampler**, press EDIT until **CHOP**, then adjust Start, Length, Reverse or Pitch. The waveform highlights the selected region; the adjacent curve displays the TONE filter response. Start in FREE before using DERIVE (drum-derived timing) or USER (manual steps). There is one shared recording in RAM; it clears at power-off.
+1. Play a station or WAV in Radio (direct UDP audio also works). Press **REC** on the Radio screen or double-tap **FX** and choose **TOOLS → Sampler**.
+2. In **CAPTURE**, turn **SELECT** to choose **CHOP** (0.37 seconds) or **LOOP** (one 4/4 bar). Press **REC** to record. To replace a finished clip, press REC again. OCT− cancels.
+3. Press **HOME** for LIST. **VOCAL** is always there; **SAMPLE** appears below it only after capture. The completed clip plays as its own layer. Select SAMPLE, then use **SEL** to play or mute it and **KNOB1** for its independent level. Radio volume, Stop and Wi-Fi shutdown do not affect the stored audio. MASTER controls the combined output.
+4. Press **EDIT** on SAMPLE for the waveform. CHOP shows the trim selection; LOOP shows the full bar, level and tone. Clear the clip with **ENV**, then **OCT+** in the clip editor.
 
-Each city has its own edit controls, step pattern and FX. All cities use one shared RAM recording. Capturing again replaces that recording everywhere. Session edits and clips disappear at power off. Use PRESETS to switch cities in LIST and in the editor. ALGORITHM cycles the Sample pattern mode (FREE, DERIVE, USER) on the Sample row and in its editor.
+**CHOP.** KNOB1–4 set start, length, reverse and pitch. EDIT opens SOUND for level and tone; SELECT chooses NORMAL, GRAIN or LORENZ playback there. Grain and Lorenz expose their relevant controls. FX from the SAMPLE row opens its effect strip without changing playback. Trigger a pitched one-shot on MIDI channel 7 with C4 (note 60) for original pitch. Velocity controls the one-shot level.
 
-On LIST choose **SAMPLE**. REC requests a capture. EDIT opens the sound editor. FX opens Lorenz and applies it to an existing clip. SEL toggles the clip and live input. SEQ opens the pattern. Press EDIT inside the editor to move between SOUND, CHOP and LORENZ.
+**Pattern.** Press SEQ from a recorded CHOP. FREE plays without a step gate. DERIVE follows the drum pattern; KNOB4 changes the variation. Switch explicitly to USER with ALGORITHM or KNOB1 to edit with SELECT and OCT+ or the white keys. KNOB2–4 edit slice, pitch and level. FREE and DERIVE never edit the manual grid.
 
-| Bank | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
-| --- | --- | --- | --- | --- |
-| SOUND | Mix | Position | Grain length | Tone |
-| CHOP | Start | Length | Reverse | Pitch ±12 semitones |
-| LORENZ | Rate | Position depth | Pitch depth | Stereo movement |
-| STEPS | Mode | Slice | Step pitch | Level or variation |
+**LOOP.** When the groove is running, capture waits for the next downbeat. When stopped, capture starts immediately. KNOB1 changes level and KNOB2 changes tone in the LOOP editor. LOOP bypasses the CHOP trim, grains and pattern gate. Recapture after a significant change in tempo.
 
-LORENZ moves grain position, pitch and pan along a bounded chaotic trajectory. In STEPS, FREE leaves the loop running, DERIVE follows the city drum pattern with variations and USER accepts your own hits. The grid is read-only in FREE and DERIVE; DERIVE still shows its pattern and playhead. Choose USER explicitly with ALGORITHM or KNOB1, then use SELECT and OCT+ or the white keys to toggle a hit. This edits only the manual pattern. The 16 steps and captured sound stay in RAM.
-
-![Lorenz controls](screens/v0.9.5/lorenz-10.png) ![Step editor](screens/v0.9.5/user-10.png)
-
-### CHOP and LOOP capture
-
-In the Sampler editor press **ENV** to pick CHOP or LOOP for the next recording, then **REC**. When replacing an existing clip, press REC again to confirm or OCT- to cancel.
-
-- **CHOP** preserves the 4,096-sample, 11,025 Hz capture. Use the 16-step pattern or trigger the trimmed recording as a one-shot with MIDI channel 7 at C4 (note 60) for original pitch. Velocity controls the contribution. Note-off does not cut the hit. Channel 7 retains its normal behavior when no CHOP is loaded; a matching global MIDI channel filter still applies.
-- **LOOP** records exactly one 4/4 bar at the tempo selected at capture (1–4 seconds). With the transport running, it waits for the next downbeat. When stopped, it starts immediately. The longer, companded mono clip uses the same sample memory with a more compact encoding and a lower sample rate than CHOP. LOOP plays continuously and does not use CHOP trim, grains or the step gate. Recapture after a significant tempo change. Press OCT- to cancel an armed or active LOOP, or choose LIVE to retain a finished clip without playing it.
-
-### First CHOP walkthrough
-
-1. Play a local file or station through Radio, or start the UDP input. Press **OCT-** to leave the audio running.
-2. Open Sampler. Use **SELECT** to highlight **CAPTURE**, then press **OCT+**. A default CHOP records 4,096 mono samples at 11,025 Hz (about 372 ms) and previews the recording. Replacing a clip or clearing it requires a second **OCT+**. Cancel the confirmation with **OCT-**.
-3. Choose **GRAIN** and press **OCT+**. Start with **KNOB1** high. Sweep **KNOB2** through the sound, then turn **KNOB3** to change the grain duration. **LOOP** returns to the whole clip with a short crossfade.
-4. **LIVE** stops the clip and retains it. **CLEAR** erases it. Stopping the station leaves a completed loop or grain playing. Stop both and wait for 33 seconds of silence for autosave.
-
-| Control | Sampler | Scenes |
-| --- | --- | --- |
-| KNOB1 | Dry input to wet clip | 1–16 bars between decisions |
-| KNOB2 | Grain position | 0–100% chance of a change |
-| KNOB3 | Grain window, 128–2048 samples | 2–4 scenes, counting from the manual scene |
-| KNOB4 | Tone filter, 127 bypasses it | Sequence seed, 0–127 |
+One recording is shared across cities and clears at power-off. Per-city controls and step patterns are separate. TOOLS → Mixer, FX, EQ and Meters retain the Sample and Vocal strips; PRESETS changes city. A clip is mixed separately from Radio and has its own filter, EQ and effects.
 
 ## Mixing all eight layers
 

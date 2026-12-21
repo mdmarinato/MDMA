@@ -13,7 +13,7 @@
 - [ ] Record separate FX values for two scenes, start WALK and listen across a bar. Monitor for late blocks. Clear the overrides with ENV.
 - [ ] Hold GLO and tap HOME, FX or SEL. Confirm each chord opens the Radio, Wi-Fi or Bluetooth detail without enabling the service. Verify GLO tap, double-tap and hold still work.
 - [ ] Play Radio over a groove. Sweep KNOB1 from full down to zero and back, then search on the FM-1. Check the result count, cancel, choose a result, and confirm audio continues while browsing.
-- [ ] Choose Light, Dark and Custom Wallpaper in each skin. Upload a test photo in the Hub, preview Type, Logo and Custom savers, and power cycle after saving the choices. The photo intentionally clears at restart.
+- [ ] Choose Light, Dark and Custom Wallpaper in each skin. Upload two different photos in the Hub. Verify Wallpaper and Screensaver independently. Clear each without affecting the other, then reboot after saving the choices. Photos intentionally clear at restart.
 - [ ] Try the first Radio command using OCT+ immediately after connecting. Record a [Live Visual](live.md) take and check marker timing, USB audio and protected screens.
 
 ## Wireless and performance
@@ -39,7 +39,7 @@ A full pass on the numbered package is still unconfirmed. See the [software chec
 - [ ] Play all six layers. Switch cities and scenes on the beat. Check ARP and the four manual scene keys.
 - [ ] Hold GLO and release on each page. Tap GLO for settings. Confirm MAP can freeze visually while the sound moves.
 - [ ] In LIST, MAP and MIXER hold FX and turn all four LIVE MASTER FX knobs with all eight layers sounding, including Sample and Vocal. Release FX and confirm the dry settings return. Verify short FX, double FX, FX + SELECT, and EDIT still keep their separate functions. Repeat with Radio and watch System audio peak time and late blocks.
-- [ ] Record CHOP from Radio or a WAV. In Sampler press EDIT to see the waveform and TONE curve. Verify trim, MIDI channel 7 one-shots and that FREE/DERIVE remain read-only. Choose LOOP with ENV, record at 120 BPM and 60 BPM, and confirm one full bar starts on the downbeat while the transport is running. Test cancellation, transport stopped capture and Radio disconnect.
+- [ ] Record CHOP from Radio or a WAV. In Sampler press EDIT to see the waveform and TONE curve. Verify trim, MIDI channel 7 one-shots and that FREE/DERIVE remain read-only. Choose LOOP with SELECT on CAPTURE, record at 120 BPM and 60 BPM, and confirm one full bar starts on the downbeat while the transport is running. Test cancellation and capture with the transport stopped. Change Radio volume, then stop Radio and turn off Wi-Fi. The Sample level and clip playback must remain unchanged.
 - [ ] With drums off, generate and audition a rhythm in SEQ. Wait two bars, cancel and check silence. Repeat with external MIDI clock and Start.
 - [ ] Arm MIDI LEARN from GLO and again from Advanced. Cancel with OCT-, then assign a controller, move it and clear it with ENV. Confirm the previous menu on return.
 - [ ] Set the USB monitor to zero and turn off host monitoring. Test 44.1 kHz playback and both capture rates. Check left and right channels, no playback echo in the recording, cable reconnect and continued MIDI clock.

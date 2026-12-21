@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#define MDMA_CREATIVE_UI_TEST 1
 #include <stdio.h>
 #include <string.h>
 static void bounds(int,int,int,int,const char *);
@@ -102,20 +103,29 @@ static void tour(void)
 
 static void sample_layer(void)
 {
-    page=PAGE_HOME;advanced_detail=false;sample_focus=false;
+    page=PAGE_HOME;advanced_detail=false;sample_focus=false;vocal_focus=false;
+    creative_mock_ready=false;sample_capture_loop=false;
     panel_select_layer(layer_order[5]);
-    unsigned last=selected_layer;
     enc[ENC_SELECT]=1;panel_scan_knobs();
-    assert(sample_list() && selected_layer==last);review();
-    press(BTN_REC);assert(sample_editor() && panel_event && !take_active);review();
-    press(BTN_HOME);press(BTN_EDIT);
-    assert(sample_editor() && sample_bank==SAMPLE_SOUND);review();
-    assert(!sample_capture_loop);
-    press(BTN_ENV);assert(sample_capture_loop);
+    assert(vocal_list() && !sample_list() && sample_list_count()==7);review();
+    sample_open(SAMPLE_TRIM);
+    assert(sample_editor() && sample_bank==SAMPLE_CAPTURE);review();
+    enc[ENC_SELECT]=1;panel_scan_knobs();assert(sample_capture_loop);review();
     press(BTN_REC);assert(panel_event && sample_capture_loop);review();
-    press(BTN_ENV);assert(!sample_capture_loop);review();
+    enc[ENC_SELECT]=1;panel_scan_knobs();assert(!sample_capture_loop);
+    creative_mock_ready=true;
+    creative_mock_bar=true;
     press(BTN_EDIT);assert(sample_bank==SAMPLE_TRIM);review();
-    press(BTN_EDIT);assert(sample_bank==SAMPLE_CHAOS);review();
+    unsigned tone=creative_get(CREATIVE_TONE);
+    enc[ENC_KNOB1+1]=-4;panel_scan_knobs();
+    assert(creative_get(CREATIVE_TONE)==tone-4);
+    press(BTN_SEQ);assert(sample_bank==SAMPLE_TRIM);review();
+    creative_mock_bar=false;
+    press(BTN_HOME);panel_select_layer(layer_order[5]);
+    enc[ENC_SELECT]=2;panel_scan_knobs();
+    assert(sample_list() && sample_list_count()==8);
+    press(BTN_EDIT);assert(sample_editor() && sample_bank==SAMPLE_TRIM);review();
+    press(BTN_EDIT);assert(sample_bank==SAMPLE_SOUND);review();
     press(BTN_SEQ);assert(sample_bank==SAMPLE_STEPS);review();
     assert(sample_pattern.mode==SAMPLE_FREE && !sample_pattern.hits);
     for(unsigned mode=SAMPLE_FREE;mode<=SAMPLE_DERIVE;mode++){
@@ -138,7 +148,7 @@ static void sample_layer(void)
     assert(sample_pattern.slice[15]==3 && sample_pattern.pitch[15]==10 && sample_pattern.level[15]==126);
     review();press(BTN_OCT_UP);assert(sample_pattern.hits==32767);
     press(BTN_HOME);assert(sample_list());
-    enc[ENC_SELECT]=1;panel_scan_knobs();
+    enc[ENC_SELECT]=-1;panel_scan_knobs();
     assert(vocal_list() && !sample_focus);review();
     press(BTN_EDIT);assert(vocal_typing);review();
     press(BTN_REC);assert(!vocal_len);press(BTN_SEL);assert(vocal_typing);review();
@@ -151,7 +161,7 @@ static void sample_layer(void)
     enc[ENC_KNOB1]=1;panel_scan_knobs();assert(vocal_control[0]==pitch+1);
     for(int i=1;i<=3;i++){press(BTN_SEQ);assert(vocal_mode==i%3);review();}
     assert(panel_key(16) && ((vocal_command>>2)&31)==16);
-    enc[ENC_SELECT]=1;panel_scan_knobs();
+    enc[ENC_SELECT]=2;panel_scan_knobs();
     assert(!vocal_focus && !sample_focus && selected_layer==layer_order[0]);
     sample_pattern=(SamplePattern)SAMPLE_DEFAULTS;
     advanced_row=0;
@@ -231,10 +241,10 @@ static void city_sessions(void)
     assert(!active_city && sample_pattern.mode==SAMPLE_FREE && sample_pattern.hits==5);
     enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
     assert(!active_city && sample_pattern.mode==SAMPLE_USER);
-    enc[ENC_SELECT]=1;panel_scan_knobs();assert(!active_city && vocal_list());
-    enc[ENC_SELECT]=-1;panel_scan_knobs();assert(!active_city && sample_list());
+    enc[ENC_SELECT]=-1;panel_scan_knobs();assert(!active_city && vocal_list());
+    enc[ENC_SELECT]=1;panel_scan_knobs();assert(!active_city && sample_list());
     enc[ENC_PRESETS]=1;panel_scan_knobs();
-    assert(active_city==2 && sample_list() && !sample_pattern.hits && creative_get(0)==96);
+    assert(active_city==2 && sample_list() && !sample_pattern.hits && creative_get(0)==127);
     press(BTN_EDIT);assert(sample_editor());
     creative_set(0,35);
     enc[ENC_PRESETS]=-1;panel_scan_knobs();
@@ -264,7 +274,7 @@ static void city_sessions(void)
     }
     router_extra=0;
     press(BTN_HOME);sample_focus=false;
-    panel_reset_city(2);assert(!strcmp(vocal_text,VOCAL_DEFAULT_TEXT) && creative_get(0)==96);
+    panel_reset_city(2);assert(!strcmp(vocal_text,VOCAL_DEFAULT_TEXT) && creative_get(0)==127);
     panel_create_city();assert(active_city==3);
     panel_create_city();assert(active_city==4);
     strcpy(vocal_text,"FOUR");creative_set(0,54);
@@ -360,10 +370,14 @@ static void switching(void)
             }
         }
         if(i==ADV_SAMPLER){
-            enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);
-            assert(clear_armed);review();press(BTN_OCT_DOWN);assert(!clear_armed && advanced_detail);
-            enc[ENC_KNOB1]=-1;panel_scan_knobs();assert(creative_get(0)==95);
-            enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);assert(panel_event);review();
+            assert(sample_bank==SAMPLE_TRIM);
+            press(BTN_ENV);assert(clear_armed);review();
+            press(BTN_OCT_DOWN);assert(!clear_armed && advanced_detail);
+            press(BTN_EDIT);unsigned level=creative_get(CREATIVE_MIX);
+            enc[ENC_KNOB1]=-1;panel_scan_knobs();assert(creative_get(CREATIVE_MIX)==level-1);
+            press(BTN_REC);assert(sample_bank==SAMPLE_CAPTURE);review();
+            press(BTN_REC);assert(clear_armed);
+            press(BTN_OCT_DOWN);assert(!clear_armed && advanced_detail);
         }
         if(i==ADV_SCENES){
             enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_SEL);assert(flow_mode==FLOW_OFF);
@@ -494,7 +508,7 @@ static void fx_menu_gesture(void)
     press(BTN_OCT_DOWN);assert(page==PAGE_HOME && sample_list());
     press(BTN_FX);release(BTN_FX);
     fm1_ms+=FX_DOUBLE_MS+1;panel_buttons(0,0);
-    assert(sample_editor() && sample_bank==SAMPLE_CHAOS && advanced_fx_menu);
+    assert(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_FX && router_extra==1 && creative_state()==state);
     press(BTN_HOME);sample_focus=false;vocal_focus=false;
     assert(page==PAGE_HOME);
     press(BTN_FX);fm1_ms+=LIVE_FX_HOLD_MS;panel_buttons(0,0);assert(live_ready && !fx_picker);

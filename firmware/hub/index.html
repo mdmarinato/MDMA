@@ -74,7 +74,7 @@ body.live main{padding-top:12px}
 #transfer p{margin-block:8px;font-size:14px}
 #transfer b{color:var(--ink)}
 #transfer button:not(.tip){width:100%;overflow-wrap:anywhere}
-#preview:not([hidden]){display:block;width:144px;margin:12px auto;image-rendering:pixelated}
+#transfer canvas:not([hidden]){display:block;width:144px;margin:12px auto;image-rendering:pixelated}
 @media(max-width:380px){#transfer .row{flex-direction:column;gap:6px}}
 #transfer button:disabled{opacity:.6}
 #result:empty{display:none}
@@ -126,20 +126,21 @@ body.live main{padding-top:12px}
 <div class="topic"><label for="file">LOCAL AUDIO FILE</label><span data-tip="Local file">Choose an audio file on this device and press Play. A file works without internet on the same Wi-Fi. Select a station to switch back.</span></div>
 <input type="file" id="file" accept="audio/*">
 </section>
-<section id="transfer" hidden>
-<div class="topic"><small>CUSTOM WALLPAPER AND SAVER</small><span data-tip="Background">Stop Radio before sending. Only the cropped 60 × 60 image goes to your FM-1. Reset clears it. Keep personal photos off a shared display.</span></div>
-<p>One cropped photo serves Wallpaper and Saver Style. Select Custom in GLO → Display. The photo clears on restart.</p>
-<label for="photo">Image · PNG, JPEG or WebP</label>
-<input type="file" id="photo" accept="image/png,image/jpeg,image/webp">
-<canvas id="preview" width="60" height="60" hidden aria-label="Cropped background"></canvas>
-<div class="row"><button id="applyBg" disabled>Send custom image</button><button id="clearBg">Clear custom image</button></div>
-<p id="bgStatus" role="status"></p>
+<div id="transfer" hidden>
+<section data-image="wallpaper"><div class="topic"><small>WALLPAPER</small><span data-tip="Wallpaper">Select CUSTOM in GLO → Wallpaper. The image clears on restart.</span></div></section>
+<section data-image="saver-image"><div class="topic"><small>SCREENSAVER</small><span data-tip="Screensaver">Select CUSTOM in GLO → Saver Style. The image clears on restart.</span></div></section>
+<template id="imageControls"><label>Image · PNG, JPEG or WebP <input type="file" accept="image/png,image/jpeg,image/webp"></label>
+<canvas width="60" height="60" hidden></canvas>
+<div class="row"><button disabled>Send image</button><button>Clear image</button></div>
+<p role="status"></p></template>
+<section>
 <div class="topic"><small>WI-FI BACKUP · CITY DESIGNER</small><span data-tip="Backup">Approve each download on the instrument. Save the JSON file for City Designer. The backup excludes your photo and network credentials.</span></div>
 <p>Export the current cities, including unsaved edits. Use a trusted network. This connection is unencrypted.</p>
 <p>Stop Radio. On the FM-1, turn <b>SELECT</b> to <b>ALLOW BACKUP</b> and press <b>OCT+</b>. Download once within 30 seconds.</p>
 <button type="button" id="snapshot">↓ Download cities · JSON</button>
 <p id="result" role="status"></p>
 </section>
+</div>
 <footer>Keep this tab open and start at low volume.<br>Press ENV on the login or Radio screen to disconnect.
 <nav aria-label="Sources and project">
 <a href="https://nightride.fm/" target="_blank" rel="noopener">Nightride</a> <a href="https://www.radiofrance.fr/fip" target="_blank" rel="noopener">FIP</a>
@@ -501,45 +502,50 @@ $('snapshot').onclick=async function(){
   }catch(e){result.textContent=e.name==='Error'?e.message:'Connection lost. Try again.'}
   finally{clearTimeout(timer);this.disabled=false}
 };
-let picture,photoId=0;
-$('photo').onchange=async()=>{
-  const id=++photoId,f=$('photo').files[0],canvas=$('preview');
-  picture=null;canvas.hidden=$('applyBg').disabled=true;
-  $('bgStatus').textContent='';
-  try{
-    if(!f||f.size>12000000||!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error();
-    const img=await createImageBitmap(f);
-    if(id!==photoId){img.close();return}
-    const c=canvas.getContext('2d'),w=img.width,h=img.height,n=Math.min(w,h);
-    c.fillStyle='black';c.fillRect(0,0,60,60);
-    c.drawImage(img,(w-n)/2,(h-n)/2,n,n,0,0,60,60);img.close();
-    const frame=c.getImageData(0,0,60,60),d=frame.data;
-    picture=new Uint8Array(3600);
-    for(let i=0;i<3600;i++){
-      const j=4*i,r=d[j]>>5,g=d[j+1]>>5,b=d[j+2]>>6;
-      picture[i]=r*32+g*4+b;d[j]=r*8;d[j+1]=g*8;d[j+2]=b*16;
-    }
-    c.putImageData(frame,0,0);
-    canvas.hidden=$('applyBg').disabled=false;$('bgStatus').textContent='Preview ready.';
-  }catch{if(id===photoId)$('bgStatus').textContent='Choose a supported photo up to 12 MB.'}
-};
-async function background(data){
-  const status=$('bgStatus');
-  if(!paired||node||player||retry){status.textContent='Connect and stop Radio first.';return}
-  $('photo').disabled=$('applyBg').disabled=$('clearBg').disabled=true;
-  try{
-    const r=await fetch('/background',{method:'POST',body:data,headers:{'X-MDMA':code},signal:AbortSignal.timeout(5000)});
-    if(!r.ok)throw Error();
-    if(!data){
-      ++photoId;picture=null;$('photo').value='';
-      $('preview').getContext('2d').clearRect(0,0,60,60);
-      $('preview').hidden=true;
-    }
-    status.textContent=data?'Sent. Select CUSTOM in GLO → Display.':'Custom image cleared.';
-  }catch{status.textContent='Check the Wi-Fi session and retry.'}
-  finally{$('applyBg').disabled=!picture;$('photo').disabled=$('clearBg').disabled=false}
+for(const box of document.querySelectorAll('[data-image]')){
+  const label=box.querySelector('small').textContent;
+  box.append($('imageControls').content.cloneNode(true));
+  const input=box.querySelector('input'),canvas=box.querySelector('canvas'),status=box.querySelector('p');
+  const [apply,clear]=box.querySelectorAll('button:not(.tip)');
+  input.setAttribute('aria-label',label+' image');
+  canvas.setAttribute('aria-label',label+' preview');
+  let picture,revision=0;
+  const c=canvas.getContext('2d');
+  input.onchange=async()=>{
+    const id=++revision,f=input.files[0];
+    picture=null;canvas.hidden=apply.disabled=true;status.textContent='';
+    try{
+      if(!f||f.size>12000000||!input.accept.split(',').includes(f.type))throw Error();
+      const img=await createImageBitmap(f);
+      if(id!==revision){img.close();return}
+      const w=img.width,h=img.height,n=Math.min(w,h);
+      c.fillStyle='black';c.fillRect(0,0,60,60);
+      c.drawImage(img,(w-n)/2,(h-n)/2,n,n,0,0,60,60);img.close();
+      const frame=c.getImageData(0,0,60,60),d=frame.data;
+      picture=new Uint8Array(3600);
+      for(let i=0;i<3600;i++){
+        const j=4*i,r=d[j]>>5,g=d[j+1]>>5,b=d[j+2]>>6;
+        picture[i]=r*32+g*4+b;d[j]=r*8;d[j+1]=g*8;d[j+2]=b*16;
+      }
+      c.putImageData(frame,0,0);
+      canvas.hidden=apply.disabled=false;status.textContent='Preview ready.';
+    }catch{if(id===revision)status.textContent='Choose a supported photo up to 12 MB.'}
+  };
+  async function upload(data){
+    if(!paired||node||player||retry){status.textContent='Connect and stop Radio first.';return}
+    input.disabled=apply.disabled=clear.disabled=true;
+    try{
+      const r=await fetch('/'+box.dataset.image,{method:'POST',body:data,headers:{'X-MDMA':code},signal:AbortSignal.timeout(5000)});
+      if(!r.ok)throw Error();
+      if(!data){
+        ++revision;picture=null;input.value='';canvas.hidden=true;
+      }
+      status.textContent=data?'Sent. Select CUSTOM in GLO.':'Custom image cleared.';
+    }catch{status.textContent='Check the Wi-Fi session and retry.'}
+    finally{apply.disabled=!picture;input.disabled=clear.disabled=false}
+  }
+  apply.onclick=()=>upload(picture);
+  clear.onclick=()=>upload(null);
 }
-$('applyBg').onclick=()=>background(picture);
-$('clearBg').onclick=()=>background(null);
 </script>
 </html>

@@ -524,12 +524,13 @@ static unsigned panel_scene(void)
 }
 
 static unsigned shown_sample;
+static bool shown_sample_ready;
 static bool shown_vocal;
 static bool vocal_list_active(void)
 {
     return vocal_active==SAY_TEXT || (vocal_mode==VOCAL_BEAT && panel_running());
 }
-static unsigned list_layer(unsigned row){return row<LAYER_COUNT?layer_order[row]:row;}
+static unsigned list_layer(unsigned row){return row<LAYER_COUNT?layer_order[row]:LAYER_COUNT+(row==LAYER_COUNT?POST_VOCAL:POST_SAMPLE);}
 static bool list_selected(unsigned layer)
 {
     return vocal_list()?layer==LAYER_COUNT+POST_VOCAL:
@@ -548,8 +549,9 @@ static void panel_home(void)
     panel_play_context(vocal_list()?"VOCAL":sample_list()?"SAMPLE":take_active?(take_steps?"RECORDING":"PLAY KEYS"):
         sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":"");
     shown_sample=creative_state();
+    shown_sample_ready=creative_ready();
     shown_vocal=vocal_list_active();
-    for (unsigned i = 0; i < LAYER_COUNT+POST_COUNT; ++i) {
+    for (unsigned i = 0; i < sample_list_count(); ++i) {
         const unsigned layer=list_layer(i);
         const int y = 40 + 19 * (int)i;
         bool selected=list_selected(layer), on, muted;
@@ -566,12 +568,12 @@ static void panel_home(void)
         }else{
             bool sample=layer==LAYER_COUNT+POST_SAMPLE;
             name=sample?"SAMPLE":"VOCAL";
-            variation=sample?sample_pattern.mode:vocal_mode;
+            variation=sample?(creative_bar()?0:sample_pattern.mode):vocal_mode;
             v[0]=sample?'S':'V';
             v[1]+=variation;
             muted=!post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
             on=sample?creative_playing(shown_sample):shown_vocal;
-            state=sample?(on?sample_modes[variation]:creative_ready()?"OFF":"EMPTY"):vocal_modes[variation];
+            state=sample?(on?(creative_bar()?"LOOP":variation?sample_modes[variation]:"CHOP"):"OFF"):vocal_modes[variation];
         }
         const uint16_t accent=list_ink(layer), ink=on && !muted?C_WHITE:PANEL_OFF;
         if(panel_skin!=SKIN_CLASSIC){
@@ -594,7 +596,7 @@ static void panel_home(void)
         }
         char key[3];
         if(layer<LAYER_COUNT)panel_uint(key,i+5u);
-        else {key[0]=i==LAYER_COUNT?'S':'V';key[1]=0;}
+        else {key[0]=layer==LAYER_COUNT+POST_SAMPLE?'S':'V';key[1]=0;}
         if(panel_skin==SKIN_CLASSIC)panel_text(20,y+12,1,accent,ALIGN_CENTER,key);
         panel_text(128,y+12,1,muted?ALERT:ink,ALIGN_LEFT,muted?"MUTE":state);
         cv_rect(171,y+7,55,6,PANEL_DIM);
@@ -610,11 +612,11 @@ static void panel_home(void)
         }
         panel_hint(panel_event?panel_event:"EDIT TEXT    SEL PLAY    ALGORITHM MODE",PANEL_OFF);
     }else if(sample_list()){
-        char level[12]="MIX ";
-        panel_uint(level+4,creative_get(0));
+        char level[16]="K1 LEVEL ";
+        panel_uint(level+9,creative_get(0));
         panel_text(12,207,1,accent,ALIGN_LEFT,level);
-        panel_text(225,207,1,C_WHITE,ALIGN_RIGHT,"SEL MUTE   FX LORENZ");
-        panel_hint(panel_event?panel_event:"REC CAPTURE   EDIT SOUND   SEQ STEPS",PANEL_OFF);
+        panel_text(225,207,1,C_WHITE,ALIGN_RIGHT,"SEL PLAY / MUTE");
+        panel_hint(panel_event?panel_event:creative_bar()?"REC CAPTURE   EDIT LOOP":"REC CAPTURE   EDIT CHOP   SEQ",PANEL_OFF);
     }else panel_cards();
 }
 
@@ -813,8 +815,8 @@ static void panel_global(void)
     /* Titles belong to the visible rows and never take a SELECT detent.
      * Six settings span at most three groups, including a clipped first group. */
     static const char *const titles[GLO_COUNT]={
-        [GLO_CLOCK]="GLOBAL TIMING",[GLO_BASS]="GLOBAL SOUND",[GLO_SKIN]="DISPLAY AND SYSTEM",
-        [GLO_CREATE]="CITY ACTIONS",[GLO_MONITOR]="PERFORMANCE",[GLO_SAVER]="DISPLAY"};
+        [GLO_CLOCK]="GLOBAL TIMING",[GLO_BASS]="GLOBAL SOUND",[GLO_SKIN]="SKIN AND SYSTEM",
+        [GLO_CREATE]="CITY ACTIONS",[GLO_MONITOR]="WORKFLOW",[GLO_SAVER]="DISPLAY"};
     const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET;
     panel_settings(names,values,titles,global_row,GLO_COUNT,colour,true);
     const char *hint="SELECT ROW    ALGORITHM VALUE";
@@ -828,7 +830,7 @@ static void panel_global(void)
 #if MDMA_NETWORK
     if((global_row==GLO_STYLE && saver_style==SAVER_CUSTOM) ||
        (global_row==GLO_WALLPAPER && wallpaper_style==WALL_CUSTOM)){
-        if(!hub_background() && !safe_boot && !display_error && !preferences_pending)hint="UPLOAD A CUSTOM IMAGE IN HUB";
+        if(!(global_row==GLO_STYLE?hub_saver_background():hub_background()) && !safe_boot && !display_error && !preferences_pending)hint="UPLOAD A CUSTOM IMAGE IN HUB";
     }
 #endif
     if(global_row==GLO_LAUNCH)hint="OCT+ START    ANY CONTROL WAKE";
@@ -1029,7 +1031,7 @@ static void panel_live(void)
     panel_step_update();
     if(vocal_typing)return;
     if (page == PAGE_HOME || page == PAGE_FX) {
-        for (unsigned i = 0; i < LAYER_COUNT+POST_COUNT; ++i) {
+        for (unsigned i = 0; i < sample_list_count(); ++i) {
             const unsigned layer = list_layer(i), width = panel_peak_width(layer);
             if (width == visible_levels[layer]) continue;
             visible_levels[layer] = width;
@@ -1213,7 +1215,7 @@ static void panel_render(void)
     /* Wi-Fi and Radio update on state changes. Repainting even a static
      * login would tie up the LCD for about 77 ms every half second. */
     if((page==PAGE_HOME || page==PAGE_FX) && !vocal_typing &&
-       (shown_sample!=creative_state() || shown_vocal!=vocal_list_active()))panel_dirty=true;
+       (shown_sample!=creative_state() || shown_sample_ready!=!!creative_ready() || shown_vocal!=vocal_list_active()))panel_dirty=true;
     bool wireless_page=advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO);
     if(page==PAGE_ADVANCED && !wireless_page && fm1_ms-full_at>=
        (advanced_detail && advanced_row==ADV_VISUAL?interval*2u:500u))panel_dirty=true;

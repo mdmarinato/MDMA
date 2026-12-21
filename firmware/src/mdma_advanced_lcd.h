@@ -137,7 +137,7 @@ static void panel_radio(uint16_t ink)
     panel_text(120,173,1,ink,ALIGN_CENTER,choices[radio_choice]);
     radio_level_line(193,ink);
     panel_text(120,207,1,PANEL_OFF,ALIGN_CENTER,radio_choice==HUB_BACKUP?"OCT+ ALLOW ONCE FOR 30 SECONDS":"SELECT STATION    OCT+ CHOOSE");
-    panel_hint(panel_event?panel_event:"ENV CLOSE RADIO    OCT- BACK",PANEL_OFF);
+    panel_hint(panel_event?panel_event:"REC CAPTURE   ENV CLOSE   OCT- BACK",PANEL_OFF);
 }
 
 static const char *const flow_names[]={"OFF","WALK","RANDOM"};
