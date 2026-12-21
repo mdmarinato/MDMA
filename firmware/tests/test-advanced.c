@@ -19,7 +19,7 @@ static void bounds(int x,int y,int width,int height,const char *text)
         assert(!strcmp(text,"ENV"));
     if(!help && page==PAGE_MIX_TOOLS && x==8 && y<10)assert(!strcmp(text,"MIX.MENU"));
     if(!help && page==PAGE_ADVANCED && x==8 && y<10){
-        if(!advanced_detail)assert(!strcmp(text,"ADV"));
+        if(!advanced_detail)assert(!strcmp(text,advanced_fx_menu?"FX.MENU":"ADV"));
         assert(x+width<=138); /* Play/stop indicator begins at column 138. */
         if(advanced_detail && advanced_row==ADV_BT)assert(!strcmp(text,"BT"));
         if(advanced_detail && advanced_row==ADV_USB)assert(!strcmp(text,"USB"));
@@ -66,9 +66,15 @@ static void tour(void)
             }
             global_row=0;
         }else if(page==PAGE_ADVANCED){
-            for(advanced_row=0;advanced_row<ADV_COUNT;advanced_row++){
-                review();advanced_detail=true;review();advanced_detail=false;
+            for(unsigned menu=0;menu<2;menu++){
+                advanced_fx_menu=menu;
+                const uint8_t *rows=advanced_menu_rows();
+                for(unsigned i=0;i<advanced_menu_count();i++){
+                    advanced_row=rows[i];review();
+                    if(advanced_row!=ADV_CITY_SOUND){advanced_detail=true;review();advanced_detail=false;}
+                }
             }
+            advanced_fx_menu=false;
             advanced_row=ADV_WIFI;advanced_detail=true;
             net.state=NET_CONNECTED;net.ip=0xc0a8ffff;net.row=NET_WEB_ROW;
             review();net.screen=NET_WEB;review();
@@ -265,15 +271,42 @@ static void switching(void)
     }
     global_row=GLO_ADVANCED;
     press(BTN_SEL);assert(page==PAGE_GLO);
+    advanced_selected[false]=ADV_BT;
+    advanced_selected[true]=ADV_MIXER;
     press(BTN_OCT_UP);
-    assert(page==PAGE_ADVANCED);
+    assert(page==PAGE_ADVANCED && !advanced_fx_menu && panel_global_heading());
     groove_enabled=3;
-    for(unsigned i=0;i<ADV_COUNT;i++){
+    for(unsigned menu=0;menu<2;menu++){
+      const uint8_t *rows=advanced_menu_rows();
+      for(unsigned row=0;row<advanced_menu_count();row++){
+        const unsigned i=rows[row];
         assert(advanced_row==i);
         enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(queued_city==city_turn(active_city,1));
         enc[ENC_PRESETS]=-1;panel_scan_knobs();assert(queued_city==CITY_COUNT && advanced_row==i);
         press(BTN_SEL);assert(!advanced_detail);
         press(BTN_OCT_UP);
+        if(i==ADV_CITY_SOUND){
+            assert(page==PAGE_EDIT && detail_return==PAGE_ADVANCED);
+            press(BTN_EDIT);release(BTN_EDIT);
+            assert(page==PAGE_ADVANCED && !advanced_detail && advanced_fx_menu);
+            enc[ENC_SELECT]=1;panel_scan_knobs();
+            continue;
+        }
+        if(i==ADV_CITY_TEMPO){
+            const unsigned other=city_turn(active_city,1);
+            const unsigned other_bpm=groove_edits[other].bpm;
+            const unsigned bpm=groove_edits[active_city].bpm, release_mode=global_release, swing=global_swing;
+            assert(!panel_global_heading());
+            enc[ENC_KNOB1]=1;enc[ENC_KNOB2]=1;enc[ENC_KNOB3]=1;panel_scan_knobs();
+            assert(groove_edits[active_city].bpm==bpm+1 && groove_edits[other].bpm==other_bpm);
+            assert(global_release!=(unsigned)release_mode && global_swing==swing+1);
+            enc[ENC_KNOB1]=-1;enc[ENC_KNOB2]=-1;enc[ENC_KNOB3]=-1;panel_scan_knobs();
+            assert(global_release==release_mode && global_swing==swing);
+            review();press(BTN_OCT_DOWN);
+            assert(!advanced_detail);
+            enc[ENC_SELECT]=1;panel_scan_knobs();
+            continue;
+        }
         {
             unsigned layer=selected_layer;
             unsigned mode=sample_pattern.mode;
@@ -343,10 +376,19 @@ static void switching(void)
         assert(!advanced_detail && page==PAGE_ADVANCED && advanced_row==i);
         assert(groove_enabled==3);
         enc[ENC_SELECT]=1;panel_scan_knobs();
+      }
+      press(BTN_OCT_DOWN);
+      if(!menu){
+          assert(page==PAGE_GLO && global_row==GLO_ADVANCED);
+          press(BTN_HOME);assert(page==PAGE_HOME);
+          unsigned bank=knob_bank;
+          press(BTN_FX);release(BTN_FX);
+          fm1_ms+=80;
+          press(BTN_FX);release(BTN_FX);
+          assert(page==PAGE_ADVANCED && advanced_fx_menu && !advanced_detail && knob_bank==bank);
+          assert(!panel_global_heading());
+      }
     }
-    press(BTN_OCT_DOWN);
-    assert(page==PAGE_GLO && global_row==GLO_ADVANCED);
-    press(BTN_OCT_UP);press(BTN_OCT_UP);press(BTN_HOME);
     assert(page==PAGE_HOME && !advanced_detail);
     assert(!strcmp(bank_names[BANK_ENV],"ENV"));
 }
@@ -413,6 +455,53 @@ static void wireless_shortcuts(void)
     enc[ENC_KNOB1]=-200;panel_scan_knobs();assert(mdma_radio_level==0);
     enc[ENC_KNOB1]=200;panel_scan_knobs();assert(mdma_radio_level==100);
     page=PAGE_HOME;advanced_detail=false;advanced_row=0;
+}
+
+static void fx_menu_gesture(void)
+{
+    page=PAGE_HOME;selected_layer=1;vocal_focus=false;sample_focus=true;
+    advanced_fx_menu=false;advanced_detail=false;session_fx_state=SESSION_FX_IDLE;
+    unsigned state=creative_state();
+    fm1_ms=UINT32_MAX-40;
+    press(BTN_FX);release(BTN_FX);
+    assert(page==PAGE_HOME && creative_state()==state);
+    fm1_ms+=90;press(BTN_FX);release(BTN_FX);
+    assert(page==PAGE_ADVANCED && advanced_fx_menu && !advanced_detail && creative_state()==state);
+    press(BTN_OCT_DOWN);assert(page==PAGE_HOME && sample_list());
+    press(BTN_FX);release(BTN_FX);
+    fm1_ms+=FX_DOUBLE_MS+1;panel_buttons(0,0);
+    assert(sample_editor() && sample_bank==SAMPLE_CHAOS && advanced_fx_menu);
+    press(BTN_HOME);sample_focus=false;vocal_focus=false;
+    assert(page==PAGE_HOME);
+    press(BTN_FX);fm1_ms+=TOOL_HOLD_MS;panel_buttons(0,0);assert(fx_picker);
+    release(BTN_FX);assert(page==PAGE_HOME && !fx_picker && !advanced_fx_menu);
+}
+
+static void global_scope(void)
+{
+    const unsigned previous_city=active_city,previous_skin=panel_skin;
+    const GlobalPreferences previous=preferences_current();
+    const int previous_display=display_options();
+    page=PAGE_GLO;
+    global_row=GLO_SWING;enc[ENC_ALGORITHM]=3;panel_scan_knobs();
+    global_row=GLO_RELEASE;enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    global_row=GLO_WALLPAPER;enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    GlobalPreferences expected=preferences_current();
+    const int display=display_options();
+    assert(panel_global_heading());
+    for(unsigned i=0;i<FACTORY_COUNT;i++){
+        city_select(i,false);
+        for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+            panel_skin=skin;
+            GlobalPreferences current=preferences_current();
+            current.skin=expected.skin;
+            assert(!memcmp(&current,&expected,sizeof expected) && display_options()==display);
+        }
+    }
+    preferences_restore(&expected,display);
+    assert(display_options()==display && global_swing==expected.swing && global_release==expected.release);
+    preferences_restore(&previous,previous_display);
+    city_select(previous_city,false);panel_skin=previous_skin;page=PAGE_HOME;
 }
 
 static void test_scene_clock(void)
@@ -490,7 +579,9 @@ int main(void)
     selected_layer=1;
     wireless_shortcuts();
     switching();
+    fx_menu_gesture();
     keyboard_and_midi();
+    global_scope();
     test_scene_clock();
     city_sessions();
     classic_header();
@@ -498,7 +589,8 @@ int main(void)
     press(BTN_EDIT);press(BTN_REC);press(BTN_OCT_UP);
     press(BTN_FX);press(BTN_REC);press(BTN_SEQ);
     assert(!strcmp(vocal_draft,"A"));press(BTN_SEL);
-    press(BTN_FX);assert(advanced_row==ADV_FX && router_extra==2);review();
+    press(BTN_FX);release(BTN_FX);fm1_ms+=FX_DOUBLE_MS+1;panel_buttons(0,0);
+    assert(advanced_row==ADV_FX && router_extra==2 && advanced_fx_menu);review();
     enc[ENC_SELECT]=-1;panel_scan_knobs();assert(router_extra==1);review();
     assert(panel_key(0)==0);
     page=PAGE_GLO;panel_set_layers(3);assert(!panel_key(0));
