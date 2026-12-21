@@ -146,16 +146,18 @@ static void panel_advanced(void)
         [ADV_BT]="BLUETOOTH",[ADV_WIFI]="WI-FI",[ADV_RADIO]="RADIO",[ADV_USB]="USB AUDIO",
         [ADV_MIXER]="MIXER",[ADV_FX]="FX",[ADV_EQ]="EQ",
         [ADV_DYNAMICS]="DYNAMICS",[ADV_MIDI]="MIDI",[ADV_VISUAL]="METERS",
-        [ADV_SAMPLER]="SAMPLER",[ADV_SCENES]="SCENES",[ADV_MONITOR]="MIDI MONITOR"
+        [ADV_SAMPLER]="SAMPLER",[ADV_SCENES]="SCENES",[ADV_MONITOR]="MIDI MONITOR",
+        [ADV_CITY_SOUND]="SOUND",[ADV_CITY_TEMPO]="TEMPO"
     };
     const uint16_t ink=panel_city_colour(active_city);
     if(!advanced_detail){
-        panel_header("ADVANCED",ink);
+        panel_header(advanced_fx_menu?"FX.MENU":"ADVANCED",ink);
         static const char *const titles[ADV_COUNT]={
             [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE",[ADV_SAMPLER]="CREATIVE TOOLS",[ADV_MONITOR]="DIAGNOSTICS"
         };
         /* SELECT changes a shared strip. Meters also show the synth bus. */
-        char layer[16]="LAYER ",meters[16]={0};
+        char layer[16]="LAYER ",meters[16]={0},tempo[9];
+        memcpy(panel_uint(tempo,groove_edits[active_city].bpm)," BPM",5);
         const char *name=router_name();
         unsigned n=panel_text_length(name);
         memcpy(layer+6,name,n+1);
@@ -166,10 +168,34 @@ static void panel_advanced(void)
             [ADV_RADIO]=hub_active()?hub_connected()?"LINKED":"OPEN":"OFF",
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
             [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters,
-            [ADV_SAMPLER]=sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode],[ADV_MONITOR]="INPUT"
+            [ADV_SAMPLER]=sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode],[ADV_MONITOR]="INPUT",
+            [ADV_CITY_SOUND]=layer,[ADV_CITY_TEMPO]=tempo
         };
-        panel_settings(names,values,titles,advanced_row,ADV_COUNT,ink,false);
-        panel_hint("ALGORITHM CITY   OCT+ OPEN  OCT- BACK",PANEL_OFF);
+        const uint8_t *rows=advanced_menu_rows();
+        const unsigned count=advanced_menu_count();
+        const char *items[sizeof advanced_global_rows],*details[sizeof advanced_global_rows],
+                   *groups[sizeof advanced_global_rows];
+        for(unsigned i=0;i<count;i++){
+            items[i]=names[rows[i]];
+            details[i]=values[rows[i]];
+            groups[i]=advanced_fx_menu?(i==0?"CITY TOOLS":0):titles[rows[i]];
+        }
+        panel_settings(items,details,groups,advanced_menu_index(),count,ink,false);
+        panel_hint("PRESETS CITY   OCT+ OPEN   OCT- BACK",PANEL_OFF);
+        return;
+    }
+    if(advanced_row==ADV_CITY_TEMPO){
+        panel_header("TEMPO",ink);
+        advanced_strip(0,"CITY BPM",groove_edits[active_city].bpm,60,240,ink);
+        reader_focus(1,true);
+        panel_row(89,35,false,ink);
+        panel_text(16,104,1,ink,ALIGN_LEFT,"BPM RELEASE / GLOBAL");
+        panel_text(222,104,1,C_WHITE,ALIGN_RIGHT,global_release?"MANUAL":"AUTO");
+        reader_focus(1,false);
+        advanced_strip(2,"SWING % / GLOBAL",global_swing,0,40,ink);
+        panel_text(120,188,1,PANEL_OFF,ALIGN_CENTER,qa_source?
+                   "ACTIVE TEMPO FOLLOWS EXTERNAL CLOCK":"INTERNAL CLOCK");
+        panel_hint("K1 BPM   K2 RELEASE   K3 SWING",PANEL_OFF);
         return;
     }
     if(advanced_row==ADV_MONITOR){panel_monitor(ink);return;}
