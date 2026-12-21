@@ -324,12 +324,19 @@ static void glo_shortcut(void)
     assert(page==PAGE_GLO);
     fm1_ms+=170;press(BTN_GLO);fm1_ms+=100;release(BTN_GLO);
     assert(page==PAGE_ADVANCED && !advanced_detail && global_row==GLO_ADVANCED);
+    press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_GLO);
+    press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
+    fm1_ms+=170;press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_ADVANCED);
     press(BTN_OCT_DOWN);assert(page==PAGE_GLO);
     press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
-    press(BTN_GLO);release(BTN_GLO);
+
+    fm1_ms+=GLO_DOUBLE_MS+1;
+    press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_GLO);
     fm1_ms+=GLO_DOUBLE_MS+1;press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
+    fm1_ms+=GLO_DOUBLE_MS+1;
     press(BTN_GLO);release(BTN_GLO);enc[ENC_SELECT]=1;panel_scan_knobs();
     press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
+    fm1_ms+=GLO_DOUBLE_MS+1;
     press(BTN_GLO);release(BTN_GLO);press(BTN_GLO);fm1_ms+=HELP_HOLD_MS;
     used=0;help=1;panel_render();++frames;assert(help_visible);release(BTN_GLO);assert(page==PAGE_GLO);
     press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
