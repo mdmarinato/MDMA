@@ -214,8 +214,8 @@ int main(void)
     for(unsigned i=0;i<240*240;i++)cv_px[i]=(uint16_t)(i*46337u);
     /* Deliberately overflow the staging buffer and complete successive redraws. */
     for(unsigned pass=0;pass<20;pass++){
-        mirror_region(0,0,240,160,cv_px);
-        mirror_region(0,160,240,80,cv_px+240*160);drain();
+        for(unsigned y=0;y<240;y+=80)mirror_region(0,y,240,80,cv_px+240*y);
+        drain();
         if(!mirror.redraw)break;
     }
     assert(!mirror.redraw);

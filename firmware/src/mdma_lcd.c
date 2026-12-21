@@ -1240,7 +1240,7 @@ static void panel_draw_page(bool header_only)
 }
 
 /* Render in native RGB565. cv_begin waits for DMA before reusing memory.
- * The second pass clips against the same logical 240x240 coordinates. */
+ * Later passes clip against the same logical 240x240 coordinates. */
 static void panel_draw_bands(unsigned rows,bool overlay)
 {
     for(unsigned y=0;y<rows;){

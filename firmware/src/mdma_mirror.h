@@ -120,10 +120,10 @@ static void mirror_region(unsigned x,unsigned y,unsigned w,unsigned h,const uint
     if(!mirror.active || mirror.hidden || !w || !h || x>=240 || y>=240 ||
        w>240-x || h>240-y)return;
     const bool full=x==0 && y==0 && w==240 && h==240;
-    /* A full repaint may arrive in two bands. Retain the first band's
+    /* A full repaint may arrive in three bands. Retain the first band's
      * backpressure flag and use absolute tile coordinates in both. */
     const bool tiled=full || (x==0 && w==240 &&
-        ((y==0 && h==160) || (y==160 && h==80)));
+        h==80 && y%80==0);
     if(tiled && !y)mirror.redraw=false;
     if(!tiled){
         for(unsigned j=y/16;j<=(y+h-1)/16;j++)
