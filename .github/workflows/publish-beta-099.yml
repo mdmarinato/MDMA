@@ -1,0 +1,156 @@
+name: Publish frozen FM-1 Beta
+on:
+  push:
+    branches: [publish/beta-099-631b4bc]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.repository == 'mdmarinato/MDMA' && github.event.before == '631b4bc4e947cc3ea88745d1c241439ee144cd0a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 631b4bc4e947cc3ea88745d1c241439ee144cd0a
+          persist-credentials: false
+      - name: Publish and verify only the frozen prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: mdmarinato/MDMA
+          TAG: v0.9.9
+          SOURCE: 631b4bc4e947cc3ea88745d1c241439ee144cd0a
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO/releases"
+          latest=$(gh api "$api/latest" --jq .tag_name)
+          echo "Previous latest $latest"
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test -z "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref' | grep -Fx "refs/tags/$TAG" || true)"
+          gh run download 50893774750 -n "fm1-preview-$SOURCE" -D assets
+          mkdir verified
+          cd assets
+          sha256sum -c ../firmware/preview.sha256
+          cp ../docs/backup.html MDMA-City-Designer-0.9.9.html
+          cp ../docs/live.html MDMA-Live-Visual-0.9.9.html
+          cat > CHECKLIST-FM1.md <<'EOF'
+          # MDMA 0.9.9 Beta · FM-1
+          
+          [Pacote](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) · [FM-1 Emu](https://github.com/mdmarinato/MDMA/actions/runs/50893774750)
+          
+          Compare o hash antes de instalar. A beta e a RC1 exibem a mesma versão no aparelho.
+          
+          ```
+          73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55  mdma-0.9.9.fwsc
+          ```
+          
+          ## Ficha de bancada
+          
+          Data ____ · Unidade ____ · Versão anterior ____ · Saída de áudio ____ · Cabo e host ____ · Responsável ____
+          
+          Marque apenas o que passou. Anote falhas e itens sem equipamento pelo ID no fim. Use um projeto descartável. Comece com MASTER baixo e sem amplificação alta.
+          
+          ### Antes de instalar
+          
+          - [ ] **P1 · Backup.** Exporte suas cidades para JSON e abra uma cópia no [editor](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/backup.md) para conferir nomes e conteúdo. Preserve o original e o firmware anterior. O JSON não inclui credenciais, preferências globais, Sample, Vocal ou ajustes temporários de FX por cena.
+          - [ ] **P2 · Identidade.** Compare o código acima com o resultado de `Get-FileHash .\mdma-0.9.9.fwsc -Algorithm SHA256` no Windows, `shasum -a 256 mdma-0.9.9.fwsc` no macOS ou `sha256sum mdma-0.9.9.fwsc` no Linux. Se divergir, pare.
+          - [ ] **P3 · Instalação.** Use alimentação estável e cabo USB de dados. No [atualizador](https://thefirmwarehub.com/firmware/mdma), selecione o arquivo local conferido. Verifique o alvo `FM-1_63770001`. Não desconecte durante a gravação. Confirme 0.9.9 e o produto USB `MDMA FM-1` após reiniciar. Em caso de falha, consulte [recuperação](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/install.md#recovery) antes de qualquer nova gravação.
+          
+          ### Primeiro ensaio
+          
+          - [ ] Em cada skin, antes e depois de gravar, gire SELECT nos dois sentidos em LIST, MAP e MIXER. Confira SPARKS → VOCAL → SAMPLE → DRUMS e o retorno com HOME. Confira SAMPLE vazio.
+          - [ ] Em MIX, confira VOLUME, PAN, FILTER e RESONANCE nos quatro knobs. Use ENV em VOCAL e SAMPLE para entrar e sair de SOUND. Verifique pelo ouvido e pelo FM-1 Reader.
+          - [ ] Em um projeto de teste, interrompa uma variação de tempo com SAVE em AUTO e MANUAL. Confira retorno ao BPM inicial em AUTO e manutenção em MANUAL. Restaure uma receita removida com espaço disponível.
+          
+          - [ ] **A1 · Partida.** Ligue duas vezes. Ouça a introdução e interrompa a segunda com um controle. Verifique estalo inicial, travamento, tela incompleta e primeira resposta de GLO.
+          - [ ] **A2 · Controles.** Toque todas as teclas e acordes. Varra SELECT, PRESETS, ALGORITHM e os quatro knobs nos dois sentidos. Procure saltos, inversões e notas presas. Em LIST, passe por SPARKS, VOCAL e SAMPLE e volte a DRUMS.
+          - [ ] **A3 · Help.** Segure GLO em LIST, MAP e MIXER. Solte e confira foco e valores. Em MAP, confira OCT no banco MIX. PLAY alterna bateria e baixo, outras camadas podem continuar tocando.
+          - [ ] **A4 · Gravação.** Com PLAY ativo, espere o compasso. Fotografe a grade DRUMS em SEQ. Volte a LIST, toque REC, grave golpes em espaços vazios e guarde com OCT+. Confira a grade. Cancele outra tomada com OCT−. A primeira deve permanecer. Em SEQ sem segurar passos, REC desfaz e SEL refaz.
+          - [ ] **A5 · Mixagem.** Em MIXER, SEL abre MIX.MENU. Guarde MIX A com OCT+, saia com OCT− e altere o volume. Cancele RECALL A e confira que a mudança continua. Confirme RECALL A e ouça o volume original. A/B são temporários.
+          - [ ] **A6 · Modulação e FX.** Em uma camada audível, altere ataque e decaimento com ENV. Ative uma fonte LFO, escolha destino e varie profundidade e velocidade. Confira a modulação de ouvido. Segure FX, gire um knob e solte. O primeiro movimento deve controlar o efeito correto e a soltura deve encerrar o gesto.
+          - [ ] **A7 · Persistência.** Pause Rádio, finalize capturas e confira a cidade. Em SAVE, cancele uma vez com OCT−. Reabra, selecione a gravação do projeto de teste e confirme com OCT+ duas vezes. Espere a verificação terminar. Desligue, ligue e compare cidade, passos e mix. Em caso de erro de gravação, pare e preserve o backup.
+          
+          ### Uso prolongado e conexões
+          
+          - [ ] **B1 · Áudio.** Toque por 20 minutos com camadas, trocas de cidade, cenas, FX e edição durante playback. Registre o contador de blocos atrasados em System antes ____ e depois ____. Esperado incremento zero, sem cortes, ruído inesperado ou reinício.
+          - [ ] **B2 · Tela e energia.** Confira Prisma, Classic e Fractal, foco, legibilidade, LEDs e retorno do protetor de tela. Alterne bateria, USB de dados e carregador. Verifique as transições de estado. A porcentagem é estimada.
+          - [ ] **B3 · Vocal e Sample.** Teste PUNCH, LOOP e BEAT. Grave uma fonte audível em SAMPLE, pause a fonte e ouça o trecho. Inicie recaptura e cancele antes do sinal. O trecho anterior deve continuar disponível. Sample e Vocal não persistem após desligar.
+          - [ ] **B4 · MIDI.** Com transporte parado e depois tocando, arme Learn em VOLUME, segure GLO e gire SELECT. Solte GLO. O mesmo alvo deve continuar em WAITING. Envie CC 23, confira a associação e teste nota ligada e solta, clock, remoção e reconexão do cabo.
+          - [ ] **B5 · USB e Bluetooth.** Teste reprodução e gravação USB, pare o host e reconecte. Confira fones Bluetooth e BLE MIDI separadamente. Registre latência percebida, canal ausente ou áudio preso.
+          - [ ] **B6 · Wi-Fi e Rádio.** Em rede de teste de 2,4 GHz, use GLO nos campos de nome e senha. Confira a ação de DONE e o cancelamento. Conecte e reproduza uma estação. Segure PLAY e toque HOME para pausar e retomar sem mudar a página ou o groove. Não registre senhas.
+          - [ ] **B7 · Recuperação.** Em unidade ou projeto descartável, exporte, restaure uma cópia e compare as cidades após reiniciar. Não faça reset de fábrica no aparelho de uso diário. Consulte os [testes adicionais](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/hardware.md) para uma unidade de bancada.
+          
+          ## Decisão
+          
+          | ID | Passou, falhou ou pendente | Passos e frequência | Resultado, evidência e impacto |
+          | --- | --- | --- | --- |
+          | | | | |
+          | | | | |
+          | | | | |
+          
+          **Interrompa a oficialização** em caso de perda de dados, gravação inválida, travamento, reinício inesperado, nota presa, pico de volume ou falha reproduzível de áudio. Registre cidade, camada, skin, conexões, sequência mínima e vídeo curto sem dados privados. Repita a partir de uma partida limpa se for seguro.
+          
+          Resultado final ☐ aprovar ☐ corrigir e repetir ☐ aguardar equipamento
+          Pendências e riscos aceitos _____________________________________
+          Responsável e data _____________________________________________
+          EOF
+          cat > CHANGELOG.md <<'EOF'
+          # MDMA 0.9.9 · Beta
+          
+          [Panel guide](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/screens.md) · [Software checks](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/qualification.md) · [Hardware checklist](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/hardware.md)
+          
+          - Use SELECT across eight layers in LIST, MAP and MIXER. HOME keeps focus. MIX uses the same four controls throughout. ENV opens SOUND for VOCAL and SAMPLE.
+          - Restore a deleted custom recipe from a return point when a slot is available. Respect AUTO tempo release when SAVE interrupts a sweep.
+          - Warn about session audio before resetting cities. Match Hub links to the beta companions.
+          
+          ### Panel follow-up
+          
+          - Show an OCT+ hint after SEL in the Advanced and Tools lists. Match the Sampler state to LIST, show offline Radio instructions before pairing and announce the selected Vocal or Sample knob bank in Reader.
+          
+          - Group Dynamics with Performance, Battery with Diagnostics and MIDI Learn with the Global shortcuts. Split TOOLS into City Controls, Layer Mix and Capture and Meters.
+          
+          - Show EMPTY or LOOP consistently in the mixer and prevent ALGORITHM from changing a hidden pattern during capture, with an empty slot or on a bar loop.
+          - Match Help to the selected knob bank, playback mode and menu depth. Show Radio pause and resume on PLAY + HOME.
+          
+          - Cycle MIX, FX and EQ on Sample and Vocal without leaving LIST. Use PLAY + HOME to pause and resume the same paired browser Radio source from any page.
+          - A confirmed Factory Reset stops sources before erasing MDMA-owned records. SAVE stops local playback without clearing the session clip, waits for active Radio to pause and leaves City resets independent from Radio.
+          
+          - Move HOLD / ALIEN for Bass and Lead to TOOLS → Sound. Each city keeps its own modes. Group the saver preview with Saver Style and show Silent Startup as a checkbox.
+          - Show all eight layers together on LIST, with Vocal and Sample modes beside their states. Mixer, EQ, FX and Meters follow the same order. An EMPTY Sample opens Radio directly. Both layers use shared footer cards and display playback modes separately from on/off status.
+          - Open the actual Radio screen from Wi-Fi, using one pairing screen and one session. Let a detected USB host identify external power when the internal charger flags do not report it. Do not infer charging from a USB connection.
+          - Show the Sample pattern grid only in USER. KNOB1–4 set hit, slice, pitch and level; FREE and DERIVE show their gate behavior without exposing step edits.
+          - Add centered LOW EQ and HIGH EQ to the LOOP editor, using the existing Sample insert without changing its default sound.
+          
+          ### Live Visual
+          
+          - Add Vocal and recorded Sample to MAP, using the same strip controls as the instrument.
+          - Record a MAP snapshot and subsequent parameter changes over USB MIDI with the instrument audio-frame clock. The matching Live Visual exports the track in JSON and suggests an optional transient cue without shifting audio. Existing video, audio and CSV capture remain available.
+          EOF
+          sha256sum mdma-0.9.9.fwsc *.html *.md > SHA256SUMS
+          cat > ../notes.md <<'EOF'
+          **Beta pública para M-VAVE FM-1** · [Stable 0.8.5](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.5)
+          
+          Oito camadas em LIST, MAP e MIXER, controles MIX uniformes e banco SOUND via ENV para VOCAL e SAMPLE. Inclui ajustes de tempo, restauração de receitas e avisos de reset.
+          
+          [Bluetooth, Wi-Fi e Rádio](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/advanced.md) · [FM-1 Reader via USB MIDI](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/leitor-pt-BR.md) · [Créditos e licenças](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/licenses.md)
+          
+          Faça [backup](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/backup.md) antes de [instalar](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/install.md). A validação física está pendente. Use o checklist e confira o hash para distinguir a beta da RC1.
+          
+          [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) · [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) · [Changelog](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHANGELOG.md) · [Checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md) · [FM-1 Emu](https://github.com/mdmarinato/MDMA/actions/runs/50893774750)
+          
+          FM-1 Emu · 23/23 testes passaram, sem atraso em 63.422 blocos.
+
+          SHA-256 `73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55`
+          EOF
+          gh release create "$TAG" --target "$SOURCE" --title 'MDMA 0.9.9 Beta · FM-1' --notes-file ../notes.md --prerelease --latest=false mdma-0.9.9.fwsc SHA256SUMS CHANGELOG.md CHECKLIST-FM1.md *.html
+          gh api "$api/tags/$TAG" --jq '[.html_url,.prerelease,.draft,.assets[].name]'
+          test "$(gh api "$api/tags/$TAG" --jq .prerelease)" = true
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$SOURCE"
+          now=$(gh api "$api/latest" --jq .tag_name)
+          echo "Current latest $now"
+          test "$latest" = "$now"
+          gh release download "$TAG" --dir ../verified
+          cd ../verified
+          cmp SHA256SUMS ../assets/SHA256SUMS
+          sha256sum -c SHA256SUMS
