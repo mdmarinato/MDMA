@@ -98,11 +98,11 @@ int main(void)
     assert(creative_get(0)==96 && creative_get(3)==127);
     constant(10000,20000);
     hub_audio(block,sizeof block);hub_audio(block,sizeof block);
-    render();assert(mix[0]==10000 && mix[1]==20000);
+    render();assert(mix[0]==10000 && mix[1]==20000 && mdma_radio_peak==20000);
     mdma_radio_level=50;
-    render();assert(mix[0]>5000 && mix[510]==5000 && mix[511]==10000);
+    render();assert(mix[0]>5000 && mix[510]==5000 && mix[511]==10000 && mdma_radio_peak==10000);
     mdma_radio_level=0;
-    render();assert(mix[0]>0 && mix[510]==0 && mix[511]==0);
+    render();assert(mix[0]>0 && mix[510]==0 && mix[511]==0 && !mdma_radio_peak);
     const uint32_t before=read_at;
     assert(creative_action(CREATIVE_CAPTURE));
     for(unsigned i=0;i<64;i++){
@@ -118,7 +118,7 @@ int main(void)
     mdma_radio_level=100;
     render();assert(mix[510]==10000 && mix[511]==20000);
     creative_set(CREATIVE_MIX,127);
-    hub_audio(0,0);
+    hub_audio(0,0);assert(!mdma_radio_peak);
     /* Live input stopped. The RAM loop must play across more than one seam. */
     for(unsigned i=0;i<130;i++){render();assert(mix[0]==15000 && mix[511]==15000);}
     assert(creative_action(CREATIVE_GRAIN));
