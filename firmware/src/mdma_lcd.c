@@ -914,7 +914,10 @@ static void panel_save(void)
         panel_text(120,119,2,accent,ALIGN_CENTER,save_confirm?question:"SAVING");
         panel_text(120,144,1,C_WHITE,ALIGN_CENTER,save_confirm?effect:
             save_radio_streaming()?"PAUSE RADIO TO CONTINUE":quiet()?"WRITING AND VERIFYING":"WAITING FOR SILENCE");
-        if(save_confirm)panel_confirm(false,accent);
+        if(save_confirm){
+            if(!save_kind)panel_text(120,210,1,ALERT,ALIGN_CENTER,"SAMPLE / VOCAL NOT SAVED");
+            panel_confirm(false,accent);
+        }
         return;
     }
     const char *action=writable?(save_kind?actions[save_action]:present?"SAVED":"EMPTY"):

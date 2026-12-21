@@ -197,7 +197,11 @@ if(process.env.MDMA_SAVE_WITH_VOCAL_SMOKE){
   turn(0,-3);turn(1,1);tap(3);
   assert(level(.4)>.0005,'Vocal LOOP was not playing');
   const prior=x.fm1_flash_revision();
-  tap(9);tap(1);tap(1);level(2.3);
+  tap(9);tap(1);capture('save-review-vocal');
+  tap(0);
+  assert.equal(x.fm1_flash_revision(),prior,'Cancel wrote to flash');
+  assert(level(.4)>.0005,'Cancel stopped the Vocal LOOP');
+  tap(1);tap(1);level(2.3);
   assert(x.fm1_flash_revision()>prior && !x.fm1_flash_busy(),'Vocal blocked the save');
   assert.equal(latestSave(flashPair(x),'MGR7').sequence,1);
   assert(level(.5)<.0001,'Local Vocal did not stop for the save');

@@ -24,7 +24,9 @@
 | `15094a5` → `950a121` | [INPUT e DECK nativos](docs/revisao-2/native-input.md). LIST → SAMPLE → REC, SELECT escolhe CHOP ou LOOP, K1 escolhe a fonte, K2 regula FM e Bluetooth. OFF restaura a mixagem. Capturas em RAM são voláteis. |
 | `25415b9` → `4326d1d` | [Cinco correções e reteste](docs/revisao-2/auditoria-native.md). Rearme Bluetooth, lacuna USB, SOUND sem take, ajuda e Reader em espera ou gravação, explicação do silêncio em BT 100. O reteste independente fechou as três rotas de interface desse recorte. |
 
-### Última imagem medida
+### Linha de base histórica de áudio e memória
+
+O [checkpoint E1-SAVE](docs/revisao-2/rodadas/e1-save.md) registra a imagem de desenvolvimento atual e os testes específicos da mudança.
 
 Firmware `25415b9`, identidade `FM-1_63900001`. [Dados da rodada](docs/revisao-2/evidencias/25415b9.json) · [Guia de qualificação](docs/revisao-2/qualificacao.md). Este é um registro histórico. Refazer a comparação quando os bytes ou as condições mudarem.
 
@@ -49,7 +51,7 @@ Cada linha tem um critério de saída. O primeiro ID elegível por ambiente apar
 | --- | --- | --- | --- | --- | --- | --- |
 | E1-T09 | FM1 | ABERTO | - | fm1-qualification | Cancelar e perder a fonte em WAIT, início, meio e READY. Ouvir A ou B íntegro e recuperar controle local. | - |
 | E1-T10 | FM1 | ABERTO | - | fm1-first-use | Conferir fala real, Big Screen, Help, foco e privacidade nas três skins, com usuário de Reader. | - |
-| E1-SAVE | HOST | ABERTO | - | fm1-recovery | Comparar o que SAVE promete com o que persiste em SAMPLE e VOCAL. Testar cancelamento e restauração em cópia. | - |
+| E1-SAVE | HOST | PASSOU | - | fm1-recovery | Comparar o que SAVE promete com o que persiste em SAMPLE e VOCAL. Testar cancelamento e restauração em cópia. | docs/revisao-2/rodadas/e1-save.md |
 | E1-USO | EMU | ABERTO | - | fm1-first-use | Fazer exploração independente sem manual da matriz completa. Identificar lacunas por família e repetir por outro caminho. | - |
 | E1-MIDI | HOST | ABERTO | - | fm1-recovery | Simular retirada de nota e clock por origem. Conferir liberação, foco, STOP e ausência de gravação involuntária. | - |
 | E1-PERF | EMU | ABERTO | - | fm1-realtime | Repetir City, Dry e stress nas duas frequências. Isolar o custo dos piores blocos e avaliar uma mudança por vez com PCM exato. | - |

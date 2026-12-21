@@ -202,6 +202,31 @@ static void empty_sample_shortcuts(void)
             }
 }
 
+static void save_session_warning(void)
+{
+    const uint8_t where[]={125,'S','R',3};
+    memset(flash,255,sizeof flash);
+    save_probe_boot();groove_autosave_boot();
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
+        page=PAGE_HOME;sample_focus=true;vocal_focus=false;
+        creative_mock_ready=true;creative_mock_state=CREATIVE_LOOP;
+        press(BTN_SAVE);release(BTN_SAVE);
+        press(BTN_OCT_UP);release(BTN_OCT_UP);
+        assert(save_confirm);
+        assert(access_request(where,sizeof where));draw();
+        assert(strstr(spoken,"SAVE ALL CITIES?") && strstr(spoken,"SAMPLE / VOCAL NOT SAVED"));
+        press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+        assert(!save_confirm && creative_ready());
+        press(BTN_GLO);fm1_ms+=HELP_HOLD_MS+1;
+        assert(access_request(where,sizeof where));draw();
+        assert(strstr(spoken,"SAMPLE / VOCAL NOT SAVED"));
+        release(BTN_GLO);
+    }
+    creative_mock_ready=false;creative_mock_state=CREATIVE_LIVE;
+    page=PAGE_HOME;sample_focus=false;
+}
+
 int main(void)
 {
     capture_map();
@@ -315,5 +340,6 @@ int main(void)
     access_poll(false);assert(!reader.active && !mirror.active);
     empty_sample_shortcuts();
     sample_capture_feedback();
+    save_session_warning();
     puts("Reader v1, Big Screen v2, backpressure, pixel recovery, privacy and expiry passed");
 }

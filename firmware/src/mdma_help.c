@@ -434,6 +434,7 @@ static void panel_help(void)
         if(legacy_main)TIP("SAVE ALL","CONVERT TO MGR7");
         else TIP("SAVE ALL","RESUME AUTOSAVE");
         TIP("SAVE","RETURN TO LIST");
+        footer="SAMPLE / VOCAL NOT SAVED";
         break;
     case PAGE_SCL:
         title="SCALE";
