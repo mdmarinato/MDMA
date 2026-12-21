@@ -1,8 +1,11 @@
 # Checkpoint de auditoria · 0.9.9
 
+[PR de acompanhamento #38](https://github.com/mdmarinato/MDMA/pull/38).
+
 Base auditada `4fd3079`, branch de trabalho `correcao-0.9.9`. O [manifesto da prévia](firmware/preview.sha256) identifica a imagem local. A [auditoria de uso](docs/ux/Protocolo-UX.md) define o ciclo de reteste.
 
 - Implementadas as correções de recaptura, FX seguido de knob, SCENES, retorno por Wi-Fi, Help de MIDI, monitor persistente e modo ativo de SAMPLE.
+- Rodada independente encontrou MIDI Learn desarmando durante Help e ajuda de Wi-Fi fora de contexto no formulário de nome. Correções em andamento. Capturas e roteiro local em `/workspace/scratch/usuario/`. Recompilar, atualizar o manifesto e pedir ao agente usuário para repetir ambos na nova imagem.
 - Retomar com `make quick`, `make verify`, `make panel` e `make bench`; os dois últimos precisam de `EMU_DIR`. Revisar `build/bench/results.json` junto dos logs e dos achados da rodada independente. Validação física pendente.
 
 # MDMA 0.9.9 · FM-1 hardware preview

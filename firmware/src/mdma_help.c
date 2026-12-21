@@ -278,8 +278,23 @@ static void panel_help(void)
             TIP("OCT+",bt_role==BT_HEADPHONES?"SCAN OR CONNECT":bt_role==BT_MIDI?"ENABLE BLE MIDI":"ENABLE OR PAIR");
             TIP("ENV","DISABLE BLUETOOTH");
         }else if(advanced_row==ADV_WIFI){
-            TIP("OPEN RADIO","LINK AND CODE IN RADIO");
-            TIP("UDP AUDIO","SEND FROM COMPUTER");
+            if(net.screen==NET_NAME || net.screen==NET_PASS){
+                TIP("SELECT","LETTER, DELETE OR DONE");
+                TIP("OCT+","CHOOSE");
+                TIP("DONE",net.screen==NET_NAME?"CONTINUE TO PASSWORD":"JOIN NETWORK");
+            }else if(net.screen==NET_FORGET){
+                TIP("OCT+","CONFIRM FORGET");
+            }else if(net.screen==NET_ACTION){
+                TIP("SELECT","JOIN, EDIT OR FORGET");
+                TIP("OCT+","CHOOSE");
+            }else{
+                TIP("SELECT","CHOOSE NETWORK OR ACTION");
+                TIP("OCT+","OPEN SELECTED ROW");
+                if(net.state==NET_CONNECTED){
+                    TIP("OPEN RADIO","LINK AND CODE IN RADIO");
+                    TIP("UDP AUDIO","SEND FROM COMPUTER");
+                }else TIP("SCAN / ENTER NAME","FIND A NETWORK");
+            }
         }else if(advanced_row==ADV_RADIO){
             if(radio_screen==RADIO_KEYBOARD){
                 TIP("SELECT","CHOOSE CHARACTER");

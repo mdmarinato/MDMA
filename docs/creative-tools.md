@@ -24,11 +24,11 @@ LIST shows all eight layers together. Turn SELECT past **SPARKS** to focus **VOC
 ## Sampler
 
 1. Play a station or WAV in Radio (direct UDP audio also works). Press **REC** on the Radio screen or double-tap **FX** and choose **TOOLS → Sampler**. If the editor shows an existing clip, press REC to open CAPTURE.
-2. In **CAPTURE**, turn **SELECT** to choose **CHOP** (0.37 seconds) or **LOOP** (one 4/4 bar). Press **REC** to record. Recording replaces the shared clip across all cities. OCT− cancels.
+2. In **CAPTURE**, turn **SELECT** to choose **CHOP** (0.37 seconds) or **LOOP** (one 4/4 bar). Press **REC** to record. While waiting for the downbeat, OCT− cancels and keeps the previous take. Once new audio begins, recording replaces the shared clip across all cities. OCT− then discards the incomplete take.
 3. Press **HOME** for LIST. **VOCAL** and **SAMPLE** occupy the last two rows. The completed clip plays as its own layer. Select SAMPLE, then use **SEL** or **PLAY** to play or mute it. Its four footer controls are level, tone, low EQ and high EQ. Radio volume, Stop and Wi-Fi shutdown do not affect the stored audio. MASTER controls the combined output.
 4. Press **EDIT** on SAMPLE for the waveform. CHOP shows the trim selection; LOOP shows the full bar, level, tone and low/high EQ. Clear the clip with **ENV**, then **OCT+** in the clip editor.
 
-**CHOP.** KNOB1–4 set start, length, reverse and pitch. EDIT opens SOUND for level and tone; SELECT chooses NORMAL, GRAIN or LORENZ playback there. Grain and Lorenz expose their relevant controls. Tap FX from the SAMPLE row to cycle MIX, FX and EQ without changing playback. Trigger a pitched one-shot on MIDI channel 7 with C4 (note 60) for original pitch. Velocity controls the one-shot level.
+**CHOP.** KNOB1–4 set start, length, reverse and pitch. EDIT opens SOUND for level and tone; SELECT chooses NORMAL, GRAIN or LORENZ playback there. While the clip plays, SOUND shows the active algorithm and its controls. When playback stops, SOUND shows the mode recalled for this city. Tap FX from the SAMPLE row to cycle MIX, FX and EQ without changing playback. Trigger a pitched one-shot on MIDI channel 7 with C4 (note 60) for original pitch. Velocity controls the one-shot level.
 
 **Pattern.** Press SEQ from a recorded CHOP. FREE has no step gate. DERIVE gates from the drum pattern; KNOB4 changes its variation. Neither shows the grid or edits the manual pattern. Switch to USER with ALGORITHM to show the grid, then use SELECT to choose a step. KNOB1 turns the hit off to the left or on to the right. OCT+ and the white keys also toggle hits. KNOB2–4 edit slice, pitch and level.
 

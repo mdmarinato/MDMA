@@ -1296,7 +1296,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         drum_solo=false;
         glo_at=fm1_ms;glo_held=true;glo_shortcut_used=false;
         gesture_end();edit_held=live_ready=fx_held=fx_picker=false;
-        audition_buttons=0;listen_mask=63;learn_armed=false;
+        audition_buttons=0;listen_mask=63;
         rec_gesture=REC_IDLE;motion_menu=tool_menu=false;seq_held=false;
         panel_show();
     }
@@ -1309,7 +1309,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             if(row!=ADV_COUNT){
                 glo_tapped=false;
                 glo_shortcut_used=true;
-                if(!panel_modal() && !vocal_typing)panel_wireless_shortcut(row);
+                if(!panel_modal() && !vocal_typing){learn_armed=false;panel_wireless_shortcut(row);}
                 else panel_show();
             }
         }
