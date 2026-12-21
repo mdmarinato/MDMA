@@ -75,6 +75,17 @@ for (const [row,name] of pages.entries()) {
     tap(7);tap(7);
     assert.equal(screen(),advanced,'Two GLO clicks from Global must reopen Advanced');
   }
+  if(row===0){
+    for(const [key,label] of [[8,"Radio"],[2,"Wi-Fi"],[3,"Bluetooth"]]){
+      x.fm1_key(7,1);advance(42);tap(key);x.fm1_key(7,0);advance(42);
+      assert.notEqual(screen(),home,label+" chord stayed on Home");
+      tap(0);advance(90);
+      const list=screen();
+      tap(1);advance(90);assert.notEqual(screen(),list,label+" chord did not enter detail");
+      tap(8);advance(90);assert.equal(screen(),home,label+" chord did not exit to Home");
+    }
+    tap(7);tap(7); // Restore the Advanced list before the existing tour.
+  }
   x.fm1_enc(0,row);advance(135);
   if(captures){
     x.fm1_key(7,1);advance(240);capture("help");
