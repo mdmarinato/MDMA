@@ -75,7 +75,7 @@ static void sample_turn(unsigned k,int delta)
 
 static void sample_open(unsigned bank)
 {
-    advanced_row=ADV_SAMPLER;advanced_detail=true;page=PAGE_ADVANCED;
+    advanced_city_detail(ADV_SAMPLER);
     sample_bank=bank;
     sample_choice=bank==SAMPLE_CHAOS?3:creative_ready()?sample_last-CREATIVE_LOOP+1:0;
     clear_armed=false;panel_event=0;
