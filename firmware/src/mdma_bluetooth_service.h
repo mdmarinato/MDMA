@@ -26,9 +26,13 @@ int mdma_bt_enable(int on)
     }
     if(bt_enabled)return 0;
     if(brl.closing)return -1;
-#if MDMA_NETWORK
-    extern int mdma_network_active(void);
-    if(mdma_network_active())return -1;
+    /* Wi-Fi and the receiver share rf_share.h and the WLC tables.
+     * Changing Classic roles must never reassign a live baseband. */
+#if MDMA_BT_TX
+    if(mdma_source_busy())return -1;
+#endif
+#if MDMA_BLE
+    if(mdma_ble_enabled())return -1;
 #endif
     if(!mdma_radio_power_ready())return -2;
     plat_bt_receiver_codecs(1);

@@ -65,7 +65,8 @@ static void reader_private_summary(void)
 {
     if(advanced_row==ADV_BT){
         reader_word("Bluetooth");
-        reader_word(mdma_bt_status());
+        reader_word(bt_role==BT_MIDI?"BLE MIDI input":bt_role==BT_HEADPHONES?"Headphones":"Audio input");
+        reader_word(bt_status());
         reader_word("Octave plus enable or pair. Envelope disables.");
     }else if(advanced_row==ADV_RADIO){
         static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio","F I P Jazz","FIP Groove","Chillsynth","R M F F M","Datawave","Allow one backup for thirty seconds"};

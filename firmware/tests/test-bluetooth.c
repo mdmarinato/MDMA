@@ -4,6 +4,9 @@
 #include <string.h>
 #define MDMA_RADIO 1
 #define MDMA_NETWORK 1
+#define MDMA_BLE 1
+static int ble;
+static int mdma_ble_enabled(void){return ble;}
 #include "../src/mdma_bluetooth.h"
 #define BTR_RING 8192u
 #define BTR_TARGET 6144u
@@ -46,10 +49,9 @@ static unsigned fm1_sysvdd(void){return core;}
 int main(void){
     int32_t out[512]={0};
     assert(!strcmp(mdma_bt_status(),"OFF"));
-    wifi=1;
-    assert(mdma_bt_enable(1)<0 && !own_bta_attached);
-    assert(!attempts);
-    wifi=0;
+    wifi=1;ble=1;
+    assert(mdma_bt_enable(1)<0 && !own_bta_attached && !attempts);
+    ble=0;
     stuck=3;
     assert(mdma_bt_enable(1)==-2 && !locked && attempts==3 && !core && !own_bta_attached);
     fail=1;
@@ -105,6 +107,11 @@ int main(void){
     assert(!strcmp(mdma_bt_status(),"CLOSING"));
     assert(mdma_bt_busy() && mdma_bt_enable(1)<0);
     brl.closing=0;
-    assert(!mdma_bt_busy());
+    assert(!mdma_bt_busy() && mdma_network_active());
+    wifi=0;
+    assert(mdma_bt_enable(1)==0);
+    wifi=1;
+    mdma_bt_poll();
+    assert(mdma_bt_enabled() && mdma_network_active());
     return 0;
 }

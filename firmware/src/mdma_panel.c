@@ -194,6 +194,29 @@ static void panel_feedback(const char *message)
 #include "mdma_capture.h"
 #include "mdma_usb.h"
 #include "mdma_bluetooth.h"
+#include "mdma_ble.h"
+#include "mdma_bluetooth_tx.h"
+enum { BT_RECEIVE, BT_MIDI, BT_HEADPHONES, BT_ROLES=
+#if MDMA_BT_TX
+    3
+#else
+    2
+#endif
+ };
+static unsigned bt_role,bt_pick;
+static const char *bt_status(void)
+{
+    if(bt_role==BT_MIDI)return mdma_ble_connected()?"CONNECTED":mdma_ble_enabled()?"ADVERTISING":"OFF";
+    if(bt_role==BT_HEADPHONES)return mdma_source_status();
+    return mdma_bt_status();
+}
+static unsigned bt_devices(void)
+{
+    char name[17];
+    unsigned n=0;
+    while(n<8 && mdma_source_found(n,name))n++;
+    return n;
+}
 #include "mdma_network.h"
 #include "mdma_lcd.c"
 
@@ -415,7 +438,15 @@ static void panel_scan_knobs(void)
             else if(advanced_row==ADV_RADIO){
                 if(hub_active())radio_choice=panel_cycle(radio_choice,select,HUB_COUNT);
             }
-            else if(advanced_row!=ADV_BT && advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS)
+            else if(advanced_row==ADV_BT){
+                if(mdma_source_busy()){
+                    unsigned count=bt_devices();
+                    if(count)bt_pick=panel_cycle(bt_pick,select,count);
+                }else if(!mdma_bt_busy() && !mdma_ble_enabled()){
+                    bt_role=panel_cycle(bt_role,select,BT_ROLES);
+                    bt_pick=0;
+                }else panel_feedback("ENV DISABLE FIRST");
+            }else if(advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS)
                 panel_select_layer(panel_layer_turn(selected_layer,select));
             panel_show();
         }
@@ -767,9 +798,16 @@ static void panel_advanced_buttons(uint32_t b)
 #endif
             }
         }else if(advanced_row==ADV_BT){
-            if(!mdma_bt_enabled()){
+            if(bt_role==BT_MIDI){
+                if(mdma_ble_enable(1))panel_feedback("BLE UNAVAILABLE");
+            }else if(bt_role==BT_HEADPHONES){
+                if(!mdma_source_busy()){
+                    bt_pick=0;
+                    if(mdma_source_enable(1))panel_feedback("CHECK WI-FI OR BT BUSY");
+                }else if(bt_pick>=bt_devices() || mdma_source_choose(bt_pick))panel_feedback("CHECK DEVICE LIST");
+            }else if(!mdma_bt_enabled()){
                 int state=mdma_bt_enable(1);
-                if(state)panel_feedback(state==-2?"RADIO POWER CHECK FAILED":"CHECK WI-FI OR RADIO BUSY");
+                if(state)panel_feedback(state==-2?"RADIO POWER CHECK FAILED":"CHECK BT MODE OR RADIO");
             }
             else if(!mdma_bt_connected())mdma_bt_pair(!mdma_bt_pairing());
         }
@@ -778,7 +816,9 @@ static void panel_advanced_buttons(uint32_t b)
         hub_close();
 #endif
     }else if(advanced_detail && advanced_row==ADV_BT && b==(1u<<BTN_ENV)){
-        mdma_bt_enable(0);
+        if(bt_role==BT_MIDI)mdma_ble_enable(0);
+        else if(bt_role==BT_HEADPHONES)mdma_source_enable(0);
+        else mdma_bt_enable(0);
     }
     panel_show();
 }

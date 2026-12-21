@@ -104,7 +104,7 @@ static void panel_advanced(void)
         memcpy(meters,name,n);
         memcpy(meters+n," + MIX",7);
         const char *const values[ADV_COUNT]={
-            [ADV_BT]=mdma_bt_status(),[ADV_WIFI]=net.state==NET_CONNECTED?"CONNECTED":net.active?"ON":"OFF",
+            [ADV_BT]=bt_status(),[ADV_WIFI]=net.state==NET_CONNECTED?"CONNECTED":net.active?"ON":"OFF",
             [ADV_RADIO]=hub_active()?hub_connected()?"LINKED":"OPEN":"OFF",
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
             [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters,
@@ -124,12 +124,22 @@ static void panel_advanced(void)
     if(advanced_row==ADV_BT || advanced_row==ADV_USB){
         bool bt=advanced_row==ADV_BT;
         panel_row(53,56,true,ink);
-        panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,bt?"BLUETOOTH AUDIO":"USB AUDIO");
-        panel_text(120,94,1,C_WHITE,ALIGN_CENTER,bt?mdma_bt_status():mdma_usb_status());
-        if(bt){
+        panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,!bt?"USB AUDIO":bt_role==BT_MIDI?"BLE MIDI IN":bt_role==BT_HEADPHONES?"HEADPHONES OUT":"BLUETOOTH AUDIO IN");
+        panel_text(120,94,1,C_WHITE,ALIGN_CENTER,bt?bt_status():mdma_usb_status());
+        if(bt && bt_role!=BT_RECEIVE){
+            bool midi=bt_role==BT_MIDI;
+            bool on=midi?mdma_ble_enabled():mdma_source_busy();
+            panel_text(120,128,1,ink,ALIGN_CENTER,!on?"SELECT MODE":midi?"MIDI NOTES AND CC":"SELECT DEVICE");
+            if(!midi && on){
+                char name[17];
+                if(mdma_source_found(bt_pick,name))panel_text(120,153,1,C_WHITE,ALIGN_CENTER,name);
+            }
+            panel_text(120,182,1,PANEL_OFF,ALIGN_CENTER,midi?(on?"CONNECT FROM HOST":"OCT+ ENABLE"):(on?"OCT+ CONNECT":"OCT+ SCAN"));
+            panel_hint(panel_event?panel_event:"ENV DISABLE    OCT- BACK",panel_event?ALERT:PANEL_OFF);
+        }else if(bt){
             char countdown[24]="PAIRING ";
             if(mdma_bt_pairing())memcpy(panel_uint(countdown+8,mdma_bt_seconds()),"S  OCT+ STOP",13);
-            panel_text(120,123,1,ink,ALIGN_CENTER,mdma_bt_busy() && !mdma_bt_enabled()?"WAIT FOR RADIO":!mdma_bt_enabled()?"OCT+ ENABLE":
+            panel_text(120,123,1,ink,ALIGN_CENTER,mdma_bt_busy() && !mdma_bt_enabled()?"WAIT FOR RADIO":!mdma_bt_enabled()?"SELECT MODE    OCT+ ENABLE":
                 mdma_bt_connected()?"AUDIO LINK ACTIVE":mdma_bt_pairing()?countdown:"OCT+ PAIR FOR 60 SECONDS");
             panel_text(120,143,1,PANEL_OFF,ALIGN_CENTER,"PAIRED THIS SESSION");
             unsigned found=0;

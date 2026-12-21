@@ -9,15 +9,18 @@
 #define MDMA_RADIO 1
 enum { BTN_OCT_DOWN,BTN_OCT_UP,BTN_ENV,PAGE_ADVANCED,ADV_WIFI,ADV_RADIO };
 static int page=PAGE_ADVANCED,advanced_detail=1,advanced_row=ADV_WIFI;
-static int bt, safe_boot, take_active, radio, starts, saved=1, connection, muted;
+static int bt, ble, safe_boot, take_active, radio, starts, saved=1, connection, muted;
 static uint32_t scans;
 static unsigned radio_choice,web;
 static int mdma_bt_enabled(void){return bt;}
 static int mdma_bt_busy(void){return bt;}
+static int mdma_bt_connected(void){return bt==2;}
+static int mdma_bt_pairing(void){return bt==3;}
 static int quiet(void){return !muted;}
 static unsigned draws;
 static void panel_show(void){++draws;}
 #include "mdma_network.h"
+int mdma_ble_connected(void){return ble;}
 static int powered;
 int mdma_radio_power_ready(void){return powered;}
 int hub_active(void){return web;}
@@ -72,8 +75,7 @@ int main(void)
 {
     network_enter();
     safe_boot=1;accept();assert(!starts);
-    safe_boot=0;bt=1;accept();assert(!starts);
-    bt=0;accept();assert(!starts && !net.active && !strcmp(net.notice,"RADIO POWER CHECK FAILED"));
+    safe_boot=0;bt=2;accept();assert(!starts && !net.active && !strcmp(net.notice,"RADIO POWER CHECK FAILED"));
     powered=1;accept();assert(starts==1 && net.active && net.scan==1);
     network_poll();assert(net.state==NET_START);
     radio=NET_READY;network_poll();assert(net.scan==2);
@@ -84,7 +86,11 @@ int main(void)
     network_turn(2);accept();network_turn(-2);accept();
     assert(connection==1 && !net.input[0] && !net.len);
     radio=NET_CONNECTED;muted=1;network_poll();assert(net.ip && net.save);
-    muted=0;network_poll();assert(!net.save);
+    muted=0;network_poll();assert(net.save && net.ip && bt==2);
+    bt=3;network_poll();assert(net.save && net.ip);
+    bt=0;ble=1;network_poll();assert(net.save && net.ip);
+    ble=0;bt=1;network_poll();assert(!net.save && net.ip);
+    bt=2;
     network_turn(3);accept();network_poll();
     assert(net.screen==NET_WEB && web && !net.audio);
     draws=0;advanced_row=ADV_RADIO;
@@ -155,5 +161,6 @@ int main(void)
     network_turn(2);accept();accept();assert(!saved && !listening);
     network_poll();network_turn(2);accept();network_poll();
     assert(!mdma_network_active() && net.state==NET_OFF && !back());
-    puts("Native Wi-Fi controls, audio mix, safe boot and radio exclusion passed");
+    assert(bt==2);
+    puts("Native Wi-Fi controls, audio mix, safe boot and shared receiver passed");
 }

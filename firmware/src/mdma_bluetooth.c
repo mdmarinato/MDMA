@@ -20,6 +20,11 @@
 static void fm1_fault(const fm1_crash_t *crash){(void)crash;fm1_core_reset();}
 #include "fm1_guard.h"
 #include "fm1_ble.h"
+#define BLE_DEVICE_NAME "MDMA-"
+#define BLE_NAME_SEP ""
+#define BLE_API static
+#define BLE_LL_ENC 1
+#define BLE_SMP_LEGACY 1
 #include "ble_vm.h"
 #include "ble_util.h"
 #include <stddef.h>
@@ -42,24 +47,40 @@ static struct {
     uint8_t bta_own[6],bta_own_set,bta_nmem,bta_mem[4*40];
 } own;
 static uint8_t own_dirty,own_bta_attached,ba_live;
-void ble_wl82_event_irq(void){}
-void ble_wl82_rx_irq(void){}
-void plat_ble_enable(int on){(void)on;}
 int plat_ble_radio(void){return rfs_is_up()?BLE_READY:BLE_OFF;}
 void plat_ble_start(void){
     fm1_rf_cal_on=1;
     rfs_rf_up(OWN_TRIMS.x106,OWN_TRIMS.x107,OWN_TRIMS.x108,OWN_TRIMS.x187);
 }
-#define ble_start plat_ble_start
 void mdma_radio_random(uint8_t *out,uint8_t n){
     while(n){
         uint32_t x=fm1_ble_rng32();
         for(unsigned k=0;k<4 && n;k++,n--,x>>=8)*out++=(uint8_t)x;
     }
 }
+#include "mdma_ble_driver.h"
+#define ble_start plat_ble_start
 uint32_t mdma_wifi_iq(const uint8_t *x187){return fm1_rf_cal_wifi_iq(x187);}
 void mdma_wifi_bbp(uint32_t w,uint32_t entry,uint32_t v){fm1_bbp_win_wr(w,entry,v);}
 /* The upstream ring is consumed by our single-core IRQ below. */
 static int16_t btr_pcm[8192][2] PLAT_POOL __attribute__((aligned(4)));
 #include "bt_own_audio.c"
+#if MDMA_BT_TX
+#include "mdma_bluetooth_tx.h"
+#endif
 #include "mdma_bluetooth_service.h"
+
+#if MDMA_BT_TX
+/* Both Classic roles need a baseband window, but the RF is initialized
+ * only once, in this translation unit, including after switching roles. */
+int mdma_bt_le_br(uint32_t base,uint32_t size){return rfs_le_br(base,size);}
+void *mdma_bt_loan(void)
+{
+    if(mdma_bt_busy() || bti_busy())return 0;
+    own_bta_attached=0;
+    btr_r=btr_w;
+    btr_primed=0;
+    btr_phase=0;
+    return btr_pcm;
+}
+#endif

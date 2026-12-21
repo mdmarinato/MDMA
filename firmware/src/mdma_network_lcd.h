@@ -6,7 +6,6 @@ static const char *network_status(void)
     if(net.notice)return net.notice;
     if(net.scan)return "SCANNING";
     if(net.save<0)return "SAVE FAILED";
-    if(net.save>0)return "SAVE PENDING";
     if(hub_active())return hub_connected()?"RADIO CONNECTED":"RADIO LOGIN OPEN";
     if(net.audio)return net.audio==2?"UDP PLAYING":net.audio==3?"BUFFERING":"WAITING FOR UDP SENDER";
 #if MDMA_NETWORK
@@ -15,6 +14,12 @@ static const char *network_status(void)
         if(why && *why)return why;
     }
 #endif
+    if(net.save>0){
+#if MDMA_RADIO
+        if(mdma_bt_pairing() || mdma_bt_connected() || mdma_ble_connected())return "SAVE AFTER BT DISCONNECT";
+#endif
+        return "SAVE PENDING";
+    }
     return (unsigned)net.state<=NET_FAILED?status[net.state]:"UNAVAILABLE";
 }
 static void network_address(char *p)

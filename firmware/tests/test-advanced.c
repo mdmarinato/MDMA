@@ -124,6 +124,11 @@ static void switching(void)
             enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
             assert(queued_city==CITY_COUNT);
         }
+        if(i==ADV_BT){
+            assert(bt_role==BT_RECEIVE);
+            enc[ENC_SELECT]=1;panel_scan_knobs();assert(bt_role==BT_MIDI);review();
+            enc[ENC_SELECT]=-1;panel_scan_knobs();assert(bt_role==BT_RECEIVE);
+        }
         if(i==ADV_SAMPLER){
             enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);
             assert(clear_armed);review();press(BTN_OCT_DOWN);assert(!clear_armed && advanced_detail);

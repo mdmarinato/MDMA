@@ -14,6 +14,8 @@ static void access_drain(void);
 #define CV_MAX (240u * 240u)
 #endif
 #include "platform.c"
+#include "mdma_ble.h"
+#include "mdma_bluetooth_tx.h"
 #include <stdbool.h>
 #if BOARD_SMK37
 #include "smk_wheel.h"
@@ -232,7 +234,8 @@ static void midi_in(void)
 {
     uint8_t st, d1, d2;
     int src;
-    while ((src = midi_get(&st, &d1, &d2)) != 0) {   /* 1 USB, 2 the TRS jack */
+    while ((src = midi_get(&st, &d1, &d2)) != 0 ||
+           (src = mdma_ble_get(&st, &d1, &d2)) != 0) { /* USB, TRS, BLE */
         uint32_t ty = st & 0xF0u;
         qa_midi((uint32_t)src, st, d1, d2);
         if (st == 0xF8u) {                      /* clock: 24 a quarter note */
@@ -366,6 +369,7 @@ static void app_main(void)
         platform_poll();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
         mdma_bt_poll();
+        mdma_source_poll();
         if(hub_active())hub_theme(prisma,city_palette(active_city)->accent);
         network_poll();
         arp_poll();

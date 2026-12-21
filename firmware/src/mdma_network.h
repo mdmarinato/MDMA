@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
 #include "mdma_hub.h"
+#include "mdma_ble.h"
+#if MDMA_BT_TX
+#include "mdma_bluetooth_tx.h"
+#endif
 /* UI state lives in the instrument. The main loop owns the station even
  * after closing the page. No passwords in the project or panel feedback. */
 enum { NET_LIST, NET_NAME, NET_PASS, NET_ACTION, NET_FORGET, NET_WEB };
@@ -110,6 +114,15 @@ static void network_poll(void)
 #ifdef MDMA_TARGET
     idle=idle && creative_state()==CREATIVE_LIVE;
 #endif
+#if MDMA_RADIO
+    /* Sector erases stall code fetch. Keep servicing Wi-Fi but defer a
+     * pending write while Bluetooth has link, pairing or teardown deadlines. */
+    idle=idle && !mdma_ble_connected() && !mdma_bt_connected() && !mdma_bt_pairing() &&
+         (!mdma_bt_busy() || mdma_bt_enabled());
+#endif
+#if MDMA_BT_TX
+    idle=idle && !mdma_source_busy();
+#endif
     int save=mdma_network_service(idle);
     int state=plat_wifi_state(),audio=mdma_network_audio();
     if((unsigned)state>NET_FAILED)state=NET_FAILED;
@@ -182,8 +195,8 @@ static bool network_start(void)
 #if MDMA_NETWORK
     if(safe_boot){net.notice="SAFE MODE";return false;}
     if(net.active)return true;
-#if MDMA_RADIO
-    if(mdma_bt_enabled() || mdma_bt_busy()){net.notice="DISABLE BLUETOOTH";return false;}
+#if MDMA_BT_TX
+    if(mdma_source_busy()){net.notice="STOP BT OUTPUT FIRST";return false;}
 #endif
     if(!mdma_radio_power_ready()){net.notice="RADIO POWER CHECK FAILED";return false;}
     mdma_network_start();
