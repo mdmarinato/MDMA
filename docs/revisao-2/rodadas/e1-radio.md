@@ -25,3 +25,5 @@ Cada `TITLE` autenticado inicia agora uma sessão HTTP limpa, inclusive para o m
 - `make quick TESTS="network-native creative radio-player"`: 3/3. No mixer real, a faixa local não muda enquanto o primeiro bloco novo prepara a fila. Na saída seguinte aparecem só o sample novo e o groove. O reset preserva a cauda de UDP e a interpolação de fronteira. Os testes existentes cruzam fila cheia, wraparound, silêncio e reconexão.
 - Emulação da imagem: 1.540.096 frames estéreo play/six idênticos à revisão de primeiro uso em 60/100 MHz; retestes focados SAVE, backup, CC123 e clock aprovados. Aplicação 500.432 B (+8); regiões RAM e pool iguais.
 - RF, cliques reais, latência e saída física após reiniciar o WAV ainda pendentes na [bancada agrupada](../bancada-unica.md).
+
+Cobertura na imagem posterior `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e470daa3c7cbe2e5`: Reteste de PLAY/six exato, sem alterações no rádio ou em USB. Ver [descoberta da ajuda GLO](e1-uso.md#descobrir-a-ajuda-glo).

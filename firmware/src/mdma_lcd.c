@@ -353,11 +353,17 @@ static void panel_context(const char *label,uint16_t colour)
     if(queued_city>=CITY_COUNT)panel_text(95,34,1,colour,ALIGN_CENTER,label);
 }
 
-static void panel_hint(const char *text,uint16_t ink)
+static void panel_hint_lines(const char *text,const char *next,uint16_t ink)
 {
     if(panel_skin!=SKIN_CLASSIC)soft_rect(6,215,228,20,PANEL_ROW);
     else panel_box(8,215,224,20,PANEL_DIM);
-    panel_text(120,228,1,ink,ALIGN_CENTER,text);
+    panel_text(120,next?223:228,1,ink,ALIGN_CENTER,text);
+    if(next)panel_text(120,233,1,ink,ALIGN_CENTER,next);
+}
+
+static void panel_hint(const char *text,uint16_t ink)
+{
+    panel_hint_lines(text,0,ink);
 }
 
 static void panel_confirm(bool notice,uint16_t accent)
@@ -852,7 +858,8 @@ static void panel_global(void)
         [GLO_SAVER]="DISPLAY AND STARTUP"};
     const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET || global_row==GLO_FACTORY_RESET;
     panel_settings(names,values,titles,global_row,GLO_COUNT,colour,true);
-    const char *hint="SELECT ROW    ALGORITHM VALUE";
+    const char *const default_hint="SELECT ROW    ALGORITHM VALUE";
+    const char *hint=default_hint;
     if(global_row>=GLO_SAVER && global_row<=GLO_SILENT){
         if(safe_boot)hint="SAFE BOOT    SETTINGS LOCKED";
         else if(display_error)hint="STORAGE ERROR    CHANGE TO RETRY";
@@ -882,7 +889,9 @@ static void panel_global(void)
         else if(display_error)hint="STORAGE ERROR    CHANGE TO RETRY";
         else if(preferences_pending)hint="SAVES WHEN IDLE WITH RADIOS OFF";
     }
-    panel_hint(panel_event?panel_event:hint,danger?ALERT:PANEL_OFF);
+    const char *help_tip=global_row==GLO_CLOCK && !panel_event && hint==default_hint
+        ?"HOLD GLO FOR HELP":0;
+    panel_hint_lines(panel_event?panel_event:hint,help_tip,danger?ALERT:PANEL_OFF);
 }
 
 static void panel_save(void)

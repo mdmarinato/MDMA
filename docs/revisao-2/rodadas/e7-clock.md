@@ -16,3 +16,5 @@ Reteste focado também aprovado na imagem posterior `b20a4c5c3917f1b47767afb9d12
 Imagem posterior de E1-USO: o smoke focado de clock TRS manteve a política. SHA-256 `1df857300e771981a4ae5eb35d84abc2b94fabb413a910a56b5afda20e8a5df3`.
 
 Reteste focado posterior (perda de clock TRS e retomada) aprovado em `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`. Ver [reinício do Rádio](e1-radio.md#reinício-com-blocos-antigos).
+
+Cobertura na imagem posterior `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e470daa3c7cbe2e5`: clock TRS. Ver [descoberta da ajuda GLO](e1-uso.md#descobrir-a-ajuda-glo).

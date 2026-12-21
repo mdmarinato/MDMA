@@ -17,3 +17,14 @@ Exploração independente e sem manual sobre `53591f6690e1f04127d9739cadcab09fb9
 **Próxima rodada.** Testar descoberta de GLO e repetir por outra rota nos grupos ainda não cobertos da [matriz](../matriz-ux.md). Rodar fala real e privacidade no aparelho em T10. Não declarar encerramento de primeiro uso por este recorte.
 
 Reteste focado posterior (backup durante reprodução) aprovado em `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`. Ver [reinício do Rádio](e1-radio.md#reinício-com-blocos-antigos).
+
+
+## Descobrir a ajuda GLO
+
+Na imagem anterior, tocar GLO abria GLOBAL/CLOCK, mas essa tela não indicava a pressão longa. Um explorador independente conferiu a lacuna em Prisma e Fractal, com a música em reprodução. A contraprova do pacote enviado ao Reader falhou porque faltava o aviso.
+
+A imagem `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e470daa3c7cbe2e5` mantém `SELECT ROW    ALGORITHM VALUE` e acrescenta `HOLD GLO FOR HELP` em uma segunda linha em CLOCK. Avisos de armazenamento, safe boot, preferências pendentes e eventos continuam prioritários. Não mudam o toque, a pressão longa, o toque duplo, atalhos, modos privados nem confirmações.
+
+- **HOST:** Reader simulado nas três skins recebe o aviso uma vez, não repete em tela estável e respeita aviso de armazenamento. `make quick TESTS=access`.
+- **EMU:** a sequência GLOBAL passou pelos 19 itens e confirmou retorno à mesma linha depois de Help. Um segundo percurso independente confirmou ambas as linhas legíveis em Prisma/Fractal e reprodução contínua em HOME/GLOBAL; flash não escreveu por causa da ajuda. O teste Classic foi de layout/Reader no host, não avaliação visual independente.
+- **Contraprovas vizinhas:** SAVE com Vocal, CITY BACKUP, soltura de nota e clock TRS passaram no emulador; PLAY/six a 60 e 100 MHz mantiveram 1.540.096 frames estéreo idênticos ao firmware anterior. Não se concluiu a matriz de primeiro uso nem fala física.

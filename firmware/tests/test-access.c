@@ -284,6 +284,13 @@ int main(void)
         access_request(hello,sizeof hello);
         global_row=GLO_CLOCK;draw();
         assert(strstr(spoken,"CLOCK") && !strstr(spoken,"SOUND"));
+        const char *help_tip=strstr(spoken,"HOLD GLO FOR HELP");
+        assert(strstr(spoken,"SELECT ROW ALGORITHM VALUE") && help_tip);
+        assert(!strstr(help_tip+1,"HOLD GLO FOR HELP"));
+        unsigned global_said=speech;draw();assert(speech==global_said);
+        display_error=true;draw();
+        assert(strstr(spoken,"STORAGE ERROR") && !strstr(spoken,"HOLD GLO FOR HELP"));
+        display_error=false;
         global_row=GLO_SYSTEM;draw();
         assert(strstr(spoken,"Octave plus OPEN SYSTEM") && !strstr(spoken,"CITIES"));
         global_row=GLO_MIDI;draw();

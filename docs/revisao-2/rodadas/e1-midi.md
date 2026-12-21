@@ -11,3 +11,5 @@ Base da contraprova: `53591f6690e1f04127d9739cadcab09fb9e2a467b6dfaff0a0af5ad5d9
 Sem flash, publicação ou mudança no manifesto público.
 
 Reteste focado posterior (soltura CC123 com isolamento de canal) aprovado em `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`. Ver [reinício do Rádio](e1-radio.md#reinício-com-blocos-antigos).
+
+Cobertura na imagem posterior `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e470daa3c7cbe2e5`: soltura CC123 e clock TRS. Ver [descoberta da ajuda GLO](e1-uso.md#descobrir-a-ajuda-glo).
