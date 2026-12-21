@@ -35,7 +35,7 @@ for (const [row,name] of pages.entries()) {
   function screen() {
     return createHash('sha256').update(new Uint8Array(x.memory.buffer,x.fm1_lcd()+40*480,168*480)).digest('hex');
   }
-  function checkCity(stage) {
+  function checkCity(stage,presetOnly=false) {
     // Compare only the city label. Animated meters and the layer may change.
     const city=()=>{
       const pixels=new Uint16Array(x.memory.buffer,x.fm1_lcd(),240*240);
@@ -45,7 +45,12 @@ for (const [row,name] of pages.entries()) {
     };
     const original=city();
     x.fm1_enc(1,1);advance(120);
-    assert.notEqual(city(),original,name+' ALGORITHM ignored in '+stage);
+    if(presetOnly){
+      assert.equal(city(),original,name+' ALGORITHM changed city in '+stage);
+      x.fm1_enc(1,-1);advance(120);
+      x.fm1_enc(6,1);advance(120);
+    }
+    assert.notEqual(city(),original,name+' city did not change in '+stage);
     x.fm1_enc(6,-1);advance(120);
     assert.equal(city(),original,name+' PRESETS failed to return in '+stage);
   }
@@ -95,7 +100,7 @@ for (const [row,name] of pages.entries()) {
   capture("menu");
   const confirmation=screen();
   tap(1);advance(500);
-  checkCity("detail");
+  checkCity("detail",name==="Sampler");
   const entered=screen();capture("mode");
   assert(entered!==confirmation && entered!==home && !screens.has(entered),name+' did not open');
   screens.add(entered);
