@@ -264,7 +264,7 @@ static char radio_text[HUB_QUERY_MAX+1];
 static const char radio_chars[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -.'";
 enum { RADIO_KEY_DONE=sizeof radio_chars-1,RADIO_KEY_DEL=RADIO_KEY_DONE+1 };
 #if !MDMA_NETWORK
-static unsigned mdma_radio_level=100;
+static unsigned mdma_radio_level=100,mdma_radio_peak;
 #endif
 #include "mdma_sample_panel.h"
 static void panel_scan_city(void);
