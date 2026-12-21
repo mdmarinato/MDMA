@@ -49,7 +49,7 @@ static void check_palettes(void)
     groove_encode(before);
     double minimum=100;
     const unsigned saved_city=active_city;
-    uint16_t vocal_ink[SKIN_COUNT];
+    uint16_t vocal_ink[SKIN_COUNT],sample_ink[SKIN_COUNT];
     for(unsigned i=0;i<PALETTE_COUNT;i++){
         for(unsigned j=0;j<i;j++)assert(palettes[i].accent!=palettes[j].accent);
         if(i>=FACTORY_COUNT)city_recipe[3]=i-FACTORY_COUNT+1;
@@ -65,11 +65,16 @@ static void check_palettes(void)
                 assert(ratio>=4.5);
             }
             assert((light(display_palette->accent)+.05)/.05>=4.5);
-            uint16_t vocal=list_ink(LAYER_COUNT+POST_VOCAL);
-            if(i==0)vocal_ink[skin]=vocal;
-            assert(vocal==vocal_ink[skin] && vocal!=list_ink(LAYER_COUNT+POST_SAMPLE));
+            uint16_t vocal=list_ink(LAYER_COUNT+POST_VOCAL),sample=list_ink(LAYER_COUNT+POST_SAMPLE);
+            if(i==0){vocal_ink[skin]=vocal;sample_ink[skin]=sample;}
+            assert(vocal==vocal_ink[skin] && sample==sample_ink[skin] && vocal!=sample);
+            assert((light(vocal)+.05)/.05>=4.5 && (light(sample)+.05)/.05>=4.5);
         }
     }
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++)
+        for(unsigned other=0;other<skin;other++)
+            assert(vocal_ink[skin]!=vocal_ink[other] && sample_ink[skin]!=sample_ink[other]);
+    assert(!vocal_list_active()); /* A quiet Vocal row uses the standard idle fill. */
     panel_skin=SKIN_PRISMA;
     active_city=saved_city;
     city_recipe[3]=0;page=PAGE_GLO;global_row=GLO_PALETTE;
@@ -108,6 +113,7 @@ int main(int argc,char **argv)
     tap(BTN_REC);assert(!mix_calibration);
     tap(BTN_HOME);
     for(unsigned bank=0;bank<3;++bank){
+        fm1_ms+=FX_DOUBLE_MS+1;
         tap(BTN_FX);
         enc[ENC_KNOB1]=3;
         panel_scan_knobs();
