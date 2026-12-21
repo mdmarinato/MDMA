@@ -279,7 +279,7 @@ index 6e1ed89..052ce5c 100644
          h->hcrc != st_crc32(h, sizeof *h - 4u))
          return -1;
 +#ifdef MDMA_GLOBAL_PREFS
-+    if ((h->rsv[0] & ~511u) == MDMA_PREF_TAG) {
++    if (mdma_pref_header(h->rsv[0])) {
 +        GlobalPreferences prefs;
 +        if (mdma_record_read(st_sector(obj, copy) + MDMA_PREF_OFFSET, &prefs, sizeof prefs) ||
 +            h->rsv[1] != st_crc32(&prefs, sizeof prefs)) return -1;
@@ -359,7 +359,7 @@ index 6e1ed89..052ce5c 100644
 +    h.rsv[0] = MDMA_STARTUP_WORD;
 +#endif
 +#ifdef MDMA_GLOBAL_PREFS
-+    if ((h.rsv[0] & ~511u) == MDMA_PREF_TAG) {
++    if (mdma_pref_header(h.rsv[0])) {
 +        h.rsv[1] = st_crc32(&MDMA_GLOBAL_PREFS, sizeof MDMA_GLOBAL_PREFS);
 +        if ((rc = st_prog(base + MDMA_PREF_OFFSET, &MDMA_GLOBAL_PREFS, sizeof MDMA_GLOBAL_PREFS))) return rc;
 +    }
