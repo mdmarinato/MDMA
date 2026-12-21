@@ -168,7 +168,7 @@ static void reader_begin(const char *title)
         if(!creative_ready()){
             reader_word(page==PAGE_STAGE?"Empty. Sel toggles static view, record opens Scope. Edit opens Radio.":
                         page==PAGE_MIX?"Empty. Sel opens Mix, record opens Store. Edit opens Radio.":
-                        "Empty. Sel or record opens Radio.");
+                        "Empty. Sel or Edit opens Radio. Record opens Capture.");
             return;
         }
         reader_word(sample_names[creative_state()]);

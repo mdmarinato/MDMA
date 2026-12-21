@@ -575,7 +575,7 @@ static void panel_home(void)
     const unsigned scene=panel_scene();
     panel_header(scene_names[scene],layer_ink[0]);
     panel_play_context(vocal_list()?vocal_modes[vocal_mode]:sample_list()?
-        (!creative_ready()?"SEL RADIO":creative_bar()?"LOOP":sample_modes[sample_pattern.mode]):take_active?(take_steps?"RECORDING":"PLAY KEYS"):
+        (!creative_ready()?"REC INPUT":creative_bar()?"LOOP":sample_modes[sample_pattern.mode]):take_active?(take_steps?"RECORDING":"PLAY KEYS"):
         sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":"");
     shown_sample=creative_state();
     shown_sample_ready=creative_ready();

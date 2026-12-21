@@ -43,8 +43,11 @@ static void sample_apply(unsigned action)
         if(bpm<60)bpm=60;else if(bpm>240)bpm=240;
         ok=creative_capture_bar(bpm,qa_source?qa_running:groove_enabled);
     }else ok=creative_action(action);
-    if(!ok)panel_feedback(action==CREATIVE_CAPTURE?"PLAY RADIO OR UDP FIRST":
-        creative_bar()?"CHOP ONLY":"CAPTURE AUDIO FIRST");
+    if(!ok){
+        const char *source=creative_input()==1?"PLAY BLUETOOTH AUDIO":creative_input()==2?
+            "PLAY USB AUDIO":"PLAY RADIO OR UDP FIRST";
+        panel_feedback(action==CREATIVE_CAPTURE?source:creative_bar()?"CHOP ONLY":"CAPTURE AUDIO FIRST");
+    }
     else if(creative_playing(action))sample_last=action;
     else{
         if(action!=CREATIVE_CAPTURE)sample_pattern.solo=0;
@@ -96,7 +99,14 @@ static void sample_mix_turn(unsigned k,int delta)
 static void sample_turn(unsigned k,int delta)
 {
     clear_armed=false;panel_event=0;
-    if(sample_bank==SAMPLE_CAPTURE)return;
+    if(sample_bank==SAMPLE_CAPTURE){
+        /* The source belongs to the take until it ends or OCT- cancels.
+         * The deck changes monitoring only, even during recording. */
+        if(!k && creative_state()!=CREATIVE_CAPTURE)
+            creative_input_set(groove_adjust(creative_input(),delta,0,2));
+        else if(k==1)creative_deck_set(groove_adjust(creative_deck(),delta,0,101));
+        return;
+    }
     if(creative_bar()){sample_mix_turn(k,delta);return;}
     if(sample_bank==SAMPLE_SOUND){
         if(k==0 || k==3 || sample_sound_mode()!=CREATIVE_LOOP)

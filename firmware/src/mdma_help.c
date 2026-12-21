@@ -111,7 +111,8 @@ static void panel_help(void)
         if(sample_list()){
             title="SAMPLE";
             if(!creative_ready()){
-                TIP("SEL / REC / EDIT","OPEN RADIO");
+                TIP("SEL / EDIT","OPEN RADIO");
+                TIP("REC","CAPTURE / DECK");
                 TIP("IN RADIO","REC TO CAPTURE AUDIO");
                 TIP("MIX","VOLUME PAN FILTER RES");
                 TIP("SELECT","CHOOSE A LAYER");
@@ -215,7 +216,12 @@ static void panel_help(void)
                 TIP("SELECT","CHOP OR LOOP");
                 TIP("CHOP","0.37 SEC / MIDI CH 7");
                 TIP("LOOP","ONE BAR 4/4");
+                TIP("K1 INPUT","RADIO UDP / BT / USB");
+                TIP("K2 DECK","OFF / FM TO BT");
+                TIP("FM","SYNTH SAMPLE RADIO");
+                TIP("BT","BLUETOOTH");
                 TIP("REC","RECORD / CONFIRM");
+                if(creative_state()==CREATIVE_CAPTURE)TIP("OCT-","CANCEL TAKE");
                 if(creative_ready())TIP("EDIT","OPEN RECORDED CLIP");
             }else if(creative_bar()){
                 TIP("KNOB 1","SAMPLE LEVEL");

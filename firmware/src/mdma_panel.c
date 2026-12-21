@@ -1437,13 +1437,13 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(!sample_list() && page!=PAGE_MIX_TOOLS)sample_focus=false;
     if(sample_list() && b && !view_key){
         if(!creative_ready()){
-            if(b==(1u<<BTN_SEL) || b==(1u<<BTN_REC) || b==edit_key){
+            if(b==(1u<<BTN_SEL) || b==edit_key){
                 panel_wireless_shortcut(ADV_RADIO);
                 radio_back=RADIO_BACK_LIST;
                 return false;
             }
             if(b==(1u<<BTN_SEQ) || b==(1u<<BTN_PLAY)){
-                panel_feedback("EDIT OPENS RADIO");
+                panel_feedback("REC OPENS CAPTURE");
                 return false;
             }
         }
