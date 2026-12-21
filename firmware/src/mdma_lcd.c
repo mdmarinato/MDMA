@@ -118,24 +118,24 @@ static void fractal_stamp(int x,int y,uint16_t ink)
             if(!(col & (row-col)))cv_rect(x+7-row+col*2,y+2*row,1,2,ink);
 }
 
-/* An incident beam splits into three rays. Use a single ink on the
- * highlighted strip so its layer tint remains legible on the LCD. */
+/* Three refracted waves fill the same 15 x 16 box as the Fractal stamp.
+ * Combine horizontal runs so the mark stays cheap on the LCD. */
 static void prisma_stamp(int x,int y,bool selected)
 {
-    uint16_t edge=selected?C_BLACK:C_WHITE;
-    for(int i=0;i<6;i++){
-        cv_rect(x+6-i,y+1+2*i,1,2,edge);
-        cv_rect(x+6+i,y+1+2*i,1,2,edge);
+    static const uint8_t waves[3][15]={
+        {4,4,5,5,6,6,6,5,4,3,2,1,0,0,0},
+        {7,7,8,8,9,9,9,8,8,7,7,6,6,6,6},
+        {10,10,11,11,12,12,12,12,12,13,13,14,14,14,14}
+    };
+    for(unsigned ray=0;ray<3;ray++){
+        const uint16_t ink=selected?C_BLACK:scene_ink[ray?ray+1:0];
+        for(unsigned start=0;start<15;){
+            unsigned end=start+1;
+            while(end<15 && waves[ray][end]==waves[ray][start])end++;
+            cv_rect(x+start,y+waves[ray][start],end-start,2,ink);
+            start=end;
+        }
     }
-    cv_rect(x+1,y+13,11,1,edge);
-    cv_rect(x,y+7,7,1,edge);
-    cv_rect(x+7,y+6,3,1,selected?edge:scene_ink[0]);
-    cv_rect(x+10,y+5,3,1,selected?edge:scene_ink[0]);
-    cv_rect(x+13,y+4,2,1,selected?edge:scene_ink[0]);
-    cv_rect(x+7,y+7,8,1,selected?edge:scene_ink[2]);
-    cv_rect(x+7,y+8,3,1,selected?edge:scene_ink[3]);
-    cv_rect(x+10,y+9,3,1,selected?edge:scene_ink[3]);
-    cv_rect(x+13,y+10,2,1,selected?edge:scene_ink[3]);
 }
 
 static void panel_row(int y, int height, bool selected, uint16_t colour)
@@ -503,7 +503,7 @@ static bool list_selected(unsigned layer)
 static uint16_t list_ink(unsigned layer)
 {
     return layer<LAYER_COUNT?layer_ink[layer]:
-        layer==LAYER_COUNT+POST_SAMPLE?RGB(108,229,201):panel_city_colour(active_city);
+        layer==LAYER_COUNT+POST_SAMPLE?RGB(108,229,201):RGB(156,208,255);
 }
 static void panel_home(void)
 {
@@ -544,7 +544,7 @@ static void panel_home(void)
             if(selected)soft_rect(6,y,79,17,accent);
             if(selected){
                 if(panel_skin==SKIN_FRACTAL)fractal_stamp(66,y,C_BLACK);
-                else prisma_stamp(66,y+1,true);
+                else prisma_stamp(66,y,true);
             }
             prisma_word(15,y+5,name,1,selected?C_BLACK:ink);
             for(unsigned k=0;k<(layer<LAYER_COUNT?8:3);k++){
