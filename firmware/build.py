@@ -142,7 +142,9 @@ def prepare_radio(source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["doctor", "build", "test", "verify", "emulator"])
-    parser.add_argument("--candidate", help="Stage a new x.y.z-rcN build without altering either manifest")
+    stage = parser.add_mutually_exclusive_group()
+    stage.add_argument("--stage-release", help="Build a numbered release before recording its digest")
+    stage.add_argument("--candidate", help="Stage a new x.y.z-rcN build without altering either manifest")
     args = parser.parse_args()
     mode = args.mode
     expected, version = release()
@@ -150,6 +152,10 @@ def main():
         if mode != "build" or not re.fullmatch(r"\d+\.\d+\.\d+-rc[1-9]\d*", args.candidate):
             parser.error("--candidate requires build and a version such as 0.8.5-rc1")
         version = args.candidate
+    if args.stage_release is not None:
+        if mode != "build" or not re.fullmatch(r"\d\.\d\.\d", args.stage_release):
+            parser.error("--stage-release requires build and a version such as 0.9.2")
+        version = args.stage_release
     check_tools(mode)
     if mode == "doctor":
         with tempfile.TemporaryDirectory() as temp:
