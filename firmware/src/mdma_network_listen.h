@@ -11,6 +11,8 @@ static volatile uint32_t write_at, read_at;
 static volatile unsigned primed;
 static uint32_t phase, source_ip, last_packet;
 static volatile unsigned listening;
+volatile unsigned mdma_radio_level=100;
+static int radio_gain=4096;
 
 #define MDMA_CREATIVE_IMPLEMENTATION
 #include "mdma_creative.h"
@@ -102,7 +104,13 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     uint32_t r=read_at, fill=write_at-r;
     /* The browser sends one block every 46 ms. Keep a full block in
      * reserve to absorb Wi-Fi jitter and avoid restarting at every edge. */
-    unsigned target=listening==2?2*START_FRAMES:START_FRAMES;
+    const int radio=listening==2;
+    unsigned target=radio?2*START_FRAMES:START_FRAMES;
+    const int level=radio?(int)((mdma_radio_level*4096u+50u)/100u):4096;
+    /* An idle/stopped stream starts at its selected level, including mute. */
+    if(radio && !primed)radio_gain=level;
+    int heard_gain=radio_gain;
+    const int attenuate=radio && (heard_gain!=4096 || level!=4096);
     if (listening && !primed && fill>=target) primed=1;
     /* The DAC clock and sender drift independently. Slowly steer the read
      * rate around 44.1 kHz, without duplicating or skipping whole packets. */
@@ -133,7 +141,21 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
                 clip_region(sequence);
             }
         }
-        if(effects)clip_process(clip_mode,&l,&right,wet,tone);
+        /* Attenuate only the live Radio contribution, never a stored clip
+         * or raw frames written by Sample capture. Ramp changes over <=256 frames. */
+        if(attenuate){
+            const int delta=level-heard_gain;
+            heard_gain+=delta>16?16:delta< -16?-16:delta;
+            if(clip_mode==CREATIVE_CAPTURE){
+                clip_process(CREATIVE_CAPTURE,&l,&right,wet,tone);
+                l=l*heard_gain>>12;
+                right=right*heard_gain>>12;
+            }else{
+                l=l*heard_gain>>12;
+                right=right*heard_gain>>12;
+                if(effects)clip_process(clip_mode,&l,&right,wet,tone);
+            }
+        }else if(effects)clip_process(clip_mode,&l,&right,wet,tone);
 #ifdef MDMA_CLIP_INSERT
         if(process)mdma_clip_post_frame(&l,&right);
 #endif
@@ -142,5 +164,6 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         lr[2*i]=l>32767?32767:l< -32768?-32768:l;
         lr[2*i+1]=right>32767?32767:right< -32768?-32768:right;
     }
+    if(radio)radio_gain=heard_gain;
     read_at=r;
 }
