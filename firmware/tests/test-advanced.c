@@ -198,7 +198,9 @@ static void sample_layer(void)
     assert(!vocal_typing && !strcmp(vocal_text,"AB") && (vocal_command&3)==SAY_TEXT);
     press(BTN_EDIT);press(BTN_REC);press(BTN_OCT_DOWN);assert(!strcmp(vocal_text,"AB"));
     unsigned pitch=vocal_control[0];
+    press(BTN_ENV);assert(knob_bank==BANK_SOUND);
     enc[ENC_KNOB1]=1;panel_scan_knobs();assert(vocal_control[0]==pitch+1);
+    press(BTN_ENV);assert(knob_bank==BANK_MIX);
     vocal_mode=VOCAL_ONCE;vocal_steps=VOCAL_DEFAULT_STEPS;
     press(BTN_SEQ);assert(page==PAGE_VOCAL_SEQ);review();
     press(BTN_OCT_UP);assert(vocal_steps==VOCAL_DEFAULT_STEPS);
@@ -790,12 +792,34 @@ static void map_session_layers(void)
     for(unsigned skin=0;skin<SKIN_COUNT;skin++){
         panel_skin=skin;page=PAGE_STAGE;selected_layer=1;
         creative_mock_ready=false;used=0;help=0;panel_stage();
-        bool voice_present=false;
+        bool voice_present=false,empty_present=false;
         for(unsigned i=0;i<used;i++){
-            assert(strcmp(labels[i],"SAMPLE"));
+            empty_present|=!strcmp(labels[i],"SAMPLE");
             voice_present|=!strcmp(labels[i],"VOCAL");
         }
-        assert(voice_present);
+        assert(voice_present && empty_present);
+        for(unsigned view=0;view<3;view++){
+            page=view==0?PAGE_HOME:view==1?PAGE_STAGE:PAGE_MIX;
+            panel_select_layer(layer_order[5]);knob_bank=BANK_MIX;
+            for(unsigned i=0;i<2;i++){
+                enc[ENC_SELECT]=1;panel_scan_knobs();
+                unsigned post=i?POST_SAMPLE:POST_VOCAL;
+                assert(list_selected(LAYER_COUNT+post) && knob_bank==BANK_MIX);
+                for(unsigned k=0;k<4;k++){
+                    unsigned old=post_controls[post].mix[k];
+                    int d=old?-1:1;
+                    enc[ENC_KNOB1+k]=d;panel_scan_knobs();
+                    assert(post_controls[post].mix[k]==old+d);
+                    enc[ENC_KNOB1+k]=-d;panel_scan_knobs();
+                }
+                review();
+            }
+            enc[ENC_SELECT]=1;panel_scan_knobs();assert(list_selected(layer_order[0]));
+            enc[ENC_SELECT]=-1;panel_scan_knobs();assert(sample_list());
+            enc[ENC_SELECT]=-1;panel_scan_knobs();assert(vocal_list());
+            enc[ENC_SELECT]=-1;panel_scan_knobs();assert(list_selected(layer_order[5]));
+        }
+        page=PAGE_STAGE;
         creative_mock_ready=true;
         for(unsigned value=0;value<=127;value+=127){
             for(unsigned l=0;l<6;l++){panel_mix[active_city][l][MIX_PAN]=value;panel_mix[active_city][l][MIX_FLT]=value;}

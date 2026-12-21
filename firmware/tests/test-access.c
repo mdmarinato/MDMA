@@ -133,7 +133,10 @@ int main(void)
     knob_bank=BANK_EQ;access_request(where,sizeof where);draw();
     assert(strstr(spoken,"LOW MID") && !strstr(spoken,"PITCH"));
     knob_bank=BANK_MIX;access_request(where,sizeof where);draw();
+    assert(strstr(spoken,"VOLUME") && !strstr(spoken,"PITCH"));
+    knob_bank=BANK_SOUND;access_request(where,sizeof where);draw();
     assert(strstr(spoken,"PITCH") && !strstr(spoken,"REVERB"));
+    knob_bank=BANK_MIX;
     vocal_focus=false;
     page=PAGE_GLO;
     for(unsigned skin=0;skin<SKIN_COUNT;skin++){

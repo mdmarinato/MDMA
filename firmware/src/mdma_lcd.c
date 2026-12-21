@@ -413,12 +413,20 @@ static void panel_card(unsigned i,int x,int y)
     const bool strip=section!=ADV_COUNT;
     const bool fx=knob_bank==BANK_FX;
     const bool eq=!live && (strip?section==ADV_EQ:clip?i>=2:!voice && knob_bank==BANK_EQ);
-    const bool pan=!session && knob_bank==BANK_MIX && i==MIX_PAN && !live;
+    const bool pan=knob_bank==BANK_MIX && i==MIX_PAN && !live;
     const bool lfo=!session && knob_bank==BANK_LFO && !live;
     const unsigned l=selected_layer;
     const uint8_t *values = fx ? panel_fx[active_city][l] : panel_mix[active_city][l];
     const uint16_t colour = live?display_palette->accent:session?layer_ink[LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE)]:knob_bank==BANK_COLOR?layer_ink[i]:layer_ink[l];
-    const bool off=!session && !live && (fx || (knob_bank==BANK_MIX && i==MIX_VOL)) && !values[i];
+    int strip_value=0;
+    if(strip){
+        unsigned old=router_extra;
+        router_extra=1+(voice?POST_VOCAL:POST_SAMPLE);
+        strip_value=router_value(section,i);
+        router_extra=old;
+    }
+    const bool off=!live && (fx || (knob_bank==BANK_MIX && i==MIX_VOL)) &&
+        !(strip?strip_value:values[i]);
     if(panel_skin!=SKIN_CLASSIC)soft_rect(x,y,55,26,PANEL_ROW);
     else{
         cv_rect(x,y+1,55,24,PANEL_ROW);
@@ -427,13 +435,6 @@ static void panel_card(unsigned i,int x,int y)
     const char *label=live?gestures[i]:strip?router_label(section,i):voice?vocal_labels[i]:clip?sample_mix_labels[i]:stage_label(i);
     panel_text(x+27,y+10,1,off?PANEL_OFF:colour,ALIGN_CENTER,label);
     reader_focus(i,true);reader_word(label);
-    int strip_value=0;
-    if(strip){
-        unsigned old=router_extra;
-        router_extra=1+(voice?POST_VOCAL:POST_SAMPLE);
-        strip_value=router_value(section,i);
-        router_extra=old;
-    }
     int amount=live?live_gesture[i]:strip?strip_value:voice?vocal_control[i]:clip?sample_mix_value(i):
         tone?lead_edit_detent(*panel_voice_edits(),i):
         eq?(int)panel_eq[active_city][l][i]-EQ_FLAT:pan?values[i]-64:values[i];
@@ -505,8 +506,7 @@ static void panel_cards(void)
         const bool voice=vocal_list();
         const uint16_t ink=layer_ink[LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE)];
         panel_text(8,y,1,ink,ALIGN_LEFT,voice?"> VOCAL":"> SAMPLE");
-        panel_text(232,y,1,ink,ALIGN_RIGHT,!voice && !creative_ready()?"SEL / REC: RADIO":
-            knob_bank<=BANK_EQ?bank_names[knob_bank]:"MIX");
+        panel_text(232,y,1,ink,ALIGN_RIGHT,knob_bank<=BANK_SOUND?bank_names[knob_bank]:"MIX");
     }else{
         if(knob_bank==BANK_COLOR)panel_text(8,y,1,C_WHITE,ALIGN_LEFT,"GLOBAL");
         else panel_footer(y,false);
@@ -515,7 +515,6 @@ static void panel_cards(void)
         if(knob_bank==BANK_LFO)name=slots[lab_slot];
         panel_text(232,y,1,knob_bank==BANK_COLOR?C_WHITE:layer_ink[selected_layer],ALIGN_RIGHT,name);
     }
-    if(sample_list() && !creative_ready() && !gesture_active && !live_ready)return;
     for(unsigned i=0;i<4;i++)panel_card(i,8+56*i,210);
 }
 
@@ -572,7 +571,8 @@ static void panel_home(void)
     if(vocal_typing){vocal_keyboard();return;}
     const unsigned scene=panel_scene();
     panel_header(scene_names[scene],layer_ink[0]);
-    panel_play_context(vocal_list()?"VOCAL":sample_list()?"SAMPLE":take_active?(take_steps?"RECORDING":"PLAY KEYS"):
+    panel_play_context(vocal_list()?vocal_modes[vocal_mode]:sample_list()?
+        (!creative_ready()?"SEL RADIO":creative_bar()?"LOOP":sample_modes[sample_pattern.mode]):take_active?(take_steps?"RECORDING":"PLAY KEYS"):
         sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":"");
     shown_sample=creative_state();
     shown_sample_ready=creative_ready();
@@ -597,6 +597,7 @@ static void panel_home(void)
             muted=!post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
             on=sample?creative_playing(shown_sample):shown_vocal;
             state=sample && !shown_sample_ready?"EMPTY":on && !muted?"ON":"OFF";
+            variation=!sample?vocal_mode:!shown_sample_ready?8u:creative_bar()?0u:sample_pattern.mode;
         }
         const uint16_t accent=list_ink(layer), ink=on && !muted?C_WHITE:PANEL_OFF;
         if(panel_skin!=SKIN_CLASSIC){
@@ -608,7 +609,7 @@ static void panel_home(void)
                 else prisma_stamp(66,y,true);
             }
             prisma_word(15,y+5,name,1,selected?C_BLACK:ink);
-            for(unsigned k=0;k<(layer<LAYER_COUNT?8:0);k++){
+            for(unsigned k=0;k<(layer<LAYER_COUNT?8u:3u);k++){
                 const bool here=k==variation;
                 cv_rect(90+4*k,y+(here?7:10),3,here?8:3,here?accent:PANEL_DIM);
             }
@@ -616,17 +617,15 @@ static void panel_home(void)
             panel_row(y,17,selected,accent);
             panel_text(32,y+12,1,selected?accent:ink,ALIGN_LEFT,name);
             if(layer<LAYER_COUNT)panel_text(93,y+12,1,ink,ALIGN_LEFT,v);
+            else if(variation<3){
+                char mode[]="M1";mode[1]+=variation;
+                panel_text(93,y+12,1,ink,ALIGN_LEFT,mode);
+            }
         }
         char key[3];
         if(layer<LAYER_COUNT)panel_uint(key,i+5u);
         else {key[0]=layer==LAYER_COUNT+POST_SAMPLE?'S':'V';key[1]=0;}
         if(panel_skin==SKIN_CLASSIC)panel_text(20,y+12,1,accent,ALIGN_CENTER,key);
-        if(layer>=LAYER_COUNT){
-            const bool voice=layer==LAYER_COUNT+POST_VOCAL;
-            if(voice || shown_sample_ready)
-                panel_text(106,y+12,1,accent,ALIGN_CENTER,
-                    voice?vocal_modes[vocal_mode]:creative_bar()?"LOOP":sample_modes[sample_pattern.mode]);
-        }
         panel_text(128,y+12,1,muted?ALERT:ink,ALIGN_LEFT,(muted && layer<LAYER_COUNT)?"MUTE":state);
         cv_rect(171,y+7,55,6,PANEL_DIM);
         cv_rect(171,y+7,visible_levels[layer],6,panel_skin!=SKIN_CLASSIC || selected?accent:C_WHITE);
@@ -970,6 +969,11 @@ static unsigned panel_seq_playhead(void)
 }
 
 static unsigned overloads;
+static bool mixer_clip(unsigned layer)
+{
+    return layer<LAYER_COUNT?panel_pcm_peaks[layer]>=32767 && (qa_ready_mask&(1u<<layer)):
+        post_peak[layer-LAYER_COUNT]>=32767;
+}
 static void meter_column(unsigned layer,int x,int y)
 {
     const int h=panel_peak_width(layer)*2;
@@ -978,7 +982,7 @@ static void meter_column(unsigned layer,int x,int y)
     for(int k=10;k<110;k+=10)cv_rect(x,y+k,20,1,PANEL_ROW);
     const unsigned bit=1u<<layer;
     overloads&=~bit;
-    if(panel_pcm_peaks[layer]>=32767 && (qa_ready_mask&bit)){
+    if(mixer_clip(layer)){
         overloads|=bit;
         cv_rect(x,y,20,12,RGB(236,49,58));
         panel_text(x+10,y+9,1,C_WHITE,ALIGN_CENTER,"!");
@@ -1013,22 +1017,28 @@ static void panel_mix_page(void)
         panel_hint(quality_status(),audio_lite || drum_stride>1?layer_ink[1]:PANEL_OFF);
         return;
     }
-    static const char *const tags[]={"DRUMS","BASS","PLUCK","LEAD","AMB","SPARK"};
-    /* The strips show only the level meters. Volume, pan, filter and resonance are in the cards below. */
-    for(unsigned strip=0;strip<6;++strip){
-        unsigned l=layer_order[strip];
-        int x=8+strip*37;
+    static const char *const tags[]={"DRM","BAS","AMB","PLK","LEAD","SPK","VOC","SMP"};
+    shown_sample=creative_state();shown_sample_ready=creative_ready();shown_vocal=vocal_list_active();
+    for(unsigned strip=0;strip<LIST_COUNT;++strip){
+        unsigned l=list_layer(strip);
+        int x=8+strip*28;
+        bool focus=list_selected(l);
+        uint16_t ink=list_ink(l);
         if(panel_skin!=SKIN_CLASSIC){
-            soft_rect(x,58,34,141,l==selected_layer?layer_ink[l]:PANEL_ROW);
-            if(l==selected_layer)soft_rect(x+1,59,32,139,PANEL_ROW);
-        }else panel_box(x,58,34,141,l==selected_layer?layer_ink[l]:PANEL_DIM);
-        panel_text(x+17,72,1,layer_ink[l],ALIGN_CENTER,tags[l]);
-        const bool muted=!(listen_mask&(1u<<l));
-        cv_rect(x+7,76,20,2,muted?ALERT:qa_ready_mask&(1u<<l)?layer_ink[l]:PANEL_DIM);
-        meter_column(l,x+7,83);
-        char key[3];
-        panel_uint(key,strip+5u);
-        if(panel_skin==SKIN_CLASSIC || muted)panel_text(x+17,207,1,muted?ALERT:PANEL_OFF,ALIGN_CENTER,muted?"MUTE":key);
+            soft_rect(x,58,26,141,focus?ink:PANEL_ROW);
+            if(focus)soft_rect(x+1,59,24,139,PANEL_ROW);
+        }else panel_box(x,58,26,141,focus?ink:PANEL_DIM);
+        panel_text(x+13,72,1,ink,ALIGN_CENTER,tags[strip]);
+        bool muted=l<LAYER_COUNT?!(listen_mask&(1u<<l)):!post_controls[l-LAYER_COUNT].mix[MIX_VOL];
+        bool on=l<LAYER_COUNT?!!(qa_ready_mask&(1u<<l)):
+            l==LAYER_COUNT+POST_VOCAL?shown_vocal:creative_playing(shown_sample);
+        cv_rect(x+3,76,20,2,muted?ALERT:on?ink:PANEL_DIM);
+        meter_column(l,x+3,83);
+        if(muted)panel_text(x+13,207,1,ALERT,ALIGN_CENTER,"MUTE");
+        else if(panel_skin==SKIN_CLASSIC && l<LAYER_COUNT){
+            char key[3];panel_uint(key,strip+5u);
+            panel_text(x+13,207,1,PANEL_OFF,ALIGN_CENTER,key);
+        }
     }
     panel_cards();
 }
@@ -1075,14 +1085,14 @@ static void panel_live(void)
         panel_arp_keys(0,0);
         panel_blit(10,70);
     } else if(page==PAGE_MIX && !mix_calibration){
-        for(unsigned i=0;i<6;i++){
-            unsigned l=layer_order[i],width=panel_peak_width(l);
-            bool clip=panel_pcm_peaks[l]>=32767 && (qa_ready_mask&(1u<<l));
+        for(unsigned i=0;i<LIST_COUNT;i++){
+            unsigned l=list_layer(i),width=panel_peak_width(l);
+            bool clip=mixer_clip(l);
             if(visible_levels[l]==width && !!(overloads&(1u<<l))==clip)continue;
             visible_levels[l]=width;
             cv_begin(20,110,PANEL_DIM);
             meter_column(l,0,0);
-            panel_blit(15+i*37,83);
+            panel_blit(11+i*28,83);
         }
     } else if(page==PAGE_SEQ && seq_layer && seq_layer!=4){
         const unsigned next=panel_seq_playhead();
@@ -1176,7 +1186,8 @@ static void panel_tools(void)
             if(learned_cc[i])panel_uint(cc+3,learned_cc[i]-1);
             state=selected && learn_armed?"WAITING":learned_cc[i]?cc:"FREE";
         }else if(i>=MIX_STORE_A && i<=MIX_RECALL_B){
-            state=snapshots[(i-MIX_STORE_A)/2].ready?"STORED":"EMPTY";
+            state=!snapshots[(i-MIX_STORE_A)/2].ready?"EMPTY":
+                (i==MIX_STORE_A || i==MIX_STORE_B)?"REPLACE":"STORED";
         }
         panel_text(222,y+12,1,selected?colour:PANEL_OFF,ALIGN_RIGHT,state);
     }
@@ -1243,7 +1254,7 @@ static void panel_render(void)
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
     /* Wi-Fi and Radio update on state changes. Repainting even a static
      * login would tie up the LCD for about 77 ms every half second. */
-    if((page==PAGE_HOME || page==PAGE_FX || (page==PAGE_STAGE && !motion_menu)) && !vocal_typing &&
+    if((page==PAGE_HOME || page==PAGE_FX || (page==PAGE_STAGE && !motion_menu) || (page==PAGE_MIX && !mix_calibration)) && !vocal_typing &&
        (shown_sample!=creative_state() || shown_sample_ready!=!!creative_ready() || shown_vocal!=vocal_list_active()))panel_dirty=true;
     bool battery_view=page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_BATTERY;
     if(battery_view && battery_poll(fm1_ms))panel_dirty=true;

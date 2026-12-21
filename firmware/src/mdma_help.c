@@ -67,6 +67,20 @@ static void panel_help(void)
         }
         break;
     case PAGE_HOME: case PAGE_STAGE: case PAGE_MIX: case PAGE_FX:
+        if((vocal_list() || sample_list()) && !vocal_typing && (page==PAGE_STAGE || page==PAGE_MIX)){
+            title=vocal_list()?"VOCAL":"SAMPLE";
+            TIP("SELECT","CHOOSE LAYER");
+            TIP("SEL",page==PAGE_MIX?"MIX MENU":"STATIC / LIVE VIEW");
+            TIP("REC",page==PAGE_MIX?"STORE MENU":"SCOPE / HOLD MOTION");
+            TIP("ENV","SOUND / MIX");
+            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
+            TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
+                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":
+                knob_bank==BANK_SOUND?(vocal_list()?"PITCH SPEED CLARITY LEVEL":"LEVEL TONE LOW EQ HIGH EQ"):
+                "VOLUME PAN FILTER RES");
+            TIP("EDIT",vocal_list()?"TYPE A PHRASE":creative_ready()?"OPEN SAMPLER":"OPEN RADIO");
+            break;
+        }
         if(vocal_list()){
             title="VOCAL";
             if(vocal_typing){
@@ -83,12 +97,12 @@ static void panel_help(void)
             TIP("EDIT OR REC","TYPE A PHRASE");
             TIP("SEL","VOCAL ON / OFF");
             TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
-                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":"PITCH SPEED CLARITY LEVEL");
+                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":knob_bank==BANK_SOUND?"PITCH SPEED CLARITY LEVEL":"VOLUME PAN FILTER RES");
             TIP("KEYS","PITCH THE PHRASE");
             TIP("SEQ","OPEN VOCAL PATTERN");
             TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
             TIP("ALGORITHM","PLAYBACK MODE");
-            footer="PRESETS CHANGES CITY";
+            footer="ENV SOUND / MIX    PRESETS CITY";
             TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
             TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             break;
@@ -98,17 +112,19 @@ static void panel_help(void)
             if(!creative_ready()){
                 TIP("SEL / REC / EDIT","OPEN RADIO");
                 TIP("IN RADIO","REC TO CAPTURE AUDIO");
+                TIP("MIX","VOLUME PAN FILTER RES");
                 TIP("SELECT","CHOOSE A LAYER");
                 TIP("DOUBLE GLO / FX","ADVANCED / TOOLS");
                 break;
             }
+            TIP("ENV","SOUND / MIX");
             TIP("REC","OPEN CAPTURE");
             TIP("EDIT","OPEN SAMPLER");
             if(!creative_bar())TIP("SEQ","OPEN CHOP PATTERN");
             TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
             TIP("SEL / PLAY","MUTE / RESUME");
             TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
-                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":"LEVEL TONE LOW EQ HIGH EQ");
+                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":knob_bank==BANK_SOUND?"LEVEL TONE LOW EQ HIGH EQ":"VOLUME PAN FILTER RES");
             TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             if(!creative_bar())TIP("ALGORITHM","FREE / DERIVE / USER");
             TIP("PRESETS","CITY SETTINGS");
@@ -140,7 +156,7 @@ static void panel_help(void)
             TIP("SEL",map_static?"SHOW LIVE VIEW":"SHOW STATIC VIEW");
             footer="TAP REC FOR SCOPE   HOLD FOR MOTION";
         }else if(page==PAGE_MIX){
-            TIP("SEL / REC","MIX MENU / MIX A B");
+            TIP("SEL / REC","MIX MENU / STORE MENU");
             TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
         }else{
             TIP("TAP REC","RECORD OR CANCEL TAKE");
@@ -172,7 +188,7 @@ static void panel_help(void)
         title="MIX.MENU";
         TIP("SELECT","CHOOSE TOOL");
         TIP("OCT+","CONFIRM");
-        TIP("OCT-","BACK TO MIXER");
+        TIP("REC / OCT-","BACK TO MIXER");
         TIP("STORE A / B","COPY MIX TO RAM");
         TIP("RECALL A / B","APPLY STORED MIX");
         TIP("MIX","LEVELS, FX, EQ AND MUTES");

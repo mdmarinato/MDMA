@@ -5,7 +5,7 @@ static bool sample_focus,sample_capture_loop,sample_return_radio;
 static const uint8_t sample_keys[]={0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26};
 static const char *const sample_names[]={"LIVE","CAPTURE","LOOP","GRAIN","LORENZ","CLEAR"};
 static const char *const sample_modes[]={"FREE","DERIVE","USER"};
-static bool sample_list(void){return sample_focus && (page==PAGE_HOME || page==PAGE_FX);}
+static bool sample_list(void){return sample_focus && (page==PAGE_FX || (mix_page() && !mix_calibration));}
 static bool sample_editor(void){return page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_SAMPLER;}
 
 enum { LIST_COUNT=LAYER_COUNT+2 };

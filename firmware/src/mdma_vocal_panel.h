@@ -6,7 +6,7 @@ static const char vocal_letters[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ -.";
 enum { VOCAL_DONE=sizeof vocal_letters-1,VOCAL_DELETE };
 static const char *const vocal_modes[]={"PUNCH","LOOP","BEAT"};
 static const char *const vocal_labels[]={"PITCH","SPEED","CLARITY","LEVEL"};
-static bool vocal_list(void){return vocal_focus && (page==PAGE_HOME || page==PAGE_FX);}
+static bool vocal_list(void){return vocal_focus && (page==PAGE_FX || (mix_page() && !mix_calibration));}
 static void vocal_change_mode(int32_t turn)
 {
     unsigned mode=panel_cycle(vocal_mode,turn,3);
@@ -99,7 +99,7 @@ static void vocal_knobs(int select)
         if(vocal_typing)continue;
         if(session_fx_state==SESSION_FX_PENDING)session_fx_commit();
         reader_knob(k);
-        if(!session_effect_turn(POST_VOCAL,k,d))
+        if(page==PAGE_VOCAL_SEQ || !session_effect_turn(POST_VOCAL,k,d))
             vocal_control[k]=groove_adjust(vocal_control[k],d,0,127);
         panel_show();
     }
