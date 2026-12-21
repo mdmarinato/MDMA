@@ -1,0 +1,42 @@
+name: Record maintainer acceptance
+on:
+  push:
+    branches: [publish/beta-099-631b4bc]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.repository == 'mdmarinato/MDMA' && github.event.before == '2bd6bf1ff72648cce5042d5f14895a201861a51c'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 631b4bc4e947cc3ea88745d1c241439ee144cd0a
+          persist-credentials: false
+      - name: Verify assets and record beta acceptance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: mdmarinato/MDMA
+          TAG: v0.9.9
+          SOURCE: 631b4bc4e947cc3ea88745d1c241439ee144cd0a
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO/releases"
+          latest=$(gh api "$api/latest" --jq .tag_name)
+          echo "Previous latest $latest"
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$SOURCE"
+          gh release download "$TAG" --dir verified
+          cd verified
+          sha256sum -c ../firmware/preview.sha256
+          sha256sum -c SHA256SUMS
+          gh release view "$TAG" --json body --jq .body | sed 's/A validação física está pendente\./**0.9.9 Beta validada pelo mantenedor.**/' > ../notes.md
+          grep -Fq 'validada pelo mantenedor' ../notes.md
+          gh release edit "$TAG" --notes-file ../notes.md
+          gh release view "$TAG" --json body --jq .body | grep -F 'validada pelo mantenedor'
+          gh api "$api/tags/$TAG" --jq '[.name,.prerelease,.draft,.assets[].name]'
+          test "$(gh api "$api/tags/$TAG" --jq .prerelease)" = false
+          gh api "$api/latest" --jq .tag_name
+          test "$(gh api "$api/latest" --jq .tag_name)" = "$TAG"
