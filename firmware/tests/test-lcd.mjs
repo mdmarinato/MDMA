@@ -160,7 +160,9 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   const fractalHome=box(0,238);
   tap(7);turn(0,-5);capture('fractal-display');
   const flashBefore=x.fm1_flash_revision();
-  turn(1,1,.2);turn(0,-3,.2);turn(1,-2,.2);
+  turn(1,1,.2); // Silent startup.
+  turn(0,-2,.2);turn(1,1,.2); // Saver Style: LOGO.
+  turn(0,-3,.2);turn(1,-2,.2); // Idle: one minute.
   level(1.8);capture('display-saved');
   assert(x.fm1_flash_revision()>flashBefore && !x.fm1_flash_busy(),'Display preferences did not commit');
   const snapshot=Buffer.alloc(8200);
@@ -176,6 +178,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   const logo=box(0,238);
   assert.notDeepEqual(logo,fractalHome,'1-minute idle interval was lost');
   assert(logo.some(Boolean),'Screen saver drew no pixels');
+  assert(logo.includes(0x581e),'Splash background did not survive a reboot');
   level(.4);assert.notDeepEqual(box(0,238),logo,'Logo did not move');
   tap(7);capture('wake');assert.notDeepEqual(box(0,238),fractalHome,'GLO lost during wake');
   turn(0,-4);tap(1);level(.2);
@@ -186,7 +189,12 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   level(.35);assert.notDeepEqual(area(138,18,41,4),step);
   tap(7);level(.25);const menuStep=area(138,18,41,4);
   level(.35);assert.notDeepEqual(area(138,18,41,4),menuStep);
-  console.log('Voice, display preferences, silent reboot, logo, wake and steps passed.');
+  tap(8);level(.25);
+  const dark=area(232,212,6,5);
+  tap(7);turn(0,-2);turn(1,1); // START SAVER minus two rows -> Wallpaper Light.
+  tap(8);level(.25);
+  assert.deepEqual(area(232,212,6,5),dark.map(p=>p^0xffff),'Light wallpaper did not invert Dark');
+  console.log('Voice, display preferences, silent reboot, logo, wallpaper, wake and steps passed.');
   process.exit(0);
 }
 // Read the emulator's duty cycles, including the scanner's dim pulse.
