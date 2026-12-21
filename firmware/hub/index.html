@@ -127,12 +127,12 @@ body.live main{padding-top:12px}
 <input type="file" id="file" accept="audio/*">
 </section>
 <section id="transfer" hidden>
-<div class="topic"><small>PERSONAL BACKGROUND</small><span data-tip="Background">Stop Radio before sending. Only the cropped 60 × 60 image goes to your FM-1. Reset clears it. Keep personal photos off a shared display.</span></div>
-<p>Choose a photo. The FM-1 keeps a dim copy behind Home, FX and Stage until restart. Big Screen can show it.</p>
+<div class="topic"><small>CUSTOM WALLPAPER AND SAVER</small><span data-tip="Background">Stop Radio before sending. Only the cropped 60 × 60 image goes to your FM-1. Reset clears it. Keep personal photos off a shared display.</span></div>
+<p>One cropped photo serves Wallpaper and Saver Style. Select Custom in GLO → Display. The photo clears on restart.</p>
 <label for="photo">Image · PNG, JPEG or WebP</label>
 <input type="file" id="photo" accept="image/png,image/jpeg,image/webp">
 <canvas id="preview" width="60" height="60" hidden aria-label="Cropped background"></canvas>
-<div class="row"><button id="applyBg" disabled>Send background</button><button id="clearBg">Reset background</button></div>
+<div class="row"><button id="applyBg" disabled>Send custom image</button><button id="clearBg">Clear custom image</button></div>
 <p id="bgStatus" role="status"></p>
 <div class="topic"><small>WI-FI BACKUP · CITY DESIGNER</small><span data-tip="Backup">Approve each download on the instrument. Save the JSON file for City Designer. The backup excludes your photo and network credentials.</span></div>
 <p>Export the current cities, including unsaved edits. Use a trusted network. This connection is unencrypted.</p>
@@ -234,6 +234,10 @@ function applyTheme(state){
   $('skin').textContent=['CLASSIC','PRISMA','FRACTAL'][skin]+' / WI-FI';
 }
 let code='',generation=0,serial='',busy=false,paired=false,ctx,node,player,local='',lastPoll=0;
+// Tab tag only routes a selected index back to the tab that submitted its
+// labels. The existing pairing code and source-IP owner remain the checks.
+const deviceTab=Array.from(crypto.getRandomValues(new Uint8Array(4)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+let deviceSeen='',deviceRows=[],deviceEpoch=0;
 function halt(){
   generation++;waiting=null;clearTimeout(opening);clearTimeout(retry);retry=null;
   if(player){player.onwaiting=player.onplaying=player.onerror=player.onended=null;player.pause();player.removeAttribute('src');player.load();player=null}
@@ -246,6 +250,7 @@ function selected(){
 }
 function fail(msg){
   dismiss();halt();paired=false;serial='';code='';
+  deviceEpoch++;deviceSeen='';deviceRows=[];
   $('login').hidden=false;$('transport').hidden=$('library').hidden=$('transfer').hidden=true;
   document.body.classList.remove('live');
   $('link').className='error';$('code').value='';$('code').focus();
@@ -285,6 +290,11 @@ async function send(route,data){
         if(ctx?.state==='running')queueMicrotask(play);
         else{halt();say('Selected on FM-1. Press Play to enable audio.')}
       }
+    }
+    const remote=r.headers.get('X-MDMA-Search');
+    if(remote && remote!==deviceSeen){
+      deviceSeen=remote;
+      queueMicrotask(()=>deviceCommand(remote));
     }
   }catch(e){fail(e.name==='Error'?e.message:'Check Wi-Fi and reopen Radio on your FM-1.')}
   finally{
@@ -372,30 +382,79 @@ async function play(attempt=0){
 $('play').onclick=()=>play();$('stop').onclick=()=>stop('Stopped.');
 list.onchange=()=>{file.value='';refreshStar();stop('Press Play to start.');$('title').textContent=selected()};
 file.onchange=()=>{refreshStar();stop('Press Play to start.');$('title').textContent=selected()};
-$('search').onsubmit=async e=>{
-  e.preventDefault();
-  const status=$('results');
-  status.textContent='Searching…';
+async function findStations(term){
+  const q=new URLSearchParams({name:term.trim(),limit:30,hidebroken:true,order:'votes',reverse:true});
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);
   try{
-    const q=new URLSearchParams({name:$('query').value,limit:30,hidebroken:true,order:'votes',reverse:true});
-    const r=await fetch('https://de1.api.radio-browser.info/json/stations/search?'+q);
+    const r=await fetch('https://de1.api.radio-browser.info/json/stations/search?'+q,{signal:ctl.signal});
+    if(!r.ok)throw Error();
     const rows=await r.json();
-    const urls=new Set(),options=Array.from(list.options);
-    const known=new Set(options.map(o=>o.value)),labels=new Set(options.map(o=>o.text));
-    for(const row of rows){
+    if(!Array.isArray(rows))throw Error();
+    const matched=new Map(),options=Array.from(list.options);
+    const known=new Map(options.map(o=>[o.value,o])),labels=new Set(options.map(o=>o.text));
+    for(const row of rows.slice(0,30)){
+      if(!row || row.hls || typeof row.url_resolved!=='string' || row.url_resolved.length>1024)continue;
       const url=row.url_resolved;
       const name=typeof row.name==='string'&&row.name.trim().slice(0,50);
-      if(!name||row.hls||typeof url!=='string'||!/^https:\/\//i.test(url)||urls.has(url))continue;
-      urls.add(url);
-      if(known.has(url))continue;
-      let label=name;
-      for(let n=2;labels.has(label);n++)label=name+' · '+n;
-      labels.add(label);
-      list.add(new Option(label,url));
+      if(!name || !/^https:\/\//i.test(url) || matched.has(url))continue;
+      let parsed;
+      try{parsed=new URL(url)}catch{continue}
+      if(parsed.username||parsed.password)continue;
+      let option=known.get(url);
+      if(!option){
+        let label=name;
+        for(let n=2;labels.has(label);n++)label=name+' · '+n;
+        labels.add(label);
+        option=new Option(label,url);
+        list.add(option);
+      }
+      matched.set(url,option);
     }
-    status.textContent=urls.size?urls.size+(urls.size===1?' result':' results')+'. Choose from Stations. Some streams block browser playback.':'No supported HTTPS streams found.';
-  }catch{status.textContent='Directory unavailable. Presets and local files still work.'}
+    return Array.from(matched.values());
+  }finally{clearTimeout(timer)}
+}
+function stationStatus(rows){
+  $('results').textContent=rows.length?rows.length+(rows.length===1?' result':' results')+'. Some streams block browser playback.':'No supported HTTPS streams found.';
+}
+$('search').onsubmit=async e=>{
+  e.preventDefault();
+  $('results').textContent='Searching…';
+  try{stationStatus(await findStations($('query').value))}
+  catch{$('results').textContent='Directory unavailable. Presets and local files still work.'}
 };
+async function deviceCommand(value){
+  if(!paired)return;
+  const pick=/^P:([0-9A-F]{4}):([0-9A-F]{8}):([0-5])$/.exec(value);
+  if(pick){
+    const entry=deviceRows[+pick[3]];
+    if(pick[2]!==deviceTab || !entry || entry.id!==pick[1])return;
+    file.value='';entry.option.selected=true;refreshStar();$('title').textContent=selected();
+    if(ctx?.state==='running')queueMicrotask(play);
+    else{halt();say('Selected on FM-1. Press Play to enable audio.')}
+    return;
+  }
+  const search=/^S:([0-9A-F]{4}):([A-Za-z0-9 .'-]{1,24})$/.exec(value);
+  if(!search)return;
+  const epoch=++deviceEpoch;
+  $('query').value=search[2];$('results').textContent='Searching from FM-1…';
+  let rows=[],failed=false;
+  try{rows=await findStations(search[2]);stationStatus(rows)}
+  catch{failed=true;$('results').textContent='Directory unavailable. Presets still work.'}
+  // Wait for the in-flight PCM upload, then submit via the same paired lane.
+  while(busy && paired && epoch===deviceEpoch)await new Promise(resolve=>setTimeout(resolve,10));
+  if(!paired || epoch!==deviceEpoch)return;
+  const shown=rows.slice(0,6);
+  deviceRows=shown.map(option=>({id:search[1],option}));
+  const body=new Uint8Array(12+22*shown.length);
+  new DataView(body.buffer).setUint16(0,parseInt(search[1],16),true);
+  for(let i=0;i<8;i++)body[2+i]=deviceTab.charCodeAt(i);
+  body[10]=failed?255:rows.length;body[11]=shown.length;
+  for(const [i,option] of shown.entries()){
+    const label=(option.text.normalize('NFKD').replace(/[^ -~]/g,'').trim()||'Station').slice(0,22).padEnd(22);
+    for(let j=0;j<22;j++)body[12+i*22+j]=label.charCodeAt(j);
+  }
+  send('search-results',body);
+}
 // City Designer uses the same MGR6/MGR7 payload and CRC over USB.
 function cityFile(buffer){
   if(buffer.byteLength!==4076)throw Error('Incomplete backup.');
@@ -461,7 +520,7 @@ async function background(data){
       $('preview').getContext('2d').clearRect(0,0,60,60);
       $('preview').hidden=true;
     }
-    status.textContent=data?'Sent. Press HOME on the FM-1.':'Original background restored.';
+    status.textContent=data?'Sent. Select CUSTOM in GLO → Display.':'Custom image cleared.';
   }catch{status.textContent='Check the Wi-Fi session and retry.'}
   finally{$('applyBg').disabled=!picture;$('photo').disabled=$('clearBg').disabled=false}
 }
