@@ -174,7 +174,7 @@ static void panel_advanced(void)
     }
     if(advanced_row==ADV_MONITOR){panel_monitor(ink);return;}
     if(advanced_row==ADV_SAMPLER || advanced_row==ADV_SCENES){
-        if(advanced_row==ADV_SAMPLER)panel_sample(ink);else panel_scenes(ink);
+        if(advanced_row==ADV_SAMPLER)panel_sample(list_ink(LAYER_COUNT+POST_SAMPLE));else panel_scenes(ink);
         return;
     }
     if(advanced_row==ADV_WIFI){network_draw();return;}
@@ -222,8 +222,18 @@ static void panel_advanced(void)
         return;
     }
     bool layer=advanced_row!=ADV_DYNAMICS;
-    uint16_t accent=layer && !router_extra?layer_ink[selected_layer]:ink;
-    panel_context(layer?router_name():"MASTER",accent);
+    uint16_t accent=layer?list_ink(router_layer()):ink;
+    const char *context=layer?router_name():"MASTER";
+    char session_label[16];
+    if(layer && router_extra){
+        const char *mode=router_extra==1?sample_modes[sample_pattern.mode]:vocal_modes[vocal_mode];
+        unsigned n=panel_text_length(context);
+        memcpy(session_label,context,n);
+        session_label[n++]=' ';
+        memcpy(session_label+n,mode,panel_text_length(mode)+1);
+        context=session_label;
+    }
+    panel_context(context,accent);
     for(unsigned k=0;k<4;k++)
         advanced_strip(k,router_label(advanced_row,k),router_value(advanced_row,k),
                        router_min(advanced_row,k),router_max(advanced_row,k),accent);
@@ -237,5 +247,5 @@ static void panel_advanced(void)
         panel_hint(hint,accent);
         return;
     }
-    panel_hint(layer?"SELECT LAYER  ALGORITHM CITY  OCT-":"ALGORITHM CITY  KNOBS 1 TO 4  OCT-",PANEL_OFF);
+    panel_hint(layer?(router_extra?"SELECT LAYER  ALGORITHM MODE  OCT-":"SELECT LAYER  ALGORITHM CITY  OCT-"):"ALGORITHM CITY  KNOBS 1 TO 4  OCT-",PANEL_OFF);
 }
