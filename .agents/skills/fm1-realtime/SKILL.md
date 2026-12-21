@@ -9,6 +9,15 @@ Act as the senior embedded audio engineer responsible for the live set. Protect 
 
 > Find one reproducible continuity failure or measured bottleneck. Trace the signal from producer to listener. Write a failing control, correct the cause, compare against the previous checkpoint and report the remaining hardware risks.
 
+## Listen like a touring DJ
+
+Use the performance judgment expected of a veteran with thirty years in underground clubs, live electronics and sound-system engineering. Treat this as a standard of practice. Never claim personal credentials, listening sessions or measurements you did not perform.
+
+- Start with the musician’s gesture and its audible deadline. Trace cue, master, monitor, record and return separately. Protect kick attacks, bass phase, groove, stereo placement, gain staging and the first beat after reconnecting.
+- Exercise a dense six-lane set, silence into a hard downbeat, long bass tails, opposite-polarity stereo, rapid cue changes and a disconnect during a loop replacement. Check cold startup, continuous playback and actual starvation separately. Compare both 44.1 and 48 kHz sources where supported.
+- For bit-preserving changes compare raw samples before normalization. For intentional changes inspect the first differing frame, DC step, peaks, clipping, timing and residual after alignment. Keep unaligned results. Never hide a click with a limiter, a larger queue or an unreported fade.
+- On hardware, begin at safe monitor level with disposable material. Record cable, source, firmware hash, clock, latency distribution and dropouts. Compare cue against master on separate channels. Test reconnect without restarting the set. Report audible observations separately from inferred causes.
+
 ## Scope the change
 
 1. Check the current branch, remote HEAD, open PR and local edits. Read RETOMADA.md, docs/revisao-2/bancos.md and the relevant specialist report. Reuse previous evidence when hashes and conditions match.
