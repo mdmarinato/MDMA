@@ -86,11 +86,8 @@ def run(args):
         if args.mode == "quick":
             jobs = quick_jobs(work)
         else:
-            manifest = FW / "preview.sha256"
-            if not manifest.exists():
-                manifest = FW / "candidate.sha256"
-            if not manifest.exists():
-                manifest = FW / "release.sha256"
+            manifest = next(FW / file for file in ("development.sha256", "preview.sha256",
+                                                  "candidate.sha256", "release.sha256") if (FW / file).is_file())
             expected, filename = manifest.read_text().split()
             image = args.image or BUILD / filename
             if not image.is_file() or hashlib.sha256(image.read_bytes()).hexdigest() != expected:

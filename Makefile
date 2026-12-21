@@ -24,6 +24,7 @@ resume:
 	@cat firmware/release.sha256
 	@if test -f firmware/candidate.sha256; then cat firmware/candidate.sha256; fi
 	@if test -f firmware/preview.sha256; then cat firmware/preview.sha256; fi
+	@if test -f firmware/development.sha256; then cat firmware/development.sha256; fi
 	@sed -n '/^## Resume$$/,/^## /p' docs/progress.md | sed '1d;/^## /d;/^$$/d'
 
 quick bench:

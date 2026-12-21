@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 set -eu
 : "${EMU_DIR:?Set EMU_DIR to the directory containing jit.js and fm1_web.wasm}"
-for file in preview candidate release; do
+for file in development preview candidate release; do
     manifest="firmware/$file.sha256"
     if test -f "$manifest"; then break; fi
 done
