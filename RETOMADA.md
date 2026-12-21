@@ -1,6 +1,6 @@
 # MDMA · Entre Frequências · Revisão 2
 
-**Ponto único de retomada para Dot e Codex** · [PR #41](https://github.com/mdmarinato/MDMA/pull/41) · `feature/mdma-revisao-2` → `main` · [Prompt pronto para colar](docs/revisao-2/retomar.md)
+**Ponto único de retomada para Dot e Codex** · [PR #41](https://github.com/mdmarinato/MDMA/pull/41) · `feature/mdma-revisao-2` → `main` · [Instruções do Dot](docs/revisao-2/dot.txt) · [Prompt de sessão](docs/revisao-2/retomar.md)
 
 **Decisão atual** — continuar em desenvolvimento. A imagem privada 0.9.9-rc2 passou na bancada de software descrita abaixo. Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.
 
