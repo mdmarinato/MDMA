@@ -18,7 +18,7 @@ Start with MASTER low and host monitoring off. Mixer, FX, EQ and Meters share on
 | --- | --- |
 | Bluetooth | While off, SELECT chooses audio in, BLE MIDI in or headphones out. OCT+ starts the role and ENV stops it. |
 | Wi-Fi | Turn SELECT to pick a network or enter a name. OCT+ accepts. OCT- cancels or backs out. |
-| Radio | OCT+ opens Wi-Fi settings when offline or starts the local page when connected. SELECT chooses a station. OCT+ requests it. ENV closes Radio. |
+| Radio | KNOB1 sets Radio volume (0–100%). OCT+ opens Wi-Fi settings when offline or starts the local page when connected. SELECT chooses a station. OCT+ requests it. ENV closes Radio. |
 | USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. Knob 2 selects the recording source. |
 | Mixer | Volume, pan, filter and resonance for the selected layer. Volume zero mutes the layer. Raising volume can start it again. |
 | FX | Reverb, delay, phaser and drive for the selected layer. |
@@ -58,6 +58,10 @@ In Mixer, FX, EQ and Meters, SELECT steps through all eight strips. The FX page 
 3. Start with MASTER low. Try a local WAV first, then select **Nightride**, **FIP** or **FIP Electro** and press **Play**. **Find** sends a station name to Radio Browser. Only direct HTTPS streams appear. If multiple streams share a name, the player numbers the alternatives. Repeating a search keeps one entry per address. Some stations restrict regions, block browser audio or change their stream address. A failed request leaves the station stopped.
 4. Keep the browser tab in the foreground. The phone or computer decodes the audio and sends 44.1 kHz, 16-bit stereo PCM. The FM-1 plays it with the synth and can send it to USB via MIX or RADIO. No companion install is required. A browser that suspends audio in the background interrupts playback.
 5. On the FM-1, turn SELECT and press OCT+ to request a preset or STOP AUDIO. BROWSER returns source selection to the page. For the first playback, tap Play in your browser. OCT- leaves playback running. **ENV** closes Radio, clears its code and stops the browser stream. Changing network or losing Wi-Fi closes the page.
+
+Hold **GLO** and tap **HOME** to open this page directly. **KNOB1** adjusts only the browser Radio contribution, independently of MASTER. It starts at **100%** after power-up, matching the original level. **0%** mutes Radio without stopping it or changing the raw input recorded by Sample. The knob does not affect the UDP receiver or the Bluetooth input.
+
+**Search from the FM-1.** Pair the browser, turn SELECT to **SEARCH STATIONS**, then press OCT+. In the keyboard, SELECT chooses a character, OCT+ inserts, ENV deletes, REC clears and SEL submits. The search uses the same Radio Browser directory as the Hub. Radio keeps playing while you browse. The screen counts supported matches returned by the directory and displays up to six. Turn SELECT to browse, OCT+ to play the highlighted station and OCT− to go back. The tab must stay paired; some stations need a Play gesture or block browser playback.
 
 Network audio pauses the automatic save timer. Stop audio and allow 33 seconds of silence for autosave. The local HTTP service starts only on request. One browser address at a time can send audio. After six seconds without valid requests it releases the address. After two minutes without valid requests it closes. The page polls while connected. HTTP is unencrypted. Keep the code private, never expose port 80 to the internet and use ENV when finished. This page has no firmware update, project write or Wi-Fi credential endpoint. Station names and file labels are temporary. UDP audio and browser audio share the network input. Stop one before starting the other.
 
