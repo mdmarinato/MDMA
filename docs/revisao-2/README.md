@@ -1,6 +1,6 @@
 # Entre Frequências · plano de retomada
 
-**Última entrega** — [investigação E0–E8](investigacao.md) e [medições](medicoes.md). A implementação das expansões continua pendente. [Copiar prompt de retomada](retomar.md).
+**Última entrega** — [bancos, fila e testes](bancos.md). [Investigação da beta](investigacao.md) · [Prompt de retomada](retomar.md).
 
 **Objetivo musical** — capturar um compasso do celular, tocar por cima, retirar a fonte externa e continuar com o trecho local. A primeira incerteza é se o trecho gravado contém só a fonte escolhida.
 
@@ -19,7 +19,7 @@ sha256sum docs/revisao-2/original.md.txt
 
 - O mantenedor escolheu explicitamente a [v0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) após a criação inicial sobre v0.8.5. A branch avançou até a beta sem commit de merge. A referência de firmware é [preview.sha256](../../firmware/preview.sha256).
 - [Original](original.md.txt) — preserve os bytes de “MDMA — Entre Frequências · Revisão 2.md”. SHA-256 `78c80d433ea3b7efac2971efbf3ae79396954aecb69857f8c0c5eabe1f925658`. O commit `ea3890a` contém o arquivo com a extensão original. A cópia textual evita que o verificador interprete o endereço privado de exportação.
-- [Edição de leitura](../mdma-revisao-2.md) — somente a linha 3 mudou. Leia §§1–6 para produto, §§7–8 para etapas e testes, §11 para contratos. Os prompts dos §§9 e 12 são material para uso futuro. O pedido atual cobre apenas documentação, sem alterações no firmware, integração ou publicação de release.
+- [Edição de leitura](../mdma-revisao-2.md) — somente a linha 3 mudou. Leia §§1–6 para produto, §§7–8 para etapas e testes, §11 para contratos. Os prompts dos §§9 e 12 são material para uso futuro. A investigação original ficou preservada. A imagem de desenvolvimento tem manifesto próprio.
 
 ## Escopo original da investigação
 
@@ -62,3 +62,4 @@ Acrescente uma entrada por rodada ao final deste arquivo. Atualize o estado no t
 - Preparação documental sobre `631b4bc` — original arquivado, proposta navegável e plano consolidados. O [plano preliminar](historico-preliminar.md) foi arquivado como histórico. As orientações preliminares anteriores foram substituídas pelo roteiro do documento recebido. Nenhum teste funcional das expansões. A investigação foi autorizada na rodada seguinte.
 - Investigação E0–E8 a partir de `206e8b9` — escopo de leitura e testes sem mudança de código. [Resultados](investigacao.md), [medições reproduzíveis](medicoes.md) e [auditoria independente](auditoria.md). Priorizar 09a, 09b e 10a. Aguardam decisão a recuperação do take e os limites de carga. Nenhuma expansão liberada.
 - Revisão sobre `e397300` — [T09 e estado musical](investigacao.md#t09--preservar-o-estado-musical). Separar transporte ativo de SOLO. Decidir a política de take único após 09a, 09b e 10a. Sem validação física nova.
+- PR 41 — [bancos e medições](bancos.md). Próxima bancada T09 e T10 no FM-1. Validar a rede antes de ativar novas fontes.

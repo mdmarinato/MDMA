@@ -1,6 +1,6 @@
 # Entre Frequências · Revisão 2
 
-**Investigação E0–E8 registrada** · Firmware v0.9.9 intacto. Confira [T09 e estado musical](docs/revisao-2/investigacao.md#t09--preservar-o-estado-musical). Próxima bancada sugerida — T09 e T10 com material descartável. Sem aprovação para implementar.
+**Revisão 2 em teste** · [Bancos de áudio, LCD e rede](docs/revisao-2/bancos.md) · [PR 41](https://github.com/mdmarinato/MDMA/pull/41). Próxima bancada T09 e T10 com material descartável. Beta pública preservada.
 
 [Prompt para Dots ou Codex](docs/revisao-2/retomar.md) · [Conclusões e ficha de bancada](docs/revisao-2/investigacao.md) · [Medições](docs/revisao-2/medicoes.md) · [Plano e registro](docs/revisao-2/README.md) · [Proposta](docs/mdma-revisao-2.md) · [Original](docs/revisao-2/original.md.txt)
 
