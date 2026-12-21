@@ -277,6 +277,10 @@ static void midi_in(void)
         if (set.ch && (st & 15u) != set.ch - 1u) continue;      /* not our channel */
         const unsigned source = 1u + ((unsigned)src - 1u) * 16u + (st & 15u);
         #ifdef MDMA_PANEL_LCD
+        if(ty==0xB0u && d1==123 && (st&15u)<6){
+            key_release_midi_channel(source);
+            continue;
+        }
         #if MDMA_NETWORK
         if((ty==0x90u || ty==0x80u) && (st&15u)==6 && !qa_save_pending &&
            creative_midi_chop(d1,ty==0x90u?d2:0)){
@@ -285,7 +289,7 @@ static void midi_in(void)
         }
         #endif
         if((ty==0x90u||ty==0x80u) && (st&15u)<6){
-            const unsigned id=(source<<8)+d1;
+            const unsigned id=midi_key_id(source,d1);
             if(ty==0x90u&&d2&&!qa_save_pending){
                 const unsigned inc=INC_C9[d1%12u]>>(10u-d1/12u);
                 key_press_velocity(id,st&15u,d1,tuned_inc(inc,d1),d2);midi_src=(uint32_t)src;

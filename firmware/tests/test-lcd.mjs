@@ -451,6 +451,27 @@ if(process.env.MDMA_CLOCK_LOSS_SMOKE){
   console.log('TRS pulses, timeout, bare F8, explicit CONTINUE/STOP and REC isolation passed.');
   process.exit(0);
 }
+if(process.env.MDMA_MIDI_RELEASE_SMOKE){
+  function midi(...bytes){for(const b of bytes)x.fm1_midi(b);level(.08)}
+  level(3.8);
+  const idle=level(.2);
+  midi(0x91,48,105);
+  const held=level(.5);
+  midi(0xb2,123,0);
+  const wrong=level(.35);
+  midi(0xb1,123,0);
+  level(.8);
+  const cleared=level(.25);
+  midi(0x81,48,0);
+  level(.8);
+  const noteOff=level(.25);
+  console.log(JSON.stringify({idle,held,wrong,cleared,noteOff}));
+  assert(held>idle+.003,'held bass note is not distinguishable from idle');
+  assert(wrong>held*.5,'wrong channel released bass prematurely');
+  assert(noteOff<held*.05,'explicit Note Off did not release bass');
+  assert(cleared<held*.05,'CC123 failed to release held bass');
+  process.exit(0);
+}
 const idleLeds=lights();
 assert(idleLeds.slice(0,14).every(n=>n>0),'Missing button backlight');
 assert(idleLeds[8]>.04 && idleLeds[15]>.04,'HOME and INTRO should be bright');

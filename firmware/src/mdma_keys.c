@@ -19,6 +19,28 @@ static void key_release(unsigned id)
         return;
     }
 }
+/* MIDI source and channel IDs occupy at most six bits above the note. */
+enum { MIDI_KEY_BASE = 1u << 15 };
+static unsigned midi_key_id(unsigned channel_id,unsigned note)
+{
+    return MIDI_KEY_BASE+(channel_id<<8)+note;
+}
+
+static void key_release_midi_channel(unsigned channel_id)
+{
+    const unsigned first=midi_key_id(channel_id,0);
+    unsigned used=0,changed=0;
+    for(unsigned i=0;i<key_used;i++){
+        if(key_stack[i].id-first<128u)changed|=1u<<key_stack[i].layer;
+        else key_stack[used++]=key_stack[i];
+    }
+    key_used=used;
+    if(!changed)return;
+    uint32_t remaining[6]={0};
+    for(unsigned i=0;i<used;i++)remaining[key_stack[i].layer]=key_stack[i].inc;
+    for(unsigned layer=0;layer<6;layer++)
+        if(changed&(1u<<layer))key_gate[layer]=remaining[layer];
+}
 static void key_press_velocity(unsigned id,unsigned layer,unsigned key,unsigned inc,unsigned velocity)
 {
     if(layer==0 || layer==2 || layer==5){
