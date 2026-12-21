@@ -27,3 +27,5 @@ O aceite de SAVE no host não substitui fala e Big Screen reais (E1-T10), captur
 Reteste focado na imagem posterior `cf44cc84bc8a719b61f1dece378ca1b993f9fb586c1789906748740406c80125`: aprovado, sem nova implementação neste recorte. Ver [E1-RADIO](e1-radio.md).
 
 Reteste focado também aprovado na imagem posterior `b20a4c5c3917f1b47767afb9d12eac1b5bdb449f412131111dbb8efff28aceaf`. Ver [E1-MIDI](e1-midi.md).
+
+Imagem posterior de E1-USO com nova revisão e novo aviso: teste Vocal SAVE independente aprovado. SHA-256 `1df857300e771981a4ae5eb35d84abc2b94fabb413a910a56b5afda20e8a5df3`.

@@ -26,7 +26,7 @@
 
 ### Linha de base histórica de áudio e memória
 
-O [checkpoint E1-MIDI](docs/revisao-2/rodadas/e1-midi.md) registra a imagem de desenvolvimento atual, com E1-SAVE e E7-CLOCK retestados.
+O [checkpoint E1-USO](docs/revisao-2/rodadas/e1-uso.md) registra a imagem de desenvolvimento atual.
 
 Firmware `25415b9`, identidade `FM-1_63900001`. [Dados da rodada](docs/revisao-2/evidencias/25415b9.json) · [Guia de qualificação](docs/revisao-2/qualificacao.md). Este é um registro histórico. Refazer a comparação quando os bytes ou as condições mudarem.
 
@@ -52,7 +52,7 @@ Cada linha tem um critério de saída. O primeiro ID elegível por ambiente apar
 | E1-T09 | FM1 | ABERTO | - | fm1-qualification | Cancelar e perder a fonte em WAIT, início, meio e READY. Ouvir A ou B íntegro e recuperar controle local. | - |
 | E1-T10 | FM1 | ABERTO | - | fm1-first-use | Conferir fala real, Big Screen, Help, foco e privacidade nas três skins, com usuário de Reader. | - |
 | E1-SAVE | HOST | PASSOU | - | fm1-recovery | Comparar o que SAVE promete com o que persiste em SAMPLE e VOCAL. Testar cancelamento e restauração em cópia. | docs/revisao-2/rodadas/e1-save.md |
-| E1-USO | EMU | ABERTO | - | fm1-first-use | Fazer exploração independente sem manual da matriz completa. Identificar lacunas por família e repetir por outro caminho. | - |
+| E1-USO | EMU | EM_CURSO | - | fm1-first-use | Repetir exploração independente pelas famílias restantes e testar descoberta da ajuda GLO. | docs/revisao-2/rodadas/e1-uso.md |
 | E1-MIDI | HOST | EM_CURSO | - | fm1-recovery | Reproduzir perda da porta sem Note Off e confirmar foco, STOP e ausência de REC. | docs/revisao-2/rodadas/e1-midi.md |
 | E1-PERF | EMU | ABERTO | - | fm1-realtime | Repetir City, Dry e stress nas duas frequências. Isolar o custo dos piores blocos e avaliar uma mudança por vez com PCM exato. | - |
 | E1-RADIO | HOST | EM_CURSO | - | fm1-realtime | Confirmar reinício com fila antiga, silêncio e primeiro ataque sob groove. | docs/revisao-2/rodadas/e1-radio.md |

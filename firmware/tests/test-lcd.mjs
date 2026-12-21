@@ -472,6 +472,21 @@ if(process.env.MDMA_MIDI_RELEASE_SMOKE){
   assert(cleared<held*.05,'CC123 failed to release held bass');
   process.exit(0);
 }
+if(process.env.MDMA_BACKUP_DURING_PLAY_SMOKE){
+  tap(12);
+  assert(lights()[12]>.04,'Transport failed to start');
+  tap(9);turn(0,1);tap(1);capture('city-backup-review-playing');
+  assert(lights()[12]>.04,'Review stopped playback');
+  const prior=x.fm1_flash_revision();
+  tap(0);
+  assert(x.fm1_flash_revision()===prior && lights()[12]>.04,'Cancel stopped playback or wrote flash');
+  tap(1);tap(1);level(2.3);
+  assert(lights()[12]<.02,'Confirmed backup left playback active');
+  assert(x.fm1_flash_revision()>prior && !x.fm1_flash_busy(),'Backup did not finish');
+  assert.equal(latestSave(flashPair(x,2),'MGR7',2).sequence,1);
+  console.log('City backup review and cancel preserve playback; confirmation stops and verifies flash.');
+  process.exit(0);
+}
 const idleLeds=lights();
 assert(idleLeds.slice(0,14).every(n=>n>0),'Missing button backlight');
 assert(idleLeds[8]>.04 && idleLeds[15]>.04,'HOME and INTRO should be bright');

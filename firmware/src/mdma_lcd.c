@@ -917,6 +917,9 @@ static void panel_save(void)
         if(save_confirm){
             if(!save_kind)panel_text(120,210,1,ALERT,ALIGN_CENTER,"SAMPLE / VOCAL NOT SAVED");
             panel_confirm(false,accent);
+            if(groove_save_ready && (groove_enabled || qa_running || vocal_active ||
+                sample_pattern.solo || creative_playing(creative_state())))
+                panel_hint("PLAYBACK WILL STOP",ALERT);
         }
         return;
     }

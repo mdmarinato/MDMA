@@ -227,6 +227,33 @@ static void save_session_warning(void)
     page=PAGE_HOME;sample_focus=false;
 }
 
+static void backup_transport_warning(void)
+{
+    const uint8_t where[]={125,'S','R',3},hello[]={125,'S','R',1,1};
+    memset(flash,255,sizeof flash);
+    save_probe_boot();groove_autosave_boot();
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;page=PAGE_HOME;groove_enabled=GROOVE_ALL;
+        assert(access_request(hello,sizeof hello));
+        const unsigned before=erases;
+        press(BTN_SAVE);release(BTN_SAVE);
+        enc[ENC_SELECT]=1;panel_scan_knobs();
+        assert(save_row==SAVE_POINT);
+        press(BTN_OCT_UP);release(BTN_OCT_UP);
+        assert(save_confirm);
+        assert(access_request(where,sizeof where));draw();
+        assert(strstr(spoken,"CREATE BACKUP?") && strstr(spoken,"PLAYBACK WILL STOP"));
+        press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+        assert(!save_confirm && groove_enabled==GROOVE_ALL && erases==before);
+        groove_enabled=0;
+        press(BTN_OCT_UP);release(BTN_OCT_UP);
+        assert(access_request(where,sizeof where));draw();
+        assert(strstr(spoken,"CREATE BACKUP?") && !strstr(spoken,"PLAYBACK WILL STOP"));
+        press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+    }
+    page=PAGE_HOME;
+}
+
 int main(void)
 {
     capture_map();
@@ -341,5 +368,6 @@ int main(void)
     empty_sample_shortcuts();
     sample_capture_feedback();
     save_session_warning();
+    backup_transport_warning();
     puts("Reader v1, Big Screen v2, backpressure, pixel recovery, privacy and expiry passed");
 }

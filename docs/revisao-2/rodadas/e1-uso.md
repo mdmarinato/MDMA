@@ -1,0 +1,17 @@
+# E1-USO · montar o groove, mudar de ideia, recuperar
+
+Exploração independente e sem manual sobre `53591f6690e1f04127d9739cadcab09fb9e2a467b6dfaff0a0af5ad5d9edf207`, FM-1 Emu a 120 MHz. Contraprova e correção sobre o checkpoint E1-MIDI, na imagem `1df857300e771981a4ae5eb35d84abc2b94fabb413a910a56b5afda20e8a5df3`. Não é a travessia completa da matriz.
+
+| Gesto observado | Resultado e limite |
+| --- | --- |
+| HOME → PLAY, SELECT, SEQ e duas teclas | INTRO iniciou bateria e baixo; SELECT mudou foco sem ativar camada. A tecla preta mudou a cena e a branca editou um passo. Primeiro gesto confundiu o explorador; ajuda contextual lista as teclas pretas. |
+| PRESETS → fila de Ibiza → OCT+ → volta a Búzios | A edição reapareceu; o mesmo gesto a desfez. |
+| Toque / segure GLO | Toque curto abriu 19 linhas de configuração. Pressão de cerca de 800 ms mostrou ajuda momentânea e soltar voltou a LIST. Falta verificar como o público descobre o gesto sem manual. |
+| SAVE → CITY BACKUP → OCT+ | A base dizia `MAIN SAVE UNCHANGED`, mas não avisava que confirmar pararia o groove. Confirmação parou a reprodução e mudou a revisão da flash emulada de 0 para 18. |
+| Editar outro passo → LOAD BACKUP → OCT−, depois confirmar | A revisão avisou que substituiria edições; cancelar preservou o novo passo. Confirmar recuperou quatro passos, sem nova escrita; PLAY retomou. Não foi testado reinício do aparelho. |
+
+**Correção delimitada.** Quando o transporte ou mídia de sessão está ativo, a revisão de SAVE mostra `PLAYBACK WILL STOP` sem substituir o aviso de escopo ou mídia volátil. Quando parado, a mensagem não aparece. Não mudou a lógica de gravação ou transporte.
+
+**Reteste.** `make quick TESTS="access project performance"`: o teste Reader falhou sem o aviso e passou após a correção. Asserções nas três skins com áudio simulado ativo e parado. `MDMA_BACKUP_DURING_PLAY_SMOKE=1 node --single-threaded firmware/tests/test-lcd.mjs "$EMU_DIR" build/mdma-0.9.9-rc2.fwsc`: reteste independente confirmou que o aviso é legível, OCT− não escreve nem para, e confirmação para PLAY e grava backup MGR7 no slot correto. A rota vizinha de SAVE principal com Vocal confirma os dois avisos juntos e sem sobreposição.
+
+**Próxima rodada.** Testar descoberta de GLO e repetir por outra rota nos grupos ainda não cobertos da [matriz](../matriz-ux.md). Rodar fala real e privacidade no aparelho em T10. Não declarar encerramento de primeiro uso por este recorte.
