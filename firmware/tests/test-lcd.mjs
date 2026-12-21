@@ -150,6 +150,28 @@ if(process.env.MDMA_GLOBAL_SMOKE){
   process.exit(0);
 }
 if(process.env.MDMA_LIST_SMOKE){
+  // Bass -> Sparks -> Vocal -> empty Sample -> Drums, including reverse wrap.
+  // Compare the actual controls across HOME switches, not just the titles.
+  const cards = () => area(8,210,223,26);
+  for (const view of ['list','map','mixer']) {
+    turn(0,4);
+    const sparks=cards();
+    turn(0,1);
+    const vocal=cards();
+    assert.notDeepEqual(vocal,sparks,view+' missing Vocal focus');
+    tap(4);assert.notDeepEqual(cards(),vocal,view+' missing Voice SOUND');
+    tap(4);assert.deepEqual(cards(),vocal,view+' Vocal MIX return');
+    turn(0,1);
+    const sample=cards();
+    assert.notDeepEqual(sample,vocal,view+' missing Sample focus');
+    turn(2,-20);assert.notDeepEqual(cards(),sample,view+' empty Sample level');
+    turn(2,20);assert.deepEqual(cards(),sample,view+' restore level');
+    turn(0,1);assert.notDeepEqual(cards(),sample,view+' wrap to Drums');
+    turn(0,-1);assert.deepEqual(cards(),sample,view+' reverse to Sample');
+    tap(8);assert.deepEqual(cards(),sample,view+' HOME dropped Sample');
+    turn(0,-1);assert.deepEqual(cards(),vocal,view+' reverse to Vocal');
+    turn(0,3);
+  }
   for(const skin of ['prisma','classic','fractal']){
     if(skin!=='prisma')changeSkin();
     const rows=()=>Array.from({length:8},(_,index)=>area(6,40+19*index,228,17));

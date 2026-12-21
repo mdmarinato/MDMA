@@ -86,6 +86,28 @@ jobs:
           }
           boot();level(4);tap(12);tap(7);tap(7);turn(0,1);tap(1);turn(0,1);tap(1);
           tap(1);shot();help();turn(0,-2);tap(1);shot();help();tap(0);shot();
+          boot();level(4);turn(0,4);shot();
+          for(const view of ['list','map','mixer']){
+            turn(0,1);shot();tap(4);shot();tap(4);turn(0,1);shot();turn(2,-30);shot();turn(2,30);
+            tap(8);shot();turn(0,-2);
+          }
+          boot();level(4);tap(8);tap(8);tap(13);shot();tap(1);shot();turn(0,2);tap(1);shot();tap(13);shot();
+          function tour(...steps){
+            boot();level(4);
+            for(const step of steps){
+              if(Array.isArray(step))turn(...step);
+              else if(step==='?'){x.fm1_key(7,1);level(.8);shot();x.fm1_key(7,0);level(.3);continue}
+              else if(step==='tools'){tap(2);tap(2)}
+              else if(step==='adv'){tap(7);tap(7)}
+              else tap(step);
+              shot();
+            }
+          }
+          tour(8,13,'?',13,'?',13,'?',13,'?',13,'?',13,'?',13,'?',13,'?');
+          tour(10,'?',3,'?',13,10);tour(9,'?',1,'?',0,9);tour(11,'?',4,'?',4,'?',13,3);
+          tour(3,'?',13,'?',3);tour(6,'?',4,'?',5,'?');
+          tour('tools',[0,4],1,'?',[0,1],[0,1]);
+          tour('adv',[0,7],1,[2,1],[0,1],'?',0);tour('adv',[0,2],1,'?',13,'?',0);
           JS
           node firmware/tests/session.mjs "$EMU_DIR" build/mdma-0.9.9.fwsc build/user
           python3 - <<'PY'
@@ -93,6 +115,7 @@ jobs:
           from pathlib import Path
           import base64,io
           for p in sorted(Path('build/user').glob('*.ppm')):
+              if 51 <= int(p.stem[-3:]) <= 154: continue
               b=io.BytesIO()
               Image.open(p).save(b,'PNG')
               print('LCD'+p.stem[-3:]+'='+base64.b64encode(b.getvalue()).decode())

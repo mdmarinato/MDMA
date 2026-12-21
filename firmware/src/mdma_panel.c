@@ -564,7 +564,7 @@ static void panel_scan_knobs(void)
         if(fx_held && select && !glo_held && !fx_used){
             fx_picker=true;live_ready=false;
             session_fx_state=SESSION_FX_IDLE;
-            fx_choice=panel_cycle(fx_choice,select,BANK_COUNT+1);
+            fx_choice=panel_cycle(fx_choice,select,(sample_list() || vocal_list())?BANK_SOUND+1:BANK_COUNT+1);
             panel_show();
         }
         fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
@@ -1366,7 +1366,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
                 session_fx_state=SESSION_FX_IDLE;
                 fx_tapped=false;
                 if(fx_choice==BANK_COUNT){studio_page=9;open_lab(LAB_STUDIO,page);}
-                else select_bank(session_layer && fx_choice>BANK_SOUND?BANK_MIX:fx_choice);
+                else select_bank(fx_choice);
             }else if(long_press){
                 session_fx_state=SESSION_FX_IDLE;
                 fx_tapped=false;gesture_end();

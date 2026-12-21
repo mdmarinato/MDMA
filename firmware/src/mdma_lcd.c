@@ -1204,16 +1204,18 @@ static bool panel_modal(void)
 
 static void draw_bank_picker(void)
 {
-    panel_header("KNOBS",layer_ink[selected_layer]);
+    const bool session=vocal_list() || sample_list();
+    const uint16_t focus_ink=session?list_ink(LAYER_COUNT+(vocal_list()?POST_VOCAL:POST_SAMPLE)):layer_ink[selected_layer];
+    panel_header("KNOBS",focus_ink);
     panel_context("BANK PICKER",PANEL_OFF);
     static const char *const hints[]={"LEVEL / PAN / FILTER","SENDS / DRIVE","FOUR BANDS",
         "INSTRUMENT","ADSR","MOD ROUTE","GLOBAL TONE","ALL 14 BANKS"};
-    for(unsigned i=0;i<=BANK_COUNT;i++){
+    for(unsigned i=0;i<=(session?BANK_SOUND:BANK_COUNT);i++){
         int y=43+21*i;
-        uint16_t ink=i>=BANK_COLOR?display_palette->accent:layer_ink[selected_layer];
+        uint16_t ink=i>=BANK_COLOR?display_palette->accent:focus_ink;
         panel_row(y,19,i==fx_choice,ink);
         panel_text(15,y+12,1,i==fx_choice?ink:C_WHITE,ALIGN_LEFT,bank_names[i]);
-        panel_text(225,y+12,1,PANEL_OFF,ALIGN_RIGHT,hints[i]);
+        panel_text(225,y+12,1,PANEL_OFF,ALIGN_RIGHT,session && i==BANK_SOUND?(vocal_list()?"VOICE":"CLIP"):hints[i]);
     }
     panel_hint("TURN SELECT   RELEASE FX TO USE",C_WHITE);
 }
