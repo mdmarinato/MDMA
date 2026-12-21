@@ -24,7 +24,7 @@ static unsigned knob_bank,bank_return[BANK_COUNT],detail_return;
 static unsigned fx_choice;
 static bool fx_held,fx_picker,glo_held,live_ready;
 static uint32_t glo_at,glo_release_at;
-static bool glo_tapped;
+static bool glo_tapped,glo_shortcut_used;
 enum { HELP_HOLD_MS=500, GLO_DOUBLE_MS=330 };
 static uint32_t fx_at;
 static bool mix_page(void){return page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX;}
@@ -50,7 +50,7 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_SILENT, GLO_LAUNCH, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
+enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_STYLE, GLO_WALLPAPER, GLO_SILENT, GLO_LAUNCH, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
@@ -66,6 +66,8 @@ static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
 static unsigned advanced_row,radio_choice;
+enum { RADIO_MAIN,RADIO_KEYBOARD,RADIO_RESULTS };
+static unsigned radio_screen,radio_key,radio_len,radio_row;
 static bool advanced_detail;
 static unsigned global_row, seq_layer, drum_lane, edit_row;
 static bool edit_held, edit_used, help_visible;
@@ -218,6 +220,12 @@ static unsigned bt_devices(void)
     return n;
 }
 #include "mdma_network.h"
+static char radio_text[HUB_QUERY_MAX+1];
+static const char radio_chars[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -.'";
+enum { RADIO_KEY_DONE=sizeof radio_chars-1,RADIO_KEY_DEL=RADIO_KEY_DONE+1 };
+#if !MDMA_NETWORK
+static unsigned mdma_radio_level=100;
+#endif
 #include "mdma_sample_panel.h"
 static void panel_scan_city(void);
 #include "mdma_vocal_panel.h"
@@ -343,12 +351,14 @@ static void panel_adjust_global(int32_t direction)
     }
     case GLO_SKIN: panel_skin=panel_cycle(panel_skin,direction,SKIN_COUNT); break;
     case GLO_CLOCK: panel_clock(direction); break;
-    case GLO_SAVER: case GLO_DELAY: case GLO_SPEED: case GLO_COLORS: case GLO_SILENT:
+    case GLO_SAVER: case GLO_DELAY: case GLO_SPEED: case GLO_COLORS: case GLO_STYLE: case GLO_WALLPAPER: case GLO_SILENT:
         if(safe_boot){panel_feedback("SAFE BOOT");return;}
         if(global_row==GLO_SAVER)saver_on^=direction&1;
         if(global_row==GLO_DELAY)saver_time=panel_cycle(saver_time,direction,5);
         if(global_row==GLO_SPEED)saver_speed=panel_cycle(saver_speed,direction,3);
         if(global_row==GLO_COLORS)saver_color=panel_cycle(saver_color,direction,3);
+        if(global_row==GLO_STYLE)saver_style=panel_cycle(saver_style,direction,SAVER_STYLES);
+        if(global_row==GLO_WALLPAPER)wallpaper_style=panel_cycle(wallpaper_style,direction,WALL_STYLES);
         if(global_row==GLO_SILENT)silent_startup^=direction&1;
         display_changed=fm1_ms;display_error=false;
         break;
@@ -492,7 +502,11 @@ static void panel_scan_knobs(void)
             }else if(advanced_row==ADV_SCENES)scene_choice=panel_cycle(scene_choice,select,FLOW_COUNT);
             else if(advanced_row==ADV_WIFI)network_turn(select);
             else if(advanced_row==ADV_RADIO){
-                if(hub_active())radio_choice=panel_cycle(radio_choice,select,HUB_COUNT);
+                if(radio_screen==RADIO_KEYBOARD)radio_key=panel_cycle(radio_key,select,RADIO_KEY_DEL+1);
+                else if(radio_screen==RADIO_RESULTS){
+                    unsigned count=hub_search_count();
+                    if(count)radio_row=panel_cycle(radio_row,select,count);
+                }else if(hub_active())radio_choice=panel_cycle(radio_choice,select,HUB_COUNT+1);
             }
             else if(advanced_row==ADV_BT){
                 if(mdma_source_busy()){
@@ -523,6 +537,8 @@ static void panel_scan_knobs(void)
                 sample_turn(k,delta);
             }else if(advanced_row==ADV_SCENES)
                 flow_controls[k]=groove_adjust(flow_controls[k],delta,flow_low[k],flow_high[k]);
+            else if(advanced_row==ADV_RADIO && !k && !radio_screen)
+                mdma_radio_level=groove_adjust(mdma_radio_level,delta,0,100);
             else if(advanced_row==ADV_USB && !k)
                 mdma_usb_level=groove_adjust(mdma_usb_level,delta,0,100);
             else if(advanced_row==ADV_USB && k==1)
@@ -832,6 +848,46 @@ static bool audition_input(uint32_t b,uint32_t released)
     return false;
 }
 
+static void radio_search_close(void)
+{
+    radio_screen=RADIO_MAIN;
+    radio_len=radio_key=radio_row=0;
+    radio_text[0]=0;
+    hub_search_cancel();
+}
+
+static void radio_search_buttons(uint32_t b)
+{
+    if(b==(1u<<BTN_OCT_DOWN)){
+        if(radio_screen==RADIO_RESULTS){
+            hub_search_cancel();
+            radio_screen=RADIO_KEYBOARD;
+        }else radio_search_close();
+        return;
+    }
+    if(radio_screen==RADIO_RESULTS){
+        if(b==(1u<<BTN_OCT_UP) && hub_search_pick(radio_row)){
+            radio_screen=RADIO_MAIN;
+            radio_text[0]=0;
+            radio_len=0;
+            radio_choice=HUB_BROWSER;
+        }
+        return;
+    }
+    if(b==(1u<<BTN_REC))radio_text[radio_len=0]=0;
+    else if(b==(1u<<BTN_ENV) || (b==(1u<<BTN_OCT_UP) && radio_key==RADIO_KEY_DEL)){
+        if(radio_len)radio_text[--radio_len]=0;
+    }else if(b==(1u<<BTN_SEL) || (b==(1u<<BTN_OCT_UP) && radio_key==RADIO_KEY_DONE)){
+        if(hub_search_start(radio_text)){
+            radio_row=0;
+            radio_screen=RADIO_RESULTS;
+        }else panel_feedback(hub_connected()?"ENTER A STATION NAME":"CONNECT BROWSER FIRST");
+    }else if(b==(1u<<BTN_OCT_UP) && radio_len<HUB_QUERY_MAX && radio_key<RADIO_KEY_DONE){
+        radio_text[radio_len++]=radio_chars[radio_key];
+        radio_text[radio_len]=0;
+    }
+}
+
 static void panel_advanced_buttons(uint32_t b)
 {
     if(!b)return;
@@ -839,8 +895,11 @@ static void panel_advanced_buttons(uint32_t b)
     const bool wifi=advanced_detail && advanced_row==ADV_WIFI;
     if(b&((1u<<BTN_HOME)|(1u<<BTN_GLO))){
         if(wifi)network_close();
+        if(advanced_detail && advanced_row==ADV_RADIO && radio_screen)radio_search_close();
         advanced_detail=false;
         page=b&(1u<<BTN_HOME)?PAGE_HOME:PAGE_GLO;
+    }else if(advanced_detail && advanced_row==ADV_RADIO && radio_screen){
+        radio_search_buttons(b);
     }else if(advanced_detail && advanced_row==ADV_FX && (b==(1u<<BTN_REC) || b==(1u<<BTN_ENV))){
         volatile uint32_t *slot=&scene_fx[active_city][fx_scene()][router_layer()];
         if(b==(1u<<BTN_ENV))*slot=0;
@@ -883,7 +942,10 @@ static void panel_advanced_buttons(uint32_t b)
             if(sample_bank==SAMPLE_STEPS)sample_toggle(sample_step);
             else sample_apply(sample_actions[sample_choice]);
         }else if(advanced_row==ADV_RADIO){
-            if(hub_active())hub_command(radio_choice);
+            if(hub_active() && radio_choice==HUB_COUNT){
+                if(!hub_connected())panel_feedback("CONNECT BROWSER FIRST");
+                else{radio_search_close();radio_screen=RADIO_KEYBOARD;}
+            }else if(hub_active())hub_command(radio_choice);
             else if(net.state!=NET_CONNECTED || !net.ip){
                 advanced_row=ADV_WIFI;
                 network_enter();
@@ -921,6 +983,19 @@ static void panel_advanced_buttons(uint32_t b)
     panel_show();
 }
 
+static void panel_wireless_shortcut(unsigned row)
+{
+    if(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_RADIO && radio_screen)
+        radio_search_close();
+    if(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_WIFI && row!=ADV_WIFI)
+        network_close();
+    global_row=GLO_ADVANCED;
+    advanced_row=row;
+    advanced_detail=false;
+    page=PAGE_ADVANCED;
+    panel_advanced_buttons(1u<<BTN_OCT_UP);
+}
+
 static bool panel_buttons(uint32_t b, uint32_t released)
 {
     if(preview_kit() && (qa_save_pending || queued_city<CITY_COUNT || page!=PAGE_SEQ))
@@ -940,15 +1015,28 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         }
         tempo_direction=0;
         drum_solo=false;
-        glo_at=fm1_ms;glo_held=true;
+        glo_at=fm1_ms;glo_held=true;glo_shortcut_used=false;
         gesture_end();edit_held=live_ready=fx_held=fx_picker=false;
         audition_buttons=0;listen_mask=63;learn_armed=false;
         rec_gesture=REC_IDLE;motion_menu=tool_menu=false;seq_held=false;
         panel_show();
     }
     if(glo_held){
+        if(!glo_shortcut_used && !(released&glo_key)){
+            const uint32_t chord=b&~glo_key;
+            const unsigned row=chord==(1u<<BTN_HOME)?ADV_RADIO:
+                               chord==fx_key?ADV_WIFI:
+                               chord==(1u<<BTN_SEL)?ADV_BT:ADV_COUNT;
+            if(row!=ADV_COUNT){
+                glo_tapped=false;
+                glo_shortcut_used=true;
+                if(!panel_modal() && !vocal_typing)panel_wireless_shortcut(row);
+                else panel_show();
+            }
+        }
         if(!(released&glo_key))return false;
         glo_held=false;panel_show();
+        if(glo_shortcut_used){glo_shortcut_used=false;return false;}
         if(fm1_ms-glo_at>=HELP_HOLD_MS){glo_tapped=false;return false;}
         if(glo_tapped){
             glo_tapped=false;
