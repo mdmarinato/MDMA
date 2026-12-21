@@ -1,12 +1,14 @@
 # MDMA Studio and project guide
 
-**MDMA 0.9.6** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html). Project formats remain compatible with 0.8.5. Wi-Fi credentials stay outside project exports.
+**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
 
-[Download 0.9.6](../downloads/v0.9.6/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
+**Public archive 0.9.6** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html). Project formats remain compatible with 0.8.5. Wi-Fi credentials stay outside project exports.
+
+[Download the 0.9.6 archive](../downloads/v0.9.6/README.md) · [Build and test](build.md) · [Measurements](qualification.md) · [Work log](progress.md)
 
 **Back up your cities before installing.** Keep the original JSON and previous firmware. The main set and the separate CITY BACKUP use different flash slots. A JSON export covers the main set.
 
-## Playing 0.9.6
+## Playing 0.9.9
 
 Use the [control guide](controls.md) to play, shape the selected instrument, switch mix banks and record into a pattern. New sets use MGR7. Read the [migration steps](#step-memory-and-migration) before saving.
 
@@ -23,7 +25,7 @@ Start playback in LIST. Hold FX and turn knob 1 for Tone, 2 for Echo, 3 for Spac
 
 ## City cycles
 
-[0.9.6 firmware](../downloads/v0.9.6/README.md) · [Checksum](../downloads/v0.9.6/SHA256SUMS)
+[Archived 0.9.6 firmware](../downloads/v0.9.6/README.md) · [Checksum](../downloads/v0.9.6/SHA256SUMS)
 
 | Skin | Lead · City 8 | Bass · City 16 |
 | --- | --- | --- |
@@ -42,7 +44,7 @@ Start playback in LIST. Hold FX and turn knob 1 for Tone, 2 for Echo, 3 for Spac
 
 In the [Advanced menu](advanced.md), use OCT+ to open and arm MIDI LEARN, choose a MIXER menu item or keep a take in LIST. OCT- cancels or goes back. REC also cancels a take.
 
-The table follows 0.9.6. For an older installation, use its [matching guide](../downloads/README.md).
+The table follows 0.9.9. For an older installation, use its [matching guide](../downloads/README.md).
 
 | Page | Try this | Expected result |
 | --- | --- | --- |

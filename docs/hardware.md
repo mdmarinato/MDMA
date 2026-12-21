@@ -1,6 +1,6 @@
 # FM-1 device checklist
 
-## 0.9.6 archive and 0.9.9 private candidate device checks
+## 0.9.9 preview device checks
 
 - [ ] Start with MASTER low. Check “MDMA. Make music, not projects.” and listen separately for a click before the first syllable. Try a control to interrupt the intro.
 - [ ] Check Silent Startup and set Idle Time to one minute. Stop audio, turn wireless off, disconnect USB playback and wait for the save hint to clear. Reboot. Check the silent animation, the logo and the first GLO press. Restore the desired options.
@@ -24,7 +24,7 @@
 
 ## Wireless and performance
 
-Use [MDMA 0.9.6](../downloads/v0.9.6/README.md), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
+Use [the matching preview](../firmware/preview.sha256), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
 
 A full pass on the numbered package is still unconfirmed. See the [software checks](qualification.md) for test coverage. The separate [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md) applies to 0.8.6-rc1.
 

@@ -2,14 +2,14 @@
 
 [Download MDMA-Live-Visual-0.9.6.html](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/live.html) · [FM-1 firmware](../downloads/v0.9.6/README.md) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
 
-For the private 0.9.9 telemetry test, open the matching `MDMA-Live-Visual-0.9.9.html` companion. The pinned Hub link remains on the existing public test archive until publication.
+For the private 0.9.9 telemetry test, open the matching `MDMA-Live-Visual-0.9.9.html` companion. Use [the local file](live.html) until the 0.9.9 release assets are available.
 
 Record the instrument's display and optional USB audio together. Download timestamped MIDI, Reader announcements and markers to line up edits after the set. All recording and processing run locally in the browser.
 
 ## Connect the instrument
 
-1. Install MDMA 0.9.6. Use a USB data cable and close other display or Reader clients. The FM-1 can stay on Wi-Fi for Radio. The screen and event stream use USB MIDI.
-2. Open **MDMA-Live-Visual-0.9.6.html** in desktop Chrome or Edge. Web MIDI needs a secure context. If your browser blocks local files or disables MIDI on the Hub's HTTP address, use the localhost steps below.
+1. Install the firmware matching your copy of Live Visual. Use a USB data cable and close other display or Reader clients. The FM-1 can stay on Wi-Fi for Radio. The screen and event stream use USB MIDI.
+2. Open the matching **Live Visual** HTML file in desktop Chrome or Edge. Web MIDI needs a secure context. If your browser blocks local files or disables MIDI on the Hub's HTTP address, use the localhost steps below.
 3. Click **Find ports**, allow MIDI with SysEx for this trusted page, select the FM-1 as both input and output, then **Connect**. Wait until you see the FM-1 screen. Switch pages and check the image. **Full screen** gives a clean view for screen capture software.
 4. For video alone, keep **Video only**. For USB sound, set **Advanced → USB Audio → USB Record** to **MIX** with knob 2. Choose **List audio inputs**, allow microphone access to reveal input names, then explicitly select the FM-1 audio input. This permission briefly opens the default input to list devices. Recording starts only when you press **Record**. Keep computer monitoring off to prevent feedback.
 5. Make a short take and check the sound, video and sync in your editor. If USB sound is unavailable, select an interface connected to the FM-1 output or record audio separately in a DAW.

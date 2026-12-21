@@ -108,6 +108,14 @@ for (const [row,name] of pages.entries()) {
   const confirmation=screen();
   tap(1);advance(500);
   assert.equal(cityStroke(), !cityTool, name+' detail strike does not match scope');
+  if(captures){
+    const beforeHelp=screen();
+    x.fm1_key(7,1);advance(620);capture("detail-help");
+    assert.notEqual(screen(),beforeHelp,name+" did not open detail help");
+    x.fm1_key(7,0);advance(150);
+    assert.equal(screen(),beforeHelp,name+" did not restore detail after help");
+    capture("mode");
+  }
   if(name==='Sound'){
     assert.notEqual(screen(),confirmation,'Sound did not enter its detail page');
     x.fm1_enc(0,2);advance(120);
@@ -125,7 +133,7 @@ for (const [row,name] of pages.entries()) {
     const track=pixels.subarray(188*240+135,188*240+190);
     assert(track[0] && track.every(p=>p===track[0]),'Missing 55-pixel Radio meter at idle');
   }
-  const entered=screen();capture("mode");
+  const entered=screen();
   assert(entered!==confirmation && entered!==home && !screens.has(entered),name+' did not open');
   screens.add(entered);
   if(name==='Wi-Fi'){

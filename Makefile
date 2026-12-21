@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
-.PHONY: help resume quick bench report check doctor build test verify emulator
+.PHONY: help resume quick bench report check doctor build test verify emulator panel
 
 help:
 	@printf '%s\n' \
 	  'make resume    Print the current checkpoint, versions and next tests' \
 	  'make quick     Run offline smoke tests, optionally TESTS="studio project"' \
 	  'make bench     Run the emulator suite on the verified package already in build/' \
+	  'make panel     Verify menus and gestures with EMU_DIR=/path/to/web/dist' \
 	  'make report    Print a verified Markdown timing table for the current firmware' \
 	  'make check     Check documentation, emulator link and package checksums offline' \
 	  'make doctor    Check the Linux build environment without downloading anything' \
@@ -35,3 +36,6 @@ verify emulator: check
 
 doctor build test verify emulator:
 	@python3 firmware/build.py $@
+
+panel:
+	@sh firmware/tests/panel-review.sh

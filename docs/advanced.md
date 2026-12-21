@@ -1,18 +1,22 @@
 # Advanced inside the instrument
 
-**0.9.6 test build** · [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md).
+**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
 
-**[MDMA 0.9.6](../downloads/v0.9.6/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The earlier 0.8.5 firmware has no Advanced menu.
+[Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md).
 
-1. Double-tap **GLO** to open Advanced. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**. For per-city tools, double-tap **FX** to open **TOOLS** instead. A struck-through city name indicates global scope; PRESETS can still change the active city and its colors.
-2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. Pressing the encoder button **SEL** has no navigation action.
-3. Use **OCT-** to cancel an action or return one level. The list keeps the previous row. **HOME** returns to LIST.
+**[Earlier 0.9.6 test](../downloads/v0.9.6/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The earlier 0.8.5 firmware has no Advanced menu.
+
+1. From LIST or Global, double-tap **GLO** to open Advanced. Hold **GLO** for half a second for contextual help and release to return. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**. For per-city tools, double-tap **FX** to open **TOOLS** instead. A struck-through city name indicates global scope; PRESETS can still change the active city and its colors.
+2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. The separate **SEL** button does not open menu rows.
+3. Use **OCT-** to cancel an action or return one level. Each menu remembers its own row. From the menu list, **OCT-** returns to Global from Advanced or to the previous stage view from TOOLS. **HOME** returns to LIST. A short **GLO** press returns to Global.
 
 Advanced uses the current Prisma, Classic or Fractal skin. The synth keeps running when you open a section. You can check a setting without saving the project or restarting. Changes to sound controls affect the same instrument you hear on stage. Backing out of a page leaves those edits in place.
 
 ## Sections
 
-Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meters share one layer selection. Turn SELECT in any of them to change it. For example, LAYER BASS means the controls edit Bass. BASS + MIX means Meters shows the Bass peak alongside the stereo mix and limiting indicator. Turn **PRESETS** to change the city. ALGORITHM never acts as a second city selector; it changes a mode where one is exposed. In Meters, SELECT chooses the layer and PRESETS chooses the city. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global. TOOLS is ordered **Tempo, Sound, Mixer, EQ, FX, Sampler, Meters**. Tempo has CITY BPM on KNOB1, plus the global BPM RELEASE and SWING settings on KNOB2 and KNOB3. Those two settings are edited only in Tempo. Sound opens the existing instrument editor; press EDIT to return.
+Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meters share one layer selection. Turn SELECT in any of them to change it. For example, LAYER BASS means the controls edit Bass. BASS + MIX means Meters shows the Bass peak alongside the stereo mix and limiting indicator. Turn **PRESETS** to change the city. ALGORITHM never acts as a second city selector; it changes a mode where one is exposed. In Meters, SELECT chooses the layer and PRESETS chooses the city. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global.
+
+### Advanced · double-tap GLO
 
 | Section | Controls and scope |
 | --- | --- |
@@ -20,16 +24,23 @@ Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meter
 | Wi-Fi | Turn SELECT to pick a network or enter a name. OCT+ accepts. OCT- cancels or backs out. |
 | Radio | KNOB1 sets Radio volume (0–100%). OCT+ opens Wi-Fi settings when offline or starts the local page when connected. SELECT chooses a station. OCT+ requests it. ENV closes Radio. |
 | USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. Knob 2 selects the recording source. |
-| Mixer | Volume, pan, filter and resonance for the selected layer. Volume zero mutes the layer. Raising volume can start it again. |
-| FX | Reverb, delay, phaser and drive for the selected layer. |
-| EQ | Low, low mid, high mid and high, from −9 to +6 dB. |
 | Dynamics | Studio duck depth, attack, release and curve. These controls apply across the mix. |
 | MIDI | Turn SELECT to choose a target, press OCT+ to arm, then move a MIDI controller. OCT- cancels or goes back. ENV clears the mapping. |
-| Meters | Read the layer peak, left and right master peaks and limiting indicator. The knobs leave the mix unchanged. |
-| Sampler | [Capture and edit](creative-tools.md#sampler) a network clip. FX opens the selected Sample effect strip; NORMAL, GRAIN and LORENZ are playback choices in Sampler → SOUND. |
 | Scenes | [Walk or randomize scenes](creative-tools.md#scenes) on bar boundaries. |
 | MIDI Monitor | [Diagnose clock, sync, traffic and notes](midi-monitor.md) on USB, TRS or BLE. |
 | Battery | Read the estimated percentage and power state. CHARGING uses the charger registers. USB POWER means a supply or an active USB host was detected but the charger state is not reported. USB charging-only adapters require the hardware detector. The level is not a calibrated capacity reading. |
+
+### TOOLS · double-tap FX
+
+| Section | Controls and scope |
+| --- | --- |
+| Tempo | KNOB1 changes city BPM. KNOB2 sets BPM Release and KNOB3 sets Swing across cities. |
+| Sound | SELECT chooses Bass Mode or Lead Mode. ALGORITHM switches HOLD / ALIEN for this city. Choose Layer Edit and press OCT+ for the instrument editor. EDIT returns to Sound. |
+| Mixer | Volume, pan, filter and resonance for the selected layer. Volume zero mutes the layer. Raising volume can start it again. |
+| EQ | Low, low mid, high mid and high, from −9 to +6 dB. |
+| FX | Reverb, delay, phaser and drive for the selected layer. |
+| Sampler | [Capture and edit](creative-tools.md#sampler) a network clip. FX opens the selected Sample effect strip; NORMAL, GRAIN and LORENZ are playback choices in Sampler → SOUND. |
+| Meters | Read the layer peak, left and right master peaks and limiting indicator. The knobs leave the mix unchanged. |
 
 **Scope.** Mixer, FX, EQ, Dynamics and Meters use the instrument's own signal path. The RC1 router's six output routes, separate effects presets and visualizers belong to the archived version. MIDI opens the same learn page as GLO → MIDI LEARN. Verify radio, USB and audio performance on a physical FM-1 using the [device test plan](hardware.md).
 
@@ -61,6 +72,8 @@ In Mixer, FX, EQ and Meters, SELECT steps through all eight strips. The FX page 
 5. On the FM-1, turn SELECT and press OCT+ to request a preset or STOP AUDIO. BROWSER returns source selection to the page. For the first playback, tap Play in your browser. OCT- leaves playback running. **ENV** closes Radio, clears its code and stops the browser stream. Changing network or losing Wi-Fi closes the page.
 
 Hold **GLO** and tap **HOME** to open this page directly. **KNOB1** adjusts only the browser Radio contribution, independently of MASTER. The bar beside it shows the Radio signal at that level and does not include the other layers. It starts at **100%** after power-up, matching the original level. **0%** mutes Radio without stopping it or changing the raw input recorded by Sample. Hold **PLAY** and tap **HOME** to pause or resume the paired browser’s current source from any page. A local file resumes from its paused position; a live station may reconnect at its live point. The knob does not affect the UDP receiver or the Bluetooth input.
+
+**Record from Radio.** Press REC on the main Radio page to open [CAPTURE](creative-tools.md#sampler). OCT- returns to Radio after capture. If you opened Radio from EMPTY SAMPLE, another OCT- returns to that row. If you entered from Wi-Fi, it returns to Wi-Fi.
 
 **Search from the FM-1.** Pair the browser, turn SELECT to **SEARCH STATIONS**, then press OCT+. In the keyboard, SELECT chooses a character, OCT+ inserts, ENV deletes, REC clears and SEL submits. The search uses the same Radio Browser directory as the Hub. Radio keeps playing while you browse. The screen counts supported matches returned by the directory and displays up to six. Turn SELECT to browse, OCT+ to play the highlighted station and OCT− to go back. The tab must stay paired; some stations need a Play gesture or block browser playback.
 

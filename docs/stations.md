@@ -1,4 +1,6 @@
-# Radio stations · 0.9.6
+# Radio stations · 0.9.9
+
+**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
 
 [Radio setup](advanced.md#radio) · [Hub](../firmware/hub/index.html) · [Offline test](../firmware/tests/browser-radio.py)
 
@@ -14,7 +16,7 @@ On the FM-1 Radio page, turn **SELECT** to Nightride, FIP, FIP Electro, FIP Jazz
 
 ## Tools in the Hub
 
-**City Designer** and **Live Visual** at the top download the matching standalone HTML files from GitHub. Internet access is required for the first download. Verify the files against the [release notes](../downloads/v0.9.6/README.md), open the saved tools in Chrome or Edge, then connect the FM-1 over a USB data cable for MIDI. Keep the local Hub tab open for Radio. The tools run separately because browsers restrict Web MIDI over plain HTTP.
+For the 0.9.9 preview, save [City Designer](backup.html) and [Live Visual](live.html) locally. The Hub links target the future release assets. Open each file in Chrome or Edge and connect the FM-1 via USB MIDI. Keep the Hub tab open for Radio.
 
 ## Local audio
 

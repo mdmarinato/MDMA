@@ -1,10 +1,15 @@
 # Release history
 
-The pinned download remains the 0.9.6 public test archive. Private hardware candidates do not replace it.
+## 0.9.9 · unreleased
 
-## 0.9.9 · private hardware candidate
+[Panel guide](docs/screens.md) · [Software checks](docs/qualification.md) · [Hardware checklist](docs/hardware.md)
+
+- Match the Hub companion links and City Designer label to 0.9.9. Use the local HTML files until publication. The public test archive stays at 0.9.6.
 
 ### Panel follow-up
+
+- Show EMPTY or LOOP consistently in the mixer and prevent ALGORITHM from changing a hidden pattern during capture, with an empty slot or on a bar loop.
+- Match Help to the selected knob bank, playback mode and menu depth. Show Radio pause and resume on PLAY + HOME.
 
 - Cycle MIX, FX and EQ on Sample and Vocal without leaving LIST. Use PLAY + HOME to pause and resume the same paired browser Radio source from any page.
 - A confirmed Factory Reset stops sources before erasing MDMA-owned records. SAVE stops local playback without clearing the session clip, waits for active Radio to pause and leaves City resets independent from Radio.

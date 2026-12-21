@@ -1,10 +1,12 @@
 # Prisma, Classic and Fractal
 
+**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
+
 Change skins only in **GLO → Skin** with ALGORITHM (or OCT− / OCT+). Holding REC in LIST does not change the skin. The selection is shared by all cities and saves when idle. The three skins share one instrument, transport, signal path and project format. Hold GLO for the current controls.
 
 | Prisma | Classic | Fractal |
 | --- | --- | --- |
-| ![Prisma](screens/v0.9.6/home.png) | ![Classic](screens/v0.9.6/classic-home.png) | ![Fractal](screens/v0.9.6/fractal-home.png) |
+| ![Prisma](screens/v0.9.9/home.png) | ![Classic](screens/v0.9.9/classic-home.png) | ![Fractal](screens/v0.9.9/fractal-home.png) |
 | Split prism, rounded rows and tinted meters | Compact type and outlined selection | Angular lettering, violet panels and a Sierpiński triangle |
 
 Classic aligns the transport and steps with the tempo digits on rows 6–19. The common header shows a play or pause symbol, a four-beat strip with 16 steps, and the current tempo. SAFE, LOCK, WAIT, USB and TRS can replace the BPM label. The pending destination appears in the city column until the next bar.
@@ -13,7 +15,7 @@ Classic aligns the transport and steps with the tempo digits on rows 6–19. The
 
 Under **GLO → Display**, above Performance, turn SELECT to a row and ALGORITHM to change its value. OCT- and OCT+ also adjust the selected row. The local Radio Hub follows your current skin and city color.
 
-![Display settings](screens/v0.9.6/fractal-display.png) ![Moving bitmap](screens/v0.9.6/saver.png)
+![Display settings](screens/v0.9.9/fractal-display.png) ![Moving bitmap](screens/v0.9.9/saver.png)
 
 | Setting | Default | Choices |
 | --- | --- | --- |

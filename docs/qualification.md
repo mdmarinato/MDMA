@@ -1,4 +1,16 @@
-# Software checks · MDMA 0.9.6
+# Software checks · MDMA 0.9.9
+
+`mdma-0.9.9.fwsc` · 612,252 bytes · SHA-256 `cd87170f0a1d1691d9745f7ca6b05122d0c345d565b668d646efa6f0517f0db3`
+
+The [earlier checkpoint](review-0.9.9-ne.md) was reproduced before updating the Hub. Its digest and hardware observations do not qualify this build. Use the [device checklist](hardware.md) on the new image.
+
+Two independent builds produced identical firmware and memory reports. All 20 quick suites passed. The layout test checked 9,791 panel and Help frames across three skins with no detected text overlap or overflow. The Chromium Hub test and flash ownership and recovery checks passed.
+
+The [native menu tour](screens.md) entered all nine Advanced sections and seven Tools sections, opened contextual Help, released GLO back to the same page and returned to the instrument. The five save pairs stayed unchanged. Separate emulator tests covered Sample → Radio, Vocal BEAT, LIVE MASTER FX, per-city Sound, SAVE during Vocal LOOP, display persistence, Factory Reset and refusal to erase an unowned sector. The emulator used the hosted FM-1 Emu web build. It does not validate live RF, USB host behavior or charging.
+
+The image uses 495,036 of 581,564 application bytes, 23,856 of 24,576 bytes for RAM code and loop buffer, 95,704 of 98,304 bytes for data and BSS, and 338,372 of 344,064 pool bytes. These are linker figures. Measure stack use, timing and audio stability separately on the device.
+
+## Public test archive · MDMA 0.9.6
 
 [Test guide](../downloads/v0.9.6/README.md) · [Memory report](../downloads/v0.9.6/memory.json) · [Device checklist](hardware.md)
 

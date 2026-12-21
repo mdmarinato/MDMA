@@ -1,11 +1,51 @@
-# FM-1 visual guide · MDMA 0.9.6
+# FM-1 visual guide · MDMA 0.9.9
+
+**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
 
 [Skin controls](skins.md) · [Vocal and sample controls](creative-tools.md) · [Advanced](advanced.md)
 
 | Prisma | Classic | Fractal |
 | --- | --- | --- |
-| ![Prisma LIST](screens/v0.9.6/home.png) | ![Classic LIST](screens/v0.9.6/classic-home.png) | ![Fractal LIST](screens/v0.9.6/fractal-home.png) |
-| ![Vocal text entry](screens/v0.9.6/vocal-editor.png) | ![Moving bitmap](screens/v0.9.6/saver.png) | ![Display options](screens/v0.9.6/fractal-display.png) |
+| ![Prisma LIST](screens/v0.9.9/home.png) | ![Classic LIST](screens/v0.9.9/classic-home.png) | ![Fractal LIST](screens/v0.9.9/fractal-home.png) |
+| ![Vocal text entry](screens/v0.9.9/vocal-editor.png) | ![Moving bitmap](screens/v0.9.9/saver.png) | ![Display options](screens/v0.9.9/fractal-display.png) |
+
+## Navigation and Help
+
+The images below come from the [verified package](qualification.md) at 240 × 240. Hold GLO on a detail page for its controls. Release it to return. Use OCT− to go back one level.
+
+| GLO | Double GLO | Double FX |
+| --- | --- | --- |
+| ![Global](screens/v0.9.9/glo.png) | ![Advanced](screens/v0.9.9/menu-0.png) | ![Tools](screens/v0.9.9/menu-9.png) |
+
+| MAP | MIXER | EDIT |
+| --- | --- | --- |
+| ![MAP](screens/v0.9.9/stage.png) | ![Mixer](screens/v0.9.9/mixer.png) | ![Edit](screens/v0.9.9/edit.png) |
+| ![Sequence](screens/v0.9.9/seq.png) | ![Scale](screens/v0.9.9/scl.png) | ![Save](screens/v0.9.9/save.png) |
+
+From LIST, scroll past SPARKS to SAMPLE. SEL on an empty slot opens Radio. Press REC and turn SELECT to choose CHOP or LOOP.
+
+| Empty slot | Radio | One bar |
+| --- | --- | --- |
+| ![Sample](screens/v0.9.9/sample-empty.png) | ![Radio](screens/v0.9.9/sample-radio.png) | ![Loop](screens/v0.9.9/capture-loop-14.png) |
+
+| Menu | Section | Screen | Hold GLO |
+| --- | --- | --- | --- |
+| Advanced | Bluetooth | [Bluetooth](screens/v0.9.9/mode-0.png) | [Help](screens/v0.9.9/detail-help-0.png) |
+| Advanced | Wi-Fi | [Wi-Fi](screens/v0.9.9/mode-1.png) | [Help](screens/v0.9.9/detail-help-1.png) |
+| Advanced | Radio | [Radio](screens/v0.9.9/mode-2.png) | [Help](screens/v0.9.9/detail-help-2.png) |
+| Advanced | USB audio | [USB audio](screens/v0.9.9/mode-3.png) | [Help](screens/v0.9.9/detail-help-3.png) |
+| Advanced | Dynamics | [Dynamics](screens/v0.9.9/mode-4.png) | [Help](screens/v0.9.9/detail-help-4.png) |
+| Advanced | MIDI | [MIDI](screens/v0.9.9/mode-5.png) | [Help](screens/v0.9.9/detail-help-5.png) |
+| Advanced | Scenes | [Scenes](screens/v0.9.9/mode-6.png) | [Help](screens/v0.9.9/detail-help-6.png) |
+| Advanced | MIDI Monitor | [MIDI Monitor](screens/v0.9.9/mode-7.png) | [Help](screens/v0.9.9/detail-help-7.png) |
+| Advanced | Battery | [Battery](screens/v0.9.9/mode-8.png) | [Help](screens/v0.9.9/detail-help-8.png) |
+| Tools | Tempo | [Tempo](screens/v0.9.9/mode-9.png) | [Help](screens/v0.9.9/detail-help-9.png) |
+| Tools | Sound | [Sound](screens/v0.9.9/mode-10.png) | [Help](screens/v0.9.9/detail-help-10.png) |
+| Tools | Mixer | [Mixer](screens/v0.9.9/mode-11.png) | [Help](screens/v0.9.9/detail-help-11.png) |
+| Tools | EQ | [EQ](screens/v0.9.9/mode-12.png) | [Help](screens/v0.9.9/detail-help-12.png) |
+| Tools | FX | [FX](screens/v0.9.9/mode-13.png) | [Help](screens/v0.9.9/detail-help-13.png) |
+| Tools | Sampler | [Sampler](screens/v0.9.9/mode-14.png) | [Help](screens/v0.9.9/detail-help-14.png) |
+| Tools | Meters | [Meters](screens/v0.9.9/mode-15.png) | [Help](screens/v0.9.9/detail-help-15.png) |
 
 ## Archived 0.9.2 screens
 
@@ -18,7 +58,7 @@ Captured from the numbered 0.9.2 package in FM-1 Emu at native resolution. The c
 
 ## Archived 0.8.6-rc1 screens
 
-The following images and gestures describe RC1. Use the [current controls](controls.md) for 0.9.6.
+The following images and gestures describe RC1. Use the [current controls](controls.md) for 0.9.9.
 
 Each row pairs the two skins at the native FM-1 resolution. Hold GLO to see controls and release to return. [RC1 control guide](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) · [Skins](skins.md)
 

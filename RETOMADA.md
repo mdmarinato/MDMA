@@ -1,10 +1,16 @@
-# MDMA 0.9.6 · release handoff
+# MDMA 0.9.9 · FM-1 hardware preview
 
-[Draft PR #36](https://github.com/mdmarinato/MDMA/pull/36) · [Candidate and checksums](downloads/v0.9.6/README.md) · [Checks](docs/qualification.md) · [Hardware checklist](docs/hardware.md)
+Branch `release/0.9.9` includes the [reviewed source](docs/review-0.9.9-ne.md) at `0b8d7b4`. Stable remains 0.8.5. The [0.9.6 archive](downloads/v0.9.6/README.md) and draft PR #36 predate this build.
 
-Continue on `release/0.9.5`. The target is **0.9.6**. Stable is still 0.8.5. The candidate at `62b3aec1608df891f9dd2e9c142e5fec4f1f2284` supersedes earlier builds with the same version number. Check the SHA-256 before flashing.
+1. Run `make verify` and compare `build/mdma-0.9.9.fwsc` with the [preview checksum](firmware/preview.sha256). Use [City Designer](docs/backup.html) and [Live Visual](docs/live.html) locally until GitHub hosts the release assets.
+2. Back up all cities. Check the updater identity `FM-1_63770001`. Follow the [five device tests](docs/direction-0.9.9-ne.md) and [hardware checklist](docs/hardware.md). Record the digest, device, power source and results. Run the erase test last on expendable data.
+3. After physical approval, stage the verified image, notes, checksum and memory report under `downloads/v0.9.9/`. Promote the preview digest to the release manifest, retire the preview and public test manifests, refresh pinned links and rerun CI. Review the release diff before tagging. Keep 0.8.5 available for rollback.
 
-## Saved changes
+For a repeatable UI review, run `make panel EMU_DIR=/path/to/web/dist`. Open the [screen index](docs/screens.md) and compare each section with its Help. The 0.9.9 changes also separate the Tools and Advanced help titles, protect hidden Sample modes and update the Hub companion URLs.
+
+## Historical handoff · 0.9.6
+
+
 
 - Classic transport, step strip and BPM alignment, shorter headings, Prisma and Fractal skins. Sample and Vocal use the same meters as the six instrument layers. Partial meter refreshes reduce LCD work. No hardware CPU percentage has been measured.
 - [Sample and Vocal](docs/creative-tools.md) include per-city controls, session mixing, EQ and automated scene FX. One short mono capture is shared. Vocal supports phrase playback, copy and paste. BEAT advances a word at a time. Session data is volatile.

@@ -67,7 +67,7 @@ static void sample_play(void)
 
 static void sample_change_mode(int32_t turn)
 {
-    if(sample_editor() && sample_bank==SAMPLE_STEPS && creative_bar())return;
+    if(!creative_ready() || creative_bar() || (sample_editor() && sample_bank==SAMPLE_CAPTURE))return;
     clear_armed=false;
     panel_event=0;
     sample_pattern.mode=panel_cycle(sample_pattern.mode,turn,3);

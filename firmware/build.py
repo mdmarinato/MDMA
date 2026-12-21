@@ -42,8 +42,7 @@ def release():
                     if (FIRMWARE / name).is_file())
     entry = manifest.read_text().strip()
     match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d+\.\d+\.\d+(?:-rc[0-9]+)?)\.fwsc", entry)
-    if not match or (manifest.name == "release.sha256" and "-rc" in match[2]) or (
-            manifest.name == "preview.sha256" and "-rc" not in match[2]):
+    if not match or (manifest.name == "release.sha256" and "-rc" in match[2]):
         raise SystemExit(f"Invalid firmware version or digest in {manifest}")
     if manifest.name != "release.sha256":
         stable = (FIRMWARE / "release.sha256").read_text().split()[1]

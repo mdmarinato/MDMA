@@ -132,8 +132,13 @@ static void sample_layer(void)
     press(BTN_REC);assert(panel_event && sample_capture_loop);review();
     enc[ENC_SELECT]=1;panel_scan_knobs();assert(!sample_capture_loop);
     creative_mock_ready=true;
+    unsigned gate=sample_pattern.mode;
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(sample_pattern.mode==gate && sample_bank==SAMPLE_CAPTURE);
     creative_mock_bar=true;
     press(BTN_EDIT);assert(sample_bank==SAMPLE_TRIM);review();
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(sample_pattern.mode==gate);
     unsigned tone=creative_get(CREATIVE_TONE);
     enc[ENC_KNOB1+1]=-4;panel_scan_knobs();
     assert(creative_get(CREATIVE_TONE)==tone-4);
@@ -299,6 +304,21 @@ static void city_sessions(void)
     assert(active_city==2 && creative_get(0)==35 && !sample_pattern.hits);
     advanced_row=ADV_EQ;advanced_detail=true;router_extra=1;
     unsigned sample_mode=sample_pattern.mode;
+    const unsigned strips[]={ADV_MIXER,ADV_FX,ADV_EQ};
+    for(unsigned strip=0;strip<3;strip++){
+        advanced_row=strips[strip];
+        for(unsigned loop=0;loop<2;loop++){
+            creative_mock_ready=creative_mock_bar=loop;
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+            assert(sample_pattern.mode==sample_mode && active_city==2);
+            panel_show();fm1_ms+=120;used=0;help=0;panel_render();++frames;
+            bool found=false;
+            for(unsigned i=0;i<used;i++)
+                found|=!strcmp(labels[i],loop?"SAMPLE LOOP":"SAMPLE EMPTY");
+            assert(found);
+        }
+    }
+    creative_mock_bar=false;
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     assert(active_city==2 && sample_pattern.mode==(sample_mode+1)%3);
     enc[ENC_ALGORITHM]=-1;panel_scan_knobs();

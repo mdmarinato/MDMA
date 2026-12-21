@@ -316,7 +316,9 @@ static void panel_advanced(void)
     const char *context=layer?router_name():"MASTER";
     char session_label[16];
     if(layer && router_extra){
-        const char *mode=router_extra==1?sample_modes[sample_pattern.mode]:vocal_modes[vocal_mode];
+        const char *mode=router_extra==1?
+            (!creative_ready()?"EMPTY":creative_bar()?"LOOP":sample_modes[sample_pattern.mode]):
+            vocal_modes[vocal_mode];
         unsigned n=panel_text_length(context);
         memcpy(session_label,context,n);
         session_label[n++]=' ';

@@ -1,8 +1,10 @@
 # Unified instrument review
 
-**MDMA 0.9.6** still needs a full physical pass on the numbered package. Use the [section guide](advanced.md) and [device checklist](hardware.md) with a backed-up test project. Record the build digest for each run. The RC1 tests below describe a different architecture.
+**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
 
-## 0.9.6 priorities
+**MDMA 0.9.9** still needs a full physical pass on the numbered package. Use the [section guide](advanced.md) and [device checklist](hardware.md) with a backed-up test project. Record the build digest for each run. The RC1 tests below describe a different architecture.
+
+## Earlier 0.9.6 priorities
 
 Retest the RC5 and RC7 Radio crashes on a spare project. Check wireless startup, panel lighting, the double-tap GLO shortcut, MIDI Learn, wireless entry and both [USB accessibility clients](accessibility.md). Review all rows in the [device checklist](hardware.md). Keep the physical tests and the release decision separate from the [software results](qualification.md).
 

@@ -7,7 +7,9 @@
 [![Project license, GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 [![Firmware download](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml)
 
-**[Test MDMA 0.9.6](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Test notes](downloads/v0.9.6/README.md) · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html) · [SHA-256](downloads/v0.9.6/SHA256SUMS)
+**0.9.9 hardware preview** · [Build and verify](docs/build.md) · [Release checklist](RETOMADA.md) · [Panel guide](docs/screens.md)
+
+**[Public test 0.9.6](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Test notes](downloads/v0.9.6/README.md) · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html) · [SHA-256](downloads/v0.9.6/SHA256SUMS)
 
 **[Download mdma-0.8.5.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · Stable 0.8.5 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [Verify and install via USB](docs/install.md)
 
@@ -19,7 +21,7 @@ In the test build, play six instrument layers and two [session layers](docs/crea
 
 | Fractal | Vocal | Display |
 | --- | --- | --- |
-| [![Fractal list](docs/screens/v0.9.6/fractal-home.png)](docs/skins.md) | [![Voice editor](docs/screens/v0.9.6/vocal-editor.png)](docs/creative-tools.md#vocal) | [![Screen saver settings](docs/screens/v0.9.6/fractal-display.png)](docs/skins.md#display) |
+| [![Fractal list](docs/screens/v0.9.9/fractal-home.png)](docs/skins.md) | [![Voice editor](docs/screens/v0.9.9/vocal-editor.png)](docs/creative-tools.md#vocal) | [![Screen saver settings](docs/screens/v0.9.9/fractal-display.png)](docs/skins.md#display) |
 
 ## First groove
 
@@ -46,9 +48,9 @@ In the test build, play six instrument layers and two [session layers](docs/crea
 
 [Sample, Vocal and Scenes](docs/creative-tools.md) · [MIDI Monitor](docs/midi-monitor.md) · [AC791N hardware notes](docs/ac791n.md)
 
-Double-tap **GLO** for Advanced. Turn **SELECT** to highlight a section, press **OCT+** to open it and **OCT-** to return. Mixer, FX, EQ and Meters follow the selected layer. **ENV** and **ADV** are the short display titles for Envelope and Advanced.
+Double-tap **GLO** for Advanced or **FX** for TOOLS (Tempo, Sound, Mixer, EQ, FX, Sampler and Meters). Turn **SELECT** to highlight a section, press **OCT+** to open it and **OCT-** to return. Mixer, FX, EQ and Meters follow the selected layer. **ENV** and **ADV** are the short display titles for Envelope and Advanced.
 
-- **[Radio](docs/advanced.md#radio)** — Join a trusted private network in Wi-Fi and choose OPEN RADIO LOGIN. Enter the displayed address and code on your phone or computer. Play a local file or station and keep the tab visible. Press ENV on Radio to end the session.
+- **[Radio](docs/advanced.md#radio)** — Join a trusted private network in Wi-Fi and choose OPEN RADIO. Enter the displayed address and code on your phone or computer. Play a local file or station and keep the tab visible. Hold PLAY and tap HOME to pause or resume Radio independently. Press ENV on Radio to end the session.
 - **[Bluetooth and USB audio](docs/advanced.md#connecting-external-audio)** — Turn Wi-Fi off before pairing. For USB, start with host monitoring off. Choose the recording source with knob 2.
 - **[Reader and Big Screen](docs/accessibility.md)** — Use USB MIDI for spoken controls or a magnified display on your computer.
 

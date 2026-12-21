@@ -2,8 +2,8 @@
 
 ## Resume
 
-- [0.9.6 handoff](../RETOMADA.md) · [Creative Tools](creative-tools.md) · [Bluetooth OUT study](bluetooth-out.md) · [Radio](stations.md)
-- Current test [MDMA 0.9.6](../downloads/v0.9.6/README.md). Follow the [branch workflow](../.github/CONTRIBUTING.md) and run `make quick` after changes.
+- [0.9.9 handoff](../RETOMADA.md) · [Creative Tools](creative-tools.md) · [Bluetooth OUT study](bluetooth-out.md) · [Radio](stations.md)
+- Public test archive [MDMA 0.9.6](../downloads/v0.9.6/README.md). Follow the [branch workflow](../.github/CONTRIBUTING.md) and run `make quick` after changes.
 - Review [software results](qualification.md) and [Advanced](advanced.md). Confirm all three skins, wireless playback, USB recording and accessibility on the [physical FM-1](hardware.md). Record the exact digest for each run.
 
 ## RC1 evidence

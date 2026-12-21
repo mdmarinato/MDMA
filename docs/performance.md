@@ -1,5 +1,7 @@
 # Live performance on the FM-1
 
+**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
+
 [Controls](controls.md) · [Skins](skins.md) · [City Designer](backup.md)
 
 ## Play a transition

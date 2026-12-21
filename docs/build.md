@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run the commands from the repository root. The [test manifest](../firmware/candidate.sha256) identifies [MDMA 0.9.6](../downloads/v0.9.6/README.md). Run `make verify` on Linux to check the repository, rebuild the firmware, compare its digest and run the host tests.
+Run the commands from the repository root. The [0.9.9 preview](../firmware/preview.sha256) takes precedence for local builds. The public [test manifest](../firmware/candidate.sha256) identifies [MDMA 0.9.6](../downloads/v0.9.6/README.md). Run `make verify` on Linux to check the repository, rebuild the firmware, compare its digest and run the host tests.
 
 ## Unified instrument
 
@@ -22,7 +22,7 @@ Run `make resume` first. It prints the latest local commit, the release digest a
 | Editor only | `make quick TESTS="cities export"` and the [browser checks](#run-the-tests) |
 | Documentation | `make check` |
 
-The quick suites use unoptimized host builds. Run `make test` for the host suite. For the private hardware candidate, build with `python3 firmware/build.py build --stage-release 0.9.8-final`. This does not replace the public release manifest. The verification and benchmark commands below require source and manifests for the same build. Use the [release manifest](../firmware/release.sha256) and corresponding tag for the published package. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
+The quick suites use unoptimized host builds. Run `make test` for the host suite. Build the preview with `make build`. This does not replace the public release manifest. The verification and benchmark commands below require source and manifests for the same build. Use the [release manifest](../firmware/release.sha256) and corresponding tag for the published package. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
 
 **Reports.** The terminal shows totals and a short error excerpt. Read the failing job in `build/quick/` or `build/bench/`. Each directory has a `results.json` for its most recent run. A focused run lists just the selected tests. The full host log is `build/host.log`. Use `MDMA_JOBS=1` to run serially on a smaller machine. The default is up to three workers. Timing checks require at least 10% headroom at 60 MHz and 20% at 100 MHz, using unrounded times, plus zero late blocks.
 
@@ -63,6 +63,8 @@ On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3.12 with Pillow
 
 ## Run the tests
 
+Run `make panel EMU_DIR=/path/to/web/dist` after building. It verifies the image digest and saves native captures under `build/panel/<digest>/`. The standalone LCD script also contains historical workflows for earlier menu layouts.
+
 [Open the stable 0.8.5 reference in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F247981dcddcd6500cc3b448b61ee31ad5dfc1d7b%2Fdownloads%2Fv0.8.5%2Fmdma-0.8.5.fwsc&name=MDMA%200.8.5&mhz=100)
 
 Use [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) with `jit.js` and `fm1_web.wasm` in the same directory. The [test runner](../firmware/tests/run-all.sh) uses 0.5.7 for audio comparison and POINT migration. It checks dry playback, EQ, rolls, six-layer stress and 24 modulation routes with Scope at both 60 and 100 MHz. Late blocks during editing or playback fail the run.
@@ -96,7 +98,7 @@ To try a new version before a manifest exists, run `python3 firmware/build.py bu
 
 ## Stage a numbered release
 
-For an approved numeric version, use `python3 firmware/build.py build --stage-release 0.9.6` with the intended version. This builds a new package with the release identifier. Renaming an RC would leave the test identifier embedded. The staging command only writes build outputs. Compare independent builds before updating the manifest. Use the ordinary `make verify` command to reproduce a published version.
+For an approved numeric version, use `python3 firmware/build.py build --stage-release 0.9.9` with the intended version. This builds a new package with the release identifier. Renaming an RC would leave the test identifier embedded. The staging command only writes build outputs. Compare independent builds before updating the manifest. Use the ordinary `make verify` command to reproduce a published version.
 
 ## Reproduce the build
 

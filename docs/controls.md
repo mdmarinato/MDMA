@@ -1,10 +1,12 @@
-# FM-1 controls · 0.9.6
+# FM-1 controls · 0.9.9
 
-**0.9.6 test build** · [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md).
+**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
+
+[Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md).
 
 [Screens](screens.md) · [Performance and MIDI](performance.md) · [Projects and rollback](production.md)
 
-Use the controls for the installed version. [0.8.5](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md) has no Advanced menu. [0.8.6-rc1](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) uses a restart prompt. In 0.9.6 the sections open directly.
+Use the controls for the installed version. [0.8.5](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md) has no Advanced menu. [0.8.6-rc1](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) uses a restart prompt. In 0.9.9 the sections open directly.
 
 ## Play, shape and mix
 
@@ -12,22 +14,25 @@ The common header pairs play or pause with a 16-step strip in four beats. Follow
 
 White keys play the selected instrument in Global and Advanced. In Global the highest white key pauses or restores the layer mix. Scale, ARP, note entry and Sampler STEPS keep their assigned key functions. During a flash write, wait for saving to finish. On Vocal, a key triggers pitched speech.
 
-LIST ends with two [session layers](creative-tools.md). On SAMPLE, REC captures Radio or UDP input. On VOCAL, EDIT or REC opens the phrase editor. To use the regular instrument recording gesture, select one of the six instrument rows first.
+LIST ends with two [session layers](creative-tools.md). On EMPTY SAMPLE, SEL or REC opens Radio. Press REC there to choose a capture type, then REC again to record. With a clip loaded, REC goes straight to CAPTURE. On VOCAL, EDIT or REC opens the phrase editor. To use the regular instrument recording gesture, select one of the six instrument rows first.
 
 Start in LIST with the layers off. Press PLAY/STOP for drums and bass. Turn SELECT to choose a layer and play the white keys. Use MASTER for overall volume.
 
-**Hold GLO for half a second** to see the controls for the current page. Release to return. A short press opens or closes Global. To go straight to Advanced from the instrument, tap **GLO** twice quickly. Start the second tap within 330 ms of releasing the first. Turning SELECT between taps cancels the shortcut. Finish any confirmation first. **Hold GLO** and tap **HOME** for Radio, **FX** for Wi-Fi or **SEL** for Bluetooth. Each opens the corresponding Advanced page without starting the service. Turn the **SELECT** encoder. Press the separate **SEL** button. The four knobs are **KNOB1** through **KNOB4**.
+**Hold GLO for half a second** to see the controls for the current page. Release to return. A short press opens or closes Global. To go straight to Advanced from LIST or Global, tap **GLO** twice quickly. Start the second tap within 330 ms of releasing the first. Turning SELECT between taps cancels the shortcut. Finish any confirmation first. **Hold GLO** and tap **HOME** for Radio, **FX** for Wi-Fi or **SEL** for Bluetooth. These shortcuts open the corresponding settings without starting the service. They are unavailable during a confirmation or Vocal text entry. Turn the **SELECT** encoder. Press the separate **SEL** button. The four knobs are **KNOB1** through **KNOB4**.
 
 | In LIST, MAP or MIXER | What you hear or see |
 | --- | --- |
 | Tap EDIT | Shape the selected layer with the four SOUND knobs. Tap again to recover the previous bank. |
-| Hold FX and turn knobs 1–4 | LIVE MASTER FX changes Tone, Echo, Space and Drive across all eight layers. Release FX to return smoothly. |
+| Hold FX for 250 ms and turn knobs 1–4 | LIVE MASTER FX changes Tone, Echo, Space and Drive across all eight layers. Release FX to return smoothly. |
 | Tap FX | Cycle MIX, FX and EQ. |
+| Double-tap FX within 300 ms | Open TOOLS. OCT- returns to the stage. |
 | Hold FX and turn SELECT | Choose a bank, including SOUND, ENV, LFO, COLOR or STUDIO. Release FX to enter it. |
 | Tap ENV or LFO | Open the compact envelope or modulation controls. ENV stays labeled ENV even with no route. Opening it leaves the sound unchanged. Tap again to go back. In LFO, ALGORITHM selects slot A–D. |
 | Hold ENV or LFO | Mute or solo the selected layer after 220 ms. Release to restore the mix. |
 | EDIT + FX | Open detailed EDIT. Press SEL there for the layer envelope or REC for the performance tools. Tap EDIT to return to the stage. |
 | EDIT + ENV or EDIT + LFO | Open the full envelope or modulation routes. In ENVELOPE, SEL shows the existing route or links to Filter in a free slot. |
+
+The instrument shortcuts for EDIT, ENV and LFO apply to DRUMS through SPARKS. On VOCAL, EDIT opens the text editor. On a recorded SAMPLE, EDIT opens the clip editor. Holding EDIT alone does not launch a mix effect. Holding REC does not switch skins.
 
 ## Record into the pattern
 
@@ -60,7 +65,7 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 | Black keys 5–10 | Toggle DRUMS, BASS, AMB, PLUCK, LEAD and SPARKS, in that order. In LIST, MAP and MIXER, the key also selects that layer. In EDIT, the selected layer stays in focus. ARP keeps the selected instrument. Drum SEQ uses these keys for lane mutes. |
 | Black key 11 | Silence the active layers. Press again to recall that combination. Layers with volume at zero stay silent. In drum SEQ this key mutes all lanes when none are muted and clears all mutes otherwise. In ARP it toggles the arpeggiator. |
 | White keys | Play the selected layer in the city's scale. In SCL they select the root note. In SEQ they edit steps except on AMB, where they play the drone. |
-| PLAY/STOP | Reverse the on/off state of DRUMS and BASS independently. If only DRUMS is on, it turns DRUMS off and BASS on. |
+| PLAY/STOP | On an instrument row, reverse the on/off state of DRUMS and BASS independently. If only DRUMS is on, it turns DRUMS off and BASS on. On SAMPLE with a clip, toggle playback. On VOCAL, toggle the voice in PUNCH or LOOP and the rhythm section in BEAT. |
 | PRESETS | Choose a city. During playback **NEXT > city** shows the destination until the next bar, even if you change pages. Turn back to the active city to cancel. In GLO and SAVE the selection takes effect immediately. |
 | ALGORITHM | Cycle through eight variations of the selected layer on stage outside LFO or in SEQ. |
 | Hold EDIT and turn PRESETS | On stage, borrow the selected layer from another city. Hold EDIT briefly before turning. |
@@ -142,7 +147,7 @@ Press GLO to open or close the page. Turn SELECT to scroll through Global settin
 | SILENT STARTUP | Check the box to skip the spoken introduction. |
 | RECORD MONITOR | ON auditions white keys during a take. OFF records silently. |
 | MIDI LEARN | OCT+ opens the [controller assignments](performance.md#midi). |
-| ADVANCED | OCT+ opens [Advanced](advanced.md). SELECT highlights a section, OCT+ enters, OCT- returns. Double-tap GLO from the instrument for a shortcut. |
+| ADVANCED | OCT+ opens [Advanced](advanced.md). SELECT highlights a section, OCT+ enters, OCT- returns. Double-tap GLO from LIST or Global for a shortcut. |
 
 BPM Release and Swing are edited in TOOLS → Tempo and apply across cities. Other shared preferences include clock, skin, color override, record monitoring, MIDI assignments and [display settings](skins.md#display). Stop playback, disable Wi-Fi and Bluetooth and stop USB playback. Leave the panel idle for at least one second and wait for the save indicator to clear. Preferences are separate from city backups. City management rows perform actions only when confirmed.
 

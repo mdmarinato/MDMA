@@ -33,15 +33,17 @@ def check_link(source, link):
             errors.append(f"{source.relative_to(root)}: missing heading in {link}")
 
 
-def check_pin(revision, path):
+def check_pin(revision, path, expected=None):
     # Shallow checkouts and source archives may lack the pinned commit.
     if not checkout:
         return
     commit = subprocess.run(["git", "cat-file", "-e", revision], cwd=root, capture_output=True)
     if commit.returncode == 0:
         package = subprocess.run(["git", "show", f"{revision}:{path}"], cwd=root, capture_output=True)
-        if package.returncode or package.stdout != (root / path).read_bytes():
-            errors.append(f"{path}: pinned download differs from the checked-in file")
+        if expected is None:
+            expected = hashlib.sha256((root / path).read_bytes()).hexdigest()
+        if package.returncode or hashlib.sha256(package.stdout).hexdigest() != expected:
+            errors.append(f"{path}: pinned download differs from its expected digest")
 
 
 # A downloaded source archive has no Git metadata.
@@ -129,7 +131,25 @@ if candidate.exists():
             for path in (image, "docs/backup.html"):
                 if f"({base}{pin[1]}/{path})" not in guide:
                     errors.append(f"{folder}/README.md: expected matching pin for {path}")
-                check_pin(pin[1], path)
+                if path == "docs/backup.html":
+                    # The public editor stays pinned while the preview evolves.
+                    archived = re.search(r"^([0-9a-f]{64})  backup\.html$", install, re.M)
+                    if not archived:
+                        errors.append("docs/install.md: missing public test editor checksum")
+                    else:
+                        check_pin(pin[1], path, archived[1])
+                else:
+                    check_pin(pin[1], path)
+    preview = root / "firmware/preview.sha256"
+    if preview.exists():
+        entry = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d+\.\d+\.\d+(?:-rc\d+)?)\.fwsc", preview.read_text().strip())
+        if not entry or entry[2] in (version, rc):
+            raise SystemExit("Invalid or duplicate firmware/preview.sha256")
+        sha, rc = entry.groups()
+        hub = (root / "firmware/hub/index.html").read_text()
+        for tool in ("City-Designer", "Live-Visual"):
+            if f"/releases/download/v{rc}/MDMA-{tool}-{rc}.html" not in hub:
+                errors.append(f"Hub: expected {tool} for {rc}")
     for name in ("README.md", "CHANGELOG.md", "docs/hardware.md", "docs/backup.md",
                  "docs/production.md", "docs/build.md", "docs/roadmap.md",
                  "docs/backup.html", "docs/qualification.md"):

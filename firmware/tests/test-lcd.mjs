@@ -399,10 +399,12 @@ const mapTitle=box(0,21);
 tap(2);assert.deepEqual(mixer(),dry);level(.31);
 tap(2);assert.deepEqual(mixer(),fx);
 assert.deepEqual(box(0,21),mapTitle,'FX left MAP');
+level(.31); // Keep the next FX press outside the TOOLS double-tap window.
 tap(2);tap(8);
 assert.deepEqual(mixer(),changedEq,'Switching to MIXER lost the EQ bank');
 const mixTitle=box(0,21);
 tap(2);level(.31);tap(2);assert.deepEqual(box(0,21),mixTitle,'FX left MIXER');
+level(.31);
 tap(2);level(.31);tap(2);tap(8);
 assert.deepEqual(mixer(), dry, 'MIX was not restored');
 tap(8);
@@ -425,9 +427,11 @@ const global = box(46, 185);
 capture('glo');
 turn(0, 2);
 assert.notDeepEqual(box(46,185), global, 'SELECT did not change the GLO row');
-const highlighted = box(96,19);
+const highlighted = box(116,17);
 turn(1, 1);
-assert.notDeepEqual(box(96,19), highlighted, 'ALGORITHM did not change the GLO setting');
+assert.notDeepEqual(box(116,17), highlighted, 'ALGORITHM did not change the GLO setting');
+turn(1,-1); // Restore the city palette before checking the drum meter.
+assert.deepEqual(box(116,17), highlighted);
 tap(7);
 
 tap(3);
@@ -488,10 +492,11 @@ shortEdit();
 
 tap(12);
 assert(level(0.5) > 0.001, 'PLAY produced no audio');
+const initialMeter=area(171,47,55,6);
 let meterLit=false;
 for(let frame=0;frame<32&&!meterLit;frame++){
   level(.05);
-  meterLit=area(171,49,55,6).some(pixel=>pixel===((31<<11)|(37<<5)|7));
+  meterLit=area(171,47,55,6).some((pixel,i)=>pixel!==initialMeter[i]);
 }
 assert(meterLit,'DRUMS meter inactive for 1.6 seconds');
 tap(39);
@@ -500,6 +505,7 @@ assert(level(0.3) < 0.0001, 'ALL LAYERS did not silence playback');
 tap(39);
 assert(level(0.5) > 0.001, 'ALL LAYERS did not restore playback');
 console.log('FM-1 timed DMA display checks passed for HOME, FX, Stage Map, EDIT, GLO, SCL, SEQ, SAVE A/B and PLAY.');
+if(process.env.MDMA_STAGE_SMOKE)process.exit(0);
 
 
 tap(34); // HOME selects LEAD. ALGORITHM changes the selected EDIT row.

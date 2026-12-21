@@ -1,13 +1,13 @@
 # Roadmap
 
-## MDMA 0.9.6 test priorities
+## MDMA 0.9.9 test priorities
 
 1. Run the [short device checklist](hardware.md) on a backed-up FM-1. Confirm speech intelligibility and distinguish the boot click from the generated phrase with Silent Startup.
 2. Exercise Sample, Vocal, MIDI Monitor and all three skins during playback. Retest the Radio crash and reconnection with a local file before the live stations.
 3. Follow the [AC791N engineering notes](ac791n.md). Measure actual sample clock drift, tail latency and stack use before considering an FFT analyzer or accelerator work. Preserve the existing pin and flash layouts.
 4. Keep the official 0.8.5 available until hardware sign-off and a separate release decision.
 
-## Hardware follow-up for 0.9.6
+## Hardware follow-up for 0.9.9
 
 1. Retest the RC5 and RC7 Radio crashes with the [device checklist](hardware.md). Check both wireless startup paths and the GLO shortcut and panel lights. Start with a local file, then a live station, then a groove. Record any fault codes. Repeat MIDI Learn and the Wi-Fi keyboard, which had separate reset reports on RC2.
 2. Verify each [native section](advanced.md#sections) on the device. Track missing functions separately from features awaiting physical tests. Recheck memory and audio deadlines under load.

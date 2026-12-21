@@ -1,6 +1,8 @@
 # MDMA guides
 
-**[MDMA 0.9.6 test build](../downloads/v0.9.6/README.md)** · [Stable 0.8.5](../downloads/v0.8.5/README.md) · [Install](install.md)
+**0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
+
+**[MDMA 0.9.6 public archive](../downloads/v0.9.6/README.md)** · [Stable 0.8.5](../downloads/v0.8.5/README.md) · [Install](install.md)
 
 [Home](../README.md) · [Source and licenses](licenses.md) · [Downloads](../downloads/README.md) · [Security and privacy](../.github/SECURITY.md)
 
