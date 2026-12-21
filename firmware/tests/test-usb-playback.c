@@ -25,7 +25,7 @@ int usb_test_taking(void) { return usb_take.tap.armed || mdma_usb_taking(); }
 void mdma_usb_input_frame(uint32_t epoch, unsigned valid, int16_t l, int16_t r)
 {
     ++callbacks;
-    if (capture_pending && !input_epoch_set) { input_epoch = epoch; input_epoch_set = 1; }
+    if (capture_pending && !input_started) { input_epoch = epoch; input_started = 1; }
     bank_frame(valid && epoch == input_epoch,l,r);
     sources[USB_IN] = (Input){{{l, r}}, epoch, valid};
     input_record(&usb_take, sources);
@@ -97,6 +97,26 @@ static void feed_bank(int sign)
     usb.suspended=!sign;
     mdma_usb_mix(bus,256,4096);
     usb.suspended=0;
+}
+
+static void test_dropped_packet(unsigned bytes)
+{
+    Take *original = active_take;
+    unsigned revision = creative_wave_revision();
+    assert(creative_capture_bar(240, 0));
+    feed_bank(-1);
+    assert(capture_progress == 256);
+    if (bytes == 180) {
+        while (mdma_usb_write - mdma_usb_read <= 1024 - 45) packet(180);
+    }
+    uint32_t written = mdma_usb_write;
+    packet(bytes);
+    assert(mdma_usb_write == written);
+    feed_bank(-1);
+    assert(!capture_pending && active_take == original);
+    assert(creative_wave_revision() == revision);
+    feed_bank(1);
+    assert(!capture_pending);
 }
 
 static void test_usb_take(void)
@@ -220,6 +240,8 @@ int main(void)
     mdma_usb_level=0;
     creative_input_set(2);
     test_receiver_bank(feed_bank);
+    test_dropped_packet(180); /* no room for the complete packet */
+    test_dropped_packet(179); /* incomplete stereo frame */
 #endif
     return 0;
 }

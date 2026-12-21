@@ -805,7 +805,7 @@ static void panel_scan_knobs(void)
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(delta && session_fx_state==SESSION_FX_PENDING)session_fx_commit();
-            if(delta && (creative_ready() || session_effect_bank()!=ADV_COUNT)){
+            if(delta){
                 reader_knob(k);
                 if(!session_effect_turn(POST_SAMPLE,k,delta))sample_mix_turn(k,delta);
                 panel_show();
@@ -1437,13 +1437,19 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(!sample_list() && page!=PAGE_MIX_TOOLS)sample_focus=false;
     if(sample_list() && b && !view_key){
         if(!creative_ready()){
-            if(b==(1u<<BTN_SEL) || b==edit_key){
+            bool recording=creative_state()==CREATIVE_CAPTURE;
+            if(!recording && (b==(1u<<BTN_SEL) || b==edit_key)){
                 panel_wireless_shortcut(ADV_RADIO);
                 radio_back=RADIO_BACK_LIST;
                 return false;
             }
             if(b==(1u<<BTN_SEQ) || b==(1u<<BTN_PLAY)){
-                panel_feedback("REC OPENS CAPTURE");
+                panel_feedback(recording?"EDIT RETURNS TO CAPTURE":"REC OPENS CAPTURE");
+                return false;
+            }
+            if(recording && (b==(1u<<BTN_SEL) || b==edit_key || b==(1u<<BTN_REC))){
+                stage_enabled=false;
+                sample_open(SAMPLE_CAPTURE);
                 return false;
             }
         }

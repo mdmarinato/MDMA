@@ -11,7 +11,7 @@ static volatile unsigned mdma_usb_level; /* host playback %, muted until request
 static uint32_t mdma_usb_dma[257] __attribute__((aligned(32)));
 static uint32_t mdma_usb_ring[1024];
 static volatile uint32_t mdma_usb_write, mdma_usb_read, mdma_usb_epoch;
-static volatile uint8_t mdma_usb_alt;
+static volatile uint8_t mdma_usb_alt, mdma_usb_gap;
 
 static void mdma_usb_stream(unsigned alt)
 {
@@ -40,6 +40,9 @@ static void mdma_usb_receive(void)
             mdma_usb_ring[(w + i) & 1023] = mdma_usb_dma[i];
         RING_PUBLISH();
         mdma_usb_write = w + bytes / 4;
+    } else {
+        /* Discarded PCM breaks a take even if the FIFO never runs dry. */
+        mdma_usb_gap = 1;
     }
     csr = (csr & ~0x164u) | 0x10u;
     sie_wr(S_RXCSR1, csr & 255);
@@ -60,6 +63,13 @@ static void mdma_usb_mix(int32_t *out, uint32_t n, int32_t master)
     uint32_t id = mdma_usb_epoch, w = mdma_usb_write, r = mdma_usb_read;
     unsigned level = mdma_usb_level;
     int taking = mdma_usb_taking();
+    if (mdma_usb_gap) {
+        mdma_usb_gap = 0;
+        if (taking) {
+            mdma_usb_input_frame(id, 0, 0, 0);
+            taking = 0;
+        }
+    }
     if ((!level && !taking) || id != epoch || !mdma_usb_alt ||
         !usb.config || !usb.up || usb.suspended) {
         if (taking) mdma_usb_input_frame(id, 0, 0, 0);

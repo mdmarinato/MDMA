@@ -275,7 +275,35 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   turn(3,-1);assert.deepEqual(deck(),off);capture('sample-usb');
   turn(2,-1);turn(2,-1);assert.deepEqual(input(),radio);
   tap(8);assert.deepEqual(empty,area(6,154,228,36));
-  console.log('Sample EMPTY, Radio, Capture, input, deck and return passed.');
+  tap(4); // SOUND can be adjusted before the first recording.
+  const levelCard=()=>area(8,210,55,26);
+  const original=levelCard();
+  turn(2,-40);
+  assert.notDeepEqual(levelCard(),original,'Empty SAMPLE ignored SOUND level');
+  capture('sample-sound');
+  x.fm1_key(7,1);level(.7);capture('sample-sound-help');
+  x.fm1_key(7,0);level(.3);tap(4);
+
+  // Start the groove on a synth strip, then move the deck to Bluetooth
+  // with no receiver. HOME must keep the balance and its visible warning.
+  turn(0,1);tap(12);turn(0,-1);
+  assert(level(.5)>.001,'Missing local mix before DECK');
+  const context=()=>area(63,25,64,11);
+  const ordinary=context();
+  tap(13);turn(3,101,1.4);tap(8);level(.3);
+  const warning=context();
+  assert.notDeepEqual(warning,ordinary,'Missing DECK context');
+  for(const view of ['list','map','mixer']){
+    assert.equal(level(.5),0,'HOME changed DECK balance in '+view);
+    assert.deepEqual(context(),warning,'Missing DECK context in '+view);
+    capture('deck-'+view);
+    tap(8);
+  }
+  tap(13);turn(3,-101,1.4);
+  assert(level(.5)>.001,'DECK OFF failed to restore the local mix');
+  tap(8);level(.3);
+  assert.deepEqual(context(),ordinary,'Stale DECK context');
+  console.log('SAMPLE input, SOUND, DECK routing, warning and recovery passed.');
   process.exit(0);
 }
 if(process.env.MDMA_VOCAL_SEQ_SMOKE){

@@ -140,6 +140,14 @@ static void sample_layer(void)
     assert(creative_input()==2 && creative_deck()==1);review();
     enc[ENC_KNOB2]=50;panel_scan_knobs();assert(creative_deck()==51);review();
     enc[ENC_KNOB2]=70;panel_scan_knobs();assert(creative_deck()==101);review();
+    press(BTN_HOME);assert(sample_list());
+    const unsigned views[]={PAGE_HOME,PAGE_STAGE,PAGE_MIX};
+    for(unsigned i=0;i<3;i++){
+        page=views[i];stage_enabled=page==PAGE_STAGE;
+        creative_mock_waiting=true;review();
+        creative_mock_waiting=false;review();
+    }
+    press(BTN_EDIT);assert(sample_editor() && sample_bank==SAMPLE_CAPTURE);
     creative_mock_state=CREATIVE_LIVE;
     enc[ENC_KNOB1]=-20;enc[ENC_KNOB2]=-128;panel_scan_knobs();
     assert(!creative_input() && !creative_deck());review();

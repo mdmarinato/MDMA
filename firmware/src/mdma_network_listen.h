@@ -60,13 +60,6 @@ static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *
     audio_write(p,n);
 }
 
-static void capture_source_lost(void)
-{
-    if(!capture_pending)return;
-    capture_lost=1;
-    capture_pending=bar_armed=bar_start=0;
-}
-
 /* Both taps run after the network mixer on the same DAC interrupt. A
  * valid zero is silence, while a missing frame invalidates the entire take.
  * Preserve the downbeat offset until the selected tap reaches that frame. */
@@ -89,7 +82,7 @@ void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r)
 void mdma_usb_input_frame(uint32_t epoch,unsigned valid,int16_t l,int16_t r)
 {
     if(!mdma_usb_taking())return;
-    if(!input_epoch_set){input_epoch=epoch;input_epoch_set=1;input_preroll=0;}
+    if(!input_started){input_epoch=epoch;input_started=1;input_preroll=0;}
     input_frame(valid && epoch==input_epoch,l,r);
 }
 

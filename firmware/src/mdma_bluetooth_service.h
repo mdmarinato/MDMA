@@ -4,7 +4,6 @@
 static volatile uint8_t bt_enabled;
 static uint32_t pairing_at;
 static unsigned bt_mix_gain;
-static unsigned bt_take_live;
 /* The receiver knows addresses, not phone names. Show only a short suffix.
  * Pairing keys and addresses never leave the receiver. */
 int mdma_bt_device(unsigned index,char id[5])
@@ -80,17 +79,17 @@ void mdma_bt_poll(void)
 
 /* This service is compiled by the receiver TU and its host fixture.
  * These calls use the same IRQ and never advance the FIFO a second time. */
-extern int mdma_bt_taking(void);
+extern int mdma_bt_begin_block(int primed);
 extern unsigned mdma_deck_b(void);
 extern void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r);
 
 void mdma_bt_mix(int32_t *out,uint32_t n)
 {
     if(!n)return;
-    int taking=mdma_bt_taking();
+    int taking=mdma_bt_begin_block(btr_primed);
     if(!bt_enabled || !mdma_bt_connected()){
         if(taking)mdma_bt_input_frame(0,0,0);
-        bt_take_live=bt_mix_gain=0;
+        bt_mix_gain=0;
         if(bt_enabled){
             btr_r=btr_w;
             btr_phase=btr_primed=btr_servo=0;
@@ -99,17 +98,12 @@ void mdma_bt_mix(int32_t *out,uint32_t n)
     }
     uint32_t r=btr_r,w=btr_w;
     if(!btr_primed){
-        /* The receiver resets priming on a new session. Even a completely
-         * refilled queue must not splice that session into an active take. */
-        if(taking && (bt_take_live || w-r<BTR_TARGET)){
-            mdma_bt_input_frame(0,0,0);
-            taking=0;
+        if(w-r<BTR_TARGET){
+            if(taking)mdma_bt_input_frame(0,0,0);
+            return;
         }
-        bt_take_live=0;
-        if(w-r<BTR_TARGET)return;
         btr_primed=1;
     }
-    bt_take_live=taking;
     unsigned target=mdma_deck_b();
     if(target>2048)target=2048;
     unsigned gain=bt_mix_gain;
@@ -121,7 +115,6 @@ void mdma_bt_mix(int32_t *out,uint32_t n)
     while(n--){
         if(w-r<2){
             if(taking)mdma_bt_input_frame(0,0,0);
-            bt_take_live=0;
             r=w;btr_primed=0;btr_phase=0;break;
         }
         const int16_t *a=btr_pcm[r&(BTR_RING-1)],*b=btr_pcm[(r+1)&(BTR_RING-1)];

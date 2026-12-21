@@ -21,6 +21,7 @@ static inline unsigned creative_limit(unsigned k)
 unsigned creative_input(void);
 void creative_input_set(unsigned source);
 int mdma_bt_taking(void);
+int mdma_bt_begin_block(int primed);
 int mdma_usb_taking(void);
 void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r);
 void mdma_usb_input_frame(uint32_t epoch,unsigned valid,int16_t l,int16_t r);
@@ -43,7 +44,7 @@ static inline unsigned creative_input(void){return creative_preview_input;}
 static inline void creative_input_set(unsigned source){if(source<=2)creative_preview_input=source;}
 static unsigned creative_preview[CREATIVE_KNOBS]=CLIP_DEFAULTS;
 #ifdef MDMA_CREATIVE_UI_TEST
-static bool creative_mock_ready,creative_mock_bar;
+static bool creative_mock_ready,creative_mock_bar,creative_mock_waiting;
 static unsigned creative_mock_state;
 static inline int creative_action(unsigned action)
 {
@@ -64,10 +65,11 @@ static inline int creative_action(unsigned action){return action==CREATIVE_LIVE 
 static inline int creative_capture_bar(unsigned bpm,int wait){(void)bpm;(void)wait;return 0;}
 #ifdef MDMA_CREATIVE_UI_TEST
 static inline int creative_bar(void){return creative_mock_bar;}
+static inline int creative_bar_waiting(void){return creative_mock_waiting;}
 #else
 static inline int creative_bar(void){return 0;}
-#endif
 static inline int creative_bar_waiting(void){return 0;}
+#endif
 static inline int creative_source_lost(void){return 0;}
 static inline int creative_midi_chop(unsigned note,unsigned velocity){(void)note;(void)velocity;return 0;}
 #ifdef MDMA_CREATIVE_UI_TEST
@@ -110,7 +112,7 @@ static volatile unsigned capture_pending;
 static volatile unsigned capture_lost;
 static unsigned bar_start;
 static volatile unsigned capture_input;
-static unsigned input_remaining, input_epoch_set, input_preroll;
+static unsigned input_remaining, input_started, input_preroll;
 static uint32_t input_epoch;
 unsigned creative_input(void){return capture_input;}
 void creative_input_set(unsigned source)
@@ -125,6 +127,25 @@ void creative_input_set(unsigned source)
     plat_unlock(mask);
 }
 int mdma_bt_taking(void){return capture_pending && capture_input==1;}
+static void capture_source_lost(void)
+{
+    if(!capture_pending)return;
+    capture_lost=1;
+    capture_pending=bar_armed=bar_start=0;
+}
+
+/* A new arm owns its own continuity state, even if it happened between
+ * two mixer callbacks. A receiver reset only invalidates an ongoing take. */
+int mdma_bt_begin_block(int primed)
+{
+    if(!mdma_bt_taking())return 0;
+    if(input_started && !primed){
+        capture_source_lost();
+        return 0;
+    }
+    input_started=1;
+    return 1;
+}
 int mdma_usb_taking(void){return capture_pending && capture_input==2;}
 static unsigned capture_frames, capture_follow, capture_period, capture_count;
 static int capture_sum;
@@ -243,7 +264,7 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait)
         return 0;
     }
     if(action==CREATIVE_CAPTURE){
-        input_remaining=input_epoch_set=0;
+        input_remaining=input_started=0;
         /* A muted USB monitor starts with an empty two-block jitter queue. */
         input_preroll=capture_input==2?4:0;
         capture_frames=bar_frames;

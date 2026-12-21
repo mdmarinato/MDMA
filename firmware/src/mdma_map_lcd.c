@@ -132,7 +132,7 @@ static void panel_stage(void)
         state[layer]=map_strip(layer,i);
         if(list_selected(layer))focus=i;
     }
-    shown_sample=creative_state();shown_sample_ready=creative_ready();shown_vocal=vocal_list_active();
+    shown_sample=creative_state();shown_sample_waiting=creative_bar_waiting();shown_sample_ready=creative_ready();shown_vocal=vocal_list_active();
     panel_header("MAP",display_palette->accent);
     panel_play_context(map_static?"STATIC VIEW":"LIVE VIEW");
     cv_rect(5, 55, 230, 151, PANEL_ROW);

@@ -149,6 +149,10 @@ static void reader_begin(const char *title)
     }
     if(help_visible)return;
     if(safe_boot)reader_word("Safe mode. Writes disabled.");
+    if(mix_page() && !vocal_typing && !mix_calibration && creative_deck()){
+        reader_word("Deck Bluetooth");reader_number(creative_deck()-1);
+        reader_word("percent. List, Sample, Record, knob 2.");
+    }
     if(vocal_list()){
         if(vocal_typing){
             reader_word("City draft");
@@ -165,6 +169,12 @@ static void reader_begin(const char *title)
     }
     if(sample_list()){
         reader_word("Sample");
+        if(creative_state()==CREATIVE_CAPTURE){
+            reader_word(creative_bar_waiting()?"Waiting for downbeat.":"Recording.");
+            reader_word("Edit returns to Capture.");
+            reader_word(bank_names[knob_bank]);
+            return;
+        }
         if(!creative_ready()){
             reader_word(page==PAGE_STAGE?"Empty. Sel toggles static view, record opens Scope. Edit opens Radio.":
                         page==PAGE_MIX?"Empty. Sel opens Mix, record opens Store. Edit opens Radio.":

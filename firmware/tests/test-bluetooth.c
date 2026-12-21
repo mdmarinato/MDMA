@@ -50,10 +50,10 @@ unsigned mdma_deck_b(void){return balance;}
 #include "input.h"
 #include "input-bank.h"
 static unsigned observe;
-static int test_taking(void){return observe || mdma_bt_taking();}
-#define mdma_bt_taking test_taking
+static int test_begin_block(int primed){return observe || mdma_bt_begin_block(primed);}
+#define mdma_bt_begin_block test_begin_block
 #else
-int mdma_bt_taking(void){return 0;}
+int mdma_bt_begin_block(int primed){(void)primed;return 0;}
 void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r)
 {
     (void)valid;(void)l;(void)r;
@@ -89,6 +89,43 @@ static void feed_bank(int sign)
         btr_pcm[j][1]=8000*sign;
     }
     mdma_bt_mix(bus,256);
+}
+
+/* The real receiver resets its interpolator when the phone reconnects.
+ * Supply a full new queue before the next DAC callback. */
+static void restart_receiver(unsigned rate)
+{
+    btr_r=btr_w;
+    btr_primed=btr_phase=btr_servo=0;
+    btr_rate=rate;
+}
+
+static void test_bt_reconnect(unsigned rate)
+{
+    Take *original=active_take;
+    unsigned revision=creative_wave_revision();
+    assert(creative_capture_bar(240,0));
+    feed_bank(1);
+    assert(capture_progress==256);
+    restart_receiver(rate);
+    feed_bank(-1);
+    assert(!capture_pending && active_take==original);
+    assert(creative_wave_revision()==revision);
+    feed_bank(-1);
+    assert(!capture_pending);
+
+    /* A musician who explicitly cancels and rearms before the next
+     * callback is requesting the new session, not continuing the old one. */
+    assert(creative_capture_bar(240,0));
+    feed_bank(1);
+    assert(capture_progress==256);
+    assert(creative_action(CREATIVE_CANCEL));
+    restart_receiver(rate);
+    assert(creative_capture_bar(240,0));
+    feed_bank(-1);
+    assert(capture_pending && capture_progress==256);
+    assert(creative_action(CREATIVE_CANCEL));
+    assert(active_take==original && creative_wave_revision()==revision);
 }
 
 static void test_bt_input(unsigned rate)
@@ -254,6 +291,8 @@ int main(void){
     test_bt_input(48000);
     creative_input_set(1);
     test_receiver_bank(feed_bank);
+    test_bt_reconnect(44100);
+    test_bt_reconnect(48000);
 #endif
     for(unsigned i=0;i<BTR_RING;i++){
         btr_pcm[i][0]=8192;btr_pcm[i][1]=-8192;

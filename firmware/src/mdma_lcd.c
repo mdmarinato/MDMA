@@ -534,6 +534,12 @@ static void panel_play_context(const char *idle)
     const unsigned all=63u, mask=listen_mask&all;
     if(mask==all){
         if(fill_active || fill_queued)panel_fill_banner(95,34,ALIGN_CENTER);
+        else if(creative_deck() && !mix_calibration){
+            char balance[12]="DECK BT ";
+            panel_uint(balance+8,creative_deck()-1);
+            panel_context(balance,ALERT);
+        }else if(sample_list() && creative_state()==CREATIVE_CAPTURE)
+            panel_context(creative_bar_waiting()?"WAITING":"RECORDING",ALERT);
         else panel_context(gesture_active || live_ready?"ALL LAYERS":idle,PANEL_OFF);
         return;
     }
@@ -549,7 +555,7 @@ static unsigned panel_scene(void)
 }
 
 static unsigned shown_sample;
-static bool shown_sample_ready;
+static bool shown_sample_ready,shown_sample_waiting;
 static bool shown_vocal;
 static bool vocal_list_active(void)
 {
@@ -577,7 +583,7 @@ static void panel_home(void)
     panel_play_context(vocal_list()?vocal_modes[vocal_mode]:sample_list()?
         (!creative_ready()?"REC INPUT":creative_bar()?"LOOP":sample_modes[sample_pattern.mode]):take_active?(take_steps?"RECORDING":"PLAY KEYS"):
         sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":"");
-    shown_sample=creative_state();
+    shown_sample=creative_state();shown_sample_waiting=creative_bar_waiting();
     shown_sample_ready=creative_ready();
     shown_vocal=vocal_list_active();
     for (unsigned i=0;i<LIST_COUNT;++i) {
@@ -599,7 +605,8 @@ static void panel_home(void)
             name=sample?"SAMPLE":"VOCAL";
             muted=!post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
             on=sample?creative_playing(shown_sample):shown_vocal;
-            state=sample && !shown_sample_ready?"EMPTY":on && !muted?"ON":"OFF";
+            state=sample && shown_sample==CREATIVE_CAPTURE?(shown_sample_waiting?"WAIT":"REC"):
+                sample && !shown_sample_ready?"EMPTY":on && !muted?"ON":"OFF";
             variation=!sample?vocal_mode:!shown_sample_ready?8u:creative_bar()?0u:sample_pattern.mode;
         }
         const uint16_t accent=list_ink(layer), ink=on && !muted?C_WHITE:PANEL_OFF;
@@ -1021,7 +1028,7 @@ static void panel_mix_page(void)
         return;
     }
     static const char *const tags[]={"DRM","BAS","AMB","PLK","LEAD","SPK","VOC","SMP"};
-    shown_sample=creative_state();shown_sample_ready=creative_ready();shown_vocal=vocal_list_active();
+    shown_sample=creative_state();shown_sample_waiting=creative_bar_waiting();shown_sample_ready=creative_ready();shown_vocal=vocal_list_active();
     for(unsigned strip=0;strip<LIST_COUNT;++strip){
         unsigned l=list_layer(strip);
         int x=8+strip*28;
@@ -1304,7 +1311,7 @@ static void panel_render(void)
     /* Wi-Fi and Radio update on state changes. Repainting even a static
      * login would tie up the LCD for about 77 ms every half second. */
     if((page==PAGE_HOME || page==PAGE_FX || (page==PAGE_STAGE && !motion_menu) || (page==PAGE_MIX && !mix_calibration)) && !vocal_typing &&
-       (shown_sample!=creative_state() || shown_sample_ready!=!!creative_ready() || shown_vocal!=vocal_list_active()))panel_dirty=true;
+       (shown_sample!=creative_state() || shown_sample_waiting!=!!creative_bar_waiting() || shown_sample_ready!=!!creative_ready() || shown_vocal!=vocal_list_active()))panel_dirty=true;
     bool battery_view=page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_BATTERY;
     if(battery_view && battery_poll(fm1_ms))panel_dirty=true;
     bool wireless_page=advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO);
