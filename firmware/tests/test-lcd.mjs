@@ -133,8 +133,10 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   // The 15-pixel mark follows INTRO and repeats on the selected BASS row.
   const mark=()=>area(92,5,15,16);
   const prism=mark();
-  assert(prism.includes(0xffff) && new Set(prism).size>=5,'Missing prism or split rays');
-  assert.equal(pixel(66,67),0,'Missing prism on the selected strip');
+  assert(!prism.includes(0xffff) && new Set(prism).size===4,'Missing three prism waves');
+  assert.equal(pixel(92,5),0,'Unexpected prism triangle');
+  assert(pixel(106,5) && pixel(106,20),'Prism waves must reach Fractal bounds');
+  assert.equal(pixel(66,63),0,'Missing prism wave on the selected strip');
   turn(0,-2);capture('vocal');
   tap(6);capture('vocal-editor');
   tap(13);tap(1);turn(0,1);tap(1);capture('vocal-ab');
