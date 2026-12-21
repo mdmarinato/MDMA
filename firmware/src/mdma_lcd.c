@@ -44,9 +44,23 @@ enum { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT };
 #include "mdma_access.h"
 #include "mdma_background.h"
 
+static bool wallpaper_page(void)
+{
+    return !vocal_typing && (page==PAGE_HOME || page==PAGE_FX || page==PAGE_STAGE);
+}
+
+/* The positive/negative pair preserves text contrast and existing skin
+ * geometry, including narrow live meter and transport updates. */
+static void wallpaper_polarity(void)
+{
+    if(wallpaper_style==WALL_LIGHT && wallpaper_page())
+        for(unsigned i=0;i<(unsigned)(cv_w*cv_h);i++)cv_px[i]^=0xffffu;
+}
+
 /* Preserve the canvas before cv_begin reuses it for a partial update. */
 static void panel_blit(int x,int y)
 {
+    wallpaper_polarity();
 #ifdef MDMA_TARGET
     mirror_region(x,y,cv_w,cv_h,cv_px);
 #endif
@@ -716,7 +730,7 @@ static void panel_global(void)
     static const char *const names[GLO_COUNT]={
         "BPM RELEASE","CLOCK","SWING","BASS MODE","LEAD MODE","SKIN","CITY COLOR",
         "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES",
-        "SCREEN SAVER","IDLE TIME","ANIMATION SPEED","COLORS","SILENT STARTUP","START SAVER",
+        "SCREEN SAVER","IDLE TIME","ANIMATION SPEED","COLORS","SAVER STYLE","WALLPAPER","SILENT STARTUP","START SAVER",
         "RECORD MONITOR","MIDI LEARN","ADVANCED"};
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
     const uint16_t colour = panel_city_colour(active_city);
@@ -760,6 +774,8 @@ static void panel_global(void)
     }
     static const char *const speed[]={"SLOW","NORMAL","FAST"};
     static const char *const colors[]={"ORIGINAL","CITY","RANDOM"};
+    static const char *const styles[]={"TYPE","LOGO","CUSTOM"};
+    static const char *const walls[]={"DARK","LIGHT","CUSTOM"};
     char minutes[12];
     memcpy(panel_uint(minutes,idle_minutes[saver_time])," MIN",5);
     const char *const values[GLO_COUNT]={
@@ -767,7 +783,7 @@ static void panel_global(void)
         global_bass?"ALIEN":"HOLD",global_lead?"ALIEN":"HOLD",
         skin_names[panel_skin],palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
         reset_all_cities?"ALL CITIES":"CURRENT CITY",
-        saver_on?"ON":"OFF",minutes,speed[saver_speed],colors[saver_color],
+        saver_on?"ON":"OFF",minutes,speed[saver_speed],colors[saver_color],styles[saver_style],walls[wallpaper_style],
         silent_startup?"[X] ON":"[ ] OFF","OCT+",
         record_monitor?"ON":"OFF","OCT+","OCT+"};
     /* Titles belong to the visible rows and never take a SELECT detent.
@@ -785,6 +801,12 @@ static void panel_global(void)
         else if(global_row==GLO_SILENT)hint=silent_startup?"SILENT    ALGORITHM ENABLE VOICE":"SPOKEN INTRO    ALGORITHM MUTE";
         else if(global_row==GLO_DELAY)hint="ALGORITHM SET MINUTES WITHOUT INPUT";
     }
+#if MDMA_NETWORK
+    if((global_row==GLO_STYLE && saver_style==SAVER_CUSTOM) ||
+       (global_row==GLO_WALLPAPER && wallpaper_style==WALL_CUSTOM)){
+        if(!hub_background() && !safe_boot && !display_error && !preferences_pending)hint="UPLOAD A CUSTOM IMAGE IN HUB";
+    }
+#endif
     if(global_row==GLO_LAUNCH)hint="OCT+ START    ANY CONTROL WAKE";
     if(global_row==GLO_MONITOR)hint=record_monitor?"ALGORITHM   HEAR KEYS ON RECORD":"ALGORITHM   RECORD KEYS SILENTLY";
     if(global_row==GLO_ADVANCED)hint="OCT+ OPEN ADVANCED";
@@ -1084,7 +1106,7 @@ static void panel_tools(void)
     static const char *const tools[MIX_TOOL_COUNT]={"LEVELS","SCOPE","SPACE / FX","STORE MIX A",
         "RECALL MIX A","STORE MIX B","RECALL MIX B","ENCODER TEST"};
     static const char *const targets[]={"VOLUME","PAN","FILTER","RESONANCE","REVERB","DELAY","PHASER","DRIVE"};
-    panel_header(midi?"MIDI":"MIX MENU",colour);
+    panel_header(midi?"MIDI":"MIX.MENU",colour);
     panel_context(midi?"LEARN":"OCT- BACK",PANEL_OFF);
     for(unsigned i=0;i<8;i++){
         const int y=44+21*i;
@@ -1134,7 +1156,7 @@ static void panel_render(void)
     static uint32_t full_at;
     static bool initial_draw = true, last_saving;
     if(panel_dirty)display_palette=city_palette(active_city);
-    const bool show_help=glo_held && fm1_ms-glo_at>=HELP_HOLD_MS && !panel_modal();
+    const bool show_help=glo_held && !glo_shortcut_used && fm1_ms-glo_at>=HELP_HOLD_MS && !panel_modal();
     if(show_help!=help_visible){help_visible=show_help;panel_dirty=true;}
     if(help_visible || fx_picker){
         if((visible_beat<16)!=panel_running())panel_dirty=true;
@@ -1244,7 +1266,7 @@ static void panel_render(void)
     const unsigned rows = header_only ? 38u : 240u;
     cv_begin(240, rows, PANEL_BG);
 #if defined(MDMA_TARGET) && MDMA_NETWORK
-    if(page==PAGE_HOME || page==PAGE_FX || page==PAGE_STAGE)
+    if(wallpaper_style==WALL_CUSTOM && wallpaper_page())
         background_draw(cv_px,rows,hub_background());
 #endif
     if(panel_skin==SKIN_CLASSIC)panel_box(0, 0, 240, 240, panel_city_colour(active_city));
@@ -1263,6 +1285,7 @@ static void panel_render(void)
     case PAGE_MIX_TOOLS: case PAGE_MIDI: panel_tools(); break;
     }
     reader_finish();
+    wallpaper_polarity();
     mirror_region(0,0,240,rows,cv_px);
     for (unsigned row = 0; row < rows; row += 40u)
         lcd_blit(0, row, 240, rows - row < 40u ? rows - row : 40u, cv_px + 240u * row);
