@@ -45,6 +45,12 @@ def page_response():
     html = (HERE / "index.html").read_bytes()
     if html.count(b"MDMA_SPLASH") != 1:
         raise ValueError("Missing splash slot")
+    # Keep developer comments in source without spending the TCP send window
+    # on them. This safe subset has no multiline JavaScript string literals.
+    opening, script, closing = re.split(rb"(<script>|</script>)", html)[::2]
+    if b"`" not in script:
+        script = re.sub(rb"(?m)^[ \t]*//[^\n]*\n|^[ \t]+", b"", script)
+        html = opening + b"<script>" + script + b"</script>" + closing
     html = html.replace(b"MDMA_SPLASH", base64.b64encode(splash()))
     # One GET, compressed on the build host. Fix time and OS in the gzip header.
     payload = bytearray(gzip.compress(html, compresslevel=9, mtime=0))
