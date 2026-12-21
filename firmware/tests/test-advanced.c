@@ -177,6 +177,8 @@ static void city_sessions(void)
     press(BTN_EDIT);press(BTN_REC);press(BTN_OCT_UP);
     assert(vocal_typing && !strcmp(vocal_draft,"A"));
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(!active_city && !strcmp(vocal_draft,"A"));
+    enc[ENC_PRESETS]=1;panel_scan_knobs();
     assert(active_city==2 && vocal_typing && !strcmp(vocal_draft,VOCAL_DEFAULT_TEXT));
     press(BTN_REC);enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);
     enc[ENC_PRESETS]=-1;panel_scan_knobs();
@@ -185,6 +187,10 @@ static void city_sessions(void)
     for(unsigned k=0;k<4;k++)enc[ENC_KNOB1+k]=1;
     panel_scan_knobs();
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(!active_city && vocal_mode==VOCAL_BEAT);
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    assert(!active_city && vocal_mode==VOCAL_LOOP);
+    enc[ENC_PRESETS]=1;panel_scan_knobs();
     assert(active_city==2 && vocal_mode==VOCAL_ONCE && vocal_control[0]==60);
     press(BTN_EDIT);
     assert(!strcmp(vocal_draft,"B") && vocal_pick==1);
@@ -193,7 +199,7 @@ static void city_sessions(void)
     press(BTN_EDIT);press(BTN_REC);press(BTN_OCT_DOWN);
     press(BTN_EDIT);assert(!strcmp(vocal_draft,"B"));press(BTN_OCT_DOWN);
     groove_enabled=3;
-    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    enc[ENC_PRESETS]=-1;panel_scan_knobs();
     assert(active_city==2 && queued_city==0 && !strcmp(vocal_text,"B"));
     ++city_switch_serial;panel_city_poll();groove_enabled=0;
     assert(!active_city && !strcmp(vocal_text,"A") && vocal_mode==VOCAL_LOOP);
@@ -202,14 +208,35 @@ static void city_sessions(void)
     creative_set(0,42);
     sample_pattern.mode=SAMPLE_USER;sample_pattern.hits=5;sample_pattern.pitch[2]=20;
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(!active_city && sample_pattern.mode==SAMPLE_FREE && sample_pattern.hits==5);
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    assert(!active_city && sample_pattern.mode==SAMPLE_USER);
+    enc[ENC_SELECT]=1;panel_scan_knobs();assert(!active_city && vocal_list());
+    enc[ENC_SELECT]=-1;panel_scan_knobs();assert(!active_city && sample_list());
+    enc[ENC_PRESETS]=1;panel_scan_knobs();
     assert(active_city==2 && sample_list() && !sample_pattern.hits && creative_get(0)==96);
     press(BTN_EDIT);assert(sample_editor());
     creative_set(0,35);
     enc[ENC_PRESETS]=-1;panel_scan_knobs();
     assert(!active_city && sample_editor() && sample_pattern.hits==5 && creative_get(0)==42);
     assert(sample_pattern.pitch[2]==20 && sample_pattern.mode==SAMPLE_USER);
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    assert(!active_city && sample_pattern.mode==SAMPLE_DERIVE && sample_editor());
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(!active_city && sample_pattern.mode==SAMPLE_USER);
+    enc[ENC_PRESETS]=1;panel_scan_knobs();
     assert(active_city==2 && creative_get(0)==35 && !sample_pattern.hits);
+    advanced_row=ADV_EQ;advanced_detail=true;router_extra=1;
+    unsigned sample_mode=sample_pattern.mode;
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(active_city==2 && sample_pattern.mode==(sample_mode+1)%3);
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    router_extra=2;
+    unsigned voice_mode=vocal_mode;
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(active_city==2 && vocal_mode==(voice_mode+1)%3);
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    router_extra=0;
     press(BTN_HOME);sample_focus=false;
     panel_reset_city(2);assert(!strcmp(vocal_text,VOCAL_DEFAULT_TEXT) && creative_get(0)==96);
     panel_create_city();assert(active_city==3);
@@ -249,9 +276,16 @@ static void switching(void)
         press(BTN_OCT_UP);
         {
             unsigned layer=selected_layer;
+            unsigned mode=sample_pattern.mode;
             enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+            if(i==ADV_SAMPLER){
+                assert(queued_city==CITY_COUNT && sample_pattern.mode==(mode+1)%3);
+                enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+                assert(sample_pattern.mode==mode);
+                enc[ENC_PRESETS]=1;panel_scan_knobs();
+            }
             assert(queued_city==city_turn(active_city,1) && selected_layer==layer);
-            enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+            enc[i==ADV_SAMPLER?ENC_PRESETS:ENC_ALGORITHM]=-1;panel_scan_knobs();
             assert(queued_city==CITY_COUNT);
         }
         if(i==ADV_BT){
