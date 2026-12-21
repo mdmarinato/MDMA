@@ -553,7 +553,9 @@ static void switching(void)
                 enc[ENC_SELECT]=1;panel_scan_knobs();review();
             }
             press(BTN_OCT_UP);assert(learn_armed);
-            press(BTN_GLO);fm1_ms+=HELP_HOLD_MS+1;release(BTN_GLO);
+            press(BTN_GLO);fm1_ms+=HELP_HOLD_MS+1;
+            used=0;help=1;panel_render();assert(help_visible && learn_armed);
+            help=0;release(BTN_GLO);
             assert(learn_armed && page==PAGE_MIDI);
             enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(learn_armed && queued_city==CITY_COUNT);
             enc[ENC_PRESETS]=1;panel_scan_knobs();assert(learn_armed && queued_city<CITY_COUNT);

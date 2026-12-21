@@ -160,10 +160,11 @@ static void panel_help(void)
         break;
     case PAGE_MIDI:
         title="MIDI";
-        TIP("SELECT","CHOOSE TARGET");
+        TIP("SELECT",learn_armed?"CANCEL AND CHANGE TARGET":"CHOOSE TARGET");
         TIP("PRESETS","CHANGE CITY");
-        TIP("OCT+","LEARN");
-        TIP("OCT-","CANCEL OR GO BACK");
+        if(learn_armed)TIP("WAITING","MOVE A MIDI KNOB");
+        else TIP("OCT+","LEARN");
+        TIP("OCT-",learn_armed?"CANCEL":"BACK");
         TIP("ENV","CLEAR ASSIGNMENT");
         TIP("GLO","GLOBAL");
         break;
@@ -272,8 +273,9 @@ static void panel_help(void)
         TIP("PRESETS","CHANGE CITY");
         if(advanced_row==ADV_CITY_SOUND && advanced_detail){
             TIP("SELECT","BASS, LEAD OR LAYER EDIT");
-            TIP("ALGORITHM","HOLD / ALIEN FOR THIS CITY");
-            TIP("OCT+","OPEN LAYER EDIT");
+            TIP("KNOB 1 / 2","BASS / LEAD");
+            if(city_sound_row==SOUND_EDIT)TIP("OCT+","OPEN LAYER EDIT");
+            else TIP("ALGORITHM","HOLD / ALIEN");
         }else if(advanced_row==ADV_BATTERY){
             TIP("LEVEL","ESTIMATED PERCENTAGE");
             TIP("POWER","CHARGER STATUS");
