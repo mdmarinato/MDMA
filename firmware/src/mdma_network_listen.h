@@ -11,7 +11,7 @@ static volatile uint32_t write_at, read_at;
 static volatile unsigned primed;
 static uint32_t phase, source_ip, last_packet;
 static volatile unsigned listening;
-volatile unsigned mdma_radio_level=100;
+volatile unsigned mdma_radio_level=100,mdma_radio_peak;
 static int radio_gain=4096;
 
 #define MDMA_CREATIVE_IMPLEMENTATION
@@ -65,6 +65,7 @@ static void listen_set(int enabled)
     clip.tone[0]=clip.tone[1]=0;
     read_at=write_at;
     phase=primed=source_ip=listening=0;
+    mdma_radio_peak=0;
     plat_unlock(mask);
     if (enabled) listening=plat_net_udp_open(AUDIO_PORT,receive_audio,0)==0;
 }
@@ -118,6 +119,7 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     if (correction>256) correction=256;
     if (correction< -256) correction= -256;
     uint32_t step=65510+correction;
+    unsigned peak=0;
     for (uint32_t i=0; i<n; ++i) {
         int l=0,right=0;
         if (!primed || fill<2) {
@@ -132,6 +134,11 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
             r+=phase>>16;
             fill-=phase>>16;
             phase&=65535;
+            if(radio){
+                unsigned left=l<0?-l:l, right_peak=right<0?-right:right;
+                if(left>peak)peak=left;
+                if(right_peak>peak)peak=right_peak;
+            }
         }
         if(at==i+1 && sequence && creative_playing(clip_mode)){
             clip.gate=event.hit;
@@ -164,6 +171,11 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         lr[2*i]=l>32767?32767:l< -32768?-32768:l;
         lr[2*i+1]=right>32767?32767:right< -32768?-32768:right;
     }
-    if(radio)radio_gain=heard_gain;
+    if(radio){
+        radio_gain=heard_gain;
+        /* Like the layer meters, measure the source after its level and
+         * before MASTER. Never include Sample, USB playback or Bluetooth. */
+        mdma_radio_peak=(((peak*(unsigned)heard_gain)>>12)*gain)>>12;
+    }
     read_at=r;
 }
