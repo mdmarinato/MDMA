@@ -1,5 +1,7 @@
 # Project status
 
+[RETOMADA · fila atual, skills e próxima rodada](../RETOMADA.md) · `make resume`
+
 ## Resume
 
 - PR 41 · [Native capture audit](revisao-2/auditoria-native.md) · 25415b9 · physical tests pending.

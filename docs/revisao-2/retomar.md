@@ -1,11 +1,11 @@
-# Retomar pelo Dots ou Codex
+# Prompt para Dot ou Codex
 
-Copie o texto abaixo em uma sessão com acesso ao GitHub. A URL da branch é suficiente para localizar os documentos. Em sessões sem ferramentas Git, use a leitura do GitHub e declare quais verificações ficaram pendentes.
+Copie o bloco. Todo o contexto vivo está em [RETOMADA.md](../../RETOMADA.md).
 
 ```text
-Retome MDMA — Entre Frequências, Revisão 2, em https://github.com/mdmarinato/MDMA, branch feature/mdma-revisao-2. Use o HEAD remoto atual. A referência de firmware é v0.9.9 Beta (631b4bc4e947cc3ea88745d1c241439ee144cd0a). Preserve trabalhos locais e use uma cópia separada se necessário.
+Retome https://github.com/mdmarinato/MDMA na branch feature/mdma-revisao-2, PR #41. Confira a ponta remota, preserve edições e leia RETOMADA.md e .agents/skills/fm1-cycle/SKILL.md. Rode make resume REMOTE=1 ou make resume sem rede.
 
-Leia RETOMADA.md, docs/revisao-2/investigacao.md, medicoes.md e auditoria.md na mesma pasta da investigação. Confira o histórico e o diff contra a tag. Consulte docs/mdma-revisao-2.md para a proposta e docs/revisao-2/original.md.txt para o anexo intacto. Os prompts internos são referências para pedidos futuros.
+Execute a primeira tarefa viável da fila. Descubra como músico usando o GLO, reproduza como desenvolvedor e revise como designer. Faça a prova falhar antes de corrigir. Reteste a mesma rota e uma alternativa. Use agentes independentes quando trouxerem cobertura nova. Trabalhe por deltas e registre cada avanço em commit, PR e fila.
 
-Continue pelo PR 41. Leia primeiro docs/revisao-2/auditoria-native.md e depois docs/revisao-2/bancos.md. A implementação de dois bancos, LCD e rede substitui a proposta de take único da investigação. Confira firmware/development.sha256, o andamento dos testes e eventuais medições físicas antes de repetir ensaios. Priorize a integridade do áudio e os testes T09 e T10 com material descartável. Separe host, emulador e aparelho. Não publique, instale ou faça merge sem autorização. Registre a evidência e os limites na branch.
+Repita até a última imagem passar pela revisão independente sem novo ajuste acionável. Se um teste depender do FM-1, registre a lacuna e avance no que puder. Separe Stable 1.0 de Labs. Não instale, publique, crie tag ou faça merge. Entregue em português o que mudou, provas por ambiente, riscos e próximo gesto.
 ```

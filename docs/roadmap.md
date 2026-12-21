@@ -1,5 +1,7 @@
 # Roadmap
 
+[RETOMADA · fila atual, skills e próxima rodada](../RETOMADA.md) · `make resume`
+
 ## Revision 2 · PR 41
 
 Follow the [capture audit](revisao-2/auditoria-native.md). Test recovery and speech, then source isolation and balance. Measure stack and timing before adding history. See [E0–E8](revisao-2/README.md#quadro-de-trabalho).

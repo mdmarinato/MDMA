@@ -21,12 +21,7 @@ check:
 	@sha256sum -c downloads/v*/SHA256SUMS firmware/tests/fixtures/SHA256SUMS
 
 resume:
-	@git log -1 --format='%h %s' 2>/dev/null || true
-	@cat firmware/release.sha256
-	@if test -f firmware/candidate.sha256; then cat firmware/candidate.sha256; fi
-	@if test -f firmware/preview.sha256; then cat firmware/preview.sha256; fi
-	@if test -f firmware/development.sha256; then cat firmware/development.sha256; fi
-	@sed -n '/^## Resume$$/,/^## /p' docs/progress.md | sed '1d;/^## /d;/^$$/d'
+	@python3 tools/retomar.py $(if $(filter 1,$(REMOTE)),--remote)
 
 quick bench:
 	@python3 firmware/tests/run.py $@

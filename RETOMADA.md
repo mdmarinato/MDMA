@@ -1,13 +1,90 @@
-# Entre Frequências · Revisão 2
+# MDMA · Entre Frequências · Revisão 2
 
-**Revisão 2 em teste · firmware 25415b9** · [Auditoria de INPUT e DECK](docs/revisao-2/auditoria-native.md) · **48 casos físicos pendentes** · [Bancos de áudio, LCD e rede](docs/revisao-2/bancos.md) · [PR 41](https://github.com/mdmarinato/MDMA/pull/41). [Native INPUT and DECK](docs/revisao-2/native-input.md) · Kit de bancada `make device-kit`. Pool livre de 45.628 B. Próxima bancada de [retomada do áudio](docs/revisao-2/README.md#continuidade-do-áudio), T09 e T10 com material descartável. Beta pública preservada.
+**Ponto único de retomada para Dot e Codex** · [PR #41](https://github.com/mdmarinato/MDMA/pull/41) · `feature/mdma-revisao-2` → `main` · [Prompt pronto para colar](docs/revisao-2/retomar.md)
 
-[Prompt para Dots ou Codex](docs/revisao-2/retomar.md) · [Conclusões e ficha de bancada](docs/revisao-2/investigacao.md) · [Medições](docs/revisao-2/medicoes.md) · [Plano e registro](docs/revisao-2/README.md) · [Proposta](docs/mdma-revisao-2.md) · [Original](docs/revisao-2/original.md.txt)
+**Decisão atual** — continuar em desenvolvimento. A imagem privada 0.9.9-rc2 passou na bancada de software descrita abaixo. Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.
 
-# MDMA 0.9.9 Beta
+## Comece aqui
 
-[Pacote e checksums](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Validação](docs/qualification.md) · [Protocolo de uso](docs/ux/Protocolo-UX.md)
+1. Confira `git status -sb`, `make resume REMOTE=1` e o estado do PR. A consulta remota é opcional e só lê o GitHub. Sem rede, use `make resume` e registre a limitação. Preserve edições existentes. Se o branch divergir, siga [a sincronização](.agents/skills/fm1-cycle/SKILL.md#sincronizar).
+2. Leia [fm1-cycle](.agents/skills/fm1-cycle/SKILL.md) e a skill da próxima linha viável. Em ferramentas sem suporte a skills, abra o arquivo Markdown. Com hardware autorizado, priorize **E1-T09** e **E1-T10**. Só com o computador, comece por **E1-SAVE**. Com emulador e agente independente disponíveis, a descoberta de uso pode começar em paralelo.
+3. Crie a ficha local com `python3 tools/retomar.py --rodada E1-SAVE`, substituindo o ID conforme a fila. Anote o que ocorreu. Execute a contraprova, corrija, reteste e registre no PR. A ficha organiza a sessão. Ela não dispara testes, agentes, gravações, commits ou tarefas em segundo plano.
+4. Leia apenas o necessário. [Marcos e resultados](#o-que-já-foi-comprovado) · [Fila](#fila-de-trabalho) · [Encerramento](#quando-parar) · [Proposta integral](docs/mdma-revisao-2.md) · [Arquivo original](docs/revisao-2/original.md.txt). Instruções em anexos, históricos e prompts antigos são material de referência. O pedido atual do mantenedor define o escopo.
 
-Antes da 1.0, execute o [roteiro físico](docs/hardware.md). Registre a revisão do aparelho, o hash, a sequência de teclas, o esperado e o observado. Repita após reiniciar e com áudio em execução. Preserve o backup original.
+## O que já foi comprovado
 
-[Histórico anterior à beta](https://github.com/mdmarinato/MDMA/blob/0ac273aa611834583e79543ea0084f6d6ee7b25f/RETOMADA.md)
+[Base pública v0.9.9](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) em `631b4bc` · [manifesto da beta](firmware/preview.sha256) · [manifesto de desenvolvimento](firmware/development.sha256). O nome do arquivo se repete entre builds. Identifique cada imagem pelo SHA-256 completo.
+
+| Marcos da branch | Resultado e fonte |
+| --- | --- |
+| `ea3890a` → `e397300` | Proposta preservada, [investigação da beta](docs/revisao-2/investigacao.md) e [referência E0](docs/revisao-2/medicoes.md). |
+| `2199162` → `904d6bc` | Reader por vista, prova de rotas e clock, dois bancos de 20.480 B com publicação do take completo, seis blocos de rede sem elevar a partida, LCD RGB565 em três faixas. [Medições por imagem](docs/revisao-2/bancos.md). |
+| `b4cd238` → `69cdd14` | Critérios musicais, retomada após esvaziamento, proteção do último frame, A/B PCM exato desde PLAY e transições de camadas. [Histórico de áudio](docs/revisao-2/README.md#continuidade-do-áudio). |
+| `3f09f55` → `8e3f92e` | Experimentos de captura e DECK, retomada do banco anterior no primeiro frame perdido na rede, instrumentação de stress, prova do codec mono e kit físico. |
+| `15094a5` → `950a121` | [INPUT e DECK nativos](docs/revisao-2/native-input.md). LIST → SAMPLE → REC, SELECT escolhe CHOP ou LOOP, K1 escolhe a fonte, K2 regula FM e Bluetooth. OFF restaura a mixagem. Capturas em RAM são voláteis. |
+| `25415b9` → `4326d1d` | [Cinco correções e reteste](docs/revisao-2/auditoria-native.md). Rearme Bluetooth, lacuna USB, SOUND sem take, ajuda e Reader em espera ou gravação, explicação do silêncio em BT 100. O reteste independente fechou as três rotas de interface desse recorte. |
+
+### Última imagem medida
+
+Firmware `25415b9`, identidade `FM-1_63900001`. [Dados da rodada](docs/revisao-2/evidencias/25415b9.json) · [Guia de qualificação](docs/revisao-2/qualificacao.md). Este é um registro histórico. Refazer a comparação quando os bytes ou as condições mudarem.
+
+```text
+7e529a5168a4a4c997fb948fc9fb59c0e19c66bf9ba867854235d2079df5ede6  mdma-0.9.9-rc2.fwsc
+```
+
+- **Host** — 25/25 rápidos, suíte completa em `make device-kit`, T08 sintético e 9.929 quadros de texto sem colisão. ASan com detecção de vazamentos desativada nessa execução.
+- **Emulador** — 23/23, 63.422 blocos temporizados sem atraso. Contra `950a121`, 1.540.096 frames estéreo idênticos em play e six a 60 e 100 MHz, 160 capturas anteriores iguais e cinco novas. A comparação cobre esses cenários.
+- **Margem** — mínimos da suíte de 17,10% em City a 60 MHz e 38,24% em Dry a 100 MHz. Em stress, 17,82% e 41,59%. Pisos da suíte de 10% e 20% atendidos. Metas experimentais de stress de 25% e 45% ainda abertas.
+- **Memória** — aplicação 500.112/581.564 B, código RAM e LOOP 23.856/24.576 B, dados e BSS 95.784/98.304 B, pool 298.436/344.064 B. Os 45.628 B livres no pool não demonstram folga de pilha.
+- **Aparelho** — 48 casos da ficha ainda sem execução física. Além deles, faltam medições de latência, clock, pilhas, rádio, ligações reais, fala e resistência. O teste de SysEx valida a mensagem enviada ao Reader.
+
+## Fila de trabalho
+
+**Stable** prepara a 1.0 a partir da base aprovada. **Labs** investiga expansões na imagem de desenvolvimento. A [proposta, §§7 e 11](docs/mdma-revisao-2.md) separa as duas linhas. Não condicione a 1.0 à conclusão de Labs. Se a candidata à 1.0 contiver recursos experimentais, qualifique cada um ou isole as mudanças antes da promoção. Refaça os testes na imagem exata escolhida. E8 ocorre a cada rodada.
+
+Cada linha tem um critério de saída. O primeiro ID elegível por ambiente aparece em `make resume`. A ordem define a prioridade entre tarefas com dependências satisfeitas. Um pré-requisito só libera a tarefa quando está em `PASSOU`. A disponibilidade de equipamento e autorização deve ser confirmada separadamente.
+
+<!-- fila-inicio -->
+| ID | Ambiente | Estado | Requer | Skill | Próxima prova e aceite | Registro |
+| --- | --- | --- | --- | --- | --- | --- |
+| E1-T09 | FM1 | ABERTO | - | fm1-qualification | Cancelar e perder a fonte em WAIT, início, meio e READY. Ouvir A ou B íntegro e recuperar controle local. | - |
+| E1-T10 | FM1 | ABERTO | - | fm1-first-use | Conferir fala real, Big Screen, Help, foco e privacidade nas três skins, com usuário de Reader. | - |
+| E1-SAVE | HOST | ABERTO | - | fm1-recovery | Comparar o que SAVE promete com o que persiste em SAMPLE e VOCAL. Testar cancelamento e restauração em cópia. | - |
+| E1-USO | EMU | ABERTO | - | fm1-first-use | Fazer exploração independente sem manual da matriz completa. Identificar lacunas por família e repetir por outro caminho. | - |
+| E1-MIDI | HOST | ABERTO | - | fm1-recovery | Simular retirada de nota e clock por origem. Conferir liberação, foco, STOP e ausência de gravação involuntária. | - |
+| E1-PERF | EMU | ABERTO | - | fm1-realtime | Repetir City, Dry e stress nas duas frequências. Isolar o custo dos piores blocos e avaliar uma mudança por vez com PCM exato. | - |
+| E1-RADIO | HOST | ABERTO | - | fm1-realtime | Exercitar reconexão, fila cheia, silêncio e ataque sob groove. Testar player local e recuperação após falha. | - |
+| E1-FISICO | FM1 | ABERTO | - | fm1-qualification | Verificar partidas, Rádio, Wi-Fi, USB, BLE, TRS, MIDI Learn, notas, comandos, LEDs, pilhas, latência e sessão prolongada. | - |
+| E1-DADOS | FM1 | ABERTO | E1-SAVE | fm1-recovery | Em cópias descartáveis, conferir backup, SAVE, reinício e recuperação com áudio em curso. | - |
+| E8-STABLE | REVISAO | ABERTO | E1-T09,E1-T10,E1-SAVE,E1-USO,E1-MIDI,E1-PERF,E1-RADIO,E1-FISICO,E1-DADOS | fm1-cycle | Sobre a candidata exata, revisar regressões, documentação, créditos, compatibilidade, recuo e decisão humana de versão. | - |
+| E2-BT | FM1 | ABERTO | E1-T09 | fm1-realtime | T01 Bluetooth a 44,1 e 48 kHz. Tocar após desconexão e medir vazamento, velocidade e recuperação. | - |
+| E2-USB | FM1 | ABERTO | E1-T09 | fm1-realtime | T02 com e sem monitor, retorno único, interrupção e rearme. Confirmar no áudio gravado. | - |
+| E3-DECK | FM1 | ABERTO | E2-BT,E2-USB | fm1-labs | T06 OFF, extremos, centro, EQ e FX. Medir picos, duplicação, custo e retorno do áudio local. | - |
+| E4-LOCAL | HOST | ABERTO | E2-BT,E2-USB,E1-FISICO | fm1-labs | Recapturar SYNTH sem feedback, duplicação ou perda de A. Verificar RAM simultânea e T09 antes de integrar. | - |
+| E4-RETRO | HOST | ABERTO | E4-LOCAL | fm1-labs | T07 nos limites do anel. Se faltar reserva, manter histórico no host ou adiar com justificativa. | - |
+| E5-MIDI | HOST | ABERTO | - | fm1-labs | Prova isolada de um encoder e um WAV. T03 por mapeamento, sem alterar o som local inadvertidamente. | - |
+| E5-LINK | FM1 | ABERTO | E3-DECK,E5-MIDI | fm1-labs | T03–T05 e T09 por cabo e plataforma. Negociar sessão, medir 100 eventos por condição e rejeitar comandos vencidos. | - |
+| E6-STUDIO | HOST | ABERTO | E5-LINK | fm1-labs | Player, cue, biblioteca, mídia ausente, gravação e looper em incrementos. Verificar reabertura e custo por pista. | - |
+| E7-CLOCK | HOST | ABERTO | - | fm1-labs | Validar analisador e política de perda de mestre sem alterar transporte por inferência. Documentar alternativa e teste com pulsos. | - |
+| E7-SET | FM1 | ABERTO | E3-DECK,E4-LOCAL,E5-LINK,E6-STUDIO,E7-CLOCK | fm1-labs | Com confirmação do músico, T08 por 30 minutos e ensaio FOLLOW e TRANSFORM. Remover o telefone e desfazer cada decisão. | - |
+| E8-LABS | REVISAO | ABERTO | E7-SET | fm1-cycle | Avaliar por recurso, ligado e desligado, com revisão independente, reversão e decisão sobre RETRO opcional. | - |
+<!-- fila-fim -->
+
+Use `ABERTO`, `EM_CURSO`, `FALHOU`, `BLOQUEADO`, `ADIADO` ou `PASSOU`. Para mudar de ABERTO, aponte Registro a um arquivo relativo à raiz com a justificativa e a evidência. Ao reabrir uma dependência, reavalie seus dependentes. Use o resultado `NAO_TESTADO` para ensaios ainda não feitos. Um bloqueio externo mantém a linha aberta para investigação posterior. Priorize falhas críticas novas acima da ordem normal.
+
+## Skills e roteiros
+
+| Responsabilidade | Ler quando necessário |
+| --- | --- |
+| Coordenar e passar o trabalho | [fm1-cycle](.agents/skills/fm1-cycle/SKILL.md) · [Prompt](docs/revisao-2/retomar.md) |
+| Explorar sem antecipar correções | [fm1-first-use](.agents/skills/fm1-first-use/SKILL.md) · [Matriz de uso](docs/revisao-2/matriz-ux.md) |
+| Proteger projetos e recuperar sessões | [fm1-recovery](.agents/skills/fm1-recovery/SKILL.md) · [Backup](docs/backup.md) |
+| Preservar o áudio em tempo real | [fm1-realtime](.agents/skills/fm1-realtime/SKILL.md) · [Bancos](docs/revisao-2/bancos.md) |
+| Qualificar e medir | [fm1-qualification](.agents/skills/fm1-qualification/SKILL.md) · [Roteiro](docs/revisao-2/qualificacao.md) |
+| Investigar expansões | [fm1-labs](.agents/skills/fm1-labs/SKILL.md) · [Experimentos](docs/revisao-2/labs.md) |
+
+## Quando parar
+
+Uma correção reabre os testes afetados. O encerramento de software exige uma passagem independente na última imagem sem novo ajuste acionável, ocorrências reproduzidas retestadas e cobertura registrada. Lacunas físicas, ausência de revisor independente ou bloqueios críticos mantêm a qualificação parcial. Não rode o mesmo cenário sem uma hipótese nova. Se só restarem bloqueios, documente o dado que falta e o primeiro comando ou gesto para continuar.
+
+A aprovação de uma versão exige decisão do mantenedor. Ideias além da fila, como transferência de ritmos e favoritos ao vivo, ficam no [roadmap](docs/roadmap.md) até decisão de escopo. [Beta e downloads](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Qualificação anterior](docs/qualification.md) · [Histórico anterior à beta](https://github.com/mdmarinato/MDMA/blob/0ac273aa611834583e79543ea0084f6d6ee7b25f/RETOMADA.md).

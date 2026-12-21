@@ -1,5 +1,7 @@
 # Entre Frequências · plano de retomada
 
+[RETOMADA · fila atual, skills e próxima rodada](../../RETOMADA.md) · `make resume`
+
 **Última entrega** — [INPUT e DECK · 25415b9](auditoria-native.md) · [bancos, fila e testes](bancos.md). [Investigação da beta](investigacao.md) · [Prompt de retomada](retomar.md).
 
 **Objetivo musical** — capturar um compasso do celular, tocar por cima, retirar a fonte externa e continuar com o trecho local. A primeira incerteza é se o trecho gravado contém só a fonte escolhida.
