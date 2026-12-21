@@ -99,17 +99,24 @@ int main(void)
     constant(10000,20000);
     hub_audio(block,sizeof block);hub_audio(block,sizeof block);
     render();assert(mix[0]==10000 && mix[1]==20000);
+    mdma_radio_level=50;
+    render();assert(mix[0]>5000 && mix[510]==5000 && mix[511]==10000);
+    mdma_radio_level=0;
+    render();assert(mix[0]>0 && mix[510]==0 && mix[511]==0);
+    const uint32_t before=read_at;
     assert(creative_action(CREATIVE_CAPTURE));
     for(unsigned i=0;i<64;i++){
         if((i&7u)==0)hub_audio(block,sizeof block);
         assert(!creative_ready());
-        render();assert(mix[0]==10000 && mix[1]==20000);
+        render();assert(mix[0]==0 && mix[1]==0);
     }
-    assert(creative_ready() && creative_state()==CREATIVE_LOOP);
+    assert(read_at!=before && creative_ready() && creative_state()==CREATIVE_LOOP);
     for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==15000);
     creative_set(CREATIVE_MIX,200);assert(creative_get(CREATIVE_MIX)==127);
     render();assert(mix[510]==15000 && mix[511]==15000);
-    creative_set(CREATIVE_MIX,0);render();assert(mix[0]==10000 && mix[1]==20000);
+    creative_set(CREATIVE_MIX,0);render();assert(!mix[0] && !mix[1]);
+    mdma_radio_level=100;
+    render();assert(mix[510]==10000 && mix[511]==20000);
     creative_set(CREATIVE_MIX,127);
     hub_audio(0,0);
     /* Live input stopped. The RAM loop must play across more than one seam. */
@@ -134,6 +141,7 @@ int main(void)
     render();assert(!mix[0] && !mix[511]);
     assert(creative_action(CREATIVE_CLEAR) && !creative_ready());
     for(unsigned i=0;i<CLIP_LEN;i++)assert(!clip_pcm[i]);
+    mdma_radio_level=0;
     listen_set(1);
     constant(20000,-20000);
     for(unsigned i=0;i<16;i++)receive_audio(NULL,1,1,block,512,0);
