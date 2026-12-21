@@ -44,6 +44,22 @@ static void fm1_sysvdd_raise(unsigned level){
 }
 static unsigned fm1_sysvdd(void){return core;}
 #include "../src/mdma_radio_power.h"
+static unsigned balance=2048;
+unsigned mdma_deck_b(void){return balance;}
+#ifdef MDMA_BT_INPUT_LABS
+#include "input.h"
+#include "input-bank.h"
+static unsigned observe;
+static int test_taking(void){return observe || mdma_bt_taking();}
+#define mdma_bt_taking test_taking
+#else
+int mdma_bt_taking(void){return 0;}
+void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r)
+{
+    (void)valid;(void)l;(void)r;
+    assert(0 && "unexpected tap without capture");
+}
+#endif
 #include "../src/mdma_bluetooth_service.h"
 
 #ifdef MDMA_BT_INPUT_LABS
@@ -51,7 +67,7 @@ static unsigned fm1_sysvdd(void){return core;}
 #include "input-bank.h"
 
 static int16_t frames[256][2];
-static unsigned received,gaps,observe;
+static unsigned received,gaps;
 
 void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r)
 {
@@ -191,11 +207,11 @@ int main(void){
     }
     ++btr_w;
     mdma_bt_mix(out,256);
-    assert(btr_r==start+256 && out[0]==-16384 && out[511]==16383);
+    assert(btr_r==start+256 && out[0]==-256 && out[126]==-16384 && out[511]==16383);
     btr_rate=48000;
     start=btr_r;
     mdma_bt_mix(out,256);
-    assert(btr_r-start==278 && out[0]==-32768 && out[511]==32766);
+    assert(btr_r-start==278 && out[0]==-16640 && out[511]==32766);
     for(unsigned rate=44100;rate<=48000;rate+=3900){
         btr_rate=rate;
         /* A refill between callbacks keeps the last frame and fractional phase. */
@@ -236,8 +252,23 @@ int main(void){
 #ifdef MDMA_BT_INPUT_LABS
     test_bt_input(44100);
     test_bt_input(48000);
+    creative_input_set(1);
     test_receiver_bank(feed_bank);
 #endif
+    for(unsigned i=0;i<BTR_RING;i++){
+        btr_pcm[i][0]=8192;btr_pcm[i][1]=-8192;
+    }
+    btr_w=btr_r+BTR_TARGET;
+    balance=0;
+    memset(out,0,sizeof out);
+    mdma_bt_mix(out,64);
+    assert(out[0]==4032 && out[1]==-4032 && !out[126] && !out[127]);
+    balance=2048;
+    mdma_bt_mix(out+128,64);
+    assert(out[128]==64 && out[254]==4096 && out[255]==-4096);
+    connected=0;
+    mdma_bt_mix(out,64);
+    assert(btr_r==btr_w && !btr_primed && !bt_mix_gain);
     mdma_bt_enable(0);
     brl.closing=1;
     assert(!strcmp(mdma_bt_status(),"CLOSING"));
