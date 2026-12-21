@@ -1,4 +1,18 @@
-# Software checks · MDMA 0.9.2
+# Software checks · MDMA 0.9.6
+
+[Test guide](../downloads/v0.9.6/README.md) · [Memory report](../downloads/v0.9.6/memory.json) · [Device checklist](hardware.md)
+
+`mdma-0.9.6.fwsc` · 612,252 bytes · SHA-256 `98805e7a69e6929796c48cf3db67e762b17114c1ac666a493c938384249ff51f`
+
+- All 20 quick suites passed. The host layout review exercised 9,563 panel and Help frames with zero detected text collisions or out-of-bounds runs. Skin switching preserved navigation, serialized city data and PCM samples. The palette check covered 19 accents per skin.
+- The timed FM-1 emulator exercised the default voice, text editing, audition, a display preference write, a silent reboot from the same two sectors, one minute of idle time, a moving logo, the first GLO press and a moving step strip in LIST and GLO. All 13 Advanced sections returned correctly and five instrument save pairs stayed unchanged.
+- The embedded Hub passed an offline Chromium check on desktop and mobile layouts. The test uses simulated responses. The AC791N linker reports 466,336 bytes of application code, 97,760 of 98,304 bytes of data and BSS, and 342,836 of 344,064 pool bytes.
+- The voice test checks silence, bounds, stop, loop, word timing and maximum text expansion. A separate interrupted-write test preserves the previous preference and payload. Neither check measures the analogue output.
+- This is a focused test pass. The historical timing results below apply to their own firmware versions. Live radio, Bluetooth, phones, boot clicks, long sessions and actual audio deadlines remain physical checks.
+
+Reproduce the focused panel test after building with `MDMA_DISPLAY_SMOKE=1 node firmware/tests/test-lcd.mjs "$EMU_DIR" build/mdma-0.9.6.fwsc`. For section navigation run `node firmware/tests/test-modes.mjs "$EMU_DIR" build/mdma-0.9.6.fwsc`.
+
+## Archived software checks · MDMA 0.9.2
 
 [Download and credits](../downloads/v0.9.2/README.md) · [Memory report](../downloads/v0.9.2/memory.json) · [Reproduce](build.md) · [Hardware checklist](hardware.md)
 
@@ -9,7 +23,7 @@ Three Linux builds produced identical firmware and memory reports. The 612,252-b
 - The offline Radio browser test covered pairing, search, unavailable streams, stereo PCM, stop and responsive layout.
 - [Native captures](screens.md) show both skins at 240 × 240. A complete physical check of this exact firmware remains unconfirmed. Wireless stability, USB audio and speech still require device testing.
 
-## Audio timing
+### Archived 0.9.2 audio timing
 
 [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/commit/59842cab93571ad73a763165e5e730c0c946f928) exercised both skins, Advanced navigation, migration and playback. The table measures the emulated instrument. Test radio reception, Bluetooth and USB on the physical FM-1.
 

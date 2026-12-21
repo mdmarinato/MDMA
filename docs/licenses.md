@@ -1,10 +1,14 @@
 # MDMA source and licenses
 
+[0.9.6 test source](https://github.com/mdmarinato/MDMA/tree/cb4c17eb6edf0e34e93fba409123833eed398c20) · [0.9.5 checkpoint](../downloads/v0.9.5/README.md) · [Stable 0.8.5](../downloads/v0.8.5/README.md)
+
+The new vocal synth and moving logo use local code and the project's splash artwork. The display protocols interoperate with [FM1Mirror](https://github.com/davidpryan/FM1Mirror), [Big Screen for Android](https://github.com/pfkellogg/fm1-big-screen-android) and the [fm1-base mirror](https://github.com/charlesvestal/fm1-base/blob/290bd39f75600e425d662f7c448562bc080bf5a1/device/mirror.c). Those client applications are separate downloads.
+
 MDMA is independent performance firmware for the M-VAVE FM-1. It is distributed under the [GNU General Public License, version 3 only](../LICENSE). The source, build instructions and control guide for each public firmware are linked below.
 
 | Release | Source | Build | Controls |
 | --- | --- | --- | --- |
-| [0.9.2](../downloads/v0.9.2/README.md) | [v0.9.2](https://github.com/mdmarinato/MDMA/tree/v0.9.2) | [Build 0.9.2](https://github.com/mdmarinato/MDMA/blob/v0.9.2/docs/build.md) | [Play 0.9.2](https://github.com/mdmarinato/MDMA/blob/v0.9.2/docs/controls.md) |
+| [0.9.2](../downloads/v0.9.2/README.md) | [v0.9.2](https://github.com/mdmarinato/MDMA/tree/a0210ac75ff0ceee465d1f88dc82ed5ac37030d3) | [Build 0.9.2](https://github.com/mdmarinato/MDMA/blob/a0210ac75ff0ceee465d1f88dc82ed5ac37030d3/docs/build.md) | [Play 0.9.2](https://github.com/mdmarinato/MDMA/blob/a0210ac75ff0ceee465d1f88dc82ed5ac37030d3/docs/controls.md) |
 | [0.8.5](../downloads/v0.8.5/README.md) | [v0.8.5](https://github.com/mdmarinato/MDMA/tree/v0.8.5) | [Build 0.8.5](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/build.md) | [Play 0.8.5](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md) |
 | [0.5.7](../downloads/v0.5.7/README.md) | [v0.5.7](https://github.com/mdmarinato/MDMA/tree/v0.5.7) | [Build 0.5.7](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/build.md) | [Play 0.5.7](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md) |
 

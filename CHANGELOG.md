@@ -1,5 +1,17 @@
 # Release history
 
+## 0.9.6 · test build
+
+[Download and test](downloads/v0.9.6/README.md) · [Device checklist](docs/hardware.md)
+
+- Added a local formant voice, spoken startup and a session Vocal layer with editable phrases, note triggers, loop and beat timing.
+- Added Fractal alongside Prisma and Classic, refreshed all city colors and the browser tools, and aligned the transport with a shared 16-step strip.
+- Added a moving bitmap and persistent display settings, including Silent Startup. City and export formats stay unchanged.
+
+## 0.9.5 · frozen test checkpoint
+
+[Archived test build](downloads/v0.9.5/README.md) includes Sample editing, Lorenz modulation, automatic and manual patterns, Scenes, MIDI Monitor, mobile display support and Hub backgrounds. Stable 0.8.5 remains published.
+
 ## 0.9.2 · 2026-12-21
 
 [Release notes and credits](downloads/v0.9.2/README.md) · [Install](docs/install.md) · [Software checks](docs/qualification.md)

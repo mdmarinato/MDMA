@@ -1,23 +1,33 @@
 # FM-1 device checklist
 
-Use [MDMA 0.9.2](../downloads/v0.9.2/README.md), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
+## First minutes on 0.9.6
+
+- [ ] Start with MASTER low. Check “MDMA. Make music, not projects.” and listen separately for a click before the first syllable. Try a control to interrupt the intro.
+- [ ] Check Silent Startup and set Idle Time to one minute. Stop audio, turn wireless off, disconnect USB playback and wait for the save hint to clear. Reboot. Check the silent animation, the logo and the first GLO press. Restore the desired options.
+- [ ] Try all three skins and compare the step strip during playback. Check the Radio Hub's color and the selected city. Record any late blocks in System.
+- [ ] Enter HELLO WORLD on Vocal. Play a key, loop, try BEAT and return to ONCE. Test the Sample clip, reverse, Lorenz and both pattern modes. Confirm the session audio and text clear on reboot.
+- [ ] Verify MIDI Monitor with an external clock, cable removal and a released note. Check the [mobile mirror](accessibility.md) with a real adapter.
+
+## Wireless and performance
+
+Use [MDMA 0.9.6](../downloads/v0.9.6/README.md), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
 
 A full pass on the numbered package is still unconfirmed. See the [software checks](qualification.md) for test coverage. The separate [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md) applies to 0.8.6-rc1.
 
 - [ ] Start with a spare project, MASTER low and no USB accessories. Join a private Wi-Fi network and open **OPEN RADIO LOGIN**. Verify the pop-up shows a browser URL and a six-digit code. OCT- should leave it running. Open it again and press ENV to stop. Confirm the UDP audio option is separate.
 - [ ] Recheck the crashes reported on RC5 and RC7. Play a local WAV for two minutes. Repeat with FIP, Nightride and FIP Electro one at a time, then with a groove and changes of city. If RADIO POWER CHECK FAILED appears, stop and record which service was starting. If the FM-1 restarts, record the last action, time to failure and all lines on the red screen. Hide codes and network details. Stop the test after a crash.
 - [ ] Test [Reader and Big Screen](accessibility.md) separately before trying them with MIDI and recording. Verify protected pages, speech focus, zoom, cable removal and playback continuity.
-- [ ] Check the display after cold boot on both early and newer FM-1 units. Verify red, green, blue, brightness and readability on both skins.
+- [ ] Check the display after cold boot on both early and newer FM-1 units. Verify red, green, blue, brightness and readability on all three skins.
 - [ ] Recheck the two resets reported with RC2. Join Wi-Fi, start a groove, rotate through the network name keyboard without saving, cancel, visit MIDI Learn and the other sections. Repeat with Radio active. If a red screen appears, record the page, action, firmware version and fault coordinates. Hide network names and codes.
 - [ ] Open [Radio](advanced.md#radio) while the login is active. Verify it shows the same session. Test the help buttons, station changes from the FM-1 and USB capture. Check ENV shutdown, wrong code rejection, reconnection, silence after stopping, and recovery from a dropped connection.
-- [ ] Tap GLO once for Global, twice quickly for Advanced and hold for Help. Check dim button lighting in a dark room, brighter active controls, OCT presses, FX and EQ, PLAY with only one melodic layer, scene and layer keys in both skins.
+- [ ] Tap GLO once for Global, twice quickly for Advanced and hold for Help. Check dim button lighting in a dark room, brighter active controls, OCT presses, FX and EQ, PLAY with only one melodic layer, scene and layer keys in all three skins.
 - [ ] Select Bass in Mixer and open FX and EQ. Check LAYER BASS in the list and BASS + MIX for Meters. Change the layer in Meters, return to Mixer and check the new selection.
 - [ ] Check ALGORITHM on the Advanced list, in every section, in MIDI Learn and on the two corresponding GLO rows, including cancellation of a queued change. Verify SELECT still changes layers where applicable.
 - [ ] Check the session Bluetooth list and 60-second timeout. Confirm that an active connection ends pairing and a power cycle clears the list.
-- [ ] Confirm the [package checksum and device ID](install.md). Boot normally. Check both skins by holding REC in LIST.
+- [ ] Confirm the [package checksum and device ID](install.md). Boot normally. Check all three skins by holding REC in LIST.
 - [ ] In LIST, MAP and MIXER, tap ENV with a free route and again with an active route. Verify the ENV label and unchanged sound. Hold ENV to mute, release and check the previous mix.
 - [ ] Start a groove and make a temporary edit on a spare project. Open GLO, highlight ADVANCED, press SEL once and check that the row stays put. Press OCT+, turn SELECT and press OCT+ again. Check the title, help, color and current skin.
-- [ ] Visit each [section](advanced.md#sections) in both skins. Back out with OCT- to the highlighted row, then OCT- to GLO. Try HOME from inside a section. Check the city, tempo, unsaved edit, clock continuity and USB connection. Record any dropout, restart, prompt or change of skin.
+- [ ] Visit each [section](advanced.md#sections) in all three skins. Back out with OCT- to the highlighted row, then OCT- to GLO. Try HOME from inside a section. Check the city, tempo, unsaved edit, clock continuity and USB connection. Record any dropout, restart, prompt or change of skin.
 - [ ] Play all six layers. Switch cities and scenes on the beat. Check ARP and the four manual scene keys.
 - [ ] Hold GLO and release on each page. Tap GLO for settings. Confirm MAP can freeze visually while the sound moves.
 - [ ] In LIST, MAP and MIXER try EDIT, FX, ENV and LFO, then hold EDIT while turning all four controls. Check the return to the previous mix.

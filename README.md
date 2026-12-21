@@ -7,17 +7,19 @@
 [![Project license, GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 [![Firmware download](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml)
 
-**[Download mdma-0.9.2.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.9.2/mdma-0.9.2.fwsc)** · Stable 0.9.2 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.2/SHA256SUMS) · [Verify and install via USB](docs/install.md)
+**[Test MDMA 0.9.6](https://raw.githubusercontent.com/mdmarinato/MDMA/cb4c17eb6edf0e34e93fba409123833eed398c20/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Test notes](downloads/v0.9.6/README.md) · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/cb4c17eb6edf0e34e93fba409123833eed398c20/docs/backup.html) · [SHA-256](downloads/v0.9.6/SHA256SUMS)
 
-**Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities on 0.9.2 can convert an older set to MGR7. Read the [rollback steps](docs/production.md#step-memory-and-migration) if you plan to return to 0.8.2.
+**[Download mdma-0.8.5.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · Stable 0.8.5 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [Verify and install via USB](docs/install.md)
 
-Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Prisma and Classic share the same controls, audio engine and save format.
+**Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities on 0.9.6 can convert an older set to MGR7. Read the [rollback steps](docs/production.md#step-memory-and-migration) if you plan to return to 0.8.2.
+
+In the test build, play six instrument layers and two [session layers](docs/creative-tools.md). Capture network audio into **Sample** or type a phrase into **Vocal**. Hold REC on an instrument row to switch skins. Under **GLO → Display**, set the moving logo and choose whether to hear “MDMA. Make music, not projects.” at startup.
 
 [Quick start](#first-groove) · [Guides](docs/README.md) · [Developer setup](docs/build.md#short-edit-cycle) · [Contribute](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md)
 
-| Layer list | Envelope | Advanced |
+| Fractal | Vocal | Display |
 | --- | --- | --- |
-| [![Prisma layer list](docs/screens/v0.9.2/prisma-list.png)](docs/controls.md) | [![Prisma envelope](docs/screens/v0.9.2/prisma-env.png)](docs/lab.md) | [![Advanced connections](docs/screens/v0.9.2/prisma-adv.png)](docs/advanced.md) |
+| [![Fractal list](docs/screens/v0.9.6/fractal-home.png)](docs/skins.md) | [![Voice editor](docs/screens/v0.9.6/vocal-editor.png)](docs/creative-tools.md#vocal) | [![Screen saver settings](docs/screens/v0.9.6/fractal-display.png)](docs/skins.md#display) |
 
 ## First groove
 
@@ -30,17 +32,19 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 
 | Task | Guide |
 | --- | --- |
-| Update the FM-1 | [Install and recover](docs/install.md) · [Downloads](downloads/README.md) · [Release notes](downloads/v0.9.2/README.md) |
-| Find a control | [Keys and knobs](docs/controls.md) · [Screens](docs/screens.md) · [Prisma and Classic](docs/skins.md) |
+| Update the FM-1 | [Install and recover](docs/install.md) · [Downloads](downloads/README.md) · [Release notes](downloads/v0.9.6/README.md) |
+| Find a control | [Keys and knobs](docs/controls.md) · [Screens](docs/screens.md) · [Prisma, Classic and Fractal](docs/skins.md) |
 | Play live | [Performance and MIDI](docs/performance.md) · [Modulation](docs/lab.md) |
 | Edit and restore cities | [Backup and restore](docs/backup.md) · [Studio and projects](docs/production.md) |
 | Check compatibility | [Physical FM-1 checklist](docs/hardware.md) · [Software results](docs/qualification.md) |
 
 ## Optional tools
 
-[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.2/MDMA-City-Designer-0.9.2.html) · [Verify the editor](docs/install.md#verify-city-designer) · [Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F3ef3a5986ed01287b6d8d92de6320426509e05bd%2Fdownloads%2Fv0.9.2%2Fmdma-0.9.2.fwsc&name=MDMA%200.9.2&mhz=100)
+**Stable 0.8.5** · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [Verify the editor](docs/install.md#verify-city-designer) · [Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F247981dcddcd6500cc3b448b61ee31ad5dfc1d7b%2Fdownloads%2Fv0.8.5%2Fmdma-0.8.5.fwsc&name=MDMA%200.8.5&mhz=100)
 
 ## Advanced audio and accessibility
+
+[Sample, Vocal and Scenes](docs/creative-tools.md) · [MIDI Monitor](docs/midi-monitor.md) · [AC791N hardware notes](docs/ac791n.md)
 
 Double-tap **GLO** for Advanced. Turn **SELECT** to highlight a section, press **OCT+** to open it and **OCT-** to return. Mixer, FX, EQ and Meters follow the selected layer. **ENV** and **ADV** are the short display titles for Envelope and Advanced.
 

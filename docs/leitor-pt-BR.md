@@ -1,6 +1,6 @@
-# Como ouvir os menus do MDMA 0.9.5
+# Como ouvir os menus do MDMA 0.9.6
 
-O FM-1 Reader lê os controles em inglês pelo computador. Funciona nas skins Prisma e Classic. A fala sai pelo computador e fica fora da gravação USB do sintetizador.
+O FM-1 Reader lê os controles em inglês pelo computador. Funciona nas skins Prisma, Classic e Fractal. A fala sai pelo computador e fica fora da gravação USB do sintetizador.
 
 1. Ligue o FM-1 ao computador por um cabo USB de dados. Deixe o volume baixo.
 2. Abra o [FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/) no Chrome ou Edge. Selecione **Connect** e permita o acesso a MIDI e System Exclusive (SysEx) para essa página.

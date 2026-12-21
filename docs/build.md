@@ -1,10 +1,10 @@
 # Build and test MDMA
 
-Run the commands from the repository root. The [release manifest](../firmware/release.sha256) identifies [MDMA 0.9.2](../downloads/v0.9.2/README.md). Run `make verify` on Linux to check the repository, rebuild the firmware, compare its digest and run the host tests.
+Run the commands from the repository root. The [test manifest](../firmware/candidate.sha256) identifies [MDMA 0.9.6](../downloads/v0.9.6/README.md). Run `make verify` on Linux to check the repository, rebuild the firmware, compare its digest and run the host tests.
 
 ## Unified instrument
 
-Use `make quick` during development. With the verified package in `build/`, set EMU_DIR as described below, run `make bench` and save the output of `make report`. Check [Advanced](advanced.md) in both skins and repeat the [physical tests](hardware.md) on the exact image.
+Use `make quick` during development. With the verified package in `build/`, set EMU_DIR as described below, run `make bench` and save the output of `make report`. Check [Advanced](advanced.md) in all three skins and repeat the [physical tests](hardware.md) on the exact image.
 
 The build fetches [Audio Router db71f37](https://github.com/maxravedj/fm1-audio-router/tree/db71f370aa3b327e298b818855ba952dd3b9948f) to compile radio support into the instrument. The [display patch](../firmware/patches/lcd-st7789v.patch) backports Dinghy 0.6.1 initialization to the pinned base. The [Radio build](../firmware/hub/prepare.py) fetches lwIP 2.2.1 at a fixed revision, embeds the single HTML page and checks the send window. The host suite exercises the same TCP sources on an in-memory network. Run `firmware/tests/run-hub.sh` from the repository root to run this test alone. A first checkout requires network access. It uses the Dinghy toolchain described below. The older router application, its settings and its boot sequence belong to the RC1 build.
 
@@ -22,7 +22,7 @@ Run `make resume` first. It prints the latest local commit, the release digest a
 | Editor only | `make quick TESTS="cities export"` and the [browser checks](#run-the-tests) |
 | Documentation | `make check` |
 
-The quick suites use unoptimized host builds. Run `make test` for the host suite. The verification and benchmark commands below require source and manifests for the same build. While RC1 is pinned, use its checkout to reproduce those results. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
+The quick suites use unoptimized host builds. Run `make test` for the host suite. The verification and benchmark commands below require source and manifests for the same build. Use the [release manifest](../firmware/release.sha256) and corresponding tag for the published package. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
 
 **Reports.** The terminal shows totals and a short error excerpt. Read the failing job in `build/quick/` or `build/bench/`. Each directory has a `results.json` for its most recent run. A focused run lists just the selected tests. The full host log is `build/host.log`. Use `MDMA_JOBS=1` to run serially on a smaller machine. The default is up to three workers. Timing checks require at least 10% headroom at 60 MHz and 20% at 100 MHz, using unrounded times, plus zero late blocks.
 
@@ -94,7 +94,7 @@ To try a new version before a manifest exists, run `python3 firmware/build.py bu
 
 ## Stage a numbered release
 
-For an approved numeric version, use `python3 firmware/build.py build --stage-release 0.9.2` with the intended version. This builds a new package with the release identifier. Renaming an RC would leave the test identifier embedded. The staging command only writes build outputs. Compare independent builds before updating the manifest. Use the ordinary `make verify` command to reproduce a published version.
+For an approved numeric version, use `python3 firmware/build.py build --stage-release 0.9.6` with the intended version. This builds a new package with the release identifier. Renaming an RC would leave the test identifier embedded. The staging command only writes build outputs. Compare independent builds before updating the manifest. Use the ordinary `make verify` command to reproduce a published version.
 
 ## Reproduce the build
 

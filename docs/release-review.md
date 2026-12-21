@@ -1,18 +1,18 @@
 # Unified instrument review
 
-**MDMA 0.9.2** still needs a full physical pass on the numbered package. Use the [section guide](advanced.md) and [device checklist](hardware.md) with a backed-up test project. Record the build digest for each run. The RC1 tests below describe a different architecture.
+**MDMA 0.9.6** still needs a full physical pass on the numbered package. Use the [section guide](advanced.md) and [device checklist](hardware.md) with a backed-up test project. Record the build digest for each run. The RC1 tests below describe a different architecture.
 
-## 0.9.2 priorities
+## 0.9.6 priorities
 
 Retest the RC5 and RC7 Radio crashes on a spare project. Check wireless startup, panel lighting, the double-tap GLO shortcut, MIDI Learn, wireless entry and both [USB accessibility clients](accessibility.md). Review all rows in the [device checklist](hardware.md). Keep the physical tests and the release decision separate from the [software results](qualification.md).
 
 ## Checks before another release
 
 1. Verify ENV with empty, full and active route slots. Opening a bank must leave sound and routing intact. Confirm tap, hold and release gestures on every stage view.
-2. Test both skins. Rotate SELECT, enter with OCT+, back out with OCT- and return to LIST with HOME. Verify SEL cannot accidentally launch a section. Check help, titles, row alignment, value extremes and long names.
+2. Test all three skins. Rotate SELECT, enter with OCT+, back out with OCT- and return to LIST with HOME. Verify SEL cannot accidentally launch a section. Check help, titles, row alignment, value extremes and long names.
 3. Navigate during playback with a spare edit and external clock. Monitor audio, USB enumeration and late blocks. Check the selected city, layer, scene, skin and RECORD MONITOR on return. A restart, lost edits or an unexpected output jump blocks release.
 4. For each available service, verify its controls, actual signal paths and recovery from unplugging or a failed connection. Mark unavailable functions explicitly. Start with MASTER low and host monitoring disabled. Never share credentials or flash dumps.
-5. Record a silent take, keep it using OCT+, undo it, then record with monitoring enabled. Check both cancellation controls, OCT- and REC. Save all cities and verify backup, cold boot, restore and recovery on a spare project. Retest both skins and every supported device revision.
+5. Record a silent take, keep it using OCT+, undo it, then record with monitoring enabled. Check both cancellation controls, OCT- and REC. Save all cities and verify backup, cold boot, restore and recovery on a spare project. Retest all three skins and every supported device revision.
 6. Repeat host, emulator, display, audio deadline and memory checks on the exact source. Compare independent builds. Review removed RC1 capabilities with the owner before updating manifests, downloads or tags.
 
 ## RC1 archive

@@ -1,6 +1,12 @@
 # USB accessibility for FM-1
 
-[MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) is the first shared test build with Reader and Big Screen. The computer provides speech and magnification. Versions 0.9.2 and 0.9.5 include both features. [Tutorial em português](leitor-pt-BR.md). Version 0.8.5 and the earlier RC5 test build do not include these features.
+## USB display and voice in 0.9.6
+
+[Android Big Screen](https://github.com/pfkellogg/fm1-big-screen-android) uses Big Screen v2. [FM1Mirror on iOS](https://github.com/davidpryan/FM1Mirror) requests the fm1-base display protocol. Connect one viewer at a time by USB MIDI. The mirror is read-only. Private wireless pages are hidden. The screen saver waits while Reader or a mirror is active. Host tests decoded the picture with the clients' Java and Swift code. Cables, phones and physical performance need validation.
+
+The [Vocal instrument](creative-tools.md#vocal) and the optional spoken intro use local synthesis. Reader supplies spoken navigation through the connected computer.
+
+[MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) is the first shared test build with Reader and Big Screen. The computer provides speech and magnification. The 0.9.6 test build includes both features. [Tutorial em português](leitor-pt-BR.md). Version 0.8.5 and the earlier RC5 test build do not include these features.
 
 ## Listen with FM-1 Reader
 
@@ -14,7 +20,7 @@ The [Reader v1 protocol](https://github.com/charlesvestal/fm1-reader/blob/827403
 
 ## Enlarge the display
 
-Open [FM-1 Big Screen](https://github.com/pfkellogg/fm1-big-screen) on the computer and choose the connected FM-1. Use an application version that requests Big Screen v2. Keep MDMA installed. The instrument sends the current 240 by 240 display over USB MIDI. Prisma and Classic use the same path. Choose the zoom or high-contrast view in the computer application.
+Open [FM-1 Big Screen](https://github.com/pfkellogg/fm1-big-screen) on the computer and choose the connected FM-1. Use an application version that requests Big Screen v2. Keep MDMA installed. The instrument sends the current 240 by 240 display over USB MIDI. Prisma, Classic and Fractal use the same path. Choose the zoom or high-contrast view in the computer application.
 
 The firmware responds to the [v2 handshake](https://github.com/pfkellogg/fm1-big-screen/blob/4302261/src/bigscreen2.rs), sends changed RGB565 rectangles and marks the end of each frame. It accepts no remote button commands. The stream expires three seconds after the last HELLO. On systems with exclusive MIDI ports, close other MIDI software or try one client at a time.
 
@@ -22,7 +28,7 @@ The firmware responds to the [v2 handshake](https://github.com/pfkellogg/fm1-big
 
 The mirror blanks the Bluetooth, Wi-Fi and Radio detail pages. Reader uses neutral prompts there. Network names, typed characters, file names, device identifiers, addresses and pairing codes stay off both USB accessibility channels. Wi-Fi entry can require sighted help. Connecting a trusted client reveals the remaining screen content, including custom city names. Disconnect viewers before transferring a project or updating firmware.
 
-Use a spare project for the first hardware pass. Check focus order and speech with a player who uses a screen reader, including both skins, errors and confirmations. Check the mirror during rapid changes, MIDI playback and USB recording. Verify that the private pages stay blank, disconnection stops messages and the instrument responds normally with no viewer connected. Host tests cannot establish real USB throughput, dropouts or accessibility on a physical unit.
+Use a spare project for the first hardware pass. Check focus order and speech with a player who uses a screen reader, including all three skins, errors and confirmations. Check the mirror during rapid changes, MIDI playback and USB recording. Verify that the private pages stay blank, disconnection stops messages and the instrument responds normally with no viewer connected. Host tests cannot establish real USB throughput, dropouts or accessibility on a physical unit.
 
 ## Development
 

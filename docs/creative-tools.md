@@ -1,12 +1,38 @@
-# Creative Tools · MDMA 0.9.5-rc1
+# Creative Tools · MDMA 0.9.6
 
-[FM-1 download](../downloads/v0.9.5-rc1/README.md) · [Radio setup](advanced.md#radio) · [Stations](stations.md) · [Device checklist](hardware.md)
+[FM-1 download](../downloads/v0.9.6/README.md) · [Radio setup](advanced.md#radio) · [Stations](stations.md) · [Device checklist](hardware.md)
 
 Double-tap **GLO**. Turn **SELECT** past Meters. Highlight **Sampler** or **Scenes** and press **OCT+**. Hold **GLO** for help. **OCT-** goes back without muting your performance. The two pages use the current skin and city color. The settings and audio clip live in RAM for this session only.
 
-![Sampler on FM-1 Emu](../downloads/v0.9.5-rc1/10.png) ![Scenes on FM-1 Emu](../downloads/v0.9.5-rc1/11.png)
+![Sampler on FM-1 Emu](screens/v0.9.5/mode-10.png) ![Scenes on FM-1 Emu](screens/v0.9.5/mode-11.png)
+
+## Vocal
+
+On LIST turn SELECT to **VOCAL**, directly below SAMPLE. EDIT opens a 40-character keyboard. REC opens it too. While editing, REC clears the draft. Turn SELECT to a letter, space, hyphen or period, then tap OCT+ to add it. ENV removes one character. **SEL** applies the phrase and plays it. OCT- cancels. Try `HELLO WORLD` or `MAKE MUSIC`.
+
+![Vocal controls](screens/v0.9.6/vocal.png) ![Vocal keyboard](screens/v0.9.6/vocal-editor.png)
+
+- **KNOB1–4** control pitch, speed, clarity and level. Play a keyboard note to retrigger the phrase at a different pitch.
+- **SEQ** cycles ONCE, LOOP and BEAT. ONCE plays through. LOOP repeats until stopped. BEAT starts one word per quarter note and can cut a long word short. With BEAT selected, PLAY/STOP toggles the drum and bass backing. Select ONCE to leave beat triggering.
+- **SEL** plays or stops the voice. While typing it applies text instead. The phone and computer can stay disconnected.
+- The local three-formant voice uses a short English pronunciation table and letter rules. Unfamiliar words may need phonetic spelling. Text, controls and mode last for this session. Editing the phrase leaves the spoken [startup message](skins.md#display) intact.
 
 ## Sampler
+
+On LIST choose **SAMPLE**. REC requests a capture. EDIT opens the sound editor. FX opens Lorenz and applies it to an existing clip. SEL toggles the clip and live input. SEQ opens the pattern. Press EDIT inside the editor to move between SOUND, TRIM and LORENZ.
+
+| Bank | KNOB1 | KNOB2 | KNOB3 | KNOB4 |
+| --- | --- | --- | --- | --- |
+| SOUND | Mix | Position | Grain length | Tone |
+| TRIM | Start | Length | Reverse | Pitch ±12 semitones |
+| LORENZ | Rate | Position depth | Pitch depth | Stereo movement |
+| STEPS | Mode | Slice | Step pitch | Level or variation |
+
+LORENZ moves grain position, pitch and pan along a bounded chaotic trajectory. In STEPS, FREE leaves the loop running, DERIVE follows the city drum pattern with variations and USER accepts your own hits. Turn SELECT to a step and press OCT+ or play a white key to change that step. The 16 steps and captured sound stay in RAM.
+
+![Lorenz controls](screens/v0.9.5/lorenz-10.png) ![Step editor](screens/v0.9.5/user-10.png)
+
+### Capture a first loop
 
 1. Play a local file or station through Radio, or start the UDP input. Press **OCT-** to leave the audio running.
 2. Open Sampler. Use **SELECT** to highlight **CAPTURE**, then press **OCT+**. A full capture records 4096 mono samples at 11,025 Hz (about 372 ms) and starts looping. Replacing a clip or clearing it requires a second **OCT+**. Cancel the confirmation with **OCT-**.

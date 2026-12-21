@@ -1,12 +1,16 @@
-# FM-1 controls · 0.9.2
+# FM-1 controls · 0.9.6
 
-**0.9.5-rc1 preview** · [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md). The 0.9.2 instructions below apply to the numbered baseline.
+**0.9.6 test build** · [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md).
 
 [Screens](screens.md) · [Performance and MIDI](performance.md) · [Projects and rollback](production.md)
 
-Use the controls for the installed version. [0.8.5](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md) has no Advanced menu. [0.8.6-rc1](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) uses a restart prompt. In 0.9.2 the sections open directly.
+Use the controls for the installed version. [0.8.5](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md) has no Advanced menu. [0.8.6-rc1](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) uses a restart prompt. In 0.9.6 the sections open directly.
 
 ## Play, shape and mix
+
+The common header pairs play or pause with a 16-step strip in four beats. Follow the bright step in LIST, MAP, the menus and Help. The boot animation, fault report and idle logo have their own layouts.
+
+LIST ends with two [session layers](creative-tools.md). On SAMPLE, REC captures Radio or UDP input. On VOCAL, EDIT or REC opens the phrase editor. To use the normal recording and skin gestures, select one of the six instrument rows first.
 
 Start in LIST with the layers off. Press PLAY/STOP for drums and bass. Turn SELECT to choose a layer and play the white keys. Use MASTER for overall volume.
 
@@ -103,7 +107,7 @@ Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previ
 - **Edit a drum step.** The 16 white keys correspond to the 16 steps. Tap a key to toggle its step in the selected lane. The first bank lists velocity, timing, attack and release. Hold a step for about 0.3 seconds and turn knobs 1–4 to adjust velocity, timing offset, attack or release. Press ENVELOPE for rules and again for step effects. Editing an inactive step turns it on.
 - **Try a variation.** On DRUMS with the steps released, turn knob 1 to generate a rhythm. Turn knob 2 right to listen, knob 3 right to apply or either left to cancel. Leaving SEQ also cancels. Tap steps to revise proposed hits. Apply before editing velocity, rules or locks. REC undoes an applied rhythm. If DRUMS is off, listening brings it in for two bars, then leaves the rhythm pending. Existing lane mutes still apply. With external sync, send MIDI Start and clock.
 
-**Grid marks.** Prisma varies the height of edited hits. Classic adds a velocity stripe. Broken hits show reduced probability, a short underline marks intervals or repeats, and a dot above the column marks a lock. Hold the step to check its values.
+**Grid marks.** Prisma and Fractal vary the height of edited hits. Classic adds a velocity stripe. Broken hits show reduced probability, a short underline marks intervals or repeats, and a dot above the column marks a lock. Hold the step to check its values.
 
 ## SCL · scale
 
@@ -113,7 +117,7 @@ From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose 
 
 The 14 panel buttons have a faint backlight. GLO brightens in Global, Advanced, MIDI Learn, System and Help. FX lights in Advanced FX and EQ. PLAY follows playback even when Drums and Bass are silent. The OCT lights follow the buttons while pressed. The raised keys keep separate scene and layer indicators.
 
-Press GLO to open or close the page. Turn SELECT to scroll through fourteen settings. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
+Press GLO to open or close the page. Turn SELECT to scroll through nineteen settings. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
 
 | Row | Setting |
 | --- | --- |
@@ -121,7 +125,7 @@ Press GLO to open or close the page. Turn SELECT to scroll through fourteen sett
 | CLOCK | Select internal timing or external sync over USB or TRS. |
 | SWING | Set the city's swing from 0 to 40%. |
 | BASS MODE / LEAD MODE | Switch the corresponding layer between HOLD and ALIEN. |
-| SKIN | Choose Prisma or Classic for this session. |
+| SKIN | Choose Prisma, Classic or Fractal for this session. |
 | CITY COLOR | Use DEFAULT for the [city accent](skins.md) or select one of 19 colors for this city until restart. |
 | SYSTEM | Press OCT+ for firmware, flash, memory and audio timing. Press GLO to return. |
 | GENERATE CITY | Add one of 16 generated cities. The device holds up to eight cities, including the three factory cities. |
@@ -130,6 +134,13 @@ Press GLO to open or close the page. Turn SELECT to scroll through fourteen sett
 | RECORD MONITOR | ON auditions local white keys during a take. OFF records silently. Playback and MIDI continue. |
 | MIDI LEARN | Press OCT+ to open the [controller assignments](performance.md#midi). OCT- cancels learning or returns to settings. |
 | ADVANCED | Turn ALGORITHM to change city here, on MIDI LEARN and throughout Advanced. Press OCT+ to open [Advanced](advanced.md). Turn SELECT to highlight a section. OCT+ enters or accepts, OCT- cancels or returns. HOME goes to LIST. ALGORITHM changes city in Mixer, FX, EQ and Dynamics. [Radio](advanced.md#radio) links a browser on the same private Wi-Fi network. |
+| SCREEN SAVER | Enable the moving MDMA logo. On by default. |
+| IDLE TIME | Choose 1, 3, 5, 10 or 15 minutes. Default 5. |
+| ANIMATION SPEED | Slow, Normal or Fast. |
+| COLORS | Original, City or Random. |
+| SILENT STARTUP | Turn ALGORITHM to check the box for a silent animation. The voice plays by default. |
+
+[Display preferences](skins.md#display) save separately when the instrument is idle.
 
 To generate, delete or reset, press OCT+ to open the confirmation. Press OCT+ again to proceed or OCT- to cancel.
 

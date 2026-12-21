@@ -1,6 +1,6 @@
-# Bluetooth OUT · 0.9.5 development
+# Bluetooth OUT · MDMA 0.9.6
 
-The FM-1 package still uses its Bluetooth receiver. **Output to headphones and speakers is experimental and offline only.** The [source adapter](../firmware/src/mdma_bluetooth_source.h) compiles as an isolated PI32v2 object. No device pairing, range, latency or sustained playback has been verified.
+The firmware includes experimental SBC output. Turn Wi-Fi off, open **Advanced → Bluetooth** and stop any active role with ENV. Turn SELECT to **Headphones**. Press OCT+ to scan, SELECT to choose a device, then OCT+ to connect. Keep MASTER low. Press ENV to end the session and allow the controller to finish disconnecting before switching modes. No device pairing, range, latency or sustained playback has been verified.
 
 ## Reproduce
 
@@ -15,9 +15,6 @@ JIELI_TOOLCHAIN=/path/to/toolchain sh firmware/tests/bluetooth-out.sh /path/to/f
 - The [test](../firmware/tests/test-bluetooth-out.c) feeds real SBC and RTP/L2CAP code from the router. The connected state and packet queue are simulated. The decoder recovered all 180 SBC frames across 60 packets. Checks cover stereo isolation, clipping, wraparound, overload and disconnect.
 - The optional object probe measured 48,070 bytes of text, 8,469 read-only, 27,138 BSS, 224 data and 10,880 pool before linker garbage collection. These numbers include shared radio initialization. They cannot be added directly to the [0.9.2 memory report](../downloads/v0.9.2/memory.json).
 
-## Remaining integration
+## Device checks
 
-1. Resolve the role choice in [bt_own_audio.c](https://github.com/maxravedj/fm1-audio-router/blob/db71f370aa3b327e298b818855ba952dd3b9948f/src/device/bt_own_audio.c) and [bt_inq.c](https://github.com/maxravedj/fm1-audio-router/blob/db71f370aa3b327e298b818855ba952dd3b9948f/src/bt/br/bt_inq.c). The receiver and source use different link handlers and DMA table sizes, with common IRQ 40/41 vectors. Use a single controller owner. Stop and drain the old role before switching. Keep Wi-Fi exclusive.
-2. The source media queue alone uses 13,368 bytes of BSS. Investigate a shared allocation with the receiver's 32,768-byte PCM ring after teardown. Keep bond data session-local. Verify the final linker map and worst-case stack before enabling a panel choice.
-3. Connect the post-MASTER, pre-I2S tap and drain at least two 128-frame blocks per 256-frame render interval on average. Reset partial packets on disconnect. Measure underruns and audio deadlines with all layers and USB active.
-4. Add a role choice to Advanced → BT in both skins. Use SELECT to browse, OCT+ to confirm and OCT- to cancel. Exercise connection loss, reconnect, audio fallback, Wi-Fi exclusion and return to receiver on a physical FM-1.
+The transmitter uses the shared receiver memory only while it owns the radio. See the [role adapter](../firmware/src/mdma_bluetooth_source.h). Confirm scan, connection loss, reconnect, stop, the local audio path, Wi-Fi exclusion and recovery of the receiver. Measure the audio deadline with USB and all layers active. Record the headphones model and negotiated rate.

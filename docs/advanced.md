@@ -1,14 +1,14 @@
 # Advanced inside the instrument
 
-**0.9.5-rc1 preview** · [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md). The 0.9.2 instructions below apply to the numbered baseline.
+**0.9.6 test build** · [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md).
 
-**[MDMA 0.9.2](../downloads/v0.9.2/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The earlier 0.8.5 firmware has no Advanced menu.
+**[MDMA 0.9.6](../downloads/v0.9.6/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The earlier 0.8.5 firmware has no Advanced menu.
 
 1. Double-tap **GLO** to open Advanced. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**.
 2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. Pressing the encoder button **SEL** has no navigation action.
 3. Use **OCT-** to cancel an action or return one level. The list keeps the previous row. **HOME** returns to LIST.
 
-Advanced uses the current Prisma or Classic skin. The synth keeps running when you open a section. You can check a setting without saving the project or restarting. Changes to sound controls affect the same instrument you hear on stage. Backing out of a page leaves those edits in place.
+Advanced uses the current Prisma, Classic or Fractal skin. The synth keeps running when you open a section. You can check a setting without saving the project or restarting. Changes to sound controls affect the same instrument you hear on stage. Backing out of a page leaves those edits in place.
 
 ## Sections
 
@@ -16,7 +16,7 @@ Start with MASTER low and host monitoring off. Mixer, FX, EQ and Meters share on
 
 | Section | Controls and scope |
 | --- | --- |
-| Bluetooth | OCT+ enables the receiver. Press OCT+ again to start or stop pairing. ENV disables Bluetooth. |
+| Bluetooth | While off, SELECT chooses audio in, BLE MIDI in or headphones out. OCT+ starts the role and ENV stops it. |
 | Wi-Fi | Turn SELECT to pick a network or enter a name. OCT+ accepts. OCT- cancels or backs out. |
 | Radio | OCT+ opens Wi-Fi settings when offline or starts the local page when connected. SELECT chooses a station. OCT+ requests it. ENV closes Radio. |
 | USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. Knob 2 selects the recording source. |
@@ -26,16 +26,21 @@ Start with MASTER low and host monitoring off. Mixer, FX, EQ and Meters share on
 | Dynamics | Studio duck depth, attack, release and curve. These controls apply across the mix. |
 | MIDI | Turn SELECT to choose a target, press OCT+ to arm, then move a MIDI controller. OCT- cancels or goes back. ENV clears the mapping. |
 | Meters | Read the layer peak, left and right master peaks and limiting indicator. The knobs leave the mix unchanged. |
+| Sampler | [Capture and edit](creative-tools.md#sampler) a network clip. FX opens Lorenz from the Sample row in LIST. |
+| Scenes | [Walk or randomize scenes](creative-tools.md#scenes) on bar boundaries. |
+| MIDI Monitor | [Diagnose clock, sync, traffic and notes](midi-monitor.md) on USB, TRS or BLE. |
 
 **Scope.** Mixer, FX, EQ, Dynamics and Meters use the instrument's own signal path. The RC1 router's six output routes, separate effects presets and visualizers belong to the archived version. MIDI opens the same learn page as GLO → MIDI LEARN. Verify radio, USB and audio performance on a physical FM-1 using the [device test plan](hardware.md).
 
 ## Connecting external audio
 
+**Bluetooth roles.** Start with Wi-Fi off. While Bluetooth is off, turn SELECT to choose a role. Use OCT+ to start BLE MIDI input or to scan for [headphones](bluetooth-out.md). Choose a device with SELECT, then press OCT+ to connect. Use ENV to stop and allow teardown to finish before switching. Pairing and sustained playback need physical confirmation.
+
 **Bluetooth Classic.** Open Bluetooth, press OCT+ to enable it, then press OCT+ again to start pairing. On your phone, choose **FM1 BT Receiver** within 60 seconds. The native receiver targets SBC stereo at 44.1 or 48 kHz. It mixes at half level with the instrument. OFF disables the receiver and frees the radio for Wi-Fi. READY keeps pairing closed but allows a known phone to reconnect during this session. The paired list records devices seen during this session. Check CONNECTED for the current link. PAIRING opens discovery for up to 60 seconds. CONNECTED requires a secure audio link. CLOSING means the radio is still shutting down. Up to four paired audio sources appear with the last four hexadecimal digits of their Bluetooth address. They are held in RAM. Pair again after power cycling.
 
 **USB Audio.** Set host playback to 16-bit stereo at 44.1 kHz. Raise knob 1 slowly. Recording on the computer uses 16-bit stereo at 44.1 or 48 kHz. The monitor mixes host playback after the recording tap so the host return stays out of its own recording.
 
-**Wi-Fi.** Use a private 2.4 GHz WPA2 test network. Turn SELECT to choose characters, then press OCT+ to enter each one. Choose DELETE to erase or DONE to finish. Select a saved network to join, edit or forget it. Avoid sharing network names, connection details or flash contents. Bluetooth and Wi-Fi share one radio. Use one at a time. Disable Bluetooth before starting Wi-Fi and turn Wi-Fi off before enabling Bluetooth. If RADIO POWER CHECK FAILED appears, the firmware could not confirm the regulator settings and kept the radio off. Stop the test and record the build and message.
+**Wi-Fi.** Use a private 2.4 GHz WPA2 test network. Turn SELECT to choose characters, then press OCT+ to enter each one. Choose DELETE to erase or DONE to finish. Select a saved network to join, edit or forget it. Avoid sharing network names, connection details or flash contents. Bluetooth and Wi-Fi share one radio. Use one at a time for the first test. Concurrent SBC reception and Wi-Fi is experimental. Headphones require Wi-Fi off. If RADIO POWER CHECK FAILED appears, the firmware could not confirm the regulator settings and kept the radio off. Stop the test and record the build and message.
 
 ## Radio
 
@@ -48,7 +53,7 @@ Start with MASTER low and host monitoring off. Mixer, FX, EQ and Meters share on
 4. Keep the browser tab in the foreground. The phone or computer decodes the audio and sends 44.1 kHz, 16-bit stereo PCM. The FM-1 plays it with the synth and can send it to USB via MIX or RADIO. No companion install is required. A browser that suspends audio in the background interrupts playback.
 5. On the FM-1, turn SELECT and press OCT+ to request a preset or STOP AUDIO. BROWSER returns source selection to the page. For the first playback, tap Play in your browser. OCT- leaves playback running. **ENV** closes Radio, clears its code and stops the browser stream. Changing network or losing Wi-Fi closes the page.
 
-Network audio pauses the automatic save timer. Stop audio and allow 33 seconds of silence for autosave. The local HTTP service starts only on request. One browser address at a time can send audio. After six seconds without valid requests it releases the address. After two minutes without valid requests it closes. The page polls while connected. HTTP is unencrypted. Keep the code private, never expose port 80 to the internet and use ENV when finished. This page has no firmware update, project write or Wi-Fi credential endpoint. Station names and file labels are temporary. Bluetooth, UDP audio and browser audio cannot play together.
+Network audio pauses the automatic save timer. Stop audio and allow 33 seconds of silence for autosave. The local HTTP service starts only on request. One browser address at a time can send audio. After six seconds without valid requests it releases the address. After two minutes without valid requests it closes. The page polls while connected. HTTP is unencrypted. Keep the code private, never expose port 80 to the internet and use ENV when finished. This page has no firmware update, project write or Wi-Fi credential endpoint. Station names and file labels are temporary. UDP audio and browser audio share the network input. Stop one before starting the other.
 
 ## Direct PCM input
 
