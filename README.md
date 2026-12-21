@@ -2,7 +2,7 @@
 
 **[0.9.9 Beta · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) · [Physical test checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
 
-Build a groove on the FM-1 with six instruments, a synthesized voice and a sampled loop. Back up your cities before installing the beta. Physical validation is still in progress.
+Build a groove on the FM-1 with six instruments, a synthesized voice and a sampled loop. Back up your cities before installing the beta. The maintainer has approved 0.9.9 Beta.
 
 - **[Bluetooth](docs/advanced.md#connecting-external-audio)** — Choose phone audio input, BLE MIDI input or headphone output. Stop Bluetooth before switching to Wi-Fi.
 - **[Wi-Fi and Radio](docs/advanced.md#radio)** — Join a trusted private network, choose OPEN RADIO and enter the displayed address and code in your browser. Play a station or local file and capture a loop into SAMPLE.
