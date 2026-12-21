@@ -389,7 +389,7 @@ static void app_main(void)
     defaults.release=tempo_manual[active_city];
     defaults.bass=city_bass_alien[active_city];
     defaults.lead=city_lead_alien[active_city];
-    int saved_display=safe_boot?512:mdma_startup_load(&defaults);
+    int saved_display=safe_boot?MDMA_DISPLAY_UNSET:mdma_startup_load(&defaults);
     preferences_restore(&defaults,saved_display);
     if(splash && !silent_startup && !display_error && !fm1_in.buttons && !fm1_in.notes)
         vocal_send(SAY_BOOT,12);
@@ -442,7 +442,8 @@ static void app_main(void)
              * detent sampled together as a gesture from the first click. */
             if(!vocal_list() && !sample_list() && mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
             static bool fx_down;
-            if(!vocal_list() && !sample_list() && !fx_down && (fm1_in.buttons&(1u<<BTN_FX)))panel_begin_fx();
+            if(!vocal_list() && !sample_list() && !fx_down && (fm1_in.buttons&(1u<<BTN_FX)) &&
+               !(fm1_in.buttons&(1u<<BTN_GLO)))panel_begin_fx();
             fx_down=!!(fm1_in.buttons&(1u<<BTN_FX));
             panel_scan_knobs();
         }
