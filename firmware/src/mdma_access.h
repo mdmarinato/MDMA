@@ -69,8 +69,25 @@ static void reader_private_summary(void)
         reader_word(bt_status());
         reader_word("Octave plus enable or pair. Envelope disables.");
     }else if(advanced_row==ADV_RADIO){
-        static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio","F I P Jazz","FIP Groove","Chillsynth","R M F F M","Datawave","Allow one backup for thirty seconds"};
+        static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio","F I P Jazz","FIP Groove","Chillsynth","R M F F M","Datawave","Allow one backup for thirty seconds","Search stations"};
         reader_word("Radio");
+        if(radio_screen==RADIO_KEYBOARD){
+            reader_word("Station search. Query text is hidden. Select character. Octave plus insert. Select button search.");
+            return;
+        }
+        if(radio_screen==RADIO_RESULTS){
+            unsigned status=hub_search_status();
+            if(status==HUB_SEARCH_READY){
+                reader_number(hub_search_total());reader_word("found");
+                if(hub_search_count()){
+                    reader_word("Visible results");reader_number(hub_search_count());
+                    reader_word("Selected result");reader_number(radio_row+1);
+                    reader_word("Octave plus play. Octave minus back.");
+                }
+            }else reader_word(status==HUB_SEARCH_WAIT?"Searching":"Directory unavailable. Octave minus back.");
+            return;
+        }
+        reader_word("Radio volume");reader_number(mdma_radio_level);
         reader_word(!hub_active()?"Octave plus start or open Wi-Fi":
                     hub_connected()?"Browser connected":"Waiting for browser. Code hidden.");
         if(hub_active()){
