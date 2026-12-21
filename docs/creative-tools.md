@@ -10,14 +10,18 @@ Double-tap **GLO**. Turn **SELECT** past Meters. Highlight **Sampler** or **Scen
 
 On LIST turn SELECT to **VOCAL**, directly below SAMPLE. EDIT opens a 40-character keyboard. REC opens it too. While editing, REC clears the draft. Turn SELECT to a letter, space, hyphen or period, then tap OCT+ to add it. ENV removes one character. **SEL** applies the phrase and plays it. OCT- cancels. Try `HELLO WORLD` or `MAKE MUSIC`.
 
+**One voice per city.** Turn ALGORITHM or PRESETS on LIST or in the text editor. Each city retains its applied phrase, unfinished draft, pitch, speed, clarity, level and mode until power off. During playback the change waits for the bar. In the editor press **FX** to copy the draft, change city and press **SEQ** to paste. Check the text and press **SEL** to apply or **OCT-** to cancel.
+
 ![Vocal controls](screens/v0.9.6/vocal.png) ![Vocal keyboard](screens/v0.9.6/vocal-editor.png)
 
 - **KNOB1–4** control pitch, speed, clarity and level. Play a keyboard note to retrigger the phrase at a different pitch.
 - **SEQ** cycles ONCE, LOOP and BEAT. ONCE plays through. LOOP repeats until stopped. BEAT starts one word per quarter note and can cut a long word short. With BEAT selected, PLAY/STOP toggles the drum and bass backing. Select ONCE to leave beat triggering.
-- **SEL** plays or stops the voice. While typing it applies text instead. The phone and computer can stay disconnected.
+- **SEL** plays the full phrase or stops a manual audition. Applying text and playing a keyboard note also play the whole phrase, even in BEAT. Automatic word triggers resume afterwards. While typing it applies text instead. The phone and computer can stay disconnected.
 - The local three-formant voice uses a short English pronunciation table and letter rules. Unfamiliar words may need phonetic spelling. Text, controls and mode last for this session. Editing the phrase leaves the spoken [startup message](skins.md#display) intact.
 
 ## Sampler
+
+Each city has its own edit controls, step pattern and FX. All cities use one shared 4,096-sample recording. Capturing again replaces that recording everywhere. Session edits and clips disappear at power off. Use ALGORITHM or PRESETS to switch cities in LIST and in the editor.
 
 On LIST choose **SAMPLE**. REC requests a capture. EDIT opens the sound editor. FX opens Lorenz and applies it to an existing clip. SEL toggles the clip and live input. SEQ opens the pattern. Press EDIT inside the editor to move between SOUND, TRIM and LORENZ.
 
@@ -46,6 +50,12 @@ LORENZ moves grain position, pitch and pan along a bounded chaotic trajectory. I
 | KNOB3 | Grain window, 128–2048 samples | 2–4 scenes, counting from the manual scene |
 | KNOB4 | Tone filter, 127 bypasses it | Sequence seed, 0–127 |
 
+## Mixing all eight layers
+
+Open **Advanced → Mixer, FX, EQ or Meters** and turn SELECT through the six instruments, Sample and Vocal. On Vocal press FX directly. In the Sample editor press FX for effects. On the Sample row FX still opens Lorenz. The session strips have volume, pan, filter, resonance, four EQ bands, reverb, delay, phaser and drive. Their short spatial effects are independent so USB recording can separate synth and network audio. The meters show each layer plus the synth bus.
+
+In **Advanced → FX**, choose a layer and press **REC** to store its four FX values for this city and scene. When AUTO is visible, turns update that scene. **ENV** clears the override and returns to the layer settings. Store contrasting values in INTRO and GROOVE, then try WALK with two scenes at 100% and one bar. Changes follow scene transitions. This automation lasts for the session and is separate from the project save.
+
 ## Scenes
 
 Use **SELECT** to choose **WALK**, **RANDOM** or **OFF**. Press **OCT+** to apply. WALK moves to an adjacent scene within the range. RANDOM picks a different scene. OFF restores the manual choice on the next downbeat. Turning the knobs changes the next decision without saving a new arrangement.
@@ -56,4 +66,4 @@ Start with INTRO, 1 bar, 100% and 2 scenes. WALK alternates INTRO and GROOVE. Se
 
 Connect on a trusted private network and [open Radio](advanced.md#radio). Enter the displayed code in the browser and stop playback. On the FM-1 Radio screen select **ALLOW BACKUP** and press **OCT+**. Within 30 seconds click **Download cities · JSON** in MDMA Hub. Each authorization works once. Open the file in City Designer and verify it before relying on it. Restore still uses USB MIDI.
 
-The export contains live city data with a checksum. It excludes Wi-Fi credentials, the sampler clip and the temporary scene settings. Local HTTP is unencrypted. Do not forward the port. Press **ENV** on Radio to close the session.
+The export contains live city data with a checksum. It excludes Wi-Fi credentials, the sampler clip, vocal text, session effects, device preferences and temporary scene settings. Local HTTP is unencrypted. Do not forward the port. Press **ENV** on Radio to close the session.

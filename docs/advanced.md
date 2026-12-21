@@ -32,6 +32,10 @@ Start with MASTER low and host monitoring off. Mixer, FX, EQ and Meters share on
 
 **Scope.** Mixer, FX, EQ, Dynamics and Meters use the instrument's own signal path. The RC1 router's six output routes, separate effects presets and visualizers belong to the archived version. MIDI opens the same learn page as GLO → MIDI LEARN. Verify radio, USB and audio performance on a physical FM-1 using the [device test plan](hardware.md).
 
+## Layer processing
+
+In Mixer, FX, EQ and Meters, SELECT steps through all eight strips. The FX page shows the scene. REC stores the current effects for this scene, AUTO indicates an override and ENV removes it. See [session routing and automation](creative-tools.md#mixing-all-eight-layers).
+
 ## Connecting external audio
 
 **Bluetooth roles.** Start with Wi-Fi off. While Bluetooth is off, turn SELECT to choose a role. Use OCT+ to start BLE MIDI input or to scan for [headphones](bluetooth-out.md). Choose a device with SELECT, then press OCT+ to connect. Use ENV to stop and allow teardown to finish before switching. Pairing and sustained playback need physical confirmation.
@@ -43,6 +47,8 @@ Start with MASTER low and host monitoring off. Mixer, FX, EQ and Meters share on
 **Wi-Fi.** Use a private 2.4 GHz WPA2 test network. Turn SELECT to choose characters, then press OCT+ to enter each one. Choose DELETE to erase or DONE to finish. Select a saved network to join, edit or forget it. Avoid sharing network names, connection details or flash contents. Bluetooth and Wi-Fi share one radio. Use one at a time for the first test. Concurrent SBC reception and Wi-Fi is experimental. Headphones require Wi-Fi off. If RADIO POWER CHECK FAILED appears, the firmware could not confirm the regulator settings and kept the radio off. Stop the test and record the build and message.
 
 ## Radio
+
+**Connect** in the browser enables audio for commands from the FM-1. Choose a station on the instrument and press OCT+. If the browser blocks playback, press Play once in the tab. The Hub links to City Designer and [Live Visual](live.md). The local Radio connection and USB MIDI recording can run together.
 
 1. Disable Bluetooth and join a trusted private network in **Advanced → Wi-Fi**. If the UDP receiver is running, select **STOP UDP AUDIO** first.
 2. Highlight **OPEN RADIO LOGIN** and press **OCT+**, or start **Advanced → Radio** with **OCT+**. Both show the same temporary address and six digits. Type the full `http://` address in a browser on the same Wi-Fi, without an extra port. Client isolation on a guest network can block this connection. The two routes share a browser session. The Radio screen also lets you request stations or stop the audio.

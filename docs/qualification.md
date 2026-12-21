@@ -2,11 +2,11 @@
 
 [Test guide](../downloads/v0.9.6/README.md) · [Memory report](../downloads/v0.9.6/memory.json) · [Device checklist](hardware.md)
 
-`mdma-0.9.6.fwsc` · 612,252 bytes · SHA-256 `98805e7a69e6929796c48cf3db67e762b17114c1ac666a493c938384249ff51f`
+`mdma-0.9.6.fwsc` · 612,252 bytes · SHA-256 `ecaa6ef13ac8a30b6bee732f5a35057b11112d40c9c9f7741a9b049195121531`
 
-- All 20 quick suites passed. The host layout review exercised 9,563 panel and Help frames with zero detected text collisions or out-of-bounds runs. Skin switching preserved navigation, serialized city data and PCM samples. The palette check covered 19 accents per skin.
+- Two clean builds produced byte-identical firmware and memory reports. All 20 quick suites passed. The host layout review exercised 9,603 panel and Help frames with zero detected text collisions or out-of-bounds runs. Skin switching preserved navigation, serialized city data and PCM samples. The palette check covered 19 accents per skin.
 - The timed FM-1 emulator exercised the default voice, text editing, audition, a display preference write, a silent reboot from the same two sectors, one minute of idle time, a moving logo, the first GLO press and a moving step strip in LIST and GLO. All 13 Advanced sections returned correctly and five instrument save pairs stayed unchanged.
-- The embedded Hub passed an offline Chromium check on desktop and mobile layouts. The test uses simulated responses. The AC791N linker reports 466,336 bytes of application code, 97,760 of 98,304 bytes of data and BSS, and 342,836 of 344,064 pool bytes.
+- The embedded Hub passed an offline Chromium check on desktop and mobile layouts. The test uses simulated responses. The AC791N linker reports 473,556 bytes of application code, 94,992 of 98,304 bytes of data and BSS, and 342,964 of 344,064 pool bytes.
 - The voice test checks silence, bounds, stop, loop, word timing and maximum text expansion. A separate interrupted-write test preserves the previous preference and payload. Neither check measures the analogue output.
 - This is a focused test pass. The historical timing results below apply to their own firmware versions. Live radio, Bluetooth, phones, boot clicks, long sessions and actual audio deadlines remain physical checks.
 

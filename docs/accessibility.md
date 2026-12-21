@@ -8,6 +8,8 @@ The [Vocal instrument](creative-tools.md#vocal) and the optional spoken intro us
 
 [MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) is the first shared test build with Reader and Big Screen. The computer provides speech and magnification. The 0.9.6 test build includes both features. [Tutorial em português](leitor-pt-BR.md). Version 0.8.5 and the earlier RC5 test build do not include these features.
 
+For synchronized video and MIDI or Reader events, see [Live Visual](live.md). Close the separate Reader before connecting the recorder.
+
 ## Listen with FM-1 Reader
 
 1. Use a USB data cable to connect the FM-1 to a computer running Chrome or Edge.

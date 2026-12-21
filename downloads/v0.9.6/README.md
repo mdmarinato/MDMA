@@ -1,19 +1,25 @@
 # MDMA 0.9.6 for M-VAVE FM-1 · test build
 
-**[Download firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/cb4c17eb6edf0e34e93fba409123833eed398c20/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/cb4c17eb6edf0e34e93fba409123833eed398c20/docs/backup.html) · [SHA-256](SHA256SUMS) · [Memory](memory.json)
+**[Download firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html) · [SHA-256](SHA256SUMS) · [Memory](memory.json)
 
 This is a hardware test build. [0.8.5 remains official](../v0.8.5/README.md). [Back up your cities](../../docs/backup.md) and keep the original JSON. Use the [USB updater](../../docs/install.md) with MASTER low. Check `FM-1_63770001` and the SHA-256 before installing.
 
 | File | SHA-256 |
 | --- | --- |
-| `mdma-0.9.6.fwsc` | `98805e7a69e6929796c48cf3db67e762b17114c1ac666a493c938384249ff51f` |
-| `backup.html` | `417fc30fa7008ba85560f6197c9b0491e548dda2f89228b6b583602f1d2c9be6` |
+| `mdma-0.9.6.fwsc` | `ecaa6ef13ac8a30b6bee732f5a35057b11112d40c9c9f7741a9b049195121531` |
+| `backup.html` | `e1b55ea4e83e6e8497cc0db83047c2beabab35c6b5a607b40cbf171c652f018d` |
+
+## Performance tools
+
+- Sample and Vocal now have level meters, mix controls and scene effects. [Capture a sample or copy a phrase](../../docs/creative-tools.md). The recording is shared across cities. Save your source audio separately.
+- [City Designer](../../docs/backup.md) can import WAV audio and export browser-rendered stems. The six modeled instruments and optional WAV exclude the hardware Sample and Vocal layers.
+- [Live Visual](../../docs/live.md) records the display and optional audio over USB. Export timestamped MIDI, Reader events and markers for editing. The log covers transmitted events only.
 
 ## First run
 
 1. The startup voice speaks “MDMA. Make music, not projects.” For animation only, check **GLO → Display → Silent Startup** with ALGORITHM. These options commit when idle with wireless and USB playback off. Wait for the pending message to clear before switching off.
-2. Set the [screen saver](../../docs/skins.md#display) to one minute for a quick test. Its normal defaults are five minutes, normal speed and random city colors. On a regular LIST row, hold REC twice from Prisma to reach Fractal.
+2. Start the [screen saver](../../docs/skins.md#display) immediately with **GLO → Display → Start Saver → OCT+**. Its normal defaults are five minutes, normal speed and random city colors. On a regular LIST row, hold REC twice from Prisma to reach Fractal.
 3. Open [Vocal](../../docs/creative-tools.md#vocal) in LIST. EDIT opens text entry. REC clears the draft, SELECT chooses letters, OCT+ inserts, SEL applies and auditions. Tap SEQ to change ONCE, LOOP or BEAT. Sample and Vocal are session layers.
 4. Check [Sample](../../docs/creative-tools.md#sampler), [MIDI Monitor](../../docs/midi-monitor.md) and [Radio](../../docs/advanced.md#radio). Share the exact firmware hash and fault-screen values for any reset. Keep pairing codes and addresses private.
 
-[Results](../../docs/qualification.md) · [Hardware checklist](../../docs/hardware.md) · [Source](https://github.com/mdmarinato/MDMA/tree/cb4c17eb6edf0e34e93fba409123833eed398c20) · [Credits and licenses](../../docs/licenses.md)
+[Results](../../docs/qualification.md) · [Hardware checklist](../../docs/hardware.md) · [Source](https://github.com/mdmarinato/MDMA/tree/62b3aec1608df891f9dd2e9c142e5fec4f1f2284) · [Credits and licenses](../../docs/licenses.md)

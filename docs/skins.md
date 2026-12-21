@@ -1,17 +1,17 @@
 # Prisma, Classic and Fractal
 
-Hold **REC** for 600 ms on a regular LIST instrument row to cycle Prisma → Classic → Fractal → Prisma. Or use **GLO → Skin** and ALGORITHM. The selection lasts for the session. The three skins share one instrument, transport, signal path and project format. Hold GLO for the current controls.
+Hold **REC** for 600 ms on a regular LIST instrument row to cycle Prisma → Classic → Fractal → Prisma. Or use **GLO → Skin** and ALGORITHM. The selection is shared by all cities and saves when idle. The three skins share one instrument, transport, signal path and project format. Hold GLO for the current controls.
 
 | Prisma | Classic | Fractal |
 | --- | --- | --- |
 | ![Prisma](screens/v0.9.6/home.png) | ![Classic](screens/v0.9.6/classic-home.png) | ![Fractal](screens/v0.9.6/fractal-home.png) |
-| Rounded rows and tinted meters | Compact type and outlined selection | Angular lettering, violet panels and a Sierpiński triangle |
+| Split prism, rounded rows and tinted meters | Compact type and outlined selection | Angular lettering, violet panels and a Sierpiński triangle |
 
-The common header shows a play or pause symbol, a four-beat strip with 16 steps, and the current tempo. SAFE, LOCK, WAIT, USB and TRS can replace the BPM label. The pending destination appears in the city column until the next bar.
+Classic aligns the transport and steps with the tempo digits on rows 6–19. The common header shows a play or pause symbol, a four-beat strip with 16 steps, and the current tempo. SAFE, LOCK, WAIT, USB and TRS can replace the BPM label. The pending destination appears in the city column until the next bar.
 
 ## Display
 
-At the bottom of **GLO**, turn SELECT to a row and ALGORITHM to change its value. OCT- and OCT+ also adjust the selected row. The local Radio Hub follows your current skin and city color.
+Under **GLO → Display**, above Performance, turn SELECT to a row and ALGORITHM to change its value. OCT- and OCT+ also adjust the selected row. The local Radio Hub follows your current skin and city color.
 
 ![Display settings](screens/v0.9.6/fractal-display.png) ![Moving bitmap](screens/v0.9.6/saver.png)
 
@@ -27,11 +27,13 @@ The default startup speaks “MDMA. Make music, not projects.” Start with MAST
 
 The logo travels diagonally and flashes white briefly on a corner hit. It reuses the splash bitmap and LCD canvas. Playback can continue. A panel input wakes the display and performs its action. Recording, text entry, confirmation prompts, saving, protected wireless screens and connected accessibility clients keep the display awake.
 
-To keep these five options after power cycling, stop playback and USB monitoring, turn off Wi-Fi and Bluetooth, release the controls and wait for the save hint to clear. Changes are grouped after a one-second pause. A storage error restores the previous options. This record stays separate from city saves and exports.
+Use **Start Saver → OCT+** to preview the logo even with automatic activation off. The moving bitmap reduces static exposure. The LCD backlight stays on behind black pixels.
+
+To keep these options after power cycling, stop playback and USB monitoring, turn off Wi-Fi and Bluetooth, release the controls and wait for the save hint to clear. Changes are grouped after a one-second pause. A storage error restores the previous options. This record stays separate from city saves and exports.
 
 ## City colors
 
-Choose **GLO → City Color**. PRESETS selects the city and ALGORITHM selects DEFAULT or a session override. The splash lettering, banner, outline and violet ink supply the palette. The override follows the city's identity across skins. Restarting restores Prisma and DEFAULT.
+Choose **GLO → City Color**. DEFAULT follows each city. ALGORITHM selects a persistent override shared by all cities. The Hub follows the selected skin and accent.
 
 | City | Accent | City | Accent |
 | --- | --- | --- | --- |

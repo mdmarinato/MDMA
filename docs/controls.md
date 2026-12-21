@@ -10,6 +10,8 @@ Use the controls for the installed version. [0.8.5](https://github.com/mdmarinat
 
 The common header pairs play or pause with a 16-step strip in four beats. Follow the bright step in LIST, MAP, the menus and Help. The boot animation, fault report and idle logo have their own layouts.
 
+White keys play the selected instrument in Global and Advanced. In Global the highest white key pauses or restores the layer mix. Scale, ARP, note entry and Sampler STEPS keep their assigned key functions. During a flash write, wait for saving to finish. On Vocal, a key triggers pitched speech.
+
 LIST ends with two [session layers](creative-tools.md). On SAMPLE, REC captures Radio or UDP input. On VOCAL, EDIT or REC opens the phrase editor. To use the normal recording and skin gestures, select one of the six instrument rows first.
 
 Start in LIST with the layers off. Press PLAY/STOP for drums and bass. Turn SELECT to choose a layer and play the white keys. Use MASTER for overall volume.
@@ -117,30 +119,31 @@ From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose 
 
 The 14 panel buttons have a faint backlight. GLO brightens in Global, Advanced, MIDI Learn, System and Help. FX lights in Advanced FX and EQ. PLAY follows playback even when Drums and Bass are silent. The OCT lights follow the buttons while pressed. The raised keys keep separate scene and layer indicators.
 
-Press GLO to open or close the page. Turn SELECT to scroll through nineteen settings. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
+Press GLO to open or close the page. Turn SELECT to scroll through twenty rows. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
 
 | Row | Setting |
 | --- | --- |
 | BPM RELEASE | AUTO returns to the starting tempo when you release OCT after a sweep. MANUAL keeps the tempo reached. |
 | CLOCK | Select internal timing or external sync over USB or TRS. |
-| SWING | Set the city's swing from 0 to 40%. |
+| SWING | Set global swing from 0 to 40%. |
 | BASS MODE / LEAD MODE | Switch the corresponding layer between HOLD and ALIEN. |
-| SKIN | Choose Prisma, Classic or Fractal for this session. |
-| CITY COLOR | Use DEFAULT for the [city accent](skins.md) or select one of 19 colors for this city until restart. |
+| SKIN | Choose Prisma, Classic or Fractal. |
+| CITY COLOR | Use DEFAULT for the [city accent](skins.md) or select one of 19 global accent colors. |
 | SYSTEM | Press OCT+ for firmware, flash, memory and audio timing. Press GLO to return. |
 | GENERATE CITY | Add one of 16 generated cities. The device holds up to eight cities, including the three factory cities. |
 | DELETE CITY | Delete the selected generated city. The factory cities Búzios, Rio and Ibiza are protected. |
 | RESET CITIES | Turn ALGORITHM to choose CURRENT CITY or ALL CITIES. CURRENT CITY resets the selected city’s settings and patterns. ALL CITIES restores the three factory cities to their defaults and removes every generated city. |
-| RECORD MONITOR | ON auditions local white keys during a take. OFF records silently. Playback and MIDI continue. |
-| MIDI LEARN | Press OCT+ to open the [controller assignments](performance.md#midi). OCT- cancels learning or returns to settings. |
-| ADVANCED | Turn ALGORITHM to change city here, on MIDI LEARN and throughout Advanced. Press OCT+ to open [Advanced](advanced.md). Turn SELECT to highlight a section. OCT+ enters or accepts, OCT- cancels or returns. HOME goes to LIST. ALGORITHM changes city in Mixer, FX, EQ and Dynamics. [Radio](advanced.md#radio) links a browser on the same private Wi-Fi network. |
-| SCREEN SAVER | Enable the moving MDMA logo. On by default. |
-| IDLE TIME | Choose 1, 3, 5, 10 or 15 minutes. Default 5. |
+| SCREEN SAVER | Enable automatic display protection. |
+| IDLE TIME | Choose 1, 3, 5, 10 or 15 minutes. The default is 5. |
 | ANIMATION SPEED | Slow, Normal or Fast. |
 | COLORS | Original, City or Random. |
-| SILENT STARTUP | Turn ALGORITHM to check the box for a silent animation. The voice plays by default. |
+| SILENT STARTUP | Silence the optional introduction. |
+| START SAVER | Press OCT+ to start the moving logo immediately. Press a key to wake. |
+| RECORD MONITOR | ON auditions white keys during a take. OFF records silently. |
+| MIDI LEARN | OCT+ opens the [controller assignments](performance.md#midi). |
+| ADVANCED | OCT+ opens [Advanced](advanced.md). SELECT highlights a section, OCT+ enters, OCT- returns. Double-tap GLO from the instrument for a shortcut. |
 
-[Display preferences](skins.md#display) save separately when the instrument is idle.
+Preferences apply across cities, including swing, release behavior, bass and lead modes, clock, skin, color override, record monitoring, MIDI assignments and [display settings](skins.md#display). Stop playback, disable Wi-Fi and Bluetooth and stop USB playback. Leave the panel idle for at least one second and wait for the save indicator to clear. Preferences are separate from city backups. City management rows perform actions only when confirmed.
 
 To generate, delete or reset, press OCT+ to open the confirmation. Press OCT+ again to proceed or OCT- to cancel.
 

@@ -8,6 +8,11 @@
 - [ ] Enter HELLO WORLD on Vocal. Play a key, loop, try BEAT and return to ONCE. Test the Sample clip, reverse, Lorenz and both pattern modes. Confirm the session audio and text clear on reboot.
 - [ ] Verify MIDI Monitor with an external clock, cable removal and a released note. Check the [mobile mirror](accessibility.md) with a real adapter.
 
+- [ ] Use START SAVER with automatic activation disabled. Check wake-up and repeat with the one-minute timer. Change skin, clock and swing, wait for the save to finish, reboot and visit three cities.
+- [ ] Copy a two-word draft with FX, switch cities, paste with SEQ and apply with SEL. Verify manual speech over BEAT and distinct city settings. Compare Sample and Vocal meters with the actual audio.
+- [ ] Record separate FX values for two scenes, start WALK and listen across a bar. Monitor for late blocks. Clear the overrides with ENV.
+- [ ] Try the first Radio command using OCT+ immediately after connecting. Record a [Live Visual](live.md) take and check marker timing, USB audio and protected screens.
+
 ## Wireless and performance
 
 Use [MDMA 0.9.6](../downloads/v0.9.6/README.md), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.

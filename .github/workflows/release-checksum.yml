@@ -43,6 +43,9 @@ jobs:
           cp "$folder/mdma-$version.fwsc" verified-release/
           cp firmware/release.sha256 verified-release/SHA256SUMS
           cp docs/backup.html "verified-release/MDMA-City-Designer-$version.html"
+          if [ -f docs/live.html ]; then
+            cp docs/live.html "verified-release/MDMA-Live-Visual-$version.html"
+          fi
           (cd verified-release && sha256sum -c SHA256SUMS)
       - name: Publish verified assets
         if: inputs.operation != 'checksum'

@@ -6,7 +6,8 @@
 
 | Goal | Guide |
 | --- | --- |
-| Explore the test build | [Sample and Vocal](creative-tools.md) · [MIDI Monitor](midi-monitor.md) · [AC791N](ac791n.md) |
+| Record a performance | [Live Visual, USB audio and event timeline](live.md) · [FM-1 Reader in Portuguese](leitor-pt-BR.md) |
+| Explore the instrument | [Sample and Vocal](creative-tools.md) · [MIDI Monitor](midi-monitor.md) · [AC791N](ac791n.md) |
 | Connect audio | [Bluetooth and USB](advanced.md#connecting-external-audio) · [Radio](advanced.md#radio) · [USB accessibility](accessibility.md) |
 | Update the FM-1 | [Download](../downloads/README.md) · [Backup and USB](backup.md) · [Install and recover](install.md) |
 | Play and perform | [Controls](controls.md) · [Screens](screens.md) · [Prisma, Classic and Fractal](skins.md) · [Performance and MIDI](performance.md) |
