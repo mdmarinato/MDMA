@@ -804,7 +804,7 @@ static void panel_global(void)
             create?"USE ONE FREE SLOT":remove || !reset_all_cities?panel_city_name(active_city):
             custom?detail:"DISCARD ALL CITY EDITS");
         if(!notice && !create)panel_text(120,140,1,PANEL_OFF,ALIGN_CENTER,remove?"REMOVE CITY AND EDITS":
-            reset_all_cities?"RESTORE 3 FACTORY CITIES":"RESTORE CITY DEFAULTS");
+            reset_all_cities?"CLEAR CLIP AND ALL VOCAL PHRASES":"RESTORE CITY DEFAULTS");
         if(!notice && !create && !remove && !reset_all_cities)
             panel_text(120,157,1,accent,ALIGN_CENTER,"CLEAR SESSION CLIP");
         if(!notice && !create && !remove && reset_all_cities && groove_save_ready)

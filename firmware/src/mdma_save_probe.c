@@ -508,7 +508,12 @@ static bool point_restore(unsigned kind)
     uint8_t *row=saved+8u+from*GROOVE_CITY_BYTES;
     if(from>=FACTORY_COUNT){
         for(to=FACTORY_COUNT;to<city_count && city_recipe[to]!=row[GROOVE_V4_CITY];++to){}
-        if(to==city_count)return false;
+        /* A city backup contains its recipe. Reuse a free slot without
+         * replacing a different custom city or changing live state on failure. */
+        if(to==city_count){
+            if(to>=CITY_COUNT)return false;
+            current[5]=(uint8_t)(to+1);
+        }
     }
     for(unsigned l=0;l<LAYER_COUNT;++l){
         unsigned origin=row[105+l]&15;
@@ -534,7 +539,7 @@ static bool point_restore(unsigned kind)
     memcpy(current+SHAPE_START,merged,sizeof merged);
     memcpy(current+8+to*GROOVE_CITY_BYTES,row,GROOVE_CITY_BYTES);
     current[4]=(uint8_t)to;
-    if(!valid_shapes(current,city_count,LIVE_CAP) || !groove_decode(current,GROOVE_RECORD,true))return false;
+    if(!valid_shapes(current,current[5],LIVE_CAP) || !groove_decode(current,GROOVE_RECORD,true))return false;
     queued_city=CITY_COUNT;
     memcpy(step_shapes,current+SHAPE_START,sizeof step_shapes);
     return true;

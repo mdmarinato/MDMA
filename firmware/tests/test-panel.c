@@ -211,6 +211,18 @@ int main(void){
     page=PAGE_HOME;fm1_ms+=1000;press(BTN_OCT_UP);fm1_ms+=100;release(BTN_OCT_UP);
     assert(groove_edits[active_city].bpm==bpm+1);
     groove_edits[active_city].bpm=(uint8_t)bpm;
+    /* Interrupted tempo bends must not leak into SAVE or another strip. */
+    for(unsigned manual=0;manual<2;manual++)for(unsigned save=0;save<2;save++){
+        page=PAGE_HOME;knob_bank=BANK_MIX;global_release=manual;
+        groove_edits[active_city].bpm=120;
+        press(BTN_OCT_UP);fm1_ms+=1750;panel_buttons(0,0);
+        assert(groove_edits[active_city].bpm==180);
+        if(save)press(BTN_SAVE);
+        else {enc[ENC_SELECT]=1;panel_scan_knobs();}
+        release(BTN_OCT_UP);
+        assert(!tempo_direction && groove_edits[active_city].bpm==(manual?180:120));
+    }
+    page=PAGE_HOME;global_release=0;groove_edits[active_city].bpm=(uint8_t)bpm;
     /* Solo and mute are momentary on HOME, STAGE and MIX only. */
     selected_layer=1;
     for(unsigned p=0;p<3;++p){

@@ -121,6 +121,17 @@ static bool seq_held, seq_fill_gesture, seq_fired;
 static int tempo_direction, tempo_start;
 static uint32_t tempo_at;
 
+static void panel_show(void);
+static void tempo_cancel(void)
+{
+    if(tempo_direction && !global_release){
+        groove_edits[active_city].bpm=tempo_start;
+        groove_publish();
+        panel_show();
+    }
+    tempo_direction=0;
+}
+
 static void gesture_end(void);
 static unsigned city_turn(unsigned city, int32_t direction)
 {
@@ -136,7 +147,7 @@ static void panel_city_poll(void)
     if (city_switch_serial != observed_city_switch || (!groove_enabled && !qa_running)) {
         observed_city_switch = city_switch_serial;
         gesture_end();
-        city_select(queued_city,true);
+        tempo_cancel();city_select(queued_city,true);
         queued_city=CITY_COUNT;
         /* A review belongs to the city shown when it opened. */
         save_confirm=false;
@@ -226,6 +237,7 @@ static void panel_voice_edit(unsigned parameter, int32_t motion)
 /* Stage and ARP use the same bar-quantized city selection. */
 static void panel_turn_city(int32_t preset)
 {
+    tempo_cancel();
     const unsigned city=city_turn(queued_city<CITY_COUNT ? queued_city : active_city,preset);
     if(groove_enabled || qa_running)queued_city=city==active_city ? CITY_COUNT : city;
     else {gesture_end();city_select(city,true);}
@@ -349,7 +361,7 @@ static void panel_strip_turn(int32_t delta,bool keep_sound)
         if(knob_bank>BANK_EQ)select_bank(BANK_MIX);
     }
     if(keep_sound)select_bank(BANK_SOUND);
-    tempo_direction=0;panel_event=0;
+    tempo_cancel();panel_event=0;
 }
 
 /* The reference maps the eleven raised keys, left to right, to four
@@ -942,13 +954,13 @@ static void panel_scan_knobs(void)
 static void open_lab(unsigned tab,unsigned back)
 {
     tool_return=back;lab_tab=tab;page=PAGE_LAB;
-    tempo_direction=0;stage_enabled=false;
+    tempo_cancel();stage_enabled=false;
     panel_event=0;panel_show();
 }
 
 static void open_mix_tools(unsigned row)
 {
-    mix_tool=row;page=PAGE_MIX_TOOLS;tempo_direction=0;
+    mix_tool=row;page=PAGE_MIX_TOOLS;tempo_cancel();
     panel_event=0;panel_show();
 }
 
@@ -1220,7 +1232,7 @@ static void panel_fx_menu(void)
     if(sample_list())router_extra=1;
     if(vocal_list())router_extra=2;
     advanced_open_menu(true,page);
-    tempo_direction=0;panel_event=0;panel_show();
+    tempo_cancel();panel_event=0;panel_show();
 }
 
 /* Delay the short bank switch so a double tap can open TOOLS without
@@ -1291,6 +1303,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(page==PAGE_HOME)b&=~((1u<<BTN_SEL)|(1u<<BTN_REC)|(1u<<BTN_OCT_UP)|(1u<<BTN_OCT_DOWN));
     }
     const uint32_t edit_key=1u<<BTN_EDIT,fx_key=1u<<BTN_FX,glo_key=1u<<BTN_GLO;
+    if(tempo_direction && (b&~((1u<<BTN_OCT_DOWN)|(1u<<BTN_OCT_UP))))tempo_cancel();
     if((b&~fx_key) || panel_modal()){
         fx_tapped=false;
         session_fx_state=SESSION_FX_IDLE;
@@ -1300,10 +1313,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     /* GLO is resolved on release. Holding help never enters Global or
      * edits the underlying bank, even when a knob is turned. */
     if(b&glo_key){
-        if(tempo_direction && !global_release){
-            groove_edits[active_city].bpm=tempo_start;groove_publish();
-        }
-        tempo_direction=0;
+        tempo_cancel();
         drum_solo=false;
         glo_at=fm1_ms;glo_held=true;glo_shortcut_used=false;
         gesture_end();edit_held=live_ready=fx_held=fx_picker=false;
@@ -1548,7 +1558,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(rec_gesture==REC_TAKE && fm1_ms-rec_at<TOOL_HOLD_MS)take_toggle();
         if(rec_gesture==REC_MAP){
             if(!motion_menu){
-                tempo_direction=0;
+                tempo_cancel();
                 tool_return=PAGE_STAGE;lab_tab=LAB_SCOPE;
                 page=PAGE_LAB;
                 stage_enabled=false;
@@ -1571,7 +1581,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         return false;
     }
     if(b&(1u<<BTN_ARP)){
-        tempo_direction=0;
+        tempo_cancel();
         arp_on = page != PAGE_PERF;
         page = arp_on ? PAGE_PERF : PAGE_HOME;
         perf_focus=PERF_PLAY;panel_event=0;panel_show();return false;
@@ -1614,7 +1624,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         save_row=save_kind=save_action=0;
         save_current_city=false;
         save_confirm = false;
-        tempo_direction = 0;
+        tempo_cancel();
         panel_show();
         return false;
     }
@@ -1742,9 +1752,9 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         panel_show();
     GrooveEdit *edit = &groove_edits[active_city];
     /* Keep the active editor and slot. SEQ has its own layer cursor. */
-    if(page==PAGE_MIDI){tempo_direction=0;return false;}
+    if(page==PAGE_MIDI){tempo_cancel();return false;}
     if (page == PAGE_EDIT || page == PAGE_LAB || page == PAGE_SEQ || page == PAGE_PERF || sound_bank()) {
-        tempo_direction = 0;
+        tempo_cancel();
         if (!direction) return false;
         if(sound_bank())panel_strip_turn(direction,true);
         else if (page == PAGE_SEQ) {
@@ -1774,7 +1784,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             if (released & (1u << button)) {
                 bpm = elapsed < 250u ? tempo_start + tempo_direction :
                       global_release ? bpm : tempo_start;
-                tempo_direction = 0;
+                tempo_direction=0;
             } else if (elapsed >= 250u) {
                 const int progress = elapsed >= 3250u ? 3000 : (int)elapsed - 250;
                 const int end = tempo_direction > 0 ? 240 : 60;
@@ -1789,7 +1799,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         }
         return false;
     }
-    tempo_direction = 0;
+    tempo_cancel();
     if (!direction) return false;
     panel_global_press(direction);
     return false;
