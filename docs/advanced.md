@@ -1,5 +1,7 @@
 # Advanced inside the instrument
 
+**0.9.5-rc1 preview** · [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md). The 0.9.2 instructions below apply to the numbered baseline.
+
 **[MDMA 0.9.2](../downloads/v0.9.2/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The earlier 0.8.5 firmware has no Advanced menu.
 
 1. Double-tap **GLO** to open Advanced. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**.

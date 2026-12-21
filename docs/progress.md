@@ -2,7 +2,8 @@
 
 ## Resume
 
-- Start from [MDMA 0.9.2](../downloads/v0.9.2/README.md). Follow the [branch workflow](../.github/CONTRIBUTING.md) and run `make quick` after changes.
+- [0.9.5-rc1 handoff](../RETOMADA.md) · [Creative Tools](creative-tools.md) · [Bluetooth OUT study](bluetooth-out.md) · [Radio](stations.md)
+- Baseline [MDMA 0.9.2](../downloads/v0.9.2/README.md). Follow the [branch workflow](../.github/CONTRIBUTING.md) and run `make quick` after changes.
 - Review [software results](qualification.md) and [Advanced](advanced.md). Confirm both skins, wireless playback, USB recording and accessibility on the [physical FM-1](hardware.md). Record the exact digest for each run.
 
 ## RC1 evidence

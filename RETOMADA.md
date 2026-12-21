@@ -19,9 +19,9 @@ Continue on `dev/0.9.5`, based on `a0210ac`. Keep the 0.9.2 PR separate. Run `ma
 | Favorites | Up to 16 entries in browser storage | Device-side favorites remain open |
 | Automatic reconnect | Three bounded stream retries in browser | Wi-Fi loss and login renewal need hardware testing |
 | Independent stations | [Porting study](docs/stations.md) | DNS, trusted TLS, MP3 and shared buffer management pending |
-| Bluetooth OUT | SBC source path tested separately | Pairing, source transport and memory sharing still required. Firmware retains receiver |
+| Bluetooth OUT | [SBC source path](docs/bluetooth-out.md) tested separately | Pairing, source transport and memory sharing still required. Firmware retains receiver |
 | Stability | All twelve Advanced pages returned with five save pairs unchanged in the emulator | Repeat on a spare FM-1 with simultaneous DSP, synth and USB |
-| Documentation | [Preview guide](downloads/v0.9.5-rc1/README.md) and implementation notes | Finalize after hardware checks |
+| Documentation | [Preview guide](docs/creative-tools.md) and implementation notes | Finalize after hardware checks |
 
 ## Baseline notes
 

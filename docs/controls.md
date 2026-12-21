@@ -1,5 +1,7 @@
 # FM-1 controls · 0.9.2
 
+**0.9.5-rc1 preview** · [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md). The 0.9.2 instructions below apply to the numbered baseline.
+
 [Screens](screens.md) · [Performance and MIDI](performance.md) · [Projects and rollback](production.md)
 
 Use the controls for the installed version. [0.8.5](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md) has no Advanced menu. [0.8.6-rc1](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) uses a restart prompt. In 0.9.2 the sections open directly.
