@@ -17,7 +17,7 @@ TESTS = Path(__file__).resolve().parent
 FW = TESTS.parent
 ROOT = FW.parent
 BUILD = ROOT / "build"
-QUICK = ("storage", "project", "studio", "panel", "lab", "performance", "advanced", "access", "mobile", "vocal", "monitor", "router", "usb-playback", "capture", "bluetooth", "wifi", "network-native", "creative", "cities", "export")
+QUICK = ("storage", "project", "studio", "panel", "lab", "performance", "advanced", "access", "mobile", "vocal", "monitor", "router", "usb-playback", "capture", "bluetooth", "wifi", "network-native", "creative", "cities", "export", "exact")
 MODES = ("studio", "city", "stress", "lab", "eq", "dry", "roll", "live")
 
 
@@ -38,8 +38,9 @@ def quick_jobs(work):
         raise SystemExit("Choose TESTS from " + " ".join(QUICK))
     jobs = {}
     for name in selected:
-        if name == "export":
-            jobs[name] = [["node", TESTS / "offline-export.mjs"]]
+        if name in ("export", "exact"):
+            script = "offline-export.mjs" if name == "export" else "test-exact.mjs"
+            jobs[name] = [["node", TESTS / script]]
             continue
         source = "city-data.c" if name == "cities" else f"test-{name}.c"
         program = work / name

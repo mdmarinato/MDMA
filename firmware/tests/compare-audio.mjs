@@ -22,12 +22,11 @@ async function capture(file, six, enabled=false) {
   new Uint8Array(x.memory.buffer,addr,bytes.length).set(bytes);
   assert.equal(x.fm1_boot_fwsc(addr,bytes.length,0,0,+clock),0);
   x.fm1_jit(1,16); x.fm1_ahead(1024); x.fm1_lcd_timed(1);
-  function render(count, record=false) {
-    const pcm = record ? new Float32Array(count*256) : null;
+  function render(count, pcm=null) {
     for(let i=0;i<count;i++){
       const n=x.fm1_render(128,50000000);
       assert(!x.fm1_halted());
-      if(!record)continue;
+      if(!pcm)continue;
       assert.equal(n,128,'Short buffer');
       const l=new Float32Array(x.memory.buffer,x.fm1_out_l(),n);
       const r=new Float32Array(x.memory.buffer,x.fm1_out_r(),n);
@@ -48,11 +47,19 @@ async function capture(file, six, enabled=false) {
       turn(2,source);turn(3,dest);turn(4,enabled?depth:0);turn(5,rate);turn(0,1);
     }
   }
-  for(const key of six?[12,29,31,34,36]:[12]){
-    x.fm1_key(key,1);render(42);
-    x.fm1_key(key,0);render(42);
+  // Exact comparisons start at PLAY, including every key press and release.
+  // Keep the historical post-gesture window for the other modes.
+  const keys=six?[12,29,31,34,36]:[12];
+  const hold=42, tail=2756;
+  let pcm=option==='exact'?new Float32Array((keys.length*2*hold+tail)*256):null;
+  let offset=0;
+  for(const key of keys){
+    for(const down of [1,0]){
+      x.fm1_key(key,down);
+      render(hold,pcm?.subarray(offset,offset+hold*256));
+      offset+=hold*256;
+    }
   }
-  let pcm;
   if(option==='live'){
     // First second is identical. Hold through help, sweep all four controls,
     // release FX, then leave two seconds for the returns to decay.
@@ -68,7 +75,7 @@ async function capture(file, six, enabled=false) {
       if(second===1)x.fm1_key(2,1);
       if(enabled && second>=2 && second<6)x.fm1_enc(second,[-20,16,20,9][second-2]);
       if(second===6)x.fm1_key(2,0);
-      pcm.set(render(345,true),second*345*256);
+      render(345,pcm.subarray(second*345*256,(second+1)*345*256));
     }
     const end=Buffer.from(x.memory.buffer);
     const blocks=end.readUInt32LE(mark+12)-before,overruns=end.readUInt32LE(mark+16);
@@ -77,7 +84,8 @@ async function capture(file, six, enabled=false) {
     assert.equal(x.fm1_flash_revision(),revision,'Gesture changed flash');
     if(enabled)console.log('TIMING '+JSON.stringify({label:'live',blocks,overruns,editing:0,
       maxUs,budgetUs,marginPercent:+((1-maxUs/budgetUs)*100).toFixed(2)}));
-  }else pcm=render(2756,true);
+  }else if(pcm)render(tail,pcm.subarray(offset));
+  else pcm=render(tail,new Float32Array(tail*256));
   let sum=0,peak=0,squares=0,clipped=0;
   for(const v of pcm){
     peak=Math.max(peak,Math.abs(v));
