@@ -10,7 +10,7 @@ Double-tap **GLO**. Turn **SELECT** past Meters. Highlight **Sampler** or **Scen
 
 On LIST turn SELECT to **VOCAL**, directly below SAMPLE. EDIT opens a 40-character keyboard. REC opens it too. While editing, REC clears the draft. Turn SELECT to a letter, space, hyphen or period, then tap OCT+ to add it. ENV removes one character. **SEL** applies the phrase and plays it. OCT- cancels. Try `HELLO WORLD` or `MAKE MUSIC`.
 
-**One voice per city.** Turn ALGORITHM or PRESETS on LIST or in the text editor. Each city retains its applied phrase, unfinished draft, pitch, speed, clarity, level and mode until power off. During playback the change waits for the bar. In the editor press **FX** to copy the draft, change city and press **SEQ** to paste. Check the text and press **SEL** to apply or **OCT-** to cancel.
+**One voice per city.** Turn PRESETS to change city on LIST or in the text editor. On the Vocal row, ALGORITHM cycles ONCE, LOOP and BEAT. Each city retains its applied phrase, unfinished draft, pitch, speed, clarity, level and mode until power off. During playback the change waits for the bar. In the editor press **FX** to copy the draft, change city and press **SEQ** to paste. Check the text and press **SEL** to apply or **OCT-** to cancel.
 
 ![Vocal controls](screens/v0.9.6/vocal.png) ![Vocal keyboard](screens/v0.9.6/vocal-editor.png)
 
@@ -21,7 +21,7 @@ On LIST turn SELECT to **VOCAL**, directly below SAMPLE. EDIT opens a 40-charact
 
 ## Sampler
 
-Each city has its own edit controls, step pattern and FX. All cities use one shared 4,096-sample recording. Capturing again replaces that recording everywhere. Session edits and clips disappear at power off. Use ALGORITHM or PRESETS to switch cities in LIST and in the editor.
+Each city has its own edit controls, step pattern and FX. All cities use one shared 4,096-sample recording. Capturing again replaces that recording everywhere. Session edits and clips disappear at power off. Use PRESETS to switch cities in LIST and in the editor. ALGORITHM cycles the Sample pattern mode (FREE, DERIVE, USER) on the Sample row and in its editor.
 
 On LIST choose **SAMPLE**. REC requests a capture. EDIT opens the sound editor. FX opens Lorenz and applies it to an existing clip. SEL toggles the clip and live input. SEQ opens the pattern. Press EDIT inside the editor to move between SOUND, TRIM and LORENZ.
 
@@ -52,7 +52,7 @@ LORENZ moves grain position, pitch and pan along a bounded chaotic trajectory. I
 
 ## Mixing all eight layers
 
-Open **Advanced → Mixer, FX, EQ or Meters** and turn SELECT through the six instruments, Sample and Vocal. On Vocal press FX directly. In the Sample editor press FX for effects. On the Sample row FX still opens Lorenz. The session strips have volume, pan, filter, resonance, four EQ bands, reverb, delay, phaser and drive. Their short spatial effects are independent so USB recording can separate synth and network audio. The meters show each layer plus the synth bus.
+Open **Advanced → Mixer, FX, EQ or Meters** and turn SELECT through the six instruments, Sample and Vocal. On Vocal press FX directly. In the Sample editor press FX for effects. On the Sample row FX still opens Lorenz. The session strips have volume, pan, filter, resonance, four EQ bands, reverb, delay, phaser and drive. Their short spatial effects are independent so USB recording can separate synth and network audio. The meters show each layer plus the synth bus. When the focused strip is Sample or Vocal, ALGORITHM changes its mode and PRESETS changes city.
 
 In **Advanced → FX**, choose a layer and press **REC** to store its four FX values for this city and scene. When AUTO is visible, turns update that scene. **ENV** clears the override and returns to the layer settings. Store contrasting values in INTRO and GROOVE, then try WALK with two scenes at 100% and one bar. Changes follow scene transitions. This automation lasts for the session and is separate from the project save.
 
