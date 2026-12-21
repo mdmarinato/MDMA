@@ -16,7 +16,7 @@ LIST ends with two [session layers](creative-tools.md). On SAMPLE, REC captures 
 
 Start in LIST with the layers off. Press PLAY/STOP for drums and bass. Turn SELECT to choose a layer and play the white keys. Use MASTER for overall volume.
 
-**Hold GLO for half a second** to see the controls for the current page. Release to return. A short press opens or closes Global. To go straight to Advanced from the instrument, tap **GLO** twice quickly. Start the second tap within 330 ms of releasing the first. Turning SELECT between taps cancels the shortcut. Finish any confirmation first. Turn the **SELECT** encoder. Press the separate **SEL** button. The four knobs are **KNOB1** through **KNOB4**.
+**Hold GLO for half a second** to see the controls for the current page. Release to return. A short press opens or closes Global. To go straight to Advanced from the instrument, tap **GLO** twice quickly. Start the second tap within 330 ms of releasing the first. Turning SELECT between taps cancels the shortcut. Finish any confirmation first. **Hold GLO** and tap **HOME** for Radio, **FX** for Wi-Fi or **SEL** for Bluetooth. Each opens the corresponding Advanced page without starting the service. Turn the **SELECT** encoder. Press the separate **SEL** button. The four knobs are **KNOB1** through **KNOB4**.
 
 | In LIST, MAP or MIXER | What you hear or see |
 | --- | --- |
@@ -119,7 +119,7 @@ From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose 
 
 The 14 panel buttons have a faint backlight. GLO brightens in Global, Advanced, MIDI Learn, System and Help. FX lights in Advanced FX and EQ. PLAY follows playback even when Drums and Bass are silent. The OCT lights follow the buttons while pressed. The raised keys keep separate scene and layer indicators.
 
-Press GLO to open or close the page. Turn SELECT to scroll through twenty rows. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
+Press GLO to open or close the page. Turn SELECT to scroll through Global settings. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate timing, sound and display, city creation and destructive actions.
 
 | Row | Setting |
 | --- | --- |
@@ -137,6 +137,8 @@ Press GLO to open or close the page. Turn SELECT to scroll through twenty rows. 
 | IDLE TIME | Choose 1, 3, 5, 10 or 15 minutes. The default is 5. |
 | ANIMATION SPEED | Slow, Normal or Fast. |
 | COLORS | Original, City or Random. |
+| SAVER STYLE | Type (default), Logo or Custom from the Hub. |
+| WALLPAPER | Dark (default), Light or Custom from the Hub. |
 | SILENT STARTUP | Silence the optional introduction. |
 | START SAVER | Press OCT+ to start the moving logo immediately. Press a key to wake. |
 | RECORD MONITOR | ON auditions white keys during a take. OFF records silently. |
