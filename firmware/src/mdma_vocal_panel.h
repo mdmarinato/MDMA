@@ -7,9 +7,11 @@ enum { VOCAL_DONE=sizeof vocal_letters-1,VOCAL_DELETE };
 static const char *const vocal_modes[]={"ONCE","LOOP","BEAT"};
 static const char *const vocal_labels[]={"PITCH","SPEED","CLARITY","LEVEL"};
 static bool vocal_list(void){return vocal_focus && (page==PAGE_HOME || page==PAGE_FX);}
-static void vocal_change_mode(void)
+static void vocal_change_mode(int32_t turn)
 {
-    vocal_mode=(vocal_mode+1)%3;
+    unsigned mode=panel_cycle(vocal_mode,turn,3);
+    if(mode==vocal_mode)return;
+    vocal_mode=mode;
     vocal_send(SAY_STOP,0);
     panel_show();
 }
@@ -70,7 +72,8 @@ static void vocal_knobs(int select)
             vocal_pick=panel_cycle(vocal_pick,select,VOCAL_DELETE+1);
             panel_event=0;panel_show();
         }
-        panel_scan_city();
+        fm1_enc_take(ENC_ALGORITHM);
+        panel_preset_only();
     }
     for(unsigned k=0;k<4;k++){
         int d=fm1_enc_take(ENC_KNOB1+k);
