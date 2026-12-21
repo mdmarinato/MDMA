@@ -17,6 +17,7 @@ static void bounds(int x,int y,int width,int height,const char *text)
     assert(used<150);
     if(!help && page==PAGE_LAB && lab_tab==LAB_ENV && !tool_menu && x==8 && y<10)
         assert(!strcmp(text,"ENV"));
+    if(!help && page==PAGE_MIX_TOOLS && x==8 && y<10)assert(!strcmp(text,"MIX.MENU"));
     if(!help && page==PAGE_ADVANCED && x==8 && y<10){
         if(!advanced_detail)assert(!strcmp(text,"ADV"));
         assert(x+width<=138); /* Play/stop indicator begins at column 138. */
@@ -342,6 +343,44 @@ static void glo_shortcut(void)
     press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
 }
 
+static void wireless_shortcuts(void)
+{
+    const uint32_t glo=1u<<BTN_GLO;
+    const unsigned keys[]={BTN_HOME,BTN_FX,BTN_SEL};
+    const unsigned rows[]={ADV_RADIO,ADV_WIFI,ADV_BT};
+    for(unsigned i=0;i<3;i++){
+        page=PAGE_HOME;advanced_detail=false;
+        fm1_ms+=GLO_DOUBLE_MS+1;
+        if(i==1)panel_buttons(glo|(1u<<keys[i]),0);
+        else{
+            press(BTN_GLO);
+            if(i==2){
+                fm1_ms+=HELP_HOLD_MS;
+                used=0;help=1;panel_render();assert(help_visible);
+            }
+            press(keys[i]);
+        }
+        assert(page==PAGE_ADVANCED && advanced_detail && advanced_row==rows[i]);
+        assert(glo_shortcut_used && global_row==GLO_ADVANCED);
+        if(i==1)assert(net.screen==NET_LIST);
+        press(BTN_HOME); /* Holding GLO cannot fire a second shortcut. */
+        release(BTN_GLO);
+        assert(page==PAGE_ADVANCED && advanced_detail && advanced_row==rows[i] && !glo_held);
+        help=0;review();assert(!help_visible);
+        press(BTN_OCT_DOWN);assert(page==PAGE_ADVANCED && !advanced_detail);
+    }
+    page=PAGE_GLO;global_confirmation=GLO_RESET+1;
+    press(BTN_GLO);press(BTN_HOME);release(BTN_GLO);
+    assert(page==PAGE_GLO && global_confirmation==GLO_RESET+1);
+    global_confirmation=0;
+    page=PAGE_ADVANCED;advanced_detail=true;advanced_row=ADV_RADIO;
+    mdma_radio_level=100;
+    enc[ENC_KNOB1]=-50;panel_scan_knobs();assert(mdma_radio_level==50);
+    enc[ENC_KNOB1]=-200;panel_scan_knobs();assert(mdma_radio_level==0);
+    enc[ENC_KNOB1]=200;panel_scan_knobs();assert(mdma_radio_level==100);
+    page=PAGE_HOME;advanced_detail=false;advanced_row=0;
+}
+
 static void test_scene_clock(void)
 {
     SceneFlow f={0};
@@ -415,6 +454,7 @@ int main(void)
         for(selected_layer=0;selected_layer<LAYER_COUNT;selected_layer++)tour();
     }
     selected_layer=1;
+    wireless_shortcuts();
     switching();
     keyboard_and_midi();
     test_scene_clock();
