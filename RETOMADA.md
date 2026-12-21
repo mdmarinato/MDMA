@@ -24,3 +24,13 @@ Direct release is authorized. Before tagging, review CI on #36, finalize release
 - `d7ff112d5f9493cee1ff316f5f62e4925649993e` changes only the host regression fixture: set global swing to the legacy city swing before each city in the tour. The original PCM fingerprints match in both modes. No firmware source or packaged bytes changed.
 - `make check`, all 20 `make quick` suites and all four [GitHub CI jobs for the corrected checkpoint](https://github.com/mdmarinato/MDMA/actions/runs/50775465928) passed. The two HTML tools and staged firmware were checked against their pinned source files. No new physical result is recorded.
 - Hardware validation of this exact candidate is pending. Keep #36 unmerged and 0.8.5 stable until the hardware checklist is confirmed. Check CI again on the final reviewed head before merging. Run `make check` after promoting the candidate manifest and updating stable links; tag the resulting main commit and publish the four verified assets using the release workflow. Verify the public files from the release URL and preserve 0.8.5 for rollback.
+
+## Panel feedback test · 2026-12-21
+
+Source: `fix/0.9.6-panel-feedback` at `99d5ca0900683cc241f173f26f5809beee9ac876` before this documentation update. This branch is not merged into [PR #36](https://github.com/mdmarinato/MDMA/pull/36). Keep 0.8.5 stable and keep the previous numbered candidate available until the new exact binary is tested.
+
+- Double-tap GLO from Home or Global to enter Advanced. One tap from Advanced still returns to Global; hold still opens Help.
+- Vocal uses a fixed accent in the layer list and meters on all skins. Prisma uses three refracted waves in the same 15 × 16 pixel bounds as Fractal.
+- `mdma-0.9.6-ui-test.fwsc` was distributed separately for the physical retest. Firmware SHA-256: `9d326b65eff5df8ead83401378a3ee687dcd1943b5d077d64090b6cda9b31c08` (612,252 bytes, `FM-1_63770001`). The checked-in downloads and candidate manifest on this branch still describe the previous binary. Rebuild the UI candidate with `python3 firmware/build.py build --stage-release 0.9.6` and compare the exact digest above.
+- 20 quick suites passed. Host checks covered 9,603 frames and matched PCM through skin changes. In the emulator, double-tapping from Global reopened Advanced, all 13 sections opened and returned, and five save pairs stayed unchanged. Physical UI and Radio with a playing groove are pending for this exact candidate.
+- After validation, integrate this branch into the release branch, stage the updated firmware and memory report, refresh the download references and hashes, and follow the release gate above. Do not publish the earlier candidate by mistake.
