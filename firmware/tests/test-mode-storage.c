@@ -118,5 +118,13 @@ int main(void)
     flash[base]^=1;
     assert(st_current(OBJ_EXTRA,&h)==1-slot && h.rsv[0]==0x4453512bu);
     assert(st_load(OBJ_EXTRA,loaded,sizeof loaded)==sizeof loaded && !memcmp(bank,loaded,sizeof bank));
+    intro_word=MDMA_PREF_V2_TAG|((2u<<11)|(2u<<9)|299u);
+    assert(!st_save(OBJ_EXTRA,bank,sizeof bank));
+    slot=st_current(OBJ_EXTRA,&h);
+    assert(slot>=0 && h.rsv[0]==intro_word);
+    base=st_sector(OBJ_EXTRA,slot)+MDMA_PREF_OFFSET;
+    assert(!memcmp(flash+base,&settings,sizeof settings));
+    flash[base]^=1;
+    assert(st_current(OBJ_EXTRA,&h)==1-slot && h.rsv[0]==0x4453512bu);
     puts("Advanced settings blocked foreign sectors and read failures, then recovered interrupted writes.");
 }
