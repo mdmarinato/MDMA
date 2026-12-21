@@ -33,3 +33,15 @@ for skin in ("Classic", "Prisma", "Fractal"):
         for button in ("SEL", "REC"):
             case("T10", f"{skin} {view}, empty SAMPLE, Reader on", "W then " + button,
                  "Verify speech and Help match destination. Record focus and return.")
+for source in ("BLUETOOTH", "USB"):
+    for kind in ("CHOP", "LOOP"):
+        case("INPUT", f"K1 {source}, {kind}, synth running, K2 OFF",
+             "Record a known tone, disconnect after completion and replay",
+             "Only the selected mono sum plays. No synth or monitor level change printed.")
+        case("RECOVERY", f"K1 {source}, disposable {kind} already recorded",
+             "Replace with a different tone, disconnect halfway and reconnect",
+             "Old take survives, no partial replacement or automatic rearm.")
+case("USB", "Independent power, monitor at zero, K1 USB", "Start host playback then record",
+     "Capture works without monitoring. Check for USB feedback at safe volume.")
+case("DECK", "Low volume, distinct local and Bluetooth tones", "Sweep K2 from OFF to A, center, B and back",
+     "A local only, B Bluetooth only, center balanced, OFF restores normal mix. Check for clicks.")
