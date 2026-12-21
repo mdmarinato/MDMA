@@ -120,6 +120,11 @@ for (const [row,name] of pages.entries()) {
     continue;
   }
   checkCity("detail",name==="Sampler" || name==="Tempo");
+  if(name==='Radio'){
+    const pixels=new Uint16Array(x.memory.buffer,x.fm1_lcd(),240*240);
+    const track=pixels.subarray(188*240+135,188*240+190);
+    assert(track[0] && track.every(p=>p===track[0]),'Missing 55-pixel Radio meter at idle');
+  }
   const entered=screen();capture("mode");
   assert(entered!==confirmation && entered!==home && !screens.has(entered),name+' did not open');
   screens.add(entered);
