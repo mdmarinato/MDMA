@@ -104,11 +104,13 @@ elif checkout:
 
 candidate = root / "firmware/candidate.sha256"
 if candidate.exists():
-    match = re.fullmatch(r"([a-f0-9]{64})  mdma-(\d+\.\d+\.\d+-rc\d+)\.fwsc",
+    match = re.fullmatch(r"([a-f0-9]{64})  mdma-(\d+\.\d+\.\d+(?:-rc[1-9]\d*)?)\.fwsc",
                          candidate.read_text().strip())
     if not match:
         raise SystemExit("Invalid firmware/candidate.sha256")
     sha, rc = match.groups()
+    if rc == version:
+        errors.append("Candidate must be distinct from the published version")
     folder = f"downloads/v{rc}"
     image = f"{folder}/mdma-{rc}.fwsc"
     sums = root / folder / "SHA256SUMS"
@@ -130,7 +132,8 @@ if candidate.exists():
     for name in ("README.md", "CHANGELOG.md", "docs/hardware.md", "docs/backup.md",
                  "docs/production.md", "docs/build.md", "docs/roadmap.md",
                  "docs/backup.html", "docs/qualification.md"):
-        first = re.search(r"\b\d+\.\d+\.\d+-rc\d+\b", (root / name).read_text())
+        pattern = r"\b\d+\.\d+\.\d+-rc\d+\b" if "-rc" in rc else r"\b\d+\.\d+\.\d+(?:-rc\d+)?\b"
+        first = re.search(pattern, (root / name).read_text())
         if not first or first[0] != rc:
             errors.append(f"{name}: missing current candidate {rc} in the introduction")
     if sha not in (root / "docs/qualification.md").read_text():
