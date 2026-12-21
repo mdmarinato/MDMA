@@ -115,3 +115,14 @@ Use `make device-kit` on the PR branch. Copy the resulting `build/mdma-device-ki
 | 100 MHz | 3,383.79 µs | 41.69% | 45% | 0 / 6,891 | 770,048 identical frames |
 
 The candidate SHA-256 is `a7524bbe4828c170ec2bd59a9030174c647db9351e8154f042d36fb1e1a61ccb`. Application and RAM sizes stayed unchanged. The previous 60 MHz peak was 4,795.54 µs. Neither margin reached its goal. Profile dense FX at 60 MHz before changing DSP. The emulated internal mix does not test network recovery, RF latency or stack peaks.
+
+### Receiver integration · a60b772
+
+Run `make quick TESTS="creative input-bt input-usb input deck bluetooth usb-playback"`. The two extra host builds turn on one experimental callback each. Default builds omit both. The development image remains byte-identical to 0190b2e.
+
+- **Bluetooth** — 71534c4 exposes interpolated stereo before the receiver's half gain. The fixture drives 44.1 and 48 kHz, counter wrap, synth and USB monitor isolation, DECK return and a short final buffer. One read head serves monitoring and capture.
+- **USB** — 4a0b8af sends EP4 playback frames to the experiment before monitor and master gain. Startup buffering, digital silence, suspension, re-enumeration, link loss and starvation have separate controls. USB monitoring remains outside the host send.
+- **LOOP** — a60b772 exercises the production mono bar codec with mocked source readiness and controls. Each receiver records 44,100 frames at 240 BPM. Interrupt a replacement after 22,016 frames and verify bank identity, revision and two complete playbacks including the seam fade. The stereo PCM experiment remains separate. No new source selector is available on the device.
+- **Timing** — 3daa091 samples the high-water mark after each emulator callback. In the same stress run per clock, the first observations below the 25% and 45% goals were at relative block counts 37 and 39. The worst observations were at 2,624 and 3,972 respectively. These are observation boundaries, not exact ISR timestamps. Peaks and overrun counts matched the previous table.
+
+Next, invalidate Bluetooth capture when the session changes entirely between mixer callbacks. Require a new arm before accepting replacement data. Measure callback cost, RF recovery and real insert continuity before enabling either source in a device build.
