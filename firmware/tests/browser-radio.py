@@ -36,13 +36,20 @@ checksum = zlib.crc32(project)
 def serve(route):
     req = route.request
     state = command + ("2FFA9" if mobile else "1FFA9")
-    if req.url == "https://stream.nightride.fm/nightride.mp3":
+    if req.url == "https://stream.nightride.fm/nightride.mp3" or (req.url == "https://one.test/" and remote["cmd"].startswith("P:")):
         route.fulfill(content_type="audio/wav", headers={"Access-Control-Allow-Origin": "*"}, body=stereo_wav())
     elif req.url == origin:
         route.fulfill(content_type="text/html", body=html)
     elif req.url == origin + "background":
         assert req.headers.get("x-mdma") == "123456"
         assert (req.post_data_buffer or b"") in (b"", bytes([224])*3600)
+        route.fulfill(status=200,body=state)
+    elif req.url == origin + "search-results":
+        assert req.headers.get("x-mdma") == "123456"
+        data = req.post_data_buffer
+        assert data[:2] == b"\x01\x00" and data[10:12] == b"\x02\x02"
+        assert data[12:34].strip() == b"Flashback" and data[34:56].strip() == b"Flashback  2"
+        remote["tab"] = data[2:10].decode()
         route.fulfill(status=200,body=state)
     elif req.url == origin + "snapshot":
         assert req.method == "POST" and req.headers.get("x-mdma") == "123456"
@@ -52,7 +59,8 @@ def serve(route):
                             ("https://one.test/", "https://two.test/", "https://one.test/", "http://bad.test/")])
     elif req.url in (origin + "poll", origin + "stop", origin + "title", origin + "pcm"):
         ok = req.headers.get("x-mdma") == "123456"
-        route.fulfill(status=200 if ok else 403, body=state if ok else "")
+        headers = {"X-MDMA-Search": remote["cmd"]} if ok and remote["cmd"] else {}
+        route.fulfill(status=200 if ok else 403, body=state if ok else "",headers=headers)
     else:
         # A retired stream can redirect to an ordinary HTML page.
         route.fulfill(content_type="text/html", body="<title>Offline</title>")
@@ -62,6 +70,7 @@ with sync_playwright() as playwright:
     chrome = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
     for mobile in (False, True):
         command = "000"
+        remote = {"cmd": "", "tab": ""}
         page = chrome.new_page(viewport={"width": 320 if mobile else 750, "height": 720},
                                has_touch=mobile)
         page.set_default_timeout(4000)
@@ -129,9 +138,9 @@ with sync_playwright() as playwright:
         assert page.locator("#preview").is_visible()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.click("#applyBg")
-        page.get_by_text("Sent. Press HOME", exact=False).wait_for()
+        page.get_by_text("Sent. Select CUSTOM", exact=False).wait_for()
         page.click("#clearBg")
-        page.get_by_text("Original background restored.", exact=True).wait_for()
+        page.get_by_text("Custom image cleared.", exact=True).wait_for()
         assert not page.locator("#preview").is_visible()
         assert page.locator("#applyBg").is_disabled() and not page.input_value("#photo")
         page.set_input_files("#photo", {"name":"broken.png","mimeType":"image/png","buffer":b"bad"})
@@ -155,6 +164,15 @@ with sync_playwright() as playwright:
         page.keyboard.press("Escape")
         assert page.locator("#stations option").all_text_contents() == ["Nightride", "FIP", "FIP Electro", "FIP Jazz", "FIP Groove", "Chillsynth", "RMF FM", "Datawave"]
         assert "Full Radio" not in page.content()
+        with page.expect_request(lambda r: r.url == origin+"search-results"):
+            remote["cmd"] = "S:0001:Flashback"
+        assert page.locator("#stations option").filter(has_text="Flashback").count() == 2
+        with page.expect_request(lambda r: r.url == origin+"pcm" and any(r.post_data_buffer)):
+            remote["cmd"] = "P:0001:" + remote["tab"] + ":0"
+        assert page.locator("#title").inner_text() == "Flashback"
+        remote["cmd"] = ""
+        page.click("#stop")
+
         page.fill("#query", "Flashback")
         for _ in range(2):
             with page.expect_response(lambda r: "radio-browser.info" in r.url):
