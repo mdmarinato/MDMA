@@ -506,7 +506,6 @@ static unsigned panel_scene(void)
     return groove_edits[active_city].scene;
 }
 
-#include "mdma_vocal_lcd.h"
 static unsigned shown_sample;
 static unsigned list_layer(unsigned row){return row<LAYER_COUNT?layer_order[row]:row;}
 static bool list_selected(unsigned layer)
@@ -519,6 +518,7 @@ static uint16_t list_ink(unsigned layer)
     return layer<LAYER_COUNT?layer_ink[layer]:
         layer==LAYER_COUNT+POST_SAMPLE?RGB(108,229,201):RGB(156,208,255);
 }
+#include "mdma_vocal_lcd.h"
 static void panel_home(void)
 {
     if(vocal_typing){vocal_keyboard();return;}
@@ -585,7 +585,7 @@ static void panel_home(void)
             panel_text(36+56*i,202,1,accent,ALIGN_CENTER,vocal_labels[i]);
             panel_text(36+56*i,213,1,C_WHITE,ALIGN_CENTER,value);
         }
-        panel_hint(panel_event?panel_event:"EDIT TEXT    SEL PLAY    SEQ MODE",PANEL_OFF);
+        panel_hint(panel_event?panel_event:"EDIT TEXT    SEL PLAY    ALGORITHM MODE",PANEL_OFF);
     }else if(sample_list()){
         char level[12]="MIX ";
         panel_uint(level+4,creative_get(0));
