@@ -144,6 +144,15 @@ if(process.env.MDMA_DISPLAY_SMOKE){
 
   changeSkin();capture('classic-home');
   assert(mark().every(p=>!p),'Classic should have no skin icon');
+  assert(pixel(148,6) && pixel(154,12) && pixel(188,19),'Classic transport bounds');
+  assert(area(148,20,41,3).every(p=>!p),'Classic steps below tempo');
+  tap(12);level(.15);
+  const classicStep=area(148,16,41,4);
+  assert(pixel(148,6) && !pixel(154,6),'Classic play icon');
+  level(.35);
+  assert.notDeepEqual(area(148,16,41,4),classicStep,'Classic steps stalled');
+  assert(area(148,20,41,3).every(p=>!p),'Partial redraw below tempo');
+  tap(12);level(.3);
   changeSkin();capture('fractal-home');
   assert(mark().some(Boolean) && !mark().includes(0xffff),'Missing Fractal icon');
   tap(7);turn(0,-1);capture('fractal-display');

@@ -4,10 +4,24 @@
 
 Work on `release/0.9.5`. The public release is still 0.8.5. The earlier 0.9.6 test image at `cb4c17eb6edf0e34e93fba409123833eed398c20` predates these changes. Compare checksums even when the version string matches.
 
-- **Done** — Added the Prisma split beam to the LCD and Hub. Kept the Fractal triangle and left Classic unmarked. The first revision passed 20 quick suites, desktop and mobile Hub tests, timed LCD checks and 13 Advanced sections. Classic and Fractal LIST captures matched the earlier build pixel for pixel.
-- **Vocal** — Keep the current formant engine. No Chimera or Vocal Synth Engine integration. Fix ALGORITHM and PRESETS in the text editor and LIST. Give each city an independent phrase, draft, mode and four controls for this session. Cover switching at a bar, city removal and reset. Verify that applying a phrase and manual playback reach the last word even in BEAT. Keep one word per beat during automatic playback.
-- **Header** — Align play and pause, the 16 steps and BPM together on all three skins. Check long titles, status flags and partial LCD redraws.
-- **Publish** — Rebuild after the corrections. Check multiword audio, city recall, all skins and the package. Refresh images, hashes, English guides and release notes. Merge #36 into main after CI, tag v0.9.6 and verify the three public downloads. Record any remaining hardware checks separately.
+## Completed and verified
+
+- [1949378](https://github.com/mdmarinato/MDMA/commit/1949378) added the Prisma split beam to the title and selected instrument where space permits. The Hub uses the same mark. Fractal keeps the triangle. Classic stays unmarked.
+- The first revision passed 20 quick suites, 9,563 panel and Help frames, desktop and mobile Hub tests, timed LCD checks and 13 Advanced sections. Classic and Fractal LIST captures matched the earlier build pixel for pixel before the Classic alignment change. These results cover that revision only.
+- Vocal decision confirmed. Keep the current local formant engine, default spoken startup and Silent Startup. No Chimera or Vocal Synth Engine integration.
+
+## Changes under review
+
+1. **Classic only** — Align play and pause, the 16 steps and BPM to rows 6–19. Both full and partial LCD draws use the same coordinates. Timed checks for running and paused states are written. Verify status badges and compare Prisma and Fractal against the previous run.
+2. **Individual Vocals** — LIST already reads ALGORITHM and PRESETS. The editor discards both and the phrase, mode and controls are shared. Support both knobs in the editor, retain independent drafts and applied text, and recall pitch, speed, clarity, level and mode per city. Follow normal bar changes. Clear or remap the correct slots on reset, creation and deletion. Keep session data out of flash and backups.
+3. **Whole phrases** — Manual triggers in BEAT currently stop at the first space. Distinguish manual playback from automatic word triggers. Verify SEL, apply and play, keyboard pitch, ONCE, LOOP, BEAT, stop and restart with multiword audio. Keep the transport advancing one word per beat outside manual playback. Check Help and Reader.
+
+## Finish the official release
+
+- Rebuild using `python3 firmware/build.py build --stage-release 0.9.6`. Verify memory limits, run `make quick`, the offline Chromium Hub check and both focused emulator checks from [qualification](docs/qualification.md). Refresh the 240 × 240 captures. Compare the final firmware against an independent rebuild. Never distribute the intermediate builds.
+- Copy the verified firmware, memory report and SHA-256 manifests. Promote the release manifest, retire the candidate manifest and pin FM-1 Emu to the new binary commit. Update English README, install and recovery, downloads, controls, Vocal, skins, roadmap, credits, results, release notes and this checkpoint. Run `make check` and review the final diff.
+- Update [PR #36](https://github.com/mdmarinato/MDMA/pull/36), wait for green checks and merge to `main`. Tag the verified merge as `v0.9.6`. Use the release workflow and verify the public firmware, SHA256SUMS, City Designer and raw mirror. Keep older downloads intact. Give the owner the final links and digest. The early test file has the same name.
+- **Physical follow-up** — Verify speech and clicks at boot, city changes during playback, LCD and LEDs, long sessions, USB and mobile accessibility, Radio reconnects, Wi-Fi and Bluetooth. Record hardware revision and firmware hash. Review [AC791N notes](docs/ac791n.md) before optimization. The software checks do not certify hardware.
 
 ## MDMA 0.9.5 · verified software checkpoint
 

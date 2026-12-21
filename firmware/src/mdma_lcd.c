@@ -209,6 +209,11 @@ static void panel_pulse(int x,int y,unsigned beat)
     }
 }
 
+/* Classic digits occupy rows 6–19. Keep the controls within those
+ * bounds both on a full screen and during a step-only DMA update. */
+static int pulse_left(void){return panel_skin==SKIN_CLASSIC?148:138;}
+static int pulse_top(void){return panel_skin==SKIN_CLASSIC?16:18;}
+
 static void panel_step_update(void)
 {
     unsigned next=panel_beat();
@@ -216,7 +221,7 @@ static void panel_step_update(void)
     visible_beat=next;
     cv_begin(41,4,PANEL_BG);
     panel_pulse(0,0,next);
-    panel_blit(138,18);
+    panel_blit(pulse_left(),pulse_top());
 }
 
 static void panel_header(const char *title, uint16_t colour)
@@ -269,20 +274,29 @@ static void panel_header(const char *title, uint16_t colour)
     }
     if(panel_skin!=SKIN_CLASSIC)prisma_word(8,4,title,2,colour);
     else panel_text(8,19,2,colour,ALIGN_LEFT,title);
-    if(panel_running()){
+    int left=pulse_left();
+    const bool classic=panel_skin==SKIN_CLASSIC;
+    if(classic){
+        if(panel_running()){
+            for(int x=0;x<6;x++)cv_rect(left+x,6+x/2,1,7-2*(x/2),SUCCESS);
+        }else{
+            cv_rect(left,6,2,7,PANEL_OFF);
+            cv_rect(left+5,6,2,7,PANEL_OFF);
+        }
+    }else if(panel_running()){
         for(int x=0;x<6;x++)cv_rect(138+x,4+x,1,11-2*x,SUCCESS);
     }else{
         cv_rect(138,5,2,9,PANEL_OFF);
         cv_rect(142,5,2,9,PANEL_OFF);
     }
     visible_beat=panel_beat();
-    panel_pulse(138,18,visible_beat);
+    panel_pulse(left,pulse_top(),visible_beat);
     const char *status=panel_status();
     if(status){
         const uint16_t flag=safe_boot || (page==PAGE_SAVE && !groove_save_ready)?ALERT:scene_ink[1];
-        cv_rect(147,3,32,13,flag);
-        panel_text(163,12,1,C_BLACK,ALIGN_CENTER,status);
-    }else panel_text(178,12,1,PANEL_OFF,ALIGN_RIGHT,"BPM");
+        cv_rect(left+9,classic?5:3,32,classic?9:13,flag);
+        panel_text(left+25,12,1,C_BLACK,ALIGN_CENTER,status);
+    }else panel_text(classic?189:178,12,1,PANEL_OFF,ALIGN_RIGHT,"BPM");
     if(panel_skin!=SKIN_CLASSIC)prisma_word(233-16*panel_text_length(tempo+4),4,tempo+4,2,C_WHITE);
     else panel_text(232,19,2,C_WHITE,ALIGN_RIGHT,tempo+4);
 
