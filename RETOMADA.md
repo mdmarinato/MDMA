@@ -1,3 +1,10 @@
+# Checkpoint de auditoria · 0.9.9
+
+Base auditada `4fd3079`, branch de trabalho `correcao-0.9.9`. O [manifesto da prévia](firmware/preview.sha256) identifica a imagem local. A [auditoria de uso](docs/ux/Protocolo-UX.md) define o ciclo de reteste.
+
+- Implementadas as correções de recaptura, FX seguido de knob, SCENES, retorno por Wi-Fi, Help de MIDI, monitor persistente e modo ativo de SAMPLE.
+- Retomar com `make quick`, `make verify`, `make panel` e `make bench`; os dois últimos precisam de `EMU_DIR`. Revisar `build/bench/results.json` junto dos logs e dos achados da rodada independente. Validação física pendente.
+
 # MDMA 0.9.9 · FM-1 hardware preview
 
 Branch `release/0.9.9` includes the [reviewed source](docs/review-0.9.9-ne.md) at `0b8d7b4`. Stable remains 0.8.5. The [0.9.6 archive](downloads/v0.9.6/README.md) and draft PR #36 predate this build.

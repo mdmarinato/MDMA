@@ -10,6 +10,12 @@ static bool sample_editor(void){return page==PAGE_ADVANCED && advanced_detail &&
 
 enum { LIST_COUNT=LAYER_COUNT+2 };
 
+static unsigned sample_sound_mode(void)
+{
+    unsigned active=creative_state();
+    return creative_playing(active)?active:sample_last;
+}
+
 static unsigned sample_mask(void)
 {
     return !creative_bar() && sample_pattern.mode==SAMPLE_USER?sample_pattern.hits:0;
@@ -41,11 +47,7 @@ static void sample_apply(unsigned action)
         creative_bar()?"CHOP ONLY":"CAPTURE AUDIO FIRST");
     else if(creative_playing(action))sample_last=action;
     else{
-        sample_pattern.solo=0;
-        if(action==CREATIVE_CAPTURE){
-            sample_last=CREATIVE_LOOP;
-            sample_pattern.mode=SAMPLE_FREE;
-        }
+        if(action!=CREATIVE_CAPTURE)sample_pattern.solo=0;
     }
 }
 
@@ -97,7 +99,7 @@ static void sample_turn(unsigned k,int delta)
     if(sample_bank==SAMPLE_CAPTURE)return;
     if(creative_bar()){sample_mix_turn(k,delta);return;}
     if(sample_bank==SAMPLE_SOUND){
-        if(k==0 || k==3 || sample_last!=CREATIVE_LOOP)
+        if(k==0 || k==3 || sample_sound_mode()!=CREATIVE_LOOP)
             creative_set(k,groove_adjust(creative_get(k),delta,0,127));
         return;
     }

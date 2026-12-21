@@ -164,7 +164,7 @@ static void panel_help(void)
         TIP("OCT+","LEARN");
         TIP("OCT-","CANCEL OR GO BACK");
         TIP("ENV","CLEAR ASSIGNMENT");
-        TIP("GLO","GO BACK");
+        TIP("GLO","GLOBAL");
         break;
     case PAGE_MIX_TOOLS:
         title="MIX.MENU";
@@ -228,8 +228,9 @@ static void panel_help(void)
         }
         if(advanced_detail && advanced_row==ADV_SCENES){
             TIP("SELECT","OFF / WALK / RANDOM");
-            TIP("OCT+","APPLY");
-            TIP("OCT-","CANCEL OR BACK");
+            TIP("OCT+","APPLY MODE");
+            TIP("OCT-","BACK");
+            TIP("K1-K4","LIVE");
             TIP("KNOB 1","BARS PER CHANGE");
             TIP("KNOB 2","CHANGE CHANCE");
             TIP("KNOB 3","SCENE RANGE");

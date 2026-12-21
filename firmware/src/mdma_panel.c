@@ -73,6 +73,7 @@ static unsigned radio_screen,radio_key,radio_len,radio_row;
 static bool advanced_detail,advanced_fx_menu;
 enum { RADIO_BACK_MENU,RADIO_BACK_WIFI,RADIO_BACK_LIST };
 static unsigned radio_back;
+static bool wifi_from_radio;
 static unsigned fx_menu_return=PAGE_HOME;
 static unsigned advanced_selected[2]={ADV_BT,ADV_CITY_TEMPO};
 static const uint8_t advanced_global_rows[]={
@@ -99,6 +100,7 @@ static void advanced_open_menu(bool city,unsigned back)
     advanced_selected[advanced_fx_menu]=advanced_menu_rows()[advanced_menu_index()];
     advanced_fx_menu=city;
     radio_back=RADIO_BACK_MENU;
+    wifi_from_radio=false;
     if(city)fx_menu_return=back;
     advanced_row=advanced_selected[city];
     advanced_detail=false;
@@ -253,6 +255,12 @@ static unsigned session_effect_bank(void)
 {
     return knob_bank==BANK_FX?ADV_FX:knob_bank==BANK_EQ?ADV_EQ:ADV_COUNT;
 }
+static void session_fx_commit(void)
+{
+    session_fx_state=SESSION_FX_IDLE;
+    select_bank(knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_MIX);
+}
+
 static bool session_effect_turn(unsigned layer,unsigned knob,int detents)
 {
     unsigned section=session_effect_bank();
@@ -587,7 +595,7 @@ static void panel_scan_knobs(void)
                 else if(sample_bank==SAMPLE_CAPTURE && creative_state()!=CREATIVE_CAPTURE)
                     sample_capture_loop^=(unsigned)select&1u;
                 else if(sample_bank==SAMPLE_SOUND && !creative_bar()){
-                    unsigned next=CREATIVE_LOOP+panel_cycle(sample_last-CREATIVE_LOOP,select,3);
+                    unsigned next=CREATIVE_LOOP+panel_cycle(sample_sound_mode()-CREATIVE_LOOP,select,3);
                     if(creative_playing(creative_state()))sample_apply(next);
                     else sample_last=next;
                 }
@@ -773,6 +781,7 @@ static void panel_scan_knobs(void)
         panel_preset_only();
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
+            if(delta && session_fx_state==SESSION_FX_PENDING)session_fx_commit();
             if(delta && creative_ready()){
                 reader_knob(k);
                 if(!session_effect_turn(POST_SAMPLE,k,delta))sample_mix_turn(k,delta);
@@ -1065,23 +1074,30 @@ static void panel_advanced_buttons(uint32_t b)
         if(creative_ready()){
             if(creative_bar())sample_bank=SAMPLE_TRIM;
             else if(sample_bank==SAMPLE_TRIM)sample_bank=SAMPLE_SOUND;
-            else if(sample_bank==SAMPLE_SOUND && sample_last==CREATIVE_LORENZ)sample_bank=SAMPLE_CHAOS;
+            else if(sample_bank==SAMPLE_SOUND && sample_sound_mode()==CREATIVE_LORENZ)sample_bank=SAMPLE_CHAOS;
             else sample_bank=SAMPLE_TRIM;
         }
         clear_armed=false;
     }else if(wifi && network_radio_requested(b)){
         network_close();
         advanced_selected[false]=advanced_row=ADV_RADIO;
-        radio_back=RADIO_BACK_WIFI;
+        if(!wifi_from_radio)radio_back=RADIO_BACK_WIFI;
+        wifi_from_radio=false;
 #if MDMA_NETWORK
         const char *error=network_web_start();
         if(error)panel_feedback(error);
 #endif
     }else if(wifi){
-        if(!network_buttons(b)){network_close();advanced_detail=false;}
+        if(!network_buttons(b)){
+            network_close();
+            if(wifi_from_radio){
+                wifi_from_radio=false;
+                advanced_selected[false]=advanced_row=ADV_RADIO;
+            }else advanced_detail=false;
+        }
     }else if(b==(1u<<BTN_OCT_DOWN)){
         if(sample_editor() && creative_state()==CREATIVE_CAPTURE){
-            creative_action(CREATIVE_CLEAR);panel_show();return;
+            creative_action(CREATIVE_CANCEL);panel_show();return;
         }
         if(advanced_detail && advanced_row==ADV_SAMPLER && clear_armed){
             clear_armed=false;panel_show();return;
@@ -1139,6 +1155,7 @@ static void panel_advanced_buttons(uint32_t b)
                 else{radio_search_close();radio_screen=RADIO_KEYBOARD;}
             }else if(hub_active())hub_command(radio_choice);
             else if(net.state!=NET_CONNECTED || !net.ip){
+                wifi_from_radio=radio_back!=RADIO_BACK_WIFI;
                 advanced_row=ADV_WIFI;
                 network_enter();
             }else{
@@ -1207,9 +1224,8 @@ static bool panel_session_fx(uint32_t b,uint32_t released)
     }
     if(session_fx_state!=SESSION_FX_IDLE && session!=session_fx_layer)session_fx_state=SESSION_FX_IDLE;
     if(session_fx_state==SESSION_FX_PENDING && fm1_ms-session_fx_at>FX_DOUBLE_MS){
-        session_fx_state=SESSION_FX_IDLE;
-        select_bank(knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_MIX);
-        return true;
+        session_fx_commit();
+        if(!b)return true;
     }
     if(b==key){
         session_fx_state=session_fx_state==SESSION_FX_PENDING?SESSION_FX_SECOND:SESSION_FX_DOWN;

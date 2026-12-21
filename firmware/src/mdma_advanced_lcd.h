@@ -168,7 +168,7 @@ static void panel_scenes(uint16_t ink)
         int width=208*(value-lo)/(hi-lo);
         if(width)cv_rect(15,y+17,width,3,ink);
     }
-    panel_hint(panel_event?panel_event:"KNOBS 1 TO 4   OCT+ APPLY   OCT- BACK",PANEL_OFF);
+    panel_hint(panel_event?panel_event:"K1-4 LIVE   OCT+ APPLY MODE   OCT- BACK",PANEL_OFF);
 }
 
 #include "mdma_monitor_lcd.h"

@@ -121,6 +121,8 @@ static void sample_layer(void)
     unsigned before_mix=creative_get(CREATIVE_MIX);
     enc[ENC_KNOB1]=-3;panel_scan_knobs();assert(creative_get(CREATIVE_MIX)==before_mix);
     press(BTN_SEL);assert(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST);
+    press(BTN_OCT_UP);assert(advanced_detail && advanced_row==ADV_WIFI);
+    press(BTN_OCT_DOWN);assert(advanced_detail && advanced_row==ADV_RADIO);
     press(BTN_OCT_DOWN);assert(page==PAGE_HOME && sample_list());
     press(BTN_REC);assert(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST);
     press(BTN_REC);assert(sample_editor() && sample_bank==SAMPLE_CAPTURE && radio_back==RADIO_BACK_LIST);
@@ -663,7 +665,17 @@ static void fx_menu_gesture(void)
     assert(sample_list() && knob_bank==BANK_EQ && creative_state()==state);
     press(BTN_FX);release(BTN_FX);fm1_ms+=FX_DOUBLE_MS+1;panel_buttons(0,0);
     assert(sample_list() && knob_bank==BANK_MIX && creative_state()==state);
-    sample_focus=false;vocal_focus=false;
+    sample_focus=false;vocal_focus=true;
+    for(unsigned delay=FX_DOUBLE_MS-1;delay<=FX_DOUBLE_MS+1;delay++){
+        knob_bank=BANK_MIX;
+        unsigned pitch=vocal_control[0];
+        post_controls[POST_VOCAL].fx[0]=0;
+        press(BTN_FX);release(BTN_FX);fm1_ms+=delay;
+        panel_buttons(0,0);enc[ENC_KNOB1]=12;panel_scan_knobs();
+        assert(knob_bank==BANK_FX && vocal_control[0]==pitch && post_controls[POST_VOCAL].fx[0]==12);
+    }
+    knob_bank=BANK_MIX;
+    vocal_focus=false;
     assert(page==PAGE_HOME);
     press(BTN_FX);fm1_ms+=LIVE_FX_HOLD_MS;panel_buttons(0,0);assert(live_ready && !fx_picker);
     release(BTN_FX);assert(page==PAGE_HOME && !live_ready && !fx_picker && !advanced_fx_menu);
