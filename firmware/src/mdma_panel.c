@@ -8,8 +8,8 @@ enum { SAMPLE_ACTIONS=sizeof sample_actions/sizeof sample_actions[0] };
 enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI, PAGE_ADVANCED };
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
-enum { REC_IDLE, REC_SKIN, REC_TOOL, REC_MAP };
-enum { SKIN_HOLD_MS=600, TOOL_HOLD_MS=350 };
+enum { REC_IDLE, REC_TAKE, REC_TOOL, REC_MAP };
+enum { TOOL_HOLD_MS=350 };
 static unsigned rec_gesture,tool_choice;
 static bool tool_menu,motion_menu;
 static uint32_t rec_at;
@@ -54,7 +54,7 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_STYLE, GLO_WALLPAPER, GLO_SILENT, GLO_LAUNCH, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
+enum { GLO_CLOCK, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_STYLE, GLO_WALLPAPER, GLO_SILENT, GLO_LAUNCH, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
@@ -74,11 +74,11 @@ enum { RADIO_MAIN,RADIO_KEYBOARD,RADIO_RESULTS };
 static unsigned radio_screen,radio_key,radio_len,radio_row;
 static bool advanced_detail,advanced_fx_menu;
 static unsigned fx_menu_return=PAGE_HOME;
-static unsigned advanced_selected[2]={ADV_BT,ADV_MIXER};
+static unsigned advanced_selected[2]={ADV_BT,ADV_CITY_TEMPO};
 static const uint8_t advanced_global_rows[]={
     ADV_BT,ADV_WIFI,ADV_RADIO,ADV_USB,ADV_DYNAMICS,ADV_MIDI,ADV_SCENES,ADV_MONITOR};
 static const uint8_t advanced_fx_rows[]={
-    ADV_MIXER,ADV_FX,ADV_EQ,ADV_SAMPLER,ADV_CITY_SOUND,ADV_CITY_TEMPO,ADV_VISUAL};
+    ADV_CITY_TEMPO,ADV_CITY_SOUND,ADV_MIXER,ADV_EQ,ADV_FX,ADV_SAMPLER,ADV_VISUAL};
 
 static const uint8_t *advanced_menu_rows(void)
 {
@@ -267,7 +267,6 @@ enum { RADIO_KEY_DONE=sizeof radio_chars-1,RADIO_KEY_DEL=RADIO_KEY_DONE+1 };
 static unsigned mdma_radio_level=100,mdma_radio_peak;
 #endif
 #include "mdma_sample_panel.h"
-static void panel_scan_city(void);
 static void panel_preset_only(void);
 #include "mdma_vocal_panel.h"
 #include "mdma_glo_settings.h"
@@ -378,11 +377,6 @@ static void panel_clock(int direction)
 static void panel_adjust_global(int32_t direction)
 {
     switch (global_row) {
-    case GLO_RELEASE: global_release ^= (unsigned)direction & 1u; break;
-    case GLO_SWING:
-        global_swing = groove_adjust(global_swing, direction, 0, 40);
-        groove_publish();
-        break;
     case GLO_BASS: global_bass ^= (unsigned)direction & 1u; break;
     case GLO_LEAD: global_lead ^= (unsigned)direction & 1u; break;
     case GLO_PALETTE:{
@@ -508,15 +502,6 @@ static void panel_begin_fx(void)
     fx_held=true;fx_choice=knob_bank;fx_at=fm1_ms;
 }
 
-/* The hardware PRESETS knob remains a city shortcut. ALGORITHM has
- * the same role throughout Advanced and MIDI Learn. */
-static void panel_scan_city(void)
-{
-    const int32_t algorithm=fm1_enc_take(ENC_ALGORITHM);
-    const int32_t presets=fm1_enc_take(ENC_PRESETS);
-    if(algorithm || presets)panel_turn_city(algorithm?algorithm:presets);
-}
-
 static void panel_preset_only(void)
 {
     const int32_t presets=fm1_enc_take(ENC_PRESETS);
@@ -542,7 +527,9 @@ static void panel_scan_knobs(void)
         if(select){
             if(advanced_row==ADV_MONITOR)monitor_view=panel_cycle(monitor_view,select,MON_END);
             else if(advanced_row==ADV_SAMPLER){
-                if(sample_bank==SAMPLE_STEPS)sample_step=panel_cycle(sample_step,select,16);
+                if(sample_bank==SAMPLE_STEPS){
+                    if(sample_pattern.mode==SAMPLE_USER)sample_step=panel_cycle(sample_step,select,16);
+                }
                 else sample_choice=panel_cycle(sample_choice,select,SAMPLE_ACTIONS);
                 clear_armed=false;
             }else if(advanced_row==ADV_SCENES)scene_choice=panel_cycle(scene_choice,select,FLOW_COUNT);
@@ -573,7 +560,7 @@ static void panel_scan_knobs(void)
             panel_show();
         }
         const bool session_strip=router_extra && (advanced_row==ADV_MIXER ||
-            advanced_row==ADV_FX || advanced_row==ADV_EQ || advanced_row==ADV_VISUAL);
+            advanced_row==ADV_FX || advanced_row==ADV_EQ);
         if(advanced_row==ADV_SAMPLER || session_strip){
             int32_t mode=fm1_enc_take(ENC_ALGORITHM);
             if(mode){
@@ -581,10 +568,10 @@ static void panel_scan_knobs(void)
                 else vocal_change_mode(mode);
             }
             panel_preset_only();
-        }else if(advanced_row==ADV_CITY_TEMPO){
+        }else{
             fm1_enc_take(ENC_ALGORITHM);
             panel_preset_only();
-        }else panel_scan_city();
+        }
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(!delta)continue;
@@ -627,8 +614,9 @@ static void panel_scan_knobs(void)
             else mix_tool=panel_cycle(mix_tool,select,MIX_TOOL_COUNT);
             panel_event=0;panel_show();
         }
-        if(page==PAGE_MIX_TOOLS){fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);}
-        else panel_scan_city();
+        fm1_enc_take(ENC_ALGORITHM);
+        if(page==PAGE_MIX_TOOLS)fm1_enc_take(ENC_PRESETS);
+        else panel_preset_only();
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
         return;
     }
@@ -746,9 +734,7 @@ static void panel_scan_knobs(void)
     }
     if (page == PAGE_GLO && variation) {
         global_confirmation = 0;
-        if(global_row==GLO_MIDI || global_row==GLO_ADVANCED){
-            if(!preset)panel_turn_city(variation);
-        }else panel_adjust_global(variation);
+        panel_adjust_global(variation);
     }
     if ((page == PAGE_GLO || page == PAGE_SAVE) && preset) {
         /* An immediate choice supersedes any pending stage change. */
@@ -799,7 +785,8 @@ static void panel_scan_knobs(void)
     for(unsigned knob=0;knob<4;knob++){
         int32_t motion=fm1_enc_take(ENC_KNOB1+knob);
         if(!motion)continue;
-        glo_tapped=false;
+        /* A knob edit makes the previous FX click an intentional single. */
+        glo_tapped=fx_tapped=false;
         if(mix_page())reader_knob(knob);
         if (page == PAGE_SEQ) {
             if(held_seq_step<16){
@@ -857,11 +844,9 @@ static void panel_scan_knobs(void)
             panel_voice_edit(knob,panel_knob_motion(knob,motion,true));
             groove_publish();
             panel_show();
-        } else if (page == PAGE_GLO) {
+        } else if (page == PAGE_GLO && knob>=2) {
             global_confirmation = 0;
-            /* Preserve the physical knob assignment across the grouped rows. */
-            static const unsigned rows[]={GLO_RELEASE,GLO_SWING,GLO_BASS,GLO_LEAD};
-            global_row=rows[knob];
+            global_row=knob==2?GLO_BASS:GLO_LEAD;
             panel_adjust_global(motion);
         } else if (page == PAGE_SCL && knob < 2) {
             if (knob == 0) city_tonic[active_city] = (uint8_t)panel_cycle(city_tonic[active_city], motion, 12);
@@ -1278,7 +1263,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(gesture_cancelled && (released&(1u<<BTN_EDIT)))edit_held=false;
     /* A hold belongs to the page where it started. Other buttons cancel it. */
     const uint32_t rec=1u<<BTN_REC;
-    if(rec_gesture && ((b&~rec) || page!=(rec_gesture==REC_SKIN?PAGE_HOME:rec_gesture==REC_MAP?PAGE_STAGE:PAGE_LAB))){
+    if(rec_gesture && ((b&~rec) || page!=(rec_gesture==REC_TAKE?PAGE_HOME:rec_gesture==REC_MAP?PAGE_STAGE:PAGE_LAB))){
         rec_gesture=REC_IDLE;
         motion_menu=tool_menu=false;
         panel_show();
@@ -1334,12 +1319,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     }
     if(b==rec && !edit_held && (page==PAGE_HOME || page==PAGE_STAGE || (page==PAGE_LAB && lab_tab!=LAB_SYSTEM))){
         rec_at=fm1_ms;
-        rec_gesture=page==PAGE_HOME?REC_SKIN:page==PAGE_STAGE?REC_MAP:REC_TOOL;
-    }
-    if(rec_gesture==REC_SKIN && fm1_ms-rec_at>=SKIN_HOLD_MS){
-        panel_skin=panel_cycle(panel_skin,-1,SKIN_COUNT);
-        rec_gesture=REC_IDLE;
-        panel_show();
+        rec_gesture=page==PAGE_HOME?REC_TAKE:page==PAGE_STAGE?REC_MAP:REC_TOOL;
     }
     if(rec_gesture==REC_TOOL && !tool_menu && fm1_ms-rec_at>=TOOL_HOLD_MS){
         tool_choice=lab_tab;
@@ -1351,7 +1331,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         panel_show();
     }
     if(released&rec){
-        if(rec_gesture==REC_SKIN && fm1_ms-rec_at<TOOL_HOLD_MS)take_toggle();
+        if(rec_gesture==REC_TAKE && fm1_ms-rec_at<TOOL_HOLD_MS)take_toggle();
         if(rec_gesture==REC_MAP){
             if(!motion_menu){
                 tempo_direction=0;

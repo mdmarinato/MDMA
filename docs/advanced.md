@@ -4,7 +4,7 @@
 
 **[MDMA 0.9.6](../downloads/v0.9.6/README.md).** The [RC1 archive](#rc1-archive) uses different controls. The earlier 0.8.5 firmware has no Advanced menu.
 
-1. Double-tap **GLO** to open Advanced. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**. For per-city tools, double-tap **FX** to open **FX.MENU** instead. A struck-through city name indicates global scope; PRESETS can still change the active city and its colors.
+1. Double-tap **GLO** to open Advanced. Alternatively, tap **GLO** once, turn **SELECT** to **ADVANCED** and press **OCT+**. For per-city tools, double-tap **FX** to open **TOOLS** instead. A struck-through city name indicates global scope; PRESETS can still change the active city and its colors.
 2. Turn **SELECT** to highlight a section. Press **OCT+** to open it. Pressing the encoder button **SEL** has no navigation action.
 3. Use **OCT-** to cancel an action or return one level. The list keeps the previous row. **HOME** returns to LIST.
 
@@ -12,7 +12,7 @@ Advanced uses the current Prisma, Classic or Fractal skin. The synth keeps runni
 
 ## Sections
 
-Start with MASTER low and host monitoring off. In FX.MENU, Mixer, FX, EQ and Meters share one layer selection. Turn SELECT in any of them to change it. For example, LAYER BASS means the controls edit Bass. BASS + MIX means Meters shows the Bass peak alongside the stereo mix and limiting indicator. Turn ALGORITHM or PRESETS to change city in the Advanced list, each section and MIDI Learn. ALGORITHM also changes city on the MIDI LEARN and ADVANCED rows in Global. It still edits values on adjustable Global rows. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global. FX.MENU also opens Sampler, Sound and Tempo. Tempo has CITY BPM on KNOB1 plus the shared BPM RELEASE and SWING settings on KNOB2 and KNOB3. Those two controls share their values with GLO. Sound opens the existing instrument editor; press EDIT to return.
+Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meters share one layer selection. Turn SELECT in any of them to change it. For example, LAYER BASS means the controls edit Bass. BASS + MIX means Meters shows the Bass peak alongside the stereo mix and limiting indicator. Turn **PRESETS** to change the city. ALGORITHM never acts as a second city selector; it changes a mode where one is exposed. In Meters, SELECT chooses the layer and PRESETS chooses the city. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global. TOOLS is ordered **Tempo, Sound, Mixer, EQ, FX, Sampler, Meters**. Tempo has CITY BPM on KNOB1, plus the global BPM RELEASE and SWING settings on KNOB2 and KNOB3. Those two settings are edited only in Tempo. Sound opens the existing instrument editor; press EDIT to return.
 
 | Section | Controls and scope |
 | --- | --- |

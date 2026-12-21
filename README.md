@@ -13,7 +13,7 @@
 
 **Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities on 0.9.6 can convert an older set to MGR7. Read the [rollback steps](docs/production.md#step-memory-and-migration) if you plan to return to 0.8.2.
 
-In the test build, play six instrument layers and two [session layers](docs/creative-tools.md). Capture network audio into **Sample** or type a phrase into **Vocal**. Hold REC on an instrument row to switch skins. Under **GLO → Display**, set the moving logo and choose whether to hear “MDMA. Make music, not projects.” at startup.
+In the test build, play six instrument layers and two [session layers](docs/creative-tools.md). Capture network audio into **Sample** or type a phrase into **Vocal**. Choose **GLO → Skin** to switch skins. Under **GLO → Display**, set the moving logo and choose whether to hear “MDMA. Make music, not projects.” at startup.
 
 [Quick start](#first-groove) · [Guides](docs/README.md) · [Developer setup](docs/build.md#short-edit-cycle) · [Contribute](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md)
 

@@ -79,7 +79,10 @@ function turn(encoder, delta, seconds = 0.4) {
 }
 
 function changeSkin() {
-  x.fm1_key(13,1);level(.75);x.fm1_key(13,0);level(.22);
+  level(.36);
+  tap(7);tap(7);tap(7); // ADVANCED anchors the row; one GLO returns to the GLO list.
+  turn(0,4,.2);turn(1,-1,.2); // From the final ADVANCED row, wrap to SKIN.
+  turn(0,-3,.2);tap(7);level(.36); // Restore first GLO row; leave the double-tap window.
 }
 
 function seqTransfer(octave) {
@@ -567,8 +570,10 @@ for(const skin of ['prisma','classic']){
   tap(10);tap(22);capture(skin+'-manual-peak');tap(15);tap(10);
   tap(13);
   assert.deepEqual(area(8,3,128,19),header,'A short REC switched skins');
+  x.fm1_key(13,1);level(.75);x.fm1_key(13,0);level(.22);
+  assert.deepEqual(area(8,3,128,19),header,'Holding REC still switched skins');
   changeSkin();
-  assert.notDeepEqual(area(8,3,128,19),header,'Holding REC did not switch skins');
+  assert.notDeepEqual(area(8,3,128,19),header,'GLO SKIN did not change the skin');
 }
 console.log('Prisma and Classic passed live skin changes, mute, solo, custom subsets and restore all.');
 

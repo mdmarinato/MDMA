@@ -88,6 +88,17 @@ static void check_palettes(void)
     fprintf(stderr,"%d city palettes on all three skins, minimum text contrast %.2f:1\n",PALETTE_COUNT,minimum);
 }
 
+static void skin_cycle_from_glo(bool change)
+{
+    if(change){
+        const unsigned last_page=page;
+        page=PAGE_GLO;global_row=GLO_SKIN;
+        enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+        page=last_page;
+    }
+    fm1_ms+=620;
+}
+
 int main(int argc,char **argv)
 {
     assert(argc==2);
@@ -98,9 +109,7 @@ int main(int argc,char **argv)
     assert(page==PAGE_HOME && panel_skin==SKIN_PRISMA);
     panel_set_layers(GROOVE_ALL);
     snapshot(PAGE_HOME);
-    if(change)press(BTN_REC);
-    fm1_ms+=620;
-    if(change)release(BTN_REC);
+    skin_cycle_from_glo(change);
     assert(panel_skin==(change?SKIN_CLASSIC:SKIN_PRISMA));
     panel_key(3);
     snapshot(PAGE_HOME);
@@ -130,14 +139,10 @@ int main(int argc,char **argv)
     tap(BTN_HOME);
     tap(BTN_GLO);snapshot(PAGE_GLO);
     tap(BTN_HOME);
-    if(change)press(BTN_REC);
-    fm1_ms+=620;
-    if(change)release(BTN_REC);
+    skin_cycle_from_glo(change);
     assert(panel_skin==(change?SKIN_FRACTAL:SKIN_PRISMA));
     snapshot(PAGE_HOME);
-    if(change)press(BTN_REC);
-    fm1_ms+=620;
-    if(change)release(BTN_REC);
+    skin_cycle_from_glo(change);
     assert(panel_skin==SKIN_PRISMA);
     snapshot(PAGE_HOME);
     return fflush(stdout)!=0;

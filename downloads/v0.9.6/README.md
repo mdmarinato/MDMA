@@ -18,7 +18,7 @@ This is a hardware test build. [0.8.5 remains official](../v0.8.5/README.md). [B
 ## First run
 
 1. The startup voice speaks “MDMA. Make music, not projects.” For animation only, check **GLO → Display → Silent Startup** with ALGORITHM. These options commit when idle with wireless and USB playback off. Wait for the pending message to clear before switching off.
-2. Start the [screen saver](../../docs/skins.md#display) immediately with **GLO → Display → Start Saver → OCT+**. Its normal defaults are five minutes, normal speed and random city colors. On a regular LIST row, hold REC twice from Prisma to reach Fractal.
+2. Start the [screen saver](../../docs/skins.md#display) immediately with **GLO → Display → Start Saver → OCT+**. Its normal defaults are five minutes, normal speed and random city colors. Use **GLO → Skin** and turn ALGORITHM to choose Classic, Prisma or Fractal.
 3. Open [Vocal](../../docs/creative-tools.md#vocal) in LIST. EDIT opens text entry. REC clears the draft, SELECT chooses letters, OCT+ inserts, SEL applies and auditions. Tap SEQ to change ONCE, LOOP or BEAT. Sample and Vocal are session layers.
 4. Check [Sample](../../docs/creative-tools.md#sampler), [MIDI Monitor](../../docs/midi-monitor.md) and [Radio](../../docs/advanced.md#radio). Share the exact firmware hash and fault-screen values for any reset. Keep pairing codes and addresses private.
 

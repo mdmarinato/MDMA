@@ -9,7 +9,7 @@
 
 ## Archived 0.9.2 screens
 
-Captured from the numbered 0.9.2 package in FM-1 Emu at native resolution. Hold REC in LIST to switch skins. Open [Envelope](lab.md) with EDIT + ENV and [Advanced](advanced.md) with a double tap on GLO.
+Captured from the numbered 0.9.2 package in FM-1 Emu at native resolution. The current build switches skins only via **GLO → Skin**. Open [Envelope](lab.md) with EDIT + ENV and [Advanced](advanced.md) with a double tap on GLO.
 
 | Skin | LIST | ENV | ADV |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma LIST](screens/prisma-home.png) | ![Classic LIST](screens/classic-home.png) | **LIST** The highlighted name marks the selected scene. HOME cycles through three stage views. SELECT highlights a layer. PRESETS changes city. Hold REC for 600 ms to switch skins. Turn ALGORITHM to choose a variation. Knobs 1–4 adjust volume, pan, filter and resonance. |
+| ![Prisma LIST](screens/prisma-home.png) | ![Classic LIST](screens/classic-home.png) | **LIST** The highlighted name marks the selected scene. HOME cycles through three stage views. SELECT highlights a layer. PRESETS changes city. Change skins in GLO → Skin. Turn ALGORITHM to choose a variation. Knobs 1–4 adjust volume, pan, filter and resonance. |
 | ![Prisma next](screens/prisma-next.png) | ![Classic next](screens/classic-next.png) | **Pending city** During playback, turn PRESETS. NEXT remains on screen until the new bar. Turn back to cancel. |
 | ![Prisma Ibiza](screens/prisma-ibiza.png) | ![Classic Ibiza](screens/classic-ibiza.png) | **Ibiza** Turn PRESETS one click clockwise from Búzios. The default is Lilac. |
 | ![Prisma Rio](screens/prisma-rio.png) | ![Classic Rio](screens/classic-rio.png) | **Rio** One more click selects Rio with the Guava accent. |
@@ -115,7 +115,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |
-| ![Prisma Global](screens/prisma-global.png) | ![Classic Global](screens/classic-global.png) | **Global** GLO opens settings. SELECT chooses a row. ALGORITHM changes a value. PRESETS chooses a city. Knobs 1–4 adjust BPM release, swing, Bass and Lead modes. GLO exits. |
+| ![Prisma Global](screens/prisma-global.png) | ![Classic Global](screens/classic-global.png) | **Global** GLO opens settings. SELECT chooses a row. ALGORITHM changes a value. PRESETS chooses a city. Knobs 3–4 adjust Bass and Lead modes. GLO exits. |
 | ![Prisma scroll](screens/prisma-scroll.png) | ![Classic scroll](screens/classic-scroll.png) | **Scroll** Turn the SELECT knob to move through fourteen settings. The track on the right follows the visible rows. |
 | ![Prisma Record Monitor](screens/prisma-record-monitor.png) | ![Classic Record Monitor](screens/classic-record-monitor.png) | **Record Monitor** Turn ALGORITHM to OFF to record the keys silently while the mix plays. |
 | ![Prisma Advanced](screens/prisma-advanced.png) | ![Classic Advanced](screens/classic-advanced.png) | **Advanced** Hold GLO on a destination for help. Press SEL for the [RC1 restart prompt](advanced.md#rc1-archive). |

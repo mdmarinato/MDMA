@@ -15,9 +15,9 @@ static unsigned sample_mask(void)
 
 static void sample_toggle(unsigned step)
 {
+    if(sample_pattern.mode!=SAMPLE_USER)return;
     sample_step=step;
     sample_pattern.hits^=1u<<step;
-    sample_pattern.mode=SAMPLE_USER;
     panel_event=0;
     panel_show();
 }

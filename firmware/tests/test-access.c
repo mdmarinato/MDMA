@@ -91,8 +91,8 @@ int main(void)
     for(unsigned skin=0;skin<SKIN_COUNT;skin++){
         panel_skin=skin;
         access_request(hello,sizeof hello);
-        global_row=GLO_SWING;draw();
-        assert(strstr(spoken,"SWING") && !strstr(spoken,"SOUND"));
+        global_row=GLO_CLOCK;draw();
+        assert(strstr(spoken,"CLOCK") && !strstr(spoken,"SOUND"));
         global_row=GLO_SYSTEM;draw();
         assert(strstr(spoken,"Octave plus OPEN SYSTEM") && !strstr(spoken,"CITIES"));
         global_row=GLO_MIDI;draw();

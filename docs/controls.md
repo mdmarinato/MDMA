@@ -12,7 +12,7 @@ The common header pairs play or pause with a 16-step strip in four beats. Follow
 
 White keys play the selected instrument in Global and Advanced. In Global the highest white key pauses or restores the layer mix. Scale, ARP, note entry and Sampler STEPS keep their assigned key functions. During a flash write, wait for saving to finish. On Vocal, a key triggers pitched speech.
 
-LIST ends with two [session layers](creative-tools.md). On SAMPLE, REC captures Radio or UDP input. On VOCAL, EDIT or REC opens the phrase editor. To use the normal recording and skin gestures, select one of the six instrument rows first.
+LIST ends with two [session layers](creative-tools.md). On SAMPLE, REC captures Radio or UDP input. On VOCAL, EDIT or REC opens the phrase editor. To use the regular instrument recording gesture, select one of the six instrument rows first.
 
 Start in LIST with the layers off. Press PLAY/STOP for drums and bass. Turn SELECT to choose a layer and play the white keys. Use MASTER for overall volume.
 
@@ -65,8 +65,8 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 | ALGORITHM | Cycle through eight variations of the selected layer on stage outside LFO or in SEQ. |
 | Hold EDIT and turn PRESETS | On stage, borrow the selected layer from another city. Hold EDIT briefly before turning. |
 | LFO / ENV | On stage, hold LFO to solo the selected layer or ENV to mute it. Release to return to the mix you had before holding the button. |
-| OCT- / OCT+ | In EDIT, the SOUND bank, ARP, ROUTES, ENVELOPE, TUNING, MUTES, SCOPE and SEQ, step through layers in LIST order. In SEQ release the step first. On other stage banks or in SCL, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in GLO determines what happens on release. |
-| REC | In LIST, tap during playback to record or cancel a take. Hold for 600 ms to change skins. In MIXER, tap for mix A/B. |
+| OCT- / OCT+ | In EDIT, the SOUND bank, ARP, ROUTES, ENVELOPE, TUNING, MUTES, SCOPE and SEQ, step through layers in LIST order. In SEQ release the step first. On other stage banks or in SCL, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in TOOLS → Tempo determines what happens on release. |
+| REC | In LIST, tap during playback to record or cancel a take. In MIXER, tap for mix A/B. |
 | ARP | Open [ARP](screens.md#arpeggiator) ready to play. Hold white keys. Release them to stop, or press ARP again to exit. |
 
 ## MIX, FX and EQ
@@ -119,13 +119,11 @@ From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose 
 
 The 14 panel buttons have a faint backlight. GLO brightens in Global, Advanced, MIDI Learn, System and Help. FX lights in Advanced FX and EQ. PLAY follows playback even when Drums and Bass are silent. The OCT lights follow the buttons while pressed. The raised keys keep separate scene and layer indicators.
 
-Press GLO to open or close the page. Turn SELECT to scroll through Global settings. The struck-through city name is a scope cue, not a lock: PRESETS still changes the active city and its accent. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Knobs 1–4 still adjust BPM RELEASE, SWING, BASS MODE and LEAD MODE in that order. The headings separate global timing, global sound, display, performance and city management. Generate, Delete and Reset Cities stay here as explicit project actions. Double-tap FX for the per-city FX.MENU: Mixer, FX, EQ, Sampler, Sound, Tempo and Meters. In Tempo, CITY BPM is local but BPM RELEASE and SWING share the global values.
+Press GLO to open or close the page. Turn SELECT to scroll through Global settings. The struck-through city name is a scope cue, not a lock: PRESETS still changes the active city and its accent. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. KNOB3 and KNOB4 adjust BASS MODE and LEAD MODE. KNOB1 and KNOB2 do not change the GLO settings. The headings separate global timing, global sound, display, performance and city management. Generate, Delete and Reset Cities stay here as explicit project actions. Double-tap FX for **TOOLS**, ordered Tempo, Sound, Mixer, EQ, FX, Sampler and Meters. In Tempo, KNOB1 edits CITY BPM. KNOB2 selects BPM RELEASE: AUTO returns to the starting BPM after a tempo sweep; MANUAL keeps the tempo reached. KNOB3 sets SWING (0–40%). BPM RELEASE and SWING are global but have no duplicate controls in GLO.
 
 | Row | Setting |
 | --- | --- |
-| BPM RELEASE | AUTO returns to the starting tempo when you release OCT after a sweep. MANUAL keeps the tempo reached. |
 | CLOCK | Select internal timing or external sync over USB or TRS. |
-| SWING | Set global swing from 0 to 40%. |
 | BASS MODE / LEAD MODE | Switch the corresponding layer between HOLD and ALIEN. |
 | SKIN | Choose Prisma, Classic or Fractal. |
 | CITY COLOR | Use DEFAULT for the [city accent](skins.md) or select one of 19 global accent colors. |
@@ -145,7 +143,7 @@ Press GLO to open or close the page. Turn SELECT to scroll through Global settin
 | MIDI LEARN | OCT+ opens the [controller assignments](performance.md#midi). |
 | ADVANCED | OCT+ opens [Advanced](advanced.md). SELECT highlights a section, OCT+ enters, OCT- returns. Double-tap GLO from the instrument for a shortcut. |
 
-Preferences apply across cities, including swing, release behavior, bass and lead modes, clock, skin, color override, record monitoring, MIDI assignments and [display settings](skins.md#display). Stop playback, disable Wi-Fi and Bluetooth and stop USB playback. Leave the panel idle for at least one second and wait for the save indicator to clear. Preferences are separate from city backups. City management rows perform actions only when confirmed.
+BPM Release and Swing are edited in TOOLS → Tempo and apply across cities. Other shared preferences include bass and lead modes, clock, skin, color override, record monitoring, MIDI assignments and [display settings](skins.md#display). Stop playback, disable Wi-Fi and Bluetooth and stop USB playback. Leave the panel idle for at least one second and wait for the save indicator to clear. Preferences are separate from city backups. City management rows perform actions only when confirmed.
 
 To generate, delete or reset, press OCT+ to open the confirmation. Press OCT+ again to proceed or OCT- to cancel.
 

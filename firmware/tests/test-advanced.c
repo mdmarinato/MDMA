@@ -19,7 +19,7 @@ static void bounds(int x,int y,int width,int height,const char *text)
         assert(!strcmp(text,"ENV"));
     if(!help && page==PAGE_MIX_TOOLS && x==8 && y<10)assert(!strcmp(text,"MIX.MENU"));
     if(!help && page==PAGE_ADVANCED && x==8 && y<10){
-        if(!advanced_detail)assert(!strcmp(text,advanced_fx_menu?"FX.MENU":"ADV"));
+        if(!advanced_detail)assert(!strcmp(text,advanced_fx_menu?"TOOLS":"ADV"));
         assert(x+width<=138); /* Play/stop indicator begins at column 138. */
         if(advanced_detail && advanced_row==ADV_BT)assert(!strcmp(text,"BT"));
         if(advanced_detail && advanced_row==ADV_USB)assert(!strcmp(text,"USB"));
@@ -113,8 +113,18 @@ static void sample_layer(void)
     press(BTN_EDIT);assert(sample_bank==SAMPLE_TRIM);review();
     press(BTN_EDIT);assert(sample_bank==SAMPLE_CHAOS);review();
     press(BTN_SEQ);assert(sample_bank==SAMPLE_STEPS);review();
-    enc[ENC_KNOB1]=1;panel_scan_knobs();assert(sample_pattern.mode==SAMPLE_DERIVE);review();
+    assert(sample_pattern.mode==SAMPLE_FREE && !sample_pattern.hits);
+    for(unsigned mode=SAMPLE_FREE;mode<=SAMPLE_DERIVE;mode++){
+        unsigned old_step=sample_step;
+        press(BTN_OCT_UP);
+        assert(panel_key(sample_keys[4]));
+        enc[ENC_SELECT]=3;enc[ENC_KNOB1+1]=3;panel_scan_knobs();
+        assert(sample_pattern.mode==mode && !sample_pattern.hits && sample_step==old_step);
+        assert(!sample_pattern.slice[old_step]);review();
+        if(mode==SAMPLE_FREE){enc[ENC_KNOB1]=1;panel_scan_knobs();}
+    }
     enc[ENC_KNOB1+3]=1;panel_scan_knobs();assert(sample_pattern.variation==1);
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(sample_pattern.mode==SAMPLE_USER);
     for(unsigned j=0;j<16;j++){
         assert(panel_key(sample_keys[j]));
         assert(sample_pattern.mode==SAMPLE_USER && sample_step==j);
@@ -242,6 +252,12 @@ static void city_sessions(void)
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     assert(active_city==2 && vocal_mode==(voice_mode+1)%3);
     enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    advanced_row=ADV_VISUAL;
+    for(unsigned extra=1;extra<=2;extra++){
+        router_extra=extra;enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+        assert(active_city==2 && queued_city==CITY_COUNT &&
+               vocal_mode==voice_mode && sample_pattern.mode==sample_mode);
+    }
     router_extra=0;
     press(BTN_HOME);sample_focus=false;
     panel_reset_city(2);assert(!strcmp(vocal_text,VOCAL_DEFAULT_TEXT) && creative_get(0)==96);
@@ -266,13 +282,14 @@ static void switching(void)
     groove_autosave_boot();
     for(global_row=GLO_MIDI;global_row<=GLO_ADVANCED;global_row++){
         unsigned old=active_city;
-        enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(active_city==city_turn(old,1));
-        enc[ENC_ALGORITHM]=-1;panel_scan_knobs();assert(active_city==old);
+        enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(active_city==old && queued_city==CITY_COUNT);
+        enc[ENC_PRESETS]=1;panel_scan_knobs();assert(active_city==city_turn(old,1));
+        enc[ENC_PRESETS]=-1;panel_scan_knobs();assert(active_city==old);
     }
     global_row=GLO_ADVANCED;
     press(BTN_SEL);assert(page==PAGE_GLO);
     advanced_selected[false]=ADV_BT;
-    advanced_selected[true]=ADV_MIXER;
+    advanced_selected[true]=ADV_CITY_TEMPO;
     press(BTN_OCT_UP);
     assert(page==PAGE_ADVANCED && !advanced_fx_menu && panel_global_heading());
     groove_enabled=3;
@@ -281,7 +298,8 @@ static void switching(void)
       for(unsigned row=0;row<advanced_menu_count();row++){
         const unsigned i=rows[row];
         assert(advanced_row==i);
-        enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(queued_city==city_turn(active_city,1));
+        enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(queued_city==CITY_COUNT);
+        enc[ENC_PRESETS]=1;panel_scan_knobs();assert(queued_city==city_turn(active_city,1));
         enc[ENC_PRESETS]=-1;panel_scan_knobs();assert(queued_city==CITY_COUNT && advanced_row==i);
         press(BTN_SEL);assert(!advanced_detail);
         press(BTN_OCT_UP);
@@ -315,10 +333,11 @@ static void switching(void)
                 assert(queued_city==CITY_COUNT && sample_pattern.mode==(mode+1)%3);
                 enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
                 assert(sample_pattern.mode==mode);
-                enc[ENC_PRESETS]=1;panel_scan_knobs();
             }
+            assert(queued_city==CITY_COUNT);
+            enc[ENC_PRESETS]=1;panel_scan_knobs();
             assert(queued_city==city_turn(active_city,1) && selected_layer==layer);
-            enc[i==ADV_SAMPLER?ENC_PRESETS:ENC_ALGORITHM]=-1;panel_scan_knobs();
+            enc[ENC_PRESETS]=-1;panel_scan_knobs();
             assert(queued_city==CITY_COUNT);
         }
         if(i==ADV_BT){
@@ -368,8 +387,9 @@ static void switching(void)
                 enc[ENC_SELECT]=1;panel_scan_knobs();review();
             }
             press(BTN_OCT_UP);assert(learn_armed);
-            enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(learn_armed && queued_city<CITY_COUNT);
-            enc[ENC_ALGORITHM]=-1;panel_scan_knobs();assert(learn_armed && queued_city==CITY_COUNT);
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(learn_armed && queued_city==CITY_COUNT);
+            enc[ENC_PRESETS]=1;panel_scan_knobs();assert(learn_armed && queued_city<CITY_COUNT);
+            enc[ENC_PRESETS]=-1;panel_scan_knobs();assert(learn_armed && queued_city==CITY_COUNT);
             press(BTN_OCT_DOWN);assert(!learn_armed && page==PAGE_MIDI);
         }else assert(advanced_detail);
         press(BTN_OCT_DOWN);
@@ -483,8 +503,11 @@ static void global_scope(void)
     const GlobalPreferences previous=preferences_current();
     const int previous_display=display_options();
     page=PAGE_GLO;
-    global_row=GLO_SWING;enc[ENC_ALGORITHM]=3;panel_scan_knobs();
-    global_row=GLO_RELEASE;enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    enc[ENC_KNOB1]=1;enc[ENC_KNOB2]=1;panel_scan_knobs();
+    assert(global_release==previous.release && global_swing==previous.swing);
+    page=PAGE_ADVANCED;advanced_detail=true;advanced_row=ADV_CITY_TEMPO;
+    enc[ENC_KNOB2]=1;enc[ENC_KNOB3]=3;panel_scan_knobs();
+    page=PAGE_GLO;advanced_detail=false;
     global_row=GLO_WALLPAPER;enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     GlobalPreferences expected=preferences_current();
     const int display=display_options();

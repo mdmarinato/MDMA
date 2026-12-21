@@ -121,7 +121,7 @@ static void panel_help(void)
             TIP("SEL / REC","MIX MENU / MIX A B");
             TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
         }else{
-            TIP("TAP / HOLD REC","RECORD / NEXT SKIN");
+            TIP("TAP REC","RECORD OR CANCEL TAKE");
             if(take_active)TIP("OCT+","KEEP TAKE");else TIP("SEL","SCALE");
             footer=take_active?"OCT- CANCELS THE TAKE":"WHITE KEYS PLAY   SELECT LAYER";
         }
@@ -140,7 +140,7 @@ static void panel_help(void)
     case PAGE_MIDI:
         title="MIDI";
         TIP("SELECT","CHOOSE TARGET");
-        TIP("ALGORITHM","CHANGE CITY");
+        TIP("PRESETS","CHANGE CITY");
         TIP("OCT+","LEARN");
         TIP("OCT-","CANCEL OR GO BACK");
         TIP("ENV","CLEAR ASSIGNMENT");
@@ -172,9 +172,9 @@ static void panel_help(void)
                 TIP("KNOB 1","FREE / DERIVE / USER");
                 TIP("DERIVE","CITY KICK PATTERN");
                 TIP("KNOB 4","DERIVE VARIATION");
-                TIP("SELECT","STEP 1 TO 16");
-                TIP("OCT+ / WHITE KEY","TOGGLE USER HIT");
-                TIP("KNOBS 2 TO 4","SLICE PITCH LEVEL");
+                TIP("SELECT","USER STEP 1 TO 16");
+                TIP("OCT+ / WHITE KEY","USER HIT ON / OFF");
+                TIP("KNOBS 2 TO 4","USER SLICE PITCH LEVEL");
                 TIP("PLAY","PLAY / MUTE SAMPLE");
                 TIP("SEQ","RETURN TO SOUND");
             }else{
@@ -202,7 +202,7 @@ static void panel_help(void)
             break;
         }
         if(advanced_fx_menu && !advanced_detail){
-            title="FX.MENU";
+            title="TOOLS";
             TIP("SELECT","CHOOSE CITY TOOL");
             TIP("PRESETS","CHANGE CITY");
             TIP("OCT+","OPEN TOOL");
@@ -215,7 +215,7 @@ static void panel_help(void)
             TIP("KNOB2","GLOBAL BPM RELEASE");
             TIP("KNOB3","GLOBAL SWING");
             TIP("PRESETS","CHANGE CITY");
-            TIP("OCT-","RETURN TO FX MENU");
+            TIP("OCT-","RETURN TO TOOLS");
             break;
         }
         if(!advanced_detail){
@@ -223,7 +223,7 @@ static void panel_help(void)
             TIP("OCT+","OPEN SECTION");
         }
         TIP("OCT-","CANCEL OR GO BACK");
-        TIP("ALGORITHM","CHANGE CITY");
+        TIP("PRESETS","CHANGE CITY");
         if(advanced_row==ADV_BT){
             TIP("SELECT","MODE WHEN OFF");
             TIP("OCT+",bt_role==BT_HEADPHONES?"SCAN OR CONNECT":bt_role==BT_MIDI?"ENABLE BLE MIDI":"ENABLE OR PAIR");
@@ -277,7 +277,6 @@ static void panel_help(void)
         TIP("TOP WHITE KEY","PAUSE / RESUME");
         TIP("SELECT KNOB","SCROLL THROUGH ROWS");
         TIP("PRESETS","CHANGE CITY");
-        if(global_row==GLO_MIDI || global_row==GLO_ADVANCED)TIP("ALGORITHM","CHANGE CITY");
         if(global_row==GLO_SILENT){
             TIP("ALGORITHM","TOGGLE SILENT START");
             TIP("CHECKED","ANIMATION ONLY");
@@ -293,7 +292,7 @@ static void panel_help(void)
             TIP("WAIT","IDLE WITH RADIOS OFF");
         }else if(global_row==GLO_SKIN){
             TIP("ALGORITHM","CHANGE SKIN");
-            TIP("HOLD REC","CYCLE SKINS IN LIST");
+            TIP("GLO ONLY","SKIN IS A GLOBAL SETTING");
             TIP("SCOPE","ALL CITIES");
         }else if(global_row==GLO_PALETTE){
             TIP("ALGORITHM","SET GLOBAL COLOR");

@@ -260,9 +260,10 @@ int main(void){
         }
     }
     knob_bank=BANK_MIX;
-    global_row=GLO_SWING;
-    panel_adjust_global(50);assert(global_swing==40);
-    panel_adjust_global(-50);assert(!global_swing);
+    page=PAGE_ADVANCED;advanced_row=ADV_CITY_TEMPO;advanced_detail=true;
+    enc[ENC_KNOB3]=50;panel_scan_knobs();assert(global_swing==40);
+    enc[ENC_KNOB3]=-50;panel_scan_knobs();assert(!global_swing);
+    page=PAGE_HOME;advanced_detail=false;
 
     /* In SAVE, ALGORITHM changes the scope on the main row and selects the action on the POINT row. */
     page=PAGE_SAVE;save_row=save_kind=save_action=0;save_current_city=false;

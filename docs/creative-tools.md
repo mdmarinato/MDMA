@@ -2,7 +2,7 @@
 
 [FM-1 download](../downloads/v0.9.6/README.md) · [Radio setup](advanced.md#radio) · [Stations](stations.md) · [Device checklist](hardware.md)
 
-Double-tap **FX** to open **FX.MENU**, turn **SELECT** to **Sampler**, then press **OCT+**. For **Scenes**, use **GLO → Advanced**. Hold **GLO** for help. **OCT-** goes back without muting your performance. The two pages use the current skin and city color. The settings and audio clip live in RAM for this session only.
+Double-tap **FX** to open **TOOLS**, turn **SELECT** to **Sampler**, then press **OCT+**. For **Scenes**, use **GLO → Advanced**. Hold **GLO** for help. **OCT-** goes back without muting your performance. The two pages use the current skin and city color. The settings and audio clip live in RAM for this session only.
 
 ![Sampler on FM-1 Emu](screens/v0.9.5/mode-10.png) ![Scenes on FM-1 Emu](screens/v0.9.5/mode-11.png)
 
@@ -21,6 +21,8 @@ On LIST turn SELECT to **VOCAL**, directly below SAMPLE. EDIT opens a 40-charact
 
 ## Sampler
 
+**First loop.** Play a station or local WAV in the Hub. From LIST, turn SELECT to SAMPLE and tap REC. The FM-1 records about 0.37 seconds and loops it. Back on the SAMPLE row, use KNOB1 to blend the live source with the loop and SEL to toggle playback. Open **TOOLS → Sampler**, press EDIT until **TRIM**, then adjust Start, Length, Reverse or Pitch. Start in FREE before using DERIVE (drum-derived timing) or USER (manual steps). There is one shared recording in RAM; it clears at power-off.
+
 Each city has its own edit controls, step pattern and FX. All cities use one shared 4,096-sample recording. Capturing again replaces that recording everywhere. Session edits and clips disappear at power off. Use PRESETS to switch cities in LIST and in the editor. ALGORITHM cycles the Sample pattern mode (FREE, DERIVE, USER) on the Sample row and in its editor.
 
 On LIST choose **SAMPLE**. REC requests a capture. EDIT opens the sound editor. FX opens Lorenz and applies it to an existing clip. SEL toggles the clip and live input. SEQ opens the pattern. Press EDIT inside the editor to move between SOUND, TRIM and LORENZ.
@@ -32,7 +34,7 @@ On LIST choose **SAMPLE**. REC requests a capture. EDIT opens the sound editor. 
 | LORENZ | Rate | Position depth | Pitch depth | Stereo movement |
 | STEPS | Mode | Slice | Step pitch | Level or variation |
 
-LORENZ moves grain position, pitch and pan along a bounded chaotic trajectory. In STEPS, FREE leaves the loop running, DERIVE follows the city drum pattern with variations and USER accepts your own hits. Turn SELECT to a step and press OCT+ or play a white key to change that step. The 16 steps and captured sound stay in RAM.
+LORENZ moves grain position, pitch and pan along a bounded chaotic trajectory. In STEPS, FREE leaves the loop running, DERIVE follows the city drum pattern with variations and USER accepts your own hits. The grid is read-only in FREE and DERIVE; DERIVE still shows its pattern and playhead. Choose USER explicitly with ALGORITHM or KNOB1, then use SELECT and OCT+ or the white keys to toggle a hit. This edits only the manual pattern. The 16 steps and captured sound stay in RAM.
 
 ![Lorenz controls](screens/v0.9.5/lorenz-10.png) ![Step editor](screens/v0.9.5/user-10.png)
 
@@ -52,9 +54,9 @@ LORENZ moves grain position, pitch and pan along a bounded chaotic trajectory. I
 
 ## Mixing all eight layers
 
-Open **FX.MENU → Mixer, FX, EQ or Meters** and turn SELECT through the six instruments, Sample and Vocal. On Vocal press FX directly. In the Sample editor press FX for effects. On the Sample row FX still opens Lorenz. The session strips have volume, pan, filter, resonance, four EQ bands, reverb, delay, phaser and drive. Their short spatial effects are independent so USB recording can separate synth and network audio. The meters show each layer plus the synth bus. When the focused strip is Sample or Vocal, ALGORITHM changes its mode and PRESETS changes city.
+Open **TOOLS → Mixer, FX, EQ or Meters** and turn SELECT through the six instruments, Sample and Vocal. On Vocal press FX directly. In the Sample editor press FX for effects. On the Sample row FX still opens Lorenz. The session strips have volume, pan, filter, resonance, four EQ bands, reverb, delay, phaser and drive. Their short spatial effects are independent so USB recording can separate synth and network audio. The meters show each layer plus the synth bus. In Mixer, FX and EQ, ALGORITHM changes the mode of a focused Sample or Vocal strip. In Meters it does not change anything. PRESETS changes city in all four views.
 
-In **FX.MENU → FX**, choose a layer and press **REC** to store its four FX values for this city and scene. When AUTO is visible, turns update that scene. **ENV** clears the override and returns to the layer settings. Store contrasting values in INTRO and GROOVE, then try WALK with two scenes at 100% and one bar. Changes follow scene transitions. This automation lasts for the session and is separate from the project save.
+In **TOOLS → FX**, choose a layer and press **REC** to store its four FX values for this city and scene. When AUTO is visible, turns update that scene. **ENV** clears the override and returns to the layer settings. Store contrasting values in INTRO and GROOVE, then try WALK with two scenes at 100% and one bar. Changes follow scene transitions. This automation lasts for the session and is separate from the project save.
 
 ## Scenes
 

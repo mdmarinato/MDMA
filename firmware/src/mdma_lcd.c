@@ -755,7 +755,7 @@ static void panel_settings(const char *const *names,const char *const *values,
 static void panel_global(void)
 {
     static const char *const names[GLO_COUNT]={
-        "BPM RELEASE","CLOCK","SWING","BASS MODE","LEAD MODE","SKIN","CITY COLOR",
+        "CLOCK","BASS MODE","LEAD MODE","SKIN","CITY COLOR",
         "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES",
         "SCREEN SAVER","IDLE TIME","ANIMATION SPEED","COLORS","SAVER STYLE","WALLPAPER","SILENT STARTUP","START SAVER",
         "RECORD MONITOR","MIDI LEARN","ADVANCED"};
@@ -787,10 +787,6 @@ static void panel_global(void)
         panel_confirm(notice,accent);
         return;
     }
-    char swing[6];
-    char *percent = panel_uint(swing, global_swing);
-    *percent++ = '%';
-    *percent = 0;
     char slots[]="0/8";
     slots[0]='0'+city_count;
     const char *palette=display_palette->name;
@@ -806,7 +802,7 @@ static void panel_global(void)
     char minutes[12];
     memcpy(panel_uint(minutes,idle_minutes[saver_time])," MIN",5);
     const char *const values[GLO_COUNT]={
-        global_release?"MANUAL":"AUTO",sources[qa_source],swing,
+        sources[qa_source],
         global_bass?"ALIEN":"HOLD",global_lead?"ALIEN":"HOLD",
         skin_names[panel_skin],palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
         reset_all_cities?"ALL CITIES":"CURRENT CITY",
@@ -816,7 +812,7 @@ static void panel_global(void)
     /* Titles belong to the visible rows and never take a SELECT detent.
      * Six settings span at most three groups, including a clipped first group. */
     static const char *const titles[GLO_COUNT]={
-        [GLO_RELEASE]="GLOBAL TIMING",[GLO_BASS]="GLOBAL SOUND",[GLO_SKIN]="DISPLAY AND SYSTEM",
+        [GLO_CLOCK]="GLOBAL TIMING",[GLO_BASS]="GLOBAL SOUND",[GLO_SKIN]="DISPLAY AND SYSTEM",
         [GLO_CREATE]="CITY ACTIONS",[GLO_MONITOR]="PERFORMANCE",[GLO_SAVER]="DISPLAY"};
     const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET;
     panel_settings(names,values,titles,global_row,GLO_COUNT,colour,true);

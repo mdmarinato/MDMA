@@ -63,3 +63,12 @@ This test supersedes `9d326b65…`, on which the owner confirmed Radio with all 
 - Sample and Vocal have matching per-skin accents across LIST and the detail panels. Idle Vocal uses the normal idle fill. No synthesis settings or source PCM were altered by those presentation changes.
 - Radio now includes a 55-pixel meter between KNOB1 RADIO VOLUME and its percentage. It measures the browser Radio input after Radio level, independently of MASTER and without including the groove, Sample, Bluetooth or USB playback. Only the meter rectangle redraws while the Radio page is steady.
 - Targeted tests covered Radio gain and meter values, raw Sample preservation, Global scope across cities/skins, 9,791 panel frames without text collisions, and identical PCM across live skin changes. FM-1 Emu confirmed the city header, the two menu lists, return paths, retained save pairs and the idle Radio meter. Physical live-radio metering and the full retest remain pending. Test Radio with all layers on, then turn Radio volume to 0% and back to 100%.
+
+## Current hardware candidate · TOOLS and Sampler pattern
+
+**Use this test package in place of earlier 0.9.6 test builds.** `mdma-0.9.6-tools-test.fwsc` (612,252 bytes, FM-1_63770001), SHA-256 `732f7f884e6d72455ee3f3a6c1401a426fe176c30d8f314ea4112ad313ea2ca3`. The existing numbered download remains unchanged. Build twice with `python3 firmware/build.py build --stage-release 0.9.6`; the delivered binary was reproduced byte-for-byte.
+
+- Double FX opens TOOLS: Tempo, Sound, Mixer, EQ, FX, Sampler and Meters. Tempo has per-city BPM and shared BPM Release and Swing; the latter two no longer appear in GLO. Meters uses SELECT for layers and PRESETS for cities. ALGORITHM no longer duplicates PRESETS. Skin changes are available only in GLO; REC retains its recording shortcuts.
+- In Sampler, FREE and DERIVE show a read-only grid. DERIVE keeps playing and KNOB4 controls variation. Switch explicitly to USER to edit the manual grid. Help and current guides match.
+- The 20 quick checks and package/reference checks passed. FM-1 emulator checks verified menu routes, save pairs, locked DERIVE and USER editing, and display settings across reboot. Awaiting physical validation before refreshing the release assets, merging, tagging or publishing. Stable remains 0.8.5.
+- Follow-up design: CHOP should be a one-shot MIDI instrument with a waveform, trim and filter view. LOOP should capture and repeat one full 4/4 bar at the city's tempo, not a fixed-length substitute. Neither is included in this binary.

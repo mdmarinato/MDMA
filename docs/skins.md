@@ -1,6 +1,6 @@
 # Prisma, Classic and Fractal
 
-Hold **REC** for 600 ms on a regular LIST instrument row to cycle Prisma → Classic → Fractal → Prisma. Or use **GLO → Skin** and ALGORITHM. The selection is shared by all cities and saves when idle. The three skins share one instrument, transport, signal path and project format. Hold GLO for the current controls.
+Change skins only in **GLO → Skin** with ALGORITHM (or OCT− / OCT+). Holding REC in LIST does not change the skin. The selection is shared by all cities and saves when idle. The three skins share one instrument, transport, signal path and project format. Hold GLO for the current controls.
 
 | Prisma | Classic | Fractal |
 | --- | --- | --- |

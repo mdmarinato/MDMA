@@ -183,7 +183,7 @@ static void panel_advanced(void)
     };
     const uint16_t ink=panel_city_colour(active_city);
     if(!advanced_detail){
-        panel_header(advanced_fx_menu?"FX.MENU":"ADVANCED",ink);
+        panel_header(advanced_fx_menu?"TOOLS":"ADVANCED",ink);
         static const char *const titles[ADV_COUNT]={
             [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE",[ADV_SAMPLER]="CREATIVE TOOLS",[ADV_MONITOR]="DIAGNOSTICS"
         };
@@ -305,5 +305,5 @@ static void panel_advanced(void)
         panel_hint(hint,accent);
         return;
     }
-    panel_hint(layer?(router_extra?"SELECT LAYER  ALGORITHM MODE  OCT-":"SELECT LAYER  ALGORITHM CITY  OCT-"):"ALGORITHM CITY  KNOBS 1 TO 4  OCT-",PANEL_OFF);
+    panel_hint(layer?(router_extra && advanced_row!=ADV_VISUAL?"SELECT LAYER  ALGORITHM MODE  OCT-":"SELECT LAYER  PRESETS CITY  OCT-"):"KNOBS 1 TO 4  OCT- BACK",PANEL_OFF);
 }

@@ -16,10 +16,15 @@ static void performance(void)
 {
     panel_defaults();groove_publish();
     page=PAGE_HOME;panel_set_layers(3);drum_mutes=21;
-    press(BTN_REC);fm1_ms+=599;release(BTN_REC);assert(panel_skin==SKIN_PRISMA);
-    press(BTN_REC);fm1_ms+=600;panel_buttons(0,0);release(BTN_REC);assert(panel_skin==SKIN_CLASSIC && page==PAGE_HOME && groove_enabled==3 && drum_mutes==21);
-    press(BTN_REC);fm1_ms+=650;release(BTN_REC);assert(panel_skin==SKIN_FRACTAL && groove_enabled==3);
-    press(BTN_REC);fm1_ms+=650;release(BTN_REC);assert(panel_skin==SKIN_PRISMA);
+    for(unsigned elapsed=599;elapsed<=650;elapsed+=1+(elapsed==600?49:0)){
+        press(BTN_REC);fm1_ms+=elapsed;panel_buttons(0,0);release(BTN_REC);
+        assert(panel_skin==SKIN_PRISMA && page==PAGE_HOME && !take_active);
+    }
+    const unsigned ordered[]={SKIN_CLASSIC,SKIN_FRACTAL,SKIN_PRISMA};
+    for(unsigned i=0;i<sizeof ordered/sizeof *ordered;i++){
+        page=PAGE_GLO;global_row=GLO_SKIN;enc[ENC_ALGORITHM]=-1;panel_scan_knobs();page=PAGE_HOME;
+        assert(panel_skin==ordered[i] && groove_enabled==3 && drum_mutes==21);
+    }
     press(BTN_HOME);press(BTN_HOME);press(BTN_REC);
     assert(page==PAGE_MIX_TOOLS && mix_tool==MIX_STORE_A);
     press(BTN_OCT_UP);assert(snapshots[0].ready);

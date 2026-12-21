@@ -13,7 +13,7 @@ const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 const binary=readFileSync(path);
 const wasm=await WebAssembly.compile(readFileSync(resolve(dist,'fm1_web.wasm')));
 const globalPages=['Bluetooth','Wi-Fi','Radio','USB audio','Dynamics','MIDI','Scenes','MIDI Monitor'];
-const cityPages=['Mixer','FX','EQ','Sampler','Sound','Tempo','Meters'];
+const cityPages=['Tempo','Sound','Mixer','EQ','FX','Sampler','Meters'];
 const pages=[...globalPages,...cityPages];
 const screens=new Set();
 
@@ -37,7 +37,7 @@ for (const [row,name] of pages.entries()) {
   function screen() {
     return createHash('sha256').update(new Uint8Array(x.memory.buffer,x.fm1_lcd()+40*480,168*480)).digest('hex');
   }
-  function checkCity(stage,presetOnly=false) {
+  function checkCity(stage) {
     // Compare only the city label. Animated meters and the layer may change.
     const city=()=>{
       const pixels=new Uint16Array(x.memory.buffer,x.fm1_lcd(),240*240);
@@ -47,11 +47,9 @@ for (const [row,name] of pages.entries()) {
     };
     const original=city();
     x.fm1_enc(1,1);advance(120);
-    if(presetOnly){
-      assert.equal(city(),original,name+' ALGORITHM changed city in '+stage);
-      x.fm1_enc(1,-1);advance(120);
-      x.fm1_enc(6,1);advance(120);
-    }
+    assert.equal(city(),original,name+' ALGORITHM changed city in '+stage);
+    x.fm1_enc(1,-1);advance(120);
+    x.fm1_enc(6,1);advance(120);
     assert.notEqual(city(),original,name+' city did not change in '+stage);
     x.fm1_enc(6,-1);advance(120);
     assert.equal(city(),original,name+' PRESETS failed to return in '+stage);
@@ -113,13 +111,13 @@ for (const [row,name] of pages.entries()) {
   assert.equal(cityStroke(), !cityTool, name+' detail strike does not match scope');
   if(name==='Sound'){
     assert.notEqual(screen(),confirmation,'Sound did not enter the existing editor');
-    tap(6);advance(120);assert.equal(screen(),confirmation,'Sound did not return to FX.MENU');
+    tap(6);advance(120);assert.equal(screen(),confirmation,'Sound did not return to TOOLS');
     tap(8);advance(120);assert.equal(screen(),home);
-    console.log('Sound editor returned to FX.MENU. Five save pairs checked.');
+    console.log('Sound editor returned to TOOLS. Five save pairs checked.');
     for(const [i,label] of before.entries())assert.deepEqual(saves()[i],label);
     continue;
   }
-  checkCity("detail",name==="Sampler" || name==="Tempo");
+  checkCity("detail");
   if(name==='Radio'){
     const pixels=new Uint16Array(x.memory.buffer,x.fm1_lcd(),240*240);
     const track=pixels.subarray(188*240+135,188*240+190);
@@ -143,6 +141,10 @@ for (const [row,name] of pages.entries()) {
     }
     tap(11);advance(75);capture('sample-free');edits.add(screen());
     x.fm1_enc(2,1);advance(95);capture('derive');edits.add(screen());
+    const locked=screen();
+    for(const key of [14,21,28,35])tap(key);
+    advance(75);assert.equal(screen(),locked,'Keys changed the read-only DERIVE grid');
+    x.fm1_enc(2,1);advance(95);
     for(const key of [14,21,28,35])tap(key);
     advance(75);capture('user');edits.add(screen());
     assert.equal(edits.size,6,'Sample pages, derive and manual step entry');

@@ -15,12 +15,13 @@ static void panel_sample(uint16_t ink)
     if(steps){
         char step[10]="STEP ";
         panel_uint(step+5,sample_step+1);
-        panel_text(224,58,1,ink,ALIGN_RIGHT,step);
+        panel_text(224,58,1,user?ink:PANEL_OFF,ALIGN_RIGHT,user?step:"READ ONLY");
         for(unsigned i=0;i<16;i++){
             int x=10+i*14;
-            cv_rect(x,75,10,12,sample_pattern.mode && (sample_mask()>>i&1)?ink:PANEL_DIM);
-            if(i==sample_step)cv_rect(x,89,10,3,C_WHITE);
-            if(sample_pattern.mode && i==sample_pattern.playhead)cv_rect(x,70,10,3,ink);
+            bool hit=sample_pattern.mode && (sample_mask()>>i&1);
+            cv_rect(x,75,10,12,hit?(user?ink:PANEL_OFF):PANEL_DIM);
+            if(user && i==sample_step)cv_rect(x,89,10,3,C_WHITE);
+            if(sample_pattern.mode && i==sample_pattern.playhead)cv_rect(x,70,10,3,user?ink:PANEL_OFF);
         }
     }else{
         panel_text(223,58,1,ink,ALIGN_RIGHT,sample_names[sample_actions[sample_choice]]);
@@ -53,10 +54,11 @@ static void panel_sample(uint16_t ink)
         }
         reader_focus(k,true);
         panel_row(y,22,false,ink);
-        panel_text(14,y+13,1,C_WHITE,ALIGN_LEFT,label);
-        panel_text(225,y+13,1,ink,ALIGN_RIGHT,text);
+        bool locked=steps && k && !user && !(k==3 && sample_pattern.mode==SAMPLE_DERIVE);
+        panel_text(14,y+13,1,locked?PANEL_OFF:C_WHITE,ALIGN_LEFT,label);
+        panel_text(225,y+13,1,locked?PANEL_OFF:ink,ALIGN_RIGHT,text);
         reader_focus(k,false);
     }
     panel_hint(clear_armed?"OCT+ CONFIRM   OCT- CANCEL":panel_event?panel_event:
-        steps?"ALGO MODE    OCT+ HIT    SEQ SOUND":"ALGO MODE    EDIT PAGE    OCT+ APPLY",PANEL_OFF);
+        steps?(user?"ALGO MODE    OCT+ HIT    SEQ SOUND":"ALGO MODE    SEQ SOUND"):"ALGO MODE    EDIT PAGE    OCT+ APPLY",PANEL_OFF);
 }
