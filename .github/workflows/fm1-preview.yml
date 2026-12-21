@@ -39,13 +39,15 @@ jobs:
           rustup target add wasm32-unknown-unknown
           bash build/emu/web/build.sh
           echo "EMU_DIR=$PWD/build/emu/web/dist" >> "$GITHUB_ENV"
+      - name: Compare with recorded preview
+        run: cd build && sha256sum -c ../firmware/preview.sha256
       - name: First use
         run: |
           sed '/^function changeSkin/,$d' firmware/tests/test-lcd.mjs > firmware/tests/session.mjs
           cat >> firmware/tests/session.mjs <<'JS'
           level(4);
           let i=0;
-          function shot(){level(.18);capture(String(++i).padStart(2,'0'))}
+          function shot(){level(.18);capture(String(++i).padStart(3,'0'))}
           function help(){x.fm1_key(7,1);level(2);shot();x.fm1_key(7,0);shot()}
           shot();tap(8);shot();help();
           for(const keys of [[30],[30,34],[1],[30],[0]]){
@@ -54,11 +56,21 @@ jobs:
             for(const k of keys)x.fm1_key(k,0);
             level(.2);
           }
-          turn(2,1);shot();help();turn(0,1);shot();tap(30);shot();tap(8);shot();
+          turn(6,1);shot();help();turn(6,-1);turn(0,1);shot();tap(30);shot();tap(8);shot();
           tap(12);shot();tap(12);shot();turn(0,1);shot();help();tap(3);shot();help();
-          turn(0,3);shot();tap(1);shot();tap(0);shot();turn(3,-35);shot();
+          turn(0,3);shot();tap(1);shot();tap(0);shot();turn(2,-35);shot();
           tap(3);turn(0,4);shot();tap(0);shot();tap(3);turn(0,4);tap(1);shot();tap(0);shot();
           tap(8);shot();help();tap(13);shot();level(2);tap(14);shot();tap(1);shot();tap(13);shot();tap(0);shot();
+          tap(8);tap(8);tap(6);shot();tap(3);shot();help();turn(0,1);shot();turn(3,4);shot();tap(30);shot();tap(5);shot();help();
+          boot();level(4);tap(7);tap(7);shot();
+          for(let k=0;k<9;k++){
+            shot();tap(1);shot();help();
+            if(k===1){turn(0,1);tap(1);shot();help();tap(0)}
+            if(k===5){tap(1);shot();x.fm1_key(7,1);level(.8);turn(0,1);shot();x.fm1_key(7,0);shot();tap(0)}
+            tap(0);turn(0,1);
+          }
+          boot();level(4);tap(2);tap(2);shot();
+          for(let k=0;k<7;k++){shot();tap(1);shot();help();tap(0);turn(0,1)}
           JS
           node firmware/tests/session.mjs "$EMU_DIR" build/mdma-0.9.9.fwsc build/user
           python3 - <<'PY'
@@ -68,15 +80,15 @@ jobs:
           for p in sorted(Path('build/user').glob('*.ppm')):
               b=io.BytesIO()
               Image.open(p).save(b,'PNG')
-              print('LCD'+p.stem[-2:]+'='+base64.b64encode(b.getvalue()).decode())
+              print('LCD'+p.stem[-3:]+'='+base64.b64encode(b.getvalue()).decode())
           PY
       - name: Panel
         run: make panel
       - name: Audio and migration
         if: success() || failure()
         run: |
-          node firmware/tests/previous-point-and-fill.mjs "$EMU_DIR" downloads/v0.5.7/mdma-0.5.7.fwsc build/mdma-0.9.9.fwsc
-          make bench && make report
+          make bench || { head -20 build/bench/migration.log; exit 1; }
+          make report
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -86,5 +98,3 @@ jobs:
             build/user
             build/panel
             build/bench
-      - name: Compare with recorded preview
-        run: cd build && sha256sum -c ../firmware/preview.sha256
