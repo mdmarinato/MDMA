@@ -1,23 +1,33 @@
 # MDMA for M-VAVE FM-1
 
-**USB MIDI accessibility** · [Open FM-1 Reader](https://charlesvestal.github.io/fm1-reader/) · [Tutorial em português](docs/leitor-pt-BR.md) · [English guide](docs/accessibility.md)
+**[0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) · [Physical test checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
+
+Build a groove on the FM-1 with six instruments, a synthesized voice and a sampled loop. Back up your cities before installing the beta. Physical validation is still in progress.
+
+- **[Bluetooth](docs/advanced.md#connecting-external-audio)** — Choose phone audio input, BLE MIDI input or headphone output. Stop Bluetooth before switching to Wi-Fi.
+- **[Wi-Fi and Radio](docs/advanced.md#radio)** — Join a trusted private network, choose OPEN RADIO and enter the displayed address and code in your browser. Play a station or local file and capture a loop into SAMPLE.
+- **[FM-1 Reader](https://charlesvestal.github.io/fm1-reader/)** — Connect over USB MIDI for spoken navigation on your computer. Wireless details stay private. [English accessibility guide](docs/accessibility.md) · [Guia em português](docs/leitor-pt-BR.md)
+
+### New in the beta
+
+Turn **SELECT** through SPARKS → VOCAL → SAMPLE → DRUMS in LIST, MAP and MIXER. **HOME** keeps your selection. All eight MIX strips start with **Volume, Pan, Filter, Resonance**. On VOCAL and SAMPLE, tap **ENV** to switch between MIX and SOUND. Clips and vocal phrases last for the session only.
+
+[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-Live-Visual-0.9.9.html) · [Changes](CHANGELOG.md) · [Panel guide](docs/screens.md)
 
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Latest stable release](https://img.shields.io/github/v/release/mdmarinato/MDMA?label=version)](https://github.com/mdmarinato/MDMA/releases/latest)
 [![Project license, GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 [![Firmware download](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml)
 
-**0.9.9 hardware preview** · [Build and verify](docs/build.md) · [Release checklist](RETOMADA.md) · [Panel guide](docs/screens.md)
-
 **Em português** · [Guia interativo do painel](docs/ux/Guia-do-painel.html) · [LIST nas três skins](docs/ux/LIST.png) · [Menus](docs/ux/Menus.png) · [Teste de primeiro uso](docs/ux/Exploracao.md) · [Roteiro de revisão](docs/ux/Protocolo-UX.md)
 
-**[Public test 0.9.6](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Test notes](downloads/v0.9.6/README.md) · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html) · [SHA-256](downloads/v0.9.6/SHA256SUMS)
+**[Archived test 0.9.6](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Test notes](downloads/v0.9.6/README.md) · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html) · [SHA-256](downloads/v0.9.6/SHA256SUMS)
 
 **[Download mdma-0.8.5.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · Stable 0.8.5 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [Verify and install via USB](docs/install.md)
 
 **Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities on 0.9.6 can convert an older set to MGR7. Read the [rollback steps](docs/production.md#step-memory-and-migration) if you plan to return to 0.8.2.
 
-In the test build, play six instrument layers and two [session layers](docs/creative-tools.md). Capture network audio into **Sample** or type a phrase into **Vocal**. Choose **GLO → Skin** to switch skins. Under **GLO → Display**, set the moving logo and choose whether to hear “MDMA. Make music, not projects.” at startup.
+Capture network audio into **Sample** or type a phrase into **Vocal**. Choose **GLO → Skin** to switch skins. Under **GLO → Display**, set the moving logo and choose whether to hear “MDMA. Make music, not projects.” at startup.
 
 [Quick start](#first-groove) · [Guides](docs/README.md) · [Developer setup](docs/build.md#short-edit-cycle) · [Contribute](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md)
 
@@ -69,5 +79,9 @@ Start from [the current main branch](.github/CONTRIBUTING.md#start-a-development
 [Ask a question](https://github.com/mdmarinato/MDMA/discussions) · [Report a bug](https://github.com/mdmarinato/MDMA/issues/new?template=bug_report.md) · [Contribute](.github/CONTRIBUTING.md) · [Security and privacy](.github/SECURITY.md)
 
 ## Attribution and use
+
+- **Instrument and editor** — [mdmarinato](https://github.com/mdmarinato), built on [Dinghy](https://github.com/zvenson/dinghy). The updated display initialization follows Dinghy 0.6.1 and Jake Handy’s work on the panel sequence.
+- **Audio and connectivity** — [maxravedj’s Audio Router](https://github.com/maxravedj/fm1-audio-router), Charles Vestal’s fm1-base and [FM-1 Radio](https://github.com/charlesvestal/fm1-radio), Henri David’s Optimist radio stacks and the lwIP contributors. See [component revisions and licenses](firmware/notices/README.md) for the SBC decoder, platform and loader credits.
+- **Accessibility and testing** — Charles Vestal’s [FM-1 Reader](https://github.com/charlesvestal/fm1-reader), [Big Screen](https://github.com/pfkellogg/fm1-big-screen) by pfkellogg and [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu) by Joakim Eriksson. These are separate companion projects.
 
 Independent firmware and City Designer by [mdmarinato](https://github.com/mdmarinato), based on [Dinghy](https://github.com/zvenson/dinghy). [GPL-3.0-only](LICENSE) · [Project credits](docs/licenses.md) · [Third-party notices](firmware/notices/README.md)

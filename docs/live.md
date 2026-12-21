@@ -1,8 +1,8 @@
 # MDMA Live · record an FM-1 performance
 
-[Download MDMA-Live-Visual-0.9.6.html](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/live.html) · [FM-1 firmware](../downloads/v0.9.6/README.md) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
+[Download MDMA-Live-Visual-0.9.9.html](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-Live-Visual-0.9.9.html) · [FM-1 firmware](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
 
-For the private 0.9.9 telemetry test, open the matching `MDMA-Live-Visual-0.9.9.html` companion. Use [the local file](live.html) until the 0.9.9 release assets are available.
+Use the matching beta companion for 0.9.9 telemetry.
 
 Record the instrument's display and optional USB audio together. Download timestamped MIDI, Reader announcements and markers to line up edits after the set. All recording and processing run locally in the browser.
 
