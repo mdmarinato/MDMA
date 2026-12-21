@@ -50,7 +50,7 @@ def measure(compiler, build):
         "DMA": ["mdma_usb_dma", "wifi_rxb", "wifi_txb"],
         "Voice pools": ["drum_pool", "plucks", "sparks_pool"],
         "Storage": ["groove_store", "load_rows.wire", "stored_rows", "project_work",
-                    "panel_delete_city.state", "history", "mdma_backup_service.snapshot", "groove_autosave.work"],
+                    "sessions", "history", "mdma_backup_service.snapshot", "groove_autosave.work"],
         "Scope capture": ["scope", "lab_scope.trace"],
         "Drum masks": ["panel_drum", "panel_kick"],
     }

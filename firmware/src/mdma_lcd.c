@@ -294,8 +294,8 @@ static void panel_header(const char *title, uint16_t colour)
     const char *status=panel_status();
     if(status){
         const uint16_t flag=safe_boot || (page==PAGE_SAVE && !groove_save_ready)?ALERT:scene_ink[1];
-        cv_rect(left+9,classic?5:3,32,classic?9:13,flag);
-        panel_text(left+25,12,1,C_BLACK,ALIGN_CENTER,status);
+        cv_rect(left+9,classic?6:3,32,classic?9:13,flag);
+        panel_text(left+25,classic?13:12,1,C_BLACK,ALIGN_CENTER,status);
     }else panel_text(classic?189:178,12,1,PANEL_OFF,ALIGN_RIGHT,"BPM");
     if(panel_skin!=SKIN_CLASSIC)prisma_word(233-16*panel_text_length(tempo+4),4,tempo+4,2,C_WHITE);
     else panel_text(232,19,2,C_WHITE,ALIGN_RIGHT,tempo+4);
@@ -540,7 +540,7 @@ static void panel_home(void)
     panel_text(92,166,1,accent,ALIGN_LEFT,shown_sample==CREATIVE_LIVE?
                (creative_ready()?"MUTED":"EMPTY"):sample_names[shown_sample]);
     panel_text(224,166,1,PANEL_OFF,ALIGN_RIGHT,sample_modes[sample_pattern.mode]);
-    shown_vocal=vocal_active==SAY_TEXT;
+    shown_vocal=vocal_active>=SAY_TEXT;
     panel_row(173,17,vocal_list(),accent);
     panel_text(15,185,1,vocal_list()?accent:C_WHITE,ALIGN_LEFT,"VOCAL");
     panel_text(92,185,1,accent,ALIGN_LEFT,shown_vocal?"SPEAKING":"READY");
@@ -1132,7 +1132,7 @@ static void panel_render(void)
     /* Wi-Fi and Radio update on state changes. Repainting even a static
      * login would tie up the LCD for about 77 ms every half second. */
     if((page==PAGE_HOME || page==PAGE_FX) && !vocal_typing &&
-       (shown_sample!=creative_state() || shown_vocal!=(vocal_active==SAY_TEXT)))panel_dirty=true;
+       (shown_sample!=creative_state() || shown_vocal!=(vocal_active>=SAY_TEXT)))panel_dirty=true;
     bool wireless_page=advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO);
     if(page==PAGE_ADVANCED && !wireless_page && fm1_ms-full_at>=
        (advanced_detail && advanced_row==ADV_VISUAL?interval*2u:500u))panel_dirty=true;

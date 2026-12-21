@@ -136,12 +136,13 @@ static void reader_begin(const char *title)
     if(safe_boot)reader_word("Safe mode. Writes disabled.");
     if(vocal_list()){
         if(vocal_typing){
-            reader_word("Phrase");
+            reader_word("City draft");
             reader_word(vocal_len?vocal_draft:"Empty");
             reader_word("Selected");
         }else{
             reader_word("Vocal");
             reader_word(vocal_text);reader_word(vocal_modes[vocal_mode]);
+            if(vocal_mode==VOCAL_BEAT)reader_word("SEL plays full phrase");
             for(int k=0;k<4;k++){
                 reader_focus(k,true);
                 reader_word(vocal_labels[k]);reader_number(vocal_control[k]);

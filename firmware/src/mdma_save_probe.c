@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "mdma_creative.h"
+#ifdef MDMA_PANEL_LCD
+static void session_change(unsigned city);
+#endif
 #define MDMA_STORAGE_UNITY
 #include "storage.c"
 
@@ -227,6 +230,9 @@ static bool groove_decode(const uint8_t *p, uint32_t n, bool apply)
     else memset(step_shapes,0,(SHAPE_CAP*sizeof(StepShape)));
     draft.ready=draft.preview=false;
 
+#ifdef MDMA_PANEL_LCD
+    session_change(p[4]);
+#endif
     active_city = p[4];
     city_count = cities < FACTORY_COUNT ? FACTORY_COUNT : (uint8_t)cities;
     for (unsigned city = 0; city < cities; ++city) {
@@ -447,6 +453,9 @@ static void city_select(unsigned city, bool preserve_performance)
         for(unsigned l=0;l<LAYER_COUNT;++l)
             if(l!=1 && l!=3)layer_variation[city][l]=layer_variation[old][l];
     }
+#ifdef MDMA_PANEL_LCD
+    session_change(city);
+#endif
     active_city = (uint8_t)city;
     const GrooveEdit *e=&groove_edits[active_city];
     lead_cutoff_turn((int32_t)e->lead-lead_cutoff_position);

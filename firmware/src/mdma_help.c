@@ -66,15 +66,16 @@ static void panel_help(void)
                 TIP("SEL","APPLY AND PLAY");
                 TIP("OCT-","DISCARD CHANGES");
                 TIP("LENGTH","40 CHARACTERS");
+                TIP("ALGO / PRESETS","CITY AND DRAFT");
                 break;
             }
             TIP("EDIT OR REC","TYPE A PHRASE");
-            TIP("SEL","PLAY OR STOP");
+            TIP("SEL","FULL PHRASE / STOP");
             TIP("KEYS","PITCH THE PHRASE");
             TIP("SEQ","ONCE / LOOP / BEAT");
             TIP("BEAT","ONE WORD PER BEAT");
             TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
-            TIP("POWER OFF","CLEARS YOUR PHRASE");
+            TIP("ALGO / PRESETS","CITY VOICE");
             TIP("KNOBS 1 / 2","PITCH / SPEED");
             TIP("KNOBS 3 / 4","CLARITY / LEVEL");
             break;
@@ -88,6 +89,7 @@ static void panel_help(void)
             TIP("SEL","MUTE / RESUME");
             TIP("KNOBS 1 TO 4","MIX POSITION SIZE TONE");
             TIP("SELECT","CHOOSE LAYER");
+            TIP("ALGO / PRESETS","CITY SETTINGS");
             TIP("POWER OFF","CLEARS THE SAMPLE");
             break;
         }

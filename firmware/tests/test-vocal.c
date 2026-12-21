@@ -54,6 +54,25 @@ int main(int argc,char **argv)
     assert(render(1,NULL)>1000 && !vocal_active && vox.word==5);
     vocal_at=1;
     assert(render(1,NULL)>1000 && !vocal_active && !vox.word);
+    /* A manual trigger must finish, even over automatic beat events. */
+    for(int mode=VOCAL_ONCE;mode<=VOCAL_BEAT;mode+=2){
+        vocal_mode=mode;
+        vocal_send(SAY_TEXT,17);
+        for(unsigned b=0;b<400;b++){
+            int32_t mix[256]={0};
+            if(mode==VOCAL_BEAT && b%20==0 && b<100)vocal_at=17;
+            vocal_render(mix,128);
+            if(!vocal_active)break;
+        }
+        assert(!vocal_active && vox.note==17 && vox.index==strlen((char*)vocal_score[vocal_bank]));
+        vocal_send(SAY_TEXT,12);vocal_at=0;
+        int32_t mix[256]={0};
+        vocal_render(mix,128);assert(vocal_active==SAY_TEXT);
+        vocal_send(SAY_STOP,0);vocal_at=1;
+        assert(render(1,NULL)>0 && !vocal_active);
+    }
+    vocal_mode=VOCAL_BEAT;vocal_at=1;
+    assert(render(1,NULL)>1000 && vox.word==5);
     vocal_compile("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
     assert(strlen((const char *)vocal_score[vocal_bank])==80);
     printf("Vocal intro peak %u, release, loop, beat and 40-character expansion passed.\n",peak);

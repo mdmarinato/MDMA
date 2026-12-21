@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 static void panel_reset_city(unsigned city)
 {
+    memset(&sessions[city],0,sizeof sessions[city]);
+    if(city==active_city)session_recall(city);
     const CityRecipe *recipe = city_get_recipe(city);
     static const uint8_t factory_swing[] = {10,14,12};
     groove_edits[city] = (GrooveEdit){recipe ? recipe->bpm : 132, 0, 0, 80, 80, 50, LEAD_CUTOFF_DEFAULT};
@@ -68,7 +70,8 @@ static void panel_delete_city(void)
 {
     if (active_city < FACTORY_COUNT) return;
     panel_quiet_city_change();
-    static uint8_t state[PROJECT_BYTES];
+    /* Synchronous foreground operation. Reuse the expanded project buffer. */
+    uint8_t *state=project_work;
     capture_project(state);
     const unsigned removed = active_city;
     const unsigned remaining = city_count - 1u;
@@ -92,8 +95,11 @@ static void panel_delete_city(void)
         else if(v.key && city>removed)v.key-=3072;
         memcpy(state+SHAPE_START+i*6,&v,6);
     }
-    if(groove_decode(state,GROOVE_RECORD,true))
+    if(groove_decode(state,GROOVE_RECORD,true)){
         memcpy(step_shapes,state+SHAPE_START,sizeof step_shapes);
+        for(unsigned i=removed;i<remaining;i++)sessions[i]=sessions[i+1];
+        memset(&sessions[remaining],0,sizeof sessions[remaining]);
+    }
 }
 
 static void panel_factory_reset(void)
@@ -110,6 +116,7 @@ static void panel_factory_reset(void)
         /* Removed cities must leave no persistent or session-only step keys. */
         memset(step_shapes, 0, sizeof step_shapes);
         draft.ready = draft.preview = false;
+        memset(sessions,0,sizeof sessions);
         active_city = 0;
         city_count = FACTORY_COUNT;
         for (unsigned city = 0; city < FACTORY_COUNT; ++city) panel_reset_city(city);

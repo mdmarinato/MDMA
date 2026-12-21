@@ -136,6 +136,92 @@ static void sample_layer(void)
     advanced_row=0;
 }
 
+static void classic_header(void)
+{
+    const char *badges[]={"BPM","SAFE","LOCK","WAIT","USB","TRS"};
+    panel_skin=SKIN_CLASSIC;
+    for(unsigned i=0;i<6;i++){
+        page=i==2?PAGE_SAVE:PAGE_HOME;
+        groove_save_ready=i!=2;
+        safe_boot=i==1;
+        qa_source=i==5?2:i>=3;
+        qa_running=i>=4;
+        help=used=0;
+        cv_begin(240,38,PANEL_BG);
+        panel_header("INTRO",C_WHITE);
+        unsigned found=0;
+        for(unsigned j=0;j<used;j++){
+            if(strcmp(runs[j].text,badges[i]))continue;
+            assert(runs[j].x>=157 && runs[j].end<=189);
+            assert(runs[j].y>=6 && runs[j].bottom<=15);
+            ++found;
+        }
+        assert(found==1);
+        for(int x=148;x<189;x++){
+            assert(cv_px[5*240+x]==PANEL_BG);
+            assert(cv_px[20*240+x]==PANEL_BG);
+        }
+    }
+    qa_running=qa_source=0;
+}
+
+static void city_sessions(void)
+{
+    groove_enabled=qa_running=0;
+    queued_city=CITY_COUNT;
+    page=PAGE_HOME;advanced_detail=false;
+    vocal_focus=true;sample_focus=false;
+    city_select(0,false);
+    panel_reset_city(0);panel_reset_city(2);
+    press(BTN_EDIT);press(BTN_REC);press(BTN_OCT_UP);
+    assert(vocal_typing && !strcmp(vocal_draft,"A"));
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(active_city==2 && vocal_typing && !strcmp(vocal_draft,VOCAL_DEFAULT_TEXT));
+    press(BTN_REC);enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);
+    enc[ENC_PRESETS]=-1;panel_scan_knobs();
+    assert(!active_city && !strcmp(vocal_draft,"A") && !vocal_pick);
+    press(BTN_SEL);press(BTN_SEQ);
+    for(unsigned k=0;k<4;k++)enc[ENC_KNOB1+k]=1;
+    panel_scan_knobs();
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(active_city==2 && vocal_mode==VOCAL_ONCE && vocal_control[0]==60);
+    press(BTN_EDIT);
+    assert(!strcmp(vocal_draft,"B") && vocal_pick==1);
+    press(BTN_SEL);
+    assert(!strcmp(vocal_text,"B"));
+    press(BTN_EDIT);press(BTN_REC);press(BTN_OCT_DOWN);
+    press(BTN_EDIT);assert(!strcmp(vocal_draft,"B"));press(BTN_OCT_DOWN);
+    groove_enabled=3;
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    assert(active_city==2 && queued_city==0 && !strcmp(vocal_text,"B"));
+    ++city_switch_serial;panel_city_poll();groove_enabled=0;
+    assert(!active_city && !strcmp(vocal_text,"A") && vocal_mode==VOCAL_LOOP);
+    assert(vocal_control[0]==61 && vocal_control[1]==65 && vocal_control[2]==69 && vocal_control[3]==81);
+    vocal_focus=false;sample_focus=true;
+    creative_set(0,42);
+    sample_pattern.mode=SAMPLE_USER;sample_pattern.hits=5;sample_pattern.pitch[2]=20;
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(active_city==2 && sample_list() && !sample_pattern.hits && creative_get(0)==96);
+    press(BTN_EDIT);assert(sample_editor());
+    creative_set(0,35);
+    enc[ENC_PRESETS]=-1;panel_scan_knobs();
+    assert(!active_city && sample_editor() && sample_pattern.hits==5 && creative_get(0)==42);
+    assert(sample_pattern.pitch[2]==20 && sample_pattern.mode==SAMPLE_USER);
+    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+    assert(active_city==2 && creative_get(0)==35 && !sample_pattern.hits);
+    press(BTN_HOME);sample_focus=false;
+    panel_reset_city(2);assert(!strcmp(vocal_text,VOCAL_DEFAULT_TEXT) && creative_get(0)==96);
+    panel_create_city();assert(active_city==3);
+    panel_create_city();assert(active_city==4);
+    strcpy(vocal_text,"FOUR");creative_set(0,54);
+    city_select(3,false);panel_delete_city();
+    assert(city_count==4 && !active_city && !strcmp(vocal_text,"A"));
+    city_select(3,false);assert(!strcmp(vocal_text,"FOUR") && creative_get(0)==54);
+    panel_create_city();assert(active_city==4 && !strcmp(vocal_text,VOCAL_DEFAULT_TEXT));
+    reset_all_cities=true;panel_factory_reset();reset_all_cities=false;
+    assert(!active_city && city_count==FACTORY_COUNT && !strcmp(vocal_text,VOCAL_DEFAULT_TEXT));
+}
+
 static void switching(void)
 {
     page=PAGE_GLO;
@@ -325,6 +411,8 @@ int main(void)
     switching();
     keyboard_and_midi();
     test_scene_clock();
+    city_sessions();
+    classic_header();
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;
 }

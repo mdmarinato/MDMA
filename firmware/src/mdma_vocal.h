@@ -6,11 +6,13 @@
  * foreground and publish one byte only when it is complete. No heap, floating
  * point, string parsing or network access in the audio path. */
 enum { VOCAL_CHARS=40, VOCAL_PHONES=96, VOCAL_ONCE=0, VOCAL_LOOP, VOCAL_BEAT };
-enum { SAY_STOP, SAY_BOOT, SAY_TEXT };
-static char vocal_text[VOCAL_CHARS+1]="MDMA MAKE MUSIC NOT PROJECTS";
+enum { SAY_STOP, SAY_BOOT, SAY_TEXT, SAY_WORD };
+#define VOCAL_DEFAULT_TEXT "MDMA MAKE MUSIC NOT PROJECTS"
+#define VOCAL_DEFAULT_CONTROLS {60,64,68,80}
+static char vocal_text[VOCAL_CHARS+1]=VOCAL_DEFAULT_TEXT;
 static uint8_t vocal_score[2][VOCAL_PHONES];
 static volatile uint8_t vocal_bank,vocal_mode,vocal_active;
-static volatile uint8_t vocal_control[4]={60,64,68,80};
+static volatile uint8_t vocal_control[4]=VOCAL_DEFAULT_CONTROLS;
 static volatile uint32_t vocal_command;
 static const char intro_phones[]="em di em Ei  mEik myuzik  nat prajekts";
 static unsigned vocal_at;
@@ -128,7 +130,9 @@ static void vocal_start(unsigned kind,unsigned note)
 /* The word cursor follows the transport. One trigger per quarter note. */
 static void vocal_word(void)
 {
-    vocal_start(SAY_TEXT,12);
+    /* A manual audition owns the voice through the final word. */
+    if(vox.kind==SAY_TEXT || vox.kind==SAY_BOOT)return;
+    vocal_start(SAY_WORD,12);
     unsigned word=vox.word;
     const uint8_t *s=vocal_score[vox.bank];
     if(word>=VOCAL_PHONES || !s[word])word=0;
@@ -146,7 +150,7 @@ static int vocal_sample(void)
         }
         if(!s[vox.index] && vox.kind==SAY_TEXT && vocal_mode==VOCAL_LOOP)vox.index=0;
         unsigned code=s[vox.index];
-        if(!code || (code==' ' && vox.kind==SAY_TEXT && vocal_mode==VOCAL_BEAT)){
+        if(!code || (code==' ' && vox.kind==SAY_WORD)){
             vox.kind=vocal_active=0;return 0;
         }
         vox.phone=code;vox.index++;
@@ -189,7 +193,7 @@ static void vocal_render(int32_t *lr,unsigned n)
     if(cmd!=vox.command){
         vox.command=cmd;
         if((cmd&3)==SAY_STOP){
-            vox.release=64;vox.kind=0;vocal_active=0;
+            vox.release=64;vox.kind=0;vox.word=0;vocal_active=0;vocal_at=0;
         }else vocal_start(cmd&3,(cmd>>2)&31);
     }
     if(!vox.kind && !vox.release && !vocal_at && !vox.out && !vox.old)return;

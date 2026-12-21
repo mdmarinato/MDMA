@@ -13,11 +13,11 @@ static void vocal_change_mode(void)
     vocal_send(SAY_STOP,0);
     panel_show();
 }
+#include "mdma_city_session.h"
 static void vocal_edit(void)
 {
-    vocal_typing=true;vocal_pick=vocal_len=0;
-    while(vocal_text[vocal_len])++vocal_len;
-    memcpy(vocal_draft,vocal_text,vocal_len+1);
+    vocal_typing=true;
+    vocal_load_draft(active_city);
     panel_show();
 }
 
@@ -28,6 +28,7 @@ static void vocal_input(uint32_t b)
     if(b==(1u<<BTN_GLO)){
         panel_feedback("SEL APPLY   OCT- CANCEL BEFORE GLO");
     }else if(b&((1u<<BTN_OCT_DOWN)|(1u<<BTN_HOME))){
+        sessions[active_city].editing=0;
         vocal_typing=false;
     }else if(b==(1u<<BTN_REC)){
         vocal_len=0;vocal_draft[0]=0;
@@ -38,6 +39,7 @@ static void vocal_input(uint32_t b)
         else{
             memcpy(vocal_text,vocal_draft,vocal_len+1);
             vocal_compile(vocal_text);
+            sessions[active_city].editing=0;
             vocal_typing=false;
             vocal_send(SAY_TEXT,12);
         }
@@ -58,7 +60,7 @@ static void vocal_knobs(int select)
             vocal_pick=panel_cycle(vocal_pick,select,VOCAL_DELETE+1);
             panel_event=0;panel_show();
         }
-        fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
+        panel_scan_city();
     }
     for(unsigned k=0;k<4;k++){
         int d=fm1_enc_take(ENC_KNOB1+k);

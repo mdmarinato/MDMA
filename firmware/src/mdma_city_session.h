@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Only the foreground edits these snapshots. The active synth reads its
+ * existing controls. No sample PCM, voices or drafts enter project storage. */
+typedef struct {
+    char phrase[VOCAL_CHARS+1],draft[VOCAL_CHARS+1];
+    uint8_t controls[4],mode,pick,editing;
+    SamplePattern steps;
+    uint8_t knobs[CREATIVE_KNOBS],last;
+} CitySession;
+static CitySession sessions[CITY_COUNT];
+
+static void vocal_load_draft(unsigned city)
+{
+    const CitySession *s=&sessions[city];
+    memcpy(vocal_draft,s->editing?s->draft:vocal_text,sizeof vocal_draft);
+    vocal_len=0;
+    while(vocal_draft[vocal_len])++vocal_len;
+    vocal_pick=s->editing?s->pick:0;
+    panel_event=0;
+}
+
+static void session_recall(unsigned city)
+{
+    const CitySession *s=&sessions[city];
+    const uint8_t defaults[]=CLIP_DEFAULTS;
+    const uint8_t voice[]=VOCAL_DEFAULT_CONTROLS;
+    const bool used=s->phrase[0]!=0;
+    if(vocal_active!=SAY_BOOT)vocal_send(SAY_STOP,0);
+    static const char initial[VOCAL_CHARS+1]=VOCAL_DEFAULT_TEXT;
+    memcpy(vocal_text,used?s->phrase:initial,sizeof vocal_text);
+    vocal_compile(vocal_text);
+    for(unsigned i=0;i<4;i++)vocal_control[i]=used?s->controls[i]:voice[i];
+    vocal_mode=s->mode;
+    if(vocal_typing)vocal_load_draft(city);
+
+    /* Publish the pattern mode last. Never resume solo, record or clear
+     * just because the player selected another city. */
+    SamplePattern steps=used?s->steps:(SamplePattern)SAMPLE_DEFAULTS;
+    const unsigned mode=steps.mode;
+    steps.mode=SAMPLE_FREE;
+    steps.playhead=16;
+    steps.solo=steps.derived=0;
+    sample_pattern.mode=SAMPLE_FREE;
+    sample_pattern=steps;
+    for(unsigned i=0;i<CREATIVE_KNOBS;i++)creative_set(i,used?s->knobs[i]:defaults[i]);
+    sample_last=used?s->last:CREATIVE_LOOP;
+    sample_pattern.mode=mode;
+    clear_armed=false;
+}
+
+static void session_change(unsigned city)
+{
+    if(city==active_city)return;
+    CitySession *s=&sessions[active_city];
+    memcpy(s->phrase,vocal_text,sizeof s->phrase);
+    for(unsigned i=0;i<4;i++)s->controls[i]=vocal_control[i];
+    s->mode=vocal_mode;
+    if(vocal_typing){
+        memcpy(s->draft,vocal_draft,sizeof s->draft);
+        s->pick=vocal_pick;
+        s->editing=1;
+    }
+    s->steps=sample_pattern;
+    for(unsigned i=0;i<CREATIVE_KNOBS;i++)s->knobs[i]=creative_get(i);
+    s->last=sample_last;
+    session_recall(city);
+}

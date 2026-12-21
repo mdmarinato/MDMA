@@ -219,6 +219,7 @@ static unsigned bt_devices(void)
 }
 #include "mdma_network.h"
 #include "mdma_sample_panel.h"
+static void panel_scan_city(void);
 #include "mdma_vocal_panel.h"
 #include "mdma_lcd.c"
 
@@ -933,7 +934,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
             if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
                 panel_set_layers(qa_ready_mask^(GROOVE_DRUMS|GROOVE_BASS));
-            else vocal_send(vocal_active?SAY_STOP:SAY_TEXT,12);
+            else vocal_send(vocal_active==SAY_TEXT?SAY_STOP:SAY_TEXT,12);
             panel_show();return false;
         }
         if(b==fx_key || b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO)){
