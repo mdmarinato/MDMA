@@ -11,10 +11,13 @@ const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 let x;
 x=(await WebAssembly.instantiate(fs.readFileSync(resolve(dist,'fm1_web.wasm')),{env:jitImports(()=>x)})).instance.exports;
 const bytes=fs.readFileSync(fw),ptr=x.fm1_alloc(bytes.length);new Uint8Array(x.memory.buffer,ptr,bytes.length).set(bytes);
+// This setting is sampled when the emulator boots the next SoC.
+const lcdTimed=process.env.MDMA_LCD_TIMED==='1';
+x.fm1_lcd_timed(Number(lcdTimed));
 if(x.fm1_boot_fwsc(ptr,bytes.length,0,0,+mhz))throw Error('boot');
-x.fm1_jit(1,16);x.fm1_ahead(1024);x.fm1_lcd_timed(1);
+x.fm1_jit(1,16);x.fm1_ahead(1024);
 const budgetUs=256*544/24;
-console.log({mhz,mode,firmware:sha256(bytes),wasm:sha256(fs.readFileSync(resolve(dist,'fm1_web.wasm'))),
+console.log({mhz,mode,lcdTimed,firmware:sha256(bytes),wasm:sha256(fs.readFileSync(resolve(dist,'fm1_web.wasm'))),
   jit:sha256(fs.readFileSync(resolve(dist,'jit.js')))});
 let previousLate=0;
 function measure(label,seconds){
@@ -90,7 +93,9 @@ if(mode==='studio' || mode==='city'){
   for(const [i,values] of banks.entries()){
     if(i)turn(0,1);
     values.forEach((v,k)=>{if(v)x.fm1_enc(k+2,v)});
-    render(.15+.004*values.reduce((a,b)=>a+b,0));
+    // Timed LCD slows the panel scan at 60 MHz. Drain this bank before
+    // issuing another SELECT detent; the byte guard below still must pass.
+    render(.15+.004*values.reduce((a,b)=>a+b,0)+(lcdTimed && mhz==='60' ? .8 : 0));
   }
   // Match the populated volatile Studio byte array without a linker address.
   const controls=Buffer.from(banks.flat());

@@ -56,7 +56,7 @@ Cada linha tem um critério de saída. O primeiro ID elegível por ambiente apar
 | E1-SAVE | HOST | PASSOU | - | fm1-recovery | Comparar o que SAVE promete com o que persiste em SAMPLE e VOCAL. Testar cancelamento e restauração em cópia. | docs/revisao-2/rodadas/e1-save.md |
 | E1-USO | EMU | EM_CURSO | - | fm1-first-use | Repetir exploração independente pelas famílias restantes e testar descoberta da ajuda GLO. | docs/revisao-2/rodadas/e1-uso.md |
 | E1-MIDI | HOST | EM_CURSO | - | fm1-recovery | Reproduzir perda da porta sem Note Off e confirmar foco, STOP e ausência de REC. | docs/revisao-2/rodadas/e1-midi.md |
-| E1-PERF | EMU | ABERTO | - | fm1-realtime | Repetir City, Dry e stress nas duas frequências. Isolar o custo dos piores blocos e avaliar uma mudança por vez com PCM exato. | - |
+| E1-PERF | EMU | EM_CURSO | - | fm1-realtime | Instrumentar os piores blocos com LCD temporizado e separar custo de agenda, vozes, FX e entrega sem alterar o PCM. | docs/revisao-2/rodadas/e1-perf.md |
 | E1-RADIO | HOST | PASSOU | - | fm1-realtime | Validar primeiro ataque, reinício sem PCM antigo e preservação do groove local. | docs/revisao-2/rodadas/e1-radio.md |
 | E1-FISICO | FM1 | ABERTO | - | fm1-qualification | Verificar partidas, Rádio, Wi-Fi, USB, BLE, TRS, MIDI Learn, notas, comandos, LEDs, pilhas, latência e sessão prolongada. | - |
 | E1-DADOS | FM1 | ABERTO | E1-SAVE | fm1-recovery | Em cópias descartáveis, conferir backup, SAVE, reinício e recuperação com áudio em curso. | - |
