@@ -18,12 +18,68 @@ static void advanced_strip(unsigned k,const char *name,int value,int low,int hig
     if(low<0)cv_rect(17-206*low/(high-low),y+21,1,8,C_WHITE);
 }
 
+static void radio_level_line(int y,uint16_t ink)
+{
+    char level[5];
+    panel_uint(level,mdma_radio_level);
+    unsigned n=panel_text_length(level);
+    level[n]='%';level[n+1]=0;
+    panel_text(15,y,1,ink,ALIGN_LEFT,"KNOB1  RADIO VOLUME");
+    panel_text(225,y,1,C_WHITE,ALIGN_RIGHT,level);
+}
+
+static void radio_search_draw(uint16_t ink)
+{
+    if(radio_screen==RADIO_KEYBOARD){
+        char key[2]={' ',0};
+        panel_text(120,58,1,ink,ALIGN_CENTER,"SEARCH STATIONS");
+        panel_row(69,28,true,ink);
+        panel_text(120,87,1,C_WHITE,ALIGN_CENTER,radio_len?radio_text:"TYPE A STATION NAME");
+        key[0]=radio_key<RADIO_KEY_DONE?radio_chars[radio_key]:' ';
+        panel_text(120,119,1,ink,ALIGN_CENTER,radio_key==RADIO_KEY_DONE?"SEARCH":
+                   radio_key==RADIO_KEY_DEL?"DELETE":key[0]==' '?"SPACE":key);
+        panel_text(120,151,1,PANEL_OFF,ALIGN_CENTER,"SELECT CHARACTER   OCT+ INSERT");
+        panel_text(120,175,1,PANEL_OFF,ALIGN_CENTER,"ENV DELETE   REC CLEAR");
+        panel_hint(panel_event?panel_event:"SEL SEARCH    OCT- BACK",PANEL_OFF);
+        return;
+    }
+    unsigned count=hub_search_count(),total=hub_search_total(),status=hub_search_status();
+    if(status!=HUB_SEARCH_READY || !count){
+        panel_text(120,88,1,ink,ALIGN_CENTER,!hub_connected()?"BROWSER DISCONNECTED":
+                   status==HUB_SEARCH_WAIT?"SEARCHING...":
+                   status==HUB_SEARCH_READY?"0 FOUND":"DIRECTORY UNAVAILABLE");
+        panel_hint("OCT- BACK TO SEARCH",PANEL_OFF);
+        return;
+    }
+    char summary[24];
+    panel_uint(summary,total);
+    unsigned end=panel_text_length(summary);
+    const char *found=total==count?" FOUND":" FOUND / ";
+    for(;*found;found++)summary[end++]=*found;
+    summary[end]=0;
+    if(total!=count){
+        panel_uint(summary+end,count);
+        end=panel_text_length(summary);
+        const char *visible=" VISIBLE";
+        for(;*visible;visible++)summary[end++]=*visible;
+        summary[end]=0;
+    }
+    panel_text(120,52,1,ink,ALIGN_CENTER,summary);
+    for(unsigned i=0;i<count;i++){
+        int y=62+24*i;
+        panel_row(y,20,i==radio_row,ink);
+        panel_text(16,y+13,1,i==radio_row?ink:C_WHITE,ALIGN_LEFT,hub_search_label(i));
+    }
+    panel_hint("SELECT STATION   OCT+ PLAY   OCT- BACK",PANEL_OFF);
+}
+
 static void panel_radio(uint16_t ink)
 {
-    static const char *const choices[HUB_COUNT]={
-        "BROWSER","NIGHTRIDE","FIP","FIP ELECTRO","STOP AUDIO","FIP JAZZ","FIP GROOVE","CHILLSYNTH","RMF FM","DATAWAVE","ALLOW BACKUP"
+    static const char *const choices[HUB_COUNT+1]={
+        "BROWSER","NIGHTRIDE","FIP","FIP ELECTRO","STOP AUDIO","FIP JAZZ","FIP GROOVE","CHILLSYNTH","RMF FM","DATAWAVE","ALLOW BACKUP","SEARCH STATIONS"
     };
     panel_header("RADIO",ink);
+    if(radio_screen){radio_search_draw(ink);return;}
     if(!hub_active()){
         bool ready=net.state==NET_CONNECTED && net.ip;
         panel_row(57,64,true,ink);
@@ -31,6 +87,7 @@ static void panel_radio(uint16_t ink)
         panel_text(120,104,1,ink,ALIGN_CENTER,ready?"OCT+ START RADIO":"OCT+ OPEN WI-FI");
         panel_text(120,149,1,C_WHITE,ALIGN_CENTER,"USE THE SAME PRIVATE NETWORK");
         panel_text(120,172,1,PANEL_OFF,ALIGN_CENTER,"KEEP THE BROWSER OPEN FOR AUDIO");
+        radio_level_line(194,ink);
         panel_hint(panel_event?panel_event:"OCT- BACK",panel_event?ALERT:PANEL_OFF);
         return;
     }
@@ -46,8 +103,9 @@ static void panel_radio(uint16_t ink)
     panel_text(120,145,1,C_WHITE,ALIGN_CENTER,hub_title());
     panel_row(157,25,true,ink);
     panel_text(120,173,1,ink,ALIGN_CENTER,choices[radio_choice]);
-    panel_text(120,201,1,PANEL_OFF,ALIGN_CENTER,radio_choice==HUB_BACKUP?"OCT+ ALLOW ONCE FOR 30 SECONDS":"SELECT STATION    OCT+ CHOOSE");
-    panel_hint("ENV CLOSE RADIO    OCT- BACK",PANEL_OFF);
+    radio_level_line(193,ink);
+    panel_text(120,207,1,PANEL_OFF,ALIGN_CENTER,radio_choice==HUB_BACKUP?"OCT+ ALLOW ONCE FOR 30 SECONDS":"SELECT STATION    OCT+ CHOOSE");
+    panel_hint(panel_event?panel_event:"ENV CLOSE RADIO    OCT- BACK",PANEL_OFF);
 }
 
 static const char *const flow_names[]={"OFF","WALK","RANDOM"};
