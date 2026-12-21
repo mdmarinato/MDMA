@@ -144,7 +144,7 @@ index d143605..00d817a 100644
              raise SystemExit("DATA_FAMILY: 1..7 of A-Z 0-9")
          flags.append(f'-DDATA_FAMILY="{DATA_FAMILY}"')
      flags += os.environ.get("DINGHY_DEFS", "").split()   # (a test build: DINGHY_DEFS=-DFELUCCA_UAC=0 ./build.sh)
-+    flags.extend(["-DMDMA_RADIO=1", "-DMDMA_NETWORK=1"])
++    flags.extend(["-DMDMA_RADIO=1", "-DMDMA_BT_TX=1", "-DMDMA_NETWORK=1"])
      cmds = [("cc", "-c", FW / "crt0.S", "-o", OUT / "crt0.o"),
              ("cc", "-c", FW / "hal" / "fm1_vec.S", "-o", OUT / "fm1_vec.o"),
              ("cc", "-c", FW / "hal" / "fm1_isr.S", "-o", OUT / "fm1_isr.o"),
@@ -156,7 +156,7 @@ index d143605..00d817a 100644
 +    bt = [*common, "-Irouter/src/bt/ble", "-Irouter/src/bt/br", "-Irouter/src/bt/br/sbc_dec",
 +          "-Irouter/src/apps/fm1-audio-gateway/compat", "-fwrapv"]
 +    drivers = [(FW / "src/mdma_network_driver.c", [*common, "-Irouter/src/wifi"]),
-+               (FW / "src/mdma_bluetooth.c", bt)]
++               (FW / "src/mdma_bluetooth.c", bt), (FW / "src/mdma_bluetooth_tx.c", ["-Irouter/src/bsp/tx", *bt])]
 +    drivers.extend((src, bt) for src in sorted((radio / "bt/br/sbc_dec").glob("*.c")))
 +    tcp = ["-Ihub", "-Ihub/freestanding", "-Ilwip/src/include", "-fdata-sections"]
 +    drivers.append((SRC / "hub/hub.c", tcp))

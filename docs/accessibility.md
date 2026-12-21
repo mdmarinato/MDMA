@@ -1,13 +1,13 @@
 # USB accessibility for FM-1
 
-[MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) is the first shared test build with Reader and Big Screen. The computer provides speech and magnification. Version 0.9.2 includes both features. Version 0.8.5 and the earlier RC5 test build do not include these features.
+[MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) is the first shared test build with Reader and Big Screen. The computer provides speech and magnification. Versions 0.9.2 and 0.9.5 include both features. [Tutorial em português](leitor-pt-BR.md). Version 0.8.5 and the earlier RC5 test build do not include these features.
 
 ## Listen with FM-1 Reader
 
 1. Use a USB data cable to connect the FM-1 to a computer running Chrome or Edge.
 2. Open [FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/) and choose Connect. Allow MIDI System Exclusive access for a trusted reader. Select MDMA FM-1 if prompted.
 3. Use speech on the computer or forward announcements to a screen reader. The instrument sends English text. Speech never enters the synthesizer output or a USB recording.
-4. Turn SELECT through Global and Advanced. Listen for the highlighted setting and value. On the instrument and in Mixer, FX, EQ and Dynamics, turn one knob to hear its parameter. Hold GLO to read the current help. Request a repeat in the reader for a new description.
+4. Turn SELECT through Global and Advanced. Listen for the highlighted setting and value. On the instrument and in Mixer, FX, EQ and Dynamics, turn one knob to hear its parameter. Hold GLO to read the current help. On the Reader page, W requests the full screen, A repeats the last announcement and S stops speech.
 5. In the sequencer, change lanes and hold a step. Drum lanes report active steps. Melodic steps report notes, automatic steps, rests and ties.
 
 The [Reader v1 protocol](https://github.com/charlesvestal/fm1-reader/blob/82740319ad4b0e48856e15b5f5ef65d0d555834d/PROTOCOL.md) uses the existing USB MIDI port. Announcements use the reader's built-in speech rules. The device sends the first description after HELLO, supports WHERE and BYE, and stops after five seconds without another HELLO. Knob updates settle for 120 milliseconds. Continuous turns can speak every half second. Animated meters are not spoken continuously.

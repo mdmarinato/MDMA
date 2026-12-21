@@ -196,13 +196,7 @@ static void panel_feedback(const char *message)
 #include "mdma_bluetooth.h"
 #include "mdma_ble.h"
 #include "mdma_bluetooth_tx.h"
-enum { BT_RECEIVE, BT_MIDI, BT_HEADPHONES, BT_ROLES=
-#if MDMA_BT_TX
-    3
-#else
-    2
-#endif
- };
+enum { BT_RECEIVE, BT_MIDI, BT_HEADPHONES, BT_ROLES };
 static unsigned bt_role,bt_pick;
 static const char *bt_status(void)
 {

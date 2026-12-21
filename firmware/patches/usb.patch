@@ -25,7 +25,7 @@ index ae321da..0bad526 100644
          const int32_t level = master_q12;
  #pragma clang loop unroll_count(4)
          for (i = 0; i < HALF_WORDS; i++) {
-@@ -388,7 +397,10 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
+@@ -388,7 +397,13 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S)
              o[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : v;
          }
          for (b = 0; b < HALF_FRAMES; b += 32u)
@@ -33,6 +33,9 @@ index ae321da..0bad526 100644
 +            UAC_ONLY(uac_tap(send + 2u * b, 32u));   /* synth capture before host monitor */
 +#if MDMA_PLAYBACK
 +        if (mdma_usb_alt) mdma_usb_mix(o, HALF_FRAMES, level);
++#endif
++#if MDMA_BT_TX
++        mdma_source_capture(o, HALF_FRAMES);
 +#endif
  #pragma clang loop unroll_count(4)
          for (i = 0; i < HALF_WORDS; i++)

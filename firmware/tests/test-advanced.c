@@ -127,7 +127,8 @@ static void switching(void)
         if(i==ADV_BT){
             assert(bt_role==BT_RECEIVE);
             enc[ENC_SELECT]=1;panel_scan_knobs();assert(bt_role==BT_MIDI);review();
-            enc[ENC_SELECT]=-1;panel_scan_knobs();assert(bt_role==BT_RECEIVE);
+            enc[ENC_SELECT]=1;panel_scan_knobs();assert(bt_role==BT_HEADPHONES);review();
+            enc[ENC_SELECT]=1;panel_scan_knobs();assert(bt_role==BT_RECEIVE);
         }
         if(i==ADV_SAMPLER){
             enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);

@@ -129,12 +129,11 @@ static void panel_advanced(void)
         if(bt && bt_role!=BT_RECEIVE){
             bool midi=bt_role==BT_MIDI;
             bool on=midi?mdma_ble_enabled():mdma_source_busy();
-            panel_text(120,128,1,ink,ALIGN_CENTER,!on?"SELECT MODE":midi?"MIDI NOTES AND CC":"SELECT DEVICE");
-            if(!midi && on){
-                char name[17];
-                if(mdma_source_found(bt_pick,name))panel_text(120,153,1,C_WHITE,ALIGN_CENTER,name);
-            }
-            panel_text(120,182,1,PANEL_OFF,ALIGN_CENTER,midi?(on?"CONNECT FROM HOST":"OCT+ ENABLE"):(on?"OCT+ CONNECT":"OCT+ SCAN"));
+            char name[17];
+            bool found=!midi && on && mdma_source_found(bt_pick,name);
+            panel_text(120,128,1,ink,ALIGN_CENTER,!on?"SELECT MODE":midi?"MIDI NOTES AND CC":found?"SELECT DEVICE":"HEADPHONE AUDIO");
+            if(found)panel_text(120,153,1,C_WHITE,ALIGN_CENTER,name);
+            panel_text(120,182,1,PANEL_OFF,ALIGN_CENTER,midi?(on?"CONNECT FROM HOST":"OCT+ ENABLE"):(!on?"OCT+ SCAN":found?"OCT+ CONNECT":"ENV STOP"));
             panel_hint(panel_event?panel_event:"ENV DISABLE    OCT- BACK",panel_event?ALERT:PANEL_OFF);
         }else if(bt){
             char countdown[24]="PAIRING ";

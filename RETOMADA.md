@@ -6,7 +6,9 @@ Continue on `release/0.9.5`. The 0.9.2 baseline a0210ac contains PRs #29, #32, #
 
 - Checkpoint 1 · 17 quick checks passed. Added bounded Prisma drawing, keyboard guards, stale UDP handling, pairing countdown, eight station presets and compact melody rows from the native prototype.
 - Checkpoint 2 · Chromium Hub tests passed. PI32v2 build with concurrent Wi-Fi and Classic receiver plus optional BLE MIDI input passed. Four focused suites passed, as did the BLE decoder and GATT simulation. Audio input remains the default.
-- Next · Link the headphone driver, check memory, rebuild and test both radio startup orders and audio on hardware.
+- Checkpoint 3 · A2DP headphone output linked with an exclusive loan of the receive buffer. Codec, handover, BLE, Reader and Big Screen simulations passed. SELECT changes Bluetooth roles when off. Headphones require Wi-Fi off. Test both startup orders and link quality on hardware.
+- Accessibility · [Open FM-1 Reader](https://charlesvestal.github.io/fm1-reader/) · [Português](docs/leitor-pt-BR.md) · [English](docs/accessibility.md). USB MIDI with SysEx, W for a full description, A to repeat.
+- Next · Rebuild and verify, check personal backgrounds against Mocky and validate on a physical FM-1.
 
 ## Scope and remaining checks
 

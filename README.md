@@ -1,5 +1,7 @@
 # MDMA for M-VAVE FM-1
 
+**USB MIDI accessibility** · [Open FM-1 Reader](https://charlesvestal.github.io/fm1-reader/) · [Tutorial em português](docs/leitor-pt-BR.md) · [English guide](docs/accessibility.md)
+
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Latest stable release](https://img.shields.io/github/v/release/mdmarinato/MDMA?label=version)](https://github.com/mdmarinato/MDMA/releases/latest)
 [![Project license, GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)

@@ -135,6 +135,7 @@ def prepare_radio(source):
     subprocess.run(["git", "apply", "--include=src/device/storage.c",
                     FIRMWARE / "patches/advanced.patch"], cwd=root, check=True)
     subprocess.run(["git", "apply", FIRMWARE / "patches/hub.patch"], cwd=root, check=True)
+    subprocess.run([sys.executable, FIRMWARE / "tools/mdma_bt_vectors.py", root], check=True)
     shutil.copyfile(root / "src/bsp/chip/ble_rf_tables_v15.h",
                     source / "firmware/gen/ble_rf_tables.h")
 

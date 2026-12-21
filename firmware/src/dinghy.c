@@ -11,11 +11,11 @@ static void access_drain(void);
 #define MDMA_PANEL_LCD
 #define MDMA_TARGET
 #include "mdma_capture.h"
+#include "mdma_bluetooth_tx.h"
 #define CV_MAX (240u * 240u)
 #endif
 #include "platform.c"
 #include "mdma_ble.h"
-#include "mdma_bluetooth_tx.h"
 #include <stdbool.h>
 #if BOARD_SMK37
 #include "smk_wheel.h"

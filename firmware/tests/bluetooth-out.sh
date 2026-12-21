@@ -18,28 +18,19 @@ awk '/^#if FELUCCA_BT_AUDIO .*the media channel:/{on=1}
 cc -std=gnu11 -O2 -fwrapv -fno-strict-aliasing -I"$br" -I"$br/sbc_dec" -I"$tmp" \
     test-bluetooth-out.c "$br"/sbc_dec/*.c -lm -o "$tmp/source"
 "$tmp/source"
+cc -std=c11 -Wall -Wextra -Werror test-bluetooth-role.c -o "$tmp/role"
+"$tmp/role"
 
-# Optional object-only device probe. Reuse the actual board setup up to the
-# point where the firmware selects its receiver. Do not generate a .fwsc.
+# Optional object-only device probe. Compile the production source driver. Do not generate a .fwsc.
 if [ -n "${JIELI_TOOLCHAIN:-}" ]; then
     src="$tmp/src"
     git -C "$router" archive "$revision" src/bsp/chip src/bt/ble src/include src/device | tar -x -C "$tmp"
     cp "$src/bsp/chip/ble_rf_tables_v15.h" "$tmp/ble_rf_tables.h"
-    sed -e '/^#define APP_BT_RECEIVER/d' -e 's/own_bta_attached,ba_live/own_bta_attached/' \
-        -e '/^static int16_t btr_pcm/,$d' ../src/mdma_bluetooth.c > "$tmp/out.c"
-    cat >>"$tmp/out.c" <<'PROBE'
-#define ble_state plat_ble_radio()
-#define HALF_FRAMES 256
-static unsigned str_len(const char *p){unsigned n=0;while(p[n])n++;return n;}
-/* Declaration for the unused diagnostic console. No OTA implementation. */
-extern void ota_wire_send(const uint8_t *,unsigned);
-#include "bt_own_audio.c"
-#include "mdma_bluetooth_source.h"
-PROBE
+    python3 ../tools/mdma_bt_vectors.py "$tmp"
     "$JIELI_TOOLCHAIN/pi32v2/bin/cc" -Os -ffunction-sections -fno-builtin -Wall \
-        -Wno-unused-function -Werror=implicit-function-declaration -I"$src/bsp/chip" \
+        -Wno-unused-function -Werror=implicit-function-declaration -I"$src/bsp/tx" -I"$src/bsp/chip" \
         -I"$src/include" -I"$src/device" -fdata-sections -I"$src/bt/ble" -I"$br" \
-        -fwrapv -I../src -I"$tmp" -DMDMA_NETWORK=1 -c "$tmp/out.c" -o "$tmp/out.o"
+        -fwrapv -I../src -I"$tmp" -DMDMA_NETWORK=1 -DMDMA_BT_TX=1 -c ../src/mdma_bluetooth_tx.c -o "$tmp/out.o"
     "$JIELI_TOOLCHAIN/common/bin/objdump" -h "$tmp/out.o" > "$tmp/sections"
     python3 - "$tmp/sections" <<'PY'
 import collections

@@ -77,6 +77,8 @@ int mdma_bt_le_br(uint32_t base,uint32_t size){return rfs_le_br(base,size);}
 void *mdma_bt_loan(void)
 {
     if(mdma_bt_busy() || bti_busy())return 0;
+    fm1_br_irqs_hold(1);
+    bti.bredr_up=0; /* Next receiver claim must restore its own DMA table. */
     own_bta_attached=0;
     btr_r=btr_w;
     btr_primed=0;

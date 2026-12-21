@@ -142,6 +142,11 @@ int main(void)
     assert(strstr(spoken,"Web login") && !strstr(spoken,"192.0.2.1"));
     before=rectangles;advanced_row=ADV_RADIO;draw();
     assert(rectangles==before && strstr(spoken,"Radio"));
+    advanced_row=ADV_BT;bt_role=BT_MIDI;draw();
+    assert(rectangles==before && strstr(spoken,"BLE MIDI input"));
+    bt_role=BT_HEADPHONES;draw();
+    assert(rectangles==before && strstr(spoken,"Headphones"));
+    bt_role=BT_RECEIVE;
     advanced_detail=false;draw();assert(rectangles>before);
     for(unsigned skin=0;skin<2;skin++){
         prisma=skin;
