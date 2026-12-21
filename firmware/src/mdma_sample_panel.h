@@ -50,16 +50,21 @@ static void sample_play(void)
     }
 }
 
+static void sample_change_mode(int32_t turn)
+{
+    clear_armed=false;
+    panel_event=0;
+    sample_pattern.mode=panel_cycle(sample_pattern.mode,turn,3);
+    if(!sample_pattern.mode)sample_pattern.solo=0;
+}
+
 static void sample_turn(unsigned k,int delta)
 {
     clear_armed=false;panel_event=0;
     if(sample_bank!=SAMPLE_STEPS){
         unsigned i=4*sample_bank+k;
         creative_set(i,groove_adjust(creative_get(i),delta,0,creative_limit(i)));
-    }else if(!k){
-        sample_pattern.mode=panel_cycle(sample_pattern.mode,delta,3);
-        if(!sample_pattern.mode)sample_pattern.solo=0;
-    }
+    }else if(!k)sample_change_mode(delta);
     else if(sample_pattern.mode==SAMPLE_DERIVE && k==3)
         sample_pattern.variation=panel_cycle(sample_pattern.variation,delta,8);
     else if(sample_pattern.mode==SAMPLE_USER){
