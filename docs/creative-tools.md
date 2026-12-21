@@ -2,7 +2,7 @@
 
 [FM-1 download](../downloads/v0.9.6/README.md) · [Radio setup](advanced.md#radio) · [Stations](stations.md) · [Device checklist](hardware.md)
 
-Double-tap **GLO**. Turn **SELECT** past Meters. Highlight **Sampler** or **Scenes** and press **OCT+**. Hold **GLO** for help. **OCT-** goes back without muting your performance. The two pages use the current skin and city color. The settings and audio clip live in RAM for this session only.
+Double-tap **FX** to open **FX.MENU**, turn **SELECT** to **Sampler**, then press **OCT+**. For **Scenes**, use **GLO → Advanced**. Hold **GLO** for help. **OCT-** goes back without muting your performance. The two pages use the current skin and city color. The settings and audio clip live in RAM for this session only.
 
 ![Sampler on FM-1 Emu](screens/v0.9.5/mode-10.png) ![Scenes on FM-1 Emu](screens/v0.9.5/mode-11.png)
 
@@ -52,9 +52,9 @@ LORENZ moves grain position, pitch and pan along a bounded chaotic trajectory. I
 
 ## Mixing all eight layers
 
-Open **Advanced → Mixer, FX, EQ or Meters** and turn SELECT through the six instruments, Sample and Vocal. On Vocal press FX directly. In the Sample editor press FX for effects. On the Sample row FX still opens Lorenz. The session strips have volume, pan, filter, resonance, four EQ bands, reverb, delay, phaser and drive. Their short spatial effects are independent so USB recording can separate synth and network audio. The meters show each layer plus the synth bus. When the focused strip is Sample or Vocal, ALGORITHM changes its mode and PRESETS changes city.
+Open **FX.MENU → Mixer, FX, EQ or Meters** and turn SELECT through the six instruments, Sample and Vocal. On Vocal press FX directly. In the Sample editor press FX for effects. On the Sample row FX still opens Lorenz. The session strips have volume, pan, filter, resonance, four EQ bands, reverb, delay, phaser and drive. Their short spatial effects are independent so USB recording can separate synth and network audio. The meters show each layer plus the synth bus. When the focused strip is Sample or Vocal, ALGORITHM changes its mode and PRESETS changes city.
 
-In **Advanced → FX**, choose a layer and press **REC** to store its four FX values for this city and scene. When AUTO is visible, turns update that scene. **ENV** clears the override and returns to the layer settings. Store contrasting values in INTRO and GROOVE, then try WALK with two scenes at 100% and one bar. Changes follow scene transitions. This automation lasts for the session and is separate from the project save.
+In **FX.MENU → FX**, choose a layer and press **REC** to store its four FX values for this city and scene. When AUTO is visible, turns update that scene. **ENV** clears the override and returns to the layer settings. Store contrasting values in INTRO and GROOVE, then try WALK with two scenes at 100% and one bar. Changes follow scene transitions. This automation lasts for the session and is separate from the project save.
 
 ## Scenes
 
