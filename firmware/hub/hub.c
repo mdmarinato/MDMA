@@ -21,7 +21,7 @@ uint32_t hub_random(void)
 }
 
 enum { HEADER_MAX=1536, BLOCK=8192, TITLE_MAX=28, CLIENTS=2 };
-enum { READING, PAGE, POLL, TITLE, PCM, STOP, SNAPSHOT, BACKGROUND, INVALID };
+enum { READING, PAGE, POLL, TITLE, PCM, STOP, SNAPSHOT, BACKGROUND, SEARCH_RESULTS, INVALID };
 typedef struct {
     struct tcp_pcb *pcb;
     uint32_t seen;
@@ -40,6 +40,90 @@ static char pin[7],title[TITLE_MAX+1];
 /* A login, station change or close changes the display. Streaming
  * PCM and idle browser polls leave the display alone. */
 static unsigned appearance,revision;
+/* Only the browser holds station URLs. Native state uses bounded ASCII
+ * and one token in ordinary BSS, separate from the network/audio pool. */
+static char search_query[HUB_QUERY_MAX+1],search_tab[8];
+static char search_names[HUB_STATION_MAX][HUB_STATION_WIDTH+1];
+static uint16_t search_id;
+static uint32_t search_at;
+static uint8_t search_status,search_count,search_total,search_pick,search_length;
+static char search_op;
+static const char hex[]="0123456789ABCDEF";
+
+unsigned hub_search_status(void){return search_status;}
+unsigned hub_search_count(void){return search_count;}
+unsigned hub_search_total(void){return search_total;}
+const char *hub_search_label(unsigned row){return row<search_count?search_names[row]:"";}
+void hub_search_cancel(void)
+{
+    if(search_status || search_op)++revision;
+    search_op=0;
+    search_status=HUB_SEARCH_IDLE;
+    search_count=search_total=0;
+    search_query[0]=0;
+}
+int hub_search_start(const char *query)
+{
+    if(!listener || !owner)return 0;
+    unsigned n=0,words=0;
+    while(query[n]){
+        unsigned ch=(uint8_t)query[n];
+        if(n==HUB_QUERY_MAX || !((ch>='A' && ch<='Z') || (ch>='a' && ch<='z') ||
+           (ch>='0' && ch<='9') || ch==' ' || ch=='-' || ch=='.' || ch=='\''))return 0;
+        if(ch!=' ')words++;
+        ++n;
+    }
+    if(!words)return 0;
+    hub_search_cancel();
+    memcpy(search_query,query,n+1);
+    search_length=n;
+    ++search_id;
+    search_status=HUB_SEARCH_WAIT;
+    search_at=plat_ms();
+    search_op='S';
+    ++revision;
+    return 1;
+}
+int hub_search_pick(unsigned row)
+{
+    if(!listener || !owner || search_status!=HUB_SEARCH_READY || row>=search_count)return 0;
+    search_pick=row;
+    search_op='P';
+    search_at=plat_ms();
+    search_status=HUB_SEARCH_IDLE;
+    search_count=search_total=0;
+    hub_audio(0,0);
+    title[0]=0;
+    ++revision;
+    return 1;
+}
+static void save_search_results(const uint8_t *p,unsigned n)
+{
+    if(search_status!=HUB_SEARCH_WAIT || (p[0]|(p[1]<<8))!=search_id)return;
+    const unsigned total=p[10], count=p[11];
+    if(count>HUB_STATION_MAX || n!=12+count*HUB_STATION_WIDTH ||
+       (total==255?count!=0:total>30 || count!=(total>HUB_STATION_MAX?HUB_STATION_MAX:total)))return;
+    for(unsigned i=2;i<10;i++)
+        if(!((p[i]>='0' && p[i]<='9') || (p[i]>='A' && p[i]<='F')))return;
+    memcpy(search_tab,p+2,sizeof search_tab);
+    for(unsigned row=0;row<count;row++){
+        char *dst=search_names[row];
+        unsigned end=0;
+        for(unsigned i=0;i<HUB_STATION_WIDTH;i++){
+            unsigned ch=p[12+row*HUB_STATION_WIDTH+i];
+            dst[i]=ch>=32 && ch<=126?(char)ch:'?';
+            if(dst[i]!=' ')end=i+1;
+        }
+        if(!end){dst[0]='?';end=1;}
+        dst[end]=0;
+    }
+    search_total=total==255?0:total;
+    search_count=count;
+    search_status=total==255?HUB_SEARCH_FAILED:HUB_SEARCH_READY;
+    search_op=0;
+    search_query[0]=0;
+    ++revision;
+}
 unsigned hub_revision(void){return revision;}
 void hub_theme(unsigned skin,uint16_t colour)
 {
@@ -62,6 +146,7 @@ void hub_command(unsigned choice)
 {
     if(!listener || choice>=HUB_COUNT)return;
     ++revision;
+    hub_search_cancel();
     permit=choice==HUB_BACKUP && owner;
     if(choice==HUB_BACKUP){
         granted=plat_ms();
@@ -107,6 +192,7 @@ static unsigned parse(Client *c,uint32_t ip)
             if(equal(line,"GET / HTTP/1.1"))kind=PAGE;
             if(equal(line,"POST /poll HTTP/1.1"))kind=POLL;
             if(equal(line,"POST /title HTTP/1.1"))kind=TITLE;
+            if(equal(line,"POST /search-results HTTP/1.1"))kind=SEARCH_RESULTS;
             if(equal(line,"POST /pcm HTTP/1.1"))kind=PCM;
             if(equal(line,"POST /stop HTTP/1.1"))kind=STOP;
             if(equal(line,"POST /background HTTP/1.1"))kind=BACKGROUND;
@@ -139,6 +225,8 @@ static unsigned parse(Client *c,uint32_t ip)
     if(kind==BACKGROUND)return !c->needed || c->needed==BG_SIZE?BACKGROUND:INVALID;
     if(kind==PCM)return c->needed==BLOCK?PCM:INVALID;
     if(kind==TITLE)return c->needed && c->needed<=TITLE_MAX?TITLE:INVALID;
+    if(kind==SEARCH_RESULTS)return owner && c->needed>=12 &&
+        c->needed<=12+HUB_STATION_MAX*HUB_STATION_WIDTH?SEARCH_RESULTS:INVALID;
     return c->needed?INVALID:kind;
 }
 static void reset_request(Client *c)
@@ -199,15 +287,38 @@ static err_t reply(Client *c)
         title[c->needed]=0;
     }else if(c->route==PCM)hub_audio(c->body,c->needed);
     else if(c->route==STOP){hub_audio(0,0);title[0]=0;}
-    static const char hex[]="0123456789ABCDEF";
-    char msg[]="HTTP/1.1 200 OK\r\nContent-Length: 8\r\nCache-Control: no-store\r\n\r\n00000000";
-    char *state=msg+sizeof msg-9;
+    else if(c->route==SEARCH_RESULTS)save_search_results(c->body,c->needed);
+    #define STATE_HEADER "HTTP/1.1 200 OK\r\nContent-Length: 8\r\nCache-Control: no-store\r\n"
+    char msg[144]=STATE_HEADER;
+    char *state=msg+sizeof(STATE_HEADER)-1;
+    #undef STATE_HEADER
+    if(search_op && (c->route==POLL || c->route==PCM)){
+        static const char field_name[]="X-MDMA-Search: ";
+        memcpy(state,field_name,sizeof field_name-1);
+        state+=sizeof field_name-1;
+        *state++=search_op;
+        *state++=':';
+        for(unsigned i=0;i<4;i++)*state++=hex[(search_id>>(12-4*i))&15u];
+        *state++=':';
+        if(search_op=='S'){
+            unsigned len=search_length;
+            memcpy(state,search_query,len);
+            state+=len;
+        }else{
+            memcpy(state,search_tab,sizeof search_tab);
+            state+=sizeof search_tab;
+            *state++=':';
+            *state++='0'+search_pick;
+        }
+        *state++='\r';*state++='\n';
+    }
+    *state++='\r';*state++='\n';
     state[0]=hex[serial>>4];
     state[1]=hex[serial&15];
     state[2]='0'+command;
     for(unsigned i=0;i<5;i++)state[3+i]=hex[(appearance>>(16-4*i))&15];
     reset_request(c);
-    if(tcp_write(pcb,msg,sizeof msg-1,TCP_WRITE_FLAG_COPY)!=ERR_OK)return finish(c,1);
+    if(tcp_write(pcb,msg,state+8-msg,TCP_WRITE_FLAG_COPY)!=ERR_OK)return finish(c,1);
     tcp_output(pcb);
     return ERR_OK;
 }
@@ -313,6 +424,7 @@ void hub_close(void)
     memset(clients,0,sizeof clients);
     memset(pin,0,sizeof pin);
     title[0]=0;
+    hub_search_cancel();
     owner=address=permit=0;
 }
 int hub_open(uint32_t ip)
@@ -347,6 +459,12 @@ void hub_poll(uint32_t ip)
     uint32_t now=plat_ms();
     if(ip!=address || now-last_ms>120000u){hub_close();return;}
     hub_drain();
+    if(search_status==HUB_SEARCH_WAIT && now-search_at>15000u){
+        hub_search_cancel();
+        search_status=HUB_SEARCH_FAILED;
+        ++revision;
+    }
+    if(search_op=='P' && now-search_at>6000u)search_op=0;
     if(now-tick<TCP_TMR_INTERVAL)return;
     tick=now;
     tcp_tmr();
@@ -356,6 +474,7 @@ void hub_poll(uint32_t ip)
         hub_audio(0,0);
         ++revision;
         owner=permit=0;
+        hub_search_cancel();
         title[0]=0;
     }
 }
