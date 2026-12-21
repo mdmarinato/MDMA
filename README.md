@@ -8,11 +8,17 @@ Build a groove on the FM-1 with six instruments, a synthesized voice and a sampl
 - **[Wi-Fi and Radio](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/advanced.md#radio)** — Join a trusted private network, choose OPEN RADIO and enter the displayed address and code in your browser. Play a station or local file and capture a loop into SAMPLE.
 - **[FM-1 Reader](https://charlesvestal.github.io/fm1-reader/)** — Connect over USB MIDI for spoken navigation on your computer. Wireless details stay private. [English accessibility guide](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/accessibility.md) · [Guia em português](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/leitor-pt-BR.md)
 
-### New in the beta
+## New in the beta
 
 Turn **SELECT** through SPARKS → VOCAL → SAMPLE → DRUMS in LIST, MAP and MIXER. **HOME** keeps your selection. All eight MIX strips start with **Volume, Pan, Filter, Resonance**. On VOCAL and SAMPLE, tap **ENV** to switch between MIX and SOUND. Clips and vocal phrases last for the session only.
 
 [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-Live-Visual-0.9.9.html) · [Changes](https://github.com/mdmarinato/MDMA/blob/v0.9.9/CHANGELOG.md) · [Panel guide](https://github.com/mdmarinato/MDMA/blob/v0.9.9/docs/screens.md)
+
+| LIST · SAMPLE | MAP · VOCAL | MIXER · Eight strips |
+| --- | --- | --- |
+| ![Empty Sample with the four MIX controls](docs/screens/beta-099-list.png) | ![Vocal selected in the stage map](docs/screens/beta-099-map.png) | ![Eight mixer channels with Vocal selected](docs/screens/beta-099-mixer.png) |
+
+[FM-1 Emu captures from the beta build](https://github.com/mdmarinato/MDMA/actions/runs/50893774750)
 
 ## Stable 0.8.5
 
