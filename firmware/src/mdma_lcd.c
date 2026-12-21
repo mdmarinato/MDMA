@@ -1040,6 +1040,8 @@ static void panel_live(void)
             cv_rect(0,0,width,6,panel_skin!=SKIN_CLASSIC || list_selected(layer)?list_ink(layer):C_WHITE);
             panel_blit(171, 47 + 19 * i);
         }
+    } else if(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_RADIO){
+        radio_live_meter();
     } else if(page==PAGE_PERF && arp_display!=arp_activity()){
         cv_begin(221,24,PANEL_BG);
         panel_arp_keys(0,0);
