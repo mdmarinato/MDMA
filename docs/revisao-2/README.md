@@ -92,3 +92,11 @@ done
 ```
 
 **Próxima bancada.** Em volume baixo, transmitir um tom, interromper a fonte até a fila esvaziar e retomar com silêncio digital seguido de um ataque conhecido. Gravar os dois canais e conferir o primeiro frame, o atraso e a presença de cliques. Repetir com pausa curta sem esvaziamento e com groove ativo. Medir Wi-Fi e Bluetooth separadamente. A correção não recupera pacotes perdidos nem elimina o intervalo sem dados.
+
+### PLAY and lane transitions · 67f3ebb
+
+The previous exact audit skipped the first 84 blocks per key. A one-sample change at right frame 7 after PLAY passed on 1514de5. Run `make quick TESTS=exact` to reproduce the new checks for PLAY, the last lane, identical output and the historical baseline window. Exact frame zero now starts at PLAY after boot. The original 2,756 blocks after the gestures remain covered.
+
+Same-image repeatability on FM-1 Emu with the verified development image `a40333f6146348cc89e78d69f5fb5fde914c8eaa376a2611373a98a3e8808e22` at each of 60 and 100 MHz produced 363,520 identical stereo frames for play and 406,528 for six. Total 1,540,096. The live regression at 100 MHz recorded 1,380 blocks, zero overruns and a worst block of 3,402.17 µs. All 21 quick tests and make check passed. Only host tools changed.
+
+Next, run T09 with disposable takes and T10 with Reader on hardware before promoting Stable. Keep INPUT in Labs until the isolated take can be replayed with the phone disconnected.
