@@ -8,7 +8,8 @@ static struct {
     uint32_t hello,write,read;
     uint32_t stamp[SCREEN_TILES];
     uint8_t valid[SCREEN_TILES];
-    bool active,info,redraw,hidden,blank,changed;
+    bool active,info,redraw,hidden,blank,changed,mobile;
+    uint8_t seq;
 } mirror;
 static uint8_t screen_queue[SCREEN_QUEUE] __attribute__((section(".pool")));
 
@@ -19,9 +20,21 @@ static void mirror_reset(void)
     memset(mirror.valid,0,sizeof mirror.valid);
 }
 
-static void mirror_start(bool all)
+static bool mirror_expired(void)
 {
-    if(!mirror.active || all){
+    return fm1_ms-mirror.hello>=(mirror.mobile?6000u:3000u);
+}
+
+static void mirror_stop(void)
+{
+    mirror_reset();
+    mirror.active=mirror.info=mirror.blank=mirror.redraw=mirror.mobile=false;
+}
+
+static void mirror_start(bool all,bool mobile)
+{
+    if(!mirror.active || mirror.mobile!=mobile || all || mirror_expired()){
+        mirror.mobile=mobile;
         mirror_reset();
         mirror.hidden=false;
         mirror.blank=false;
@@ -38,6 +51,17 @@ static void mirror_private(bool hidden)
     mirror.hidden=mirror.blank=hidden;
     mirror.redraw=!hidden;
 }
+
+static bool mirror_enqueue(const uint8_t *message,unsigned size)
+{
+    if(mirror.write+size+1>sizeof screen_queue)return false;
+    screen_queue[mirror.write++]=(uint8_t)size;
+    memcpy(screen_queue+mirror.write,message,size);
+    mirror.write+=size;
+    return true;
+}
+
+#include "mdma_mobile.h"
 
 static unsigned mirror_run(uint8_t *p,unsigned n)
 {
@@ -59,6 +83,7 @@ static void mirror_rect_header(uint8_t *p,unsigned x,unsigned y,unsigned w,unsig
 static bool mirror_encode(unsigned x,unsigned y,unsigned w,unsigned h,
                           const uint16_t *src,unsigned stride)
 {
+    if(mirror.mobile)return mobile_encode(x,y,w,h,src,stride);
     uint16_t cache[64]={0},last=0;
     uint8_t packet[SCREEN_PACKET];
     unsigned size=13,run=0;
@@ -85,10 +110,7 @@ static bool mirror_encode(unsigned x,unsigned y,unsigned w,unsigned h,
     if(run)size+=mirror_run(packet+size,run);
     packet[size++]=0xf7;
     mirror_rect_header(packet,x,y,w,h);
-    if(mirror.write+size+1>sizeof screen_queue)return false;
-    screen_queue[mirror.write++]=(uint8_t)size;
-    memcpy(screen_queue+mirror.write,packet,size);
-    mirror.write+=size;
+    if(!mirror_enqueue(packet,size))return false;
     mirror.changed=true;
     return true;
 }
@@ -126,6 +148,7 @@ static void mirror_region(unsigned x,unsigned y,unsigned w,unsigned h,const uint
 
 static void mirror_send(void)
 {
+    if(mirror.mobile){mobile_drain();return;}
     static const uint8_t info[]={0xf0,0x7d,'B','S',1,2,112,1,112,1,0,0xf7};
     static const uint8_t sync[]={0xf0,0x7d,'B','S',3,0xf7};
     if(mirror.info){

@@ -239,6 +239,7 @@ static bool reader_send(void)
 
 static bool access_request(const uint8_t *p,unsigned n)
 {
+    if(mobile_request(p,n))return true;
     if(n<4 || p[0]!=0x7d)return false;
     if(p[1]=='S' && p[2]=='R'){
         if(n==5 && p[3]==1 && p[4]==1){
@@ -251,7 +252,7 @@ static bool access_request(const uint8_t *p,unsigned n)
         return true;
     }
     if(p[1]=='B' && p[2]=='S'){
-        if(n==6 && p[3]==0 && p[4]==2)mirror_start(p[5]&1);
+        if(n==6 && p[3]==0 && p[4]==2)mirror_start(p[5]&1,false);
         return true;
     }
     return false;
@@ -263,7 +264,7 @@ static void access_drain(void)
 {
     static uint32_t previous;
     if(!mirror.active || mirror.read==mirror.write || previous==fm1_ms ||
-       access_private() || fm1_ms-mirror.hello>=3000u)return;
+       access_private() || mirror_expired())return;
     previous=fm1_ms;
     mirror_send();
 }
@@ -272,8 +273,8 @@ static void access_poll(bool connected)
 {
     if(reader.active && (!connected || fm1_ms-reader.hello>=5000u))
         memset(&reader,0,sizeof reader);
-    if(mirror.active && (!connected || fm1_ms-mirror.hello>=3000u)){
-        mirror_reset();mirror.active=false;
+    if(mirror.active && (!connected || mirror_expired())){
+        mirror_stop();
     }
     bool hidden=access_private();
     mirror_private(hidden);
