@@ -66,7 +66,7 @@ static void panel_help(void)
                 TIP("SEL","APPLY AND PLAY");
                 TIP("OCT-","DISCARD CHANGES");
                 TIP("FX / SEQ","COPY / PASTE TEXT");
-                TIP("ALGO / PRESETS","CITY AND DRAFT");
+                TIP("PRESETS","CITY AND DRAFT");
                 break;
             }
             TIP("EDIT OR REC","TYPE A PHRASE");
@@ -75,7 +75,8 @@ static void panel_help(void)
             TIP("SEQ","ONCE / LOOP / BEAT");
             TIP("BEAT","ONE WORD PER BEAT");
             TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
-            TIP("ALGO / PRESETS","CITY VOICE");
+            TIP("ALGORITHM","PLAYBACK MODE");
+            TIP("PRESETS","CITY VOICE");
             TIP("FX","VOCAL EFFECTS");
             TIP("K1 / K2","PITCH / SPEED");
             break;
@@ -89,7 +90,8 @@ static void panel_help(void)
             TIP("SEL","MUTE / RESUME");
             TIP("KNOBS 1 TO 4","MIX POSITION SIZE TONE");
             TIP("SELECT","CHOOSE LAYER");
-            TIP("ALGO / PRESETS","CITY SETTINGS");
+            TIP("ALGORITHM","PATTERN MODE");
+            TIP("PRESETS","CITY SETTINGS");
             TIP("POWER OFF","CLEARS THE SAMPLE");
             break;
         }
@@ -197,6 +199,23 @@ static void panel_help(void)
             TIP("KNOB 3","SCENE RANGE");
             TIP("KNOB 4","REPEATABLE SEED");
             TIP("SYNC","FOLLOWS GLO CLOCK");
+            break;
+        }
+        if(advanced_fx_menu && !advanced_detail){
+            title="FX.MENU";
+            TIP("SELECT","CHOOSE CITY TOOL");
+            TIP("PRESETS","CHANGE CITY");
+            TIP("OCT+","OPEN TOOL");
+            TIP("OCT-","RETURN TO INSTRUMENT");
+            break;
+        }
+        if(advanced_fx_menu && advanced_row==ADV_CITY_TEMPO){
+            title="TEMPO";
+            TIP("KNOB1","SET CITY BPM");
+            TIP("KNOB2","GLOBAL BPM RELEASE");
+            TIP("KNOB3","GLOBAL SWING");
+            TIP("PRESETS","CHANGE CITY");
+            TIP("OCT-","RETURN TO FX MENU");
             break;
         }
         if(!advanced_detail){
