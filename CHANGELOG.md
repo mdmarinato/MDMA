@@ -6,6 +6,9 @@ The pinned download remains the 0.9.6 public test archive. Private hardware cand
 
 ### Panel follow-up
 
+- Cycle MIX, FX and EQ on Sample and Vocal without leaving LIST. Use PLAY + HOME to pause and resume the same paired browser Radio source from any page.
+- A confirmed Factory Reset stops sources before erasing MDMA-owned records. SAVE stops local playback without clearing the session clip, waits for active Radio to pause and leaves City resets independent from Radio.
+
 - Move HOLD / ALIEN for Bass and Lead to TOOLS → Sound. Each city keeps its own modes. Group the saver preview with Saver Style and show Silent Startup as a checkbox.
 - Keep six instrument rows on the first LIST page. SELECT reaches Vocal and Sample on the next page. An EMPTY Sample opens Radio directly. Both layers use shared footer cards and display playback modes separately from on/off status.
 - Open the actual Radio screen from Wi-Fi, using one pairing screen and one session. Let a detected USB host identify external power when the internal charger flags do not report it. Do not infer charging from a USB connection.

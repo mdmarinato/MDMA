@@ -98,7 +98,8 @@ static void vocal_knobs(int select)
         if(!d)continue;
         if(vocal_typing)continue;
         reader_knob(k);
-        vocal_control[k]=groove_adjust(vocal_control[k],d,0,127);
+        if(!session_effect_turn(POST_VOCAL,k,d))
+            vocal_control[k]=groove_adjust(vocal_control[k],d,0,127);
         panel_show();
     }
 }

@@ -90,10 +90,10 @@ body.live main{padding-top:12px}
 <a href="https://github.com/mdmarinato/MDMA/releases/download/v0.9.6/MDMA-City-Designer-0.9.6.html" target="_blank" rel="noreferrer">City Designer</a>
 <a href="https://github.com/mdmarinato/MDMA/releases/download/v0.9.6/MDMA-Live-Visual-0.9.6.html" target="_blank" rel="noreferrer">Live Visual</a>
 </nav>
-<div class="strip"><div class="topic"><span id="link">RADIO LOGIN</span><span data-tip="Connection">Radio and Wi-Fi → Radio Login share one session on your private network. UDP is a separate input for an audio sender such as FFmpeg.</span></div><span>44.1 kHz · STEREO</span></div>
+<div class="strip"><div class="topic"><span id="link">RADIO LOGIN</span><span data-tip="Connection">Open Radio on the FM-1. UDP is a separate input.</span></div><span>44.1 kHz · STEREO</span></div>
 <section>
 <h1 id="title" tabindex="-1">Connect to your FM-1</h1>
-<p id="status" role="status">On the FM-1, open Wi-Fi → Radio Login or start Radio. Enter the six digits. Connect enables remote audio. Start with MASTER low.</p>
+<p id="status" role="status">Open Radio on the FM-1. Enter the six digits and keep MASTER low.</p>
 <div id="login">
 <div class="topic"><label for="code">BROWSER CODE</label><span data-tip="Connect">Use the six digits on your FM-1. One browser can connect at a time. This is separate from your Wi-Fi password.</span></div>
 <form id="pair">
@@ -104,7 +104,7 @@ body.live main{padding-top:12px}
 <div id="transport" hidden>
 <div class="bar"><div class="topic"><label for="level">OUTPUT TO FM-1</label><span data-tip="Output meter">The bar shows the signal leaving this tab. Check MASTER on the instrument for listening volume. Keep the tab open.</span></div><small>16-BIT PCM</small></div>
 <meter id="level" max="1"></meter>
-<div class="row"><button class="primary" id="play">▶ Play</button><span data-tip="Play">Start the selected station or file. Your browser decodes audio and sends stereo samples over Wi-Fi to the FM-1.</span><button id="stop">■ Stop</button><span data-tip="Stop">Stop audio and stay connected. To close the session, press ENV on the FM-1 Radio or login screen.</span></div>
+<div class="row"><button class="primary" id="play">▶ Play</button><span data-tip="Play">Start the selected station or file. Your browser decodes audio and sends stereo samples over Wi-Fi to the FM-1.</span><button id="stop">■ Stop</button><span data-tip="Stop">Stop audio and stay connected. To close the session, press ENV on the FM-1 Radio page.</span></div>
 </div>
 </section>
 <section id="library" hidden>
@@ -141,7 +141,7 @@ body.live main{padding-top:12px}
 <p id="result" role="status"></p>
 </section>
 </div>
-<footer>Keep this tab open and start at low volume.<br>Press ENV on the login or Radio screen to disconnect.
+<footer>Keep this tab open and start at low volume.<br>Press ENV in Radio to disconnect.
 <nav aria-label="Sources and project">
 <a href="https://nightride.fm/" target="_blank" rel="noopener">Nightride</a> <a href="https://www.radiofrance.fr/fip" target="_blank" rel="noopener">FIP</a>
 <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a><a href="https://www.rmf.fm/" target="_blank" rel="noopener">RMF FM</a><a href="https://github.com/mdmarinato/MDMA" target="_blank" rel="noopener noreferrer">MDMA source on GitHub</a></nav></footer>
@@ -238,9 +238,10 @@ let code='',generation=0,serial='',busy=false,paired=false,ctx,node,player,local
 // Tab tag only routes a selected index back to the tab that submitted its
 // labels. The existing pairing code and source-IP owner remain the checks.
 const deviceTab=Array.from(crypto.getRandomValues(new Uint8Array(4)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+let radioPaused=false;
 let deviceSeen='',deviceRows=[],deviceEpoch=0,pendingSearch,pendingControl;
 function halt(){
-  generation++;waiting=null;clearTimeout(opening);clearTimeout(retry);retry=null;
+  radioPaused=false;generation++;waiting=null;clearTimeout(opening);clearTimeout(retry);retry=null;
   if(player){player.onwaiting=player.onplaying=player.onerror=player.onended=null;player.pause();player.removeAttribute('src');player.load();player=null}
   if(node){node.disconnect();node.onaudioprocess=null;node=null}
   if(local){URL.revokeObjectURL(local);local=''}
@@ -273,7 +274,7 @@ async function send(route,data){
     const r=await fetch('/'+route,{method:'POST',body:data,headers:{'X-MDMA':code},signal:ctl.signal});
     if(!r.ok)throw Error('Check the code and disconnect any other browser.');
     const state=await r.text();
-    if(!/^[0-9A-F]{2}[0-9][012][0-9A-F]{4}$/.test(state))throw Error('Unexpected reply');
+    if(!/^[0-9A-F]{2}[0-9PR][012][0-9A-F]{4}$/.test(state))throw Error('Unexpected reply');
     lastPoll=Date.now();applyTheme(state.slice(3));
     if(!paired){
       dismiss();document.body.classList.add('live');paired=true;$('code').value='';$('login').hidden=true;
@@ -284,7 +285,8 @@ async function send(route,data){
     if(serial!==state.slice(0,2)){
       serial=state.slice(0,2);
       const choice=Number(state[2]);
-      if(choice===4){halt();say('Stopped on FM-1.')}
+      if(state[2]==='P'||state[2]==='R')radioTransport(state[2]==='P');
+      else if(choice===4){halt();say('Stopped on FM-1.')}
       else if(!choice&&(node||retry)){stop('Choose a source in this browser.')}
       else if(choice){
         file.value='';list.selectedIndex=choice>4?choice-2:choice-1;refreshStar();$('title').textContent=selected();
@@ -307,7 +309,7 @@ async function send(route,data){
       control?.done();
       const result=pendingSearch;pendingSearch=null;
       if(result&&paired&&result.epoch===deviceEpoch)send('search-results',result.data);
-      else if(waiting&&paired){
+      else if(waiting&&paired&&!radioPaused){
         const block=waiting;waiting=null;send('pcm',block);
       }
     }
@@ -325,6 +327,17 @@ $('pair').onsubmit=e=>{
   code=$('code').value;send('poll');
 };
 setInterval(()=>{if(paired&&Date.now()-lastPoll>650)send('poll')},400);
+async function radioTransport(pause){
+  radioPaused=pause;waiting=null;
+  clearTimeout(opening);
+  if(!player)return;
+  const media=player;
+  if(pause){media.pause();$('level').value=0;say('Paused on FM-1.');return}
+  try{
+    await media.play();
+    if(player===media&&!radioPaused)say('Sending audio to FM-1');
+  }catch(e){if(player===media&&!radioPaused)say('Press Play to resume audio.')}
+}
 function stop(msg){
   halt();say(msg);send('stop');
 }
@@ -335,7 +348,7 @@ async function play(attempt=0){
   const problem='Source unavailable. Try another station or a local file.';
   const station=!file.files.length;
   function lost(){
-    if(token!==generation)return;
+    if(token!==generation || radioPaused)return;
     if(!station||attempt>=3){stop(problem);return}
     const delay=1<<attempt;
     stop('Source unavailable. Retrying in '+delay+'s ('+(attempt+1)+'/3).');
@@ -343,6 +356,7 @@ async function play(attempt=0){
   }
   function watch(){
     clearTimeout(opening);
+    if(radioPaused)return;
     opening=setTimeout(lost,15000);
   }
   $('title').textContent=name;say('Opening source…');
@@ -372,7 +386,7 @@ async function play(attempt=0){
     if(token!==generation)return;
     say('Sending audio to FM-1');
     node.onaudioprocess=e=>{
-      if(token!==generation||!paired)return;
+      if(token!==generation||!paired||radioPaused)return;
       const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.getChannelData(1);
       const pcm=new DataView(new ArrayBuffer(8192));
       let peak=0;

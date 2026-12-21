@@ -613,6 +613,16 @@ static void protect_failed_save(unsigned kind)
     }
 }
 
+static bool save_radio_streaming(void)
+{
+#if MDMA_NETWORK
+    extern int mdma_network_audio(void);
+    return mdma_network_audio()>=2;
+#else
+    return false;
+#endif
+}
+
 static void save_probe_poll(bool pressed)
 {
     if(safe_boot){if(pressed)groove_show("SAFE MODE");return;}
@@ -638,7 +648,7 @@ static void save_probe_poll(bool pressed)
         return;
     }
     if(!groove_save_ready && !mdma_store_pending(&groove_store)) return;
-    const MdmaStoreStep status=mdma_store_service(&groove_store,quiet()&&!fm1_in.notes);
+    const MdmaStoreStep status=mdma_store_service(&groove_store,quiet()&&!fm1_in.notes&&!save_radio_streaming());
     if(status==MDMA_STORE_DONE){
         uint8_t record[GROOVE_RECORD];
         uint32_t n;
@@ -727,8 +737,7 @@ static void groove_autosave(void)
     /* Synth silence alone cannot establish an idle flash window while
      * the station is filling the stereo ring. Start a fresh quiet period. */
 #if MDMA_NETWORK
-    extern int mdma_network_audio(void);
-    bool streaming=mdma_network_audio()!=0 || creative_state()!=CREATIVE_LIVE;
+    bool streaming=save_radio_streaming() || creative_state()!=CREATIVE_LIVE;
 #else
     bool streaming=false;
 #endif

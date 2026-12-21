@@ -249,6 +249,21 @@ static void panel_feedback(const char *message)
 #include "mdma_lab.c"
 #include "mdma_performance.c"
 #include "mdma_router.h"
+static unsigned session_effect_bank(void)
+{
+    return knob_bank==BANK_FX?ADV_FX:knob_bank==BANK_EQ?ADV_EQ:ADV_COUNT;
+}
+static bool session_effect_turn(unsigned layer,unsigned knob,int detents)
+{
+    unsigned section=session_effect_bank();
+    if(section==ADV_COUNT)return false;
+    unsigned old=router_extra;
+    router_extra=layer+1;
+    router_turn(section,knob,detents);
+    router_extra=old;
+    return true;
+}
+
 #include "mdma_capture.h"
 #include "mdma_usb.h"
 #include "mdma_bluetooth.h"
@@ -758,7 +773,8 @@ static void panel_scan_knobs(void)
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(delta && creative_ready()){
-                reader_knob(k);sample_mix_turn(k,delta);
+                reader_knob(k);
+                if(!session_effect_turn(POST_SAMPLE,k,delta))sample_mix_turn(k,delta);
                 panel_show();
             }
         }
@@ -1174,8 +1190,8 @@ static void panel_fx_menu(void)
     tempo_direction=0;panel_event=0;panel_show();
 }
 
-/* The first FX tap on a session layer can start Lorenz or exit LIST.
- * Defer it briefly so a double tap never changes sound or loses focus. */
+/* Delay the short bank switch so a double tap can open TOOLS without
+ * changing MIX / FX / EQ or leaving the selected session layer. */
 static bool panel_session_fx(uint32_t b,uint32_t released)
 {
     const uint32_t key=1u<<BTN_FX;
@@ -1187,9 +1203,7 @@ static bool panel_session_fx(uint32_t b,uint32_t released)
     if(session_fx_state!=SESSION_FX_IDLE && session!=session_fx_layer)session_fx_state=SESSION_FX_IDLE;
     if(session_fx_state==SESSION_FX_PENDING && fm1_ms-session_fx_at>FX_DOUBLE_MS){
         session_fx_state=SESSION_FX_IDLE;
-        router_extra=session;
-        advanced_city_detail(ADV_FX);
-        panel_show();
+        select_bank(knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_MIX);
         return true;
     }
     if(b==key){
@@ -1210,6 +1224,31 @@ static bool panel_session_fx(uint32_t b,uint32_t released)
     }
     return false;
 }
+
+#ifdef MDMA_TARGET
+static unsigned radio_play_hold;
+static uint32_t panel_radio_chord(uint32_t b,uint32_t released)
+{
+    const uint32_t play=1u<<BTN_PLAY,home=1u<<BTN_HOME;
+    if((b&play) && hub_connected()){
+        radio_play_hold=1;
+        b&=~play;
+    }
+    if((b&home) && radio_play_hold){
+        if(radio_play_hold==1){
+            int result=hub_play_toggle();
+            panel_feedback(result==1?"RADIO PAUSED":result==2?"RADIO RESUMED":"PLAY A RADIO SOURCE FIRST");
+            radio_play_hold=2;
+        }
+        b&=~home;
+    }
+    if((released&play) && radio_play_hold){
+        if(radio_play_hold==1)b|=play;
+        radio_play_hold=0;
+    }
+    return b;
+}
+#endif
 
 static bool panel_buttons(uint32_t b, uint32_t released)
 {
@@ -1354,7 +1393,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
                 radio_back=RADIO_BACK_LIST;
                 return false;
             }
-            if(b==((1u<<BTN_SEQ)) || b==(1u<<BTN_PLAY)){
+            if(b==(1u<<BTN_SEQ) || b==(1u<<BTN_PLAY)){
                 panel_feedback("SEL OR REC OPENS RADIO");
                 return false;
             }
@@ -1633,6 +1672,8 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             }
             if (save_confirm) {
                 save_confirm = false;
+                if(save_radio_streaming()){panel_set_notice("PAUSE RADIO BEFORE SAVE");return false;}
+                if(creative_state()==CREATIVE_CAPTURE){panel_set_notice("FINISH SAMPLE CAPTURE FIRST");return false;}
                 panel_show();
                 return true;
             }

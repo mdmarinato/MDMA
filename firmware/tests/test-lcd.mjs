@@ -130,6 +130,17 @@ level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
 capture('home');
 const initialHome=box(0,238);
+if(process.env.MDMA_SAVE_WITH_VOCAL_SMOKE){
+  turn(0,-3);turn(1,1);tap(3);
+  assert(level(.4)>.0005,'Vocal LOOP was not playing');
+  const prior=x.fm1_flash_revision();
+  tap(9);tap(1);tap(1);level(2.3);
+  assert(x.fm1_flash_revision()>prior && !x.fm1_flash_busy(),'Vocal blocked the save');
+  assert.equal(latestSave(flashPair(x),'MGR7').sequence,1);
+  assert(level(.5)<.0001,'Local Vocal did not stop for the save');
+  console.log('Manual SAVE stopped Vocal LOOP and verified the project write.');
+  process.exit(0);
+}
 if(process.env.MDMA_FACTORY_SMOKE){
   // Make a real MDMA project record and a real preferences record first.
   tap(9);tap(1);tap(1);level(2);
@@ -157,7 +168,8 @@ if(process.env.MDMA_FACTORY_SMOKE){
     process.exit(0);
   }
   const protectedTail=block(0xfa000,8192);
-  tap(1);capture('factory-confirm');
+  tap(8);tap(12);assert(level(.35)>.001,'Test expected the groove still playing');
+  tap(7);tap(1);capture('factory-confirm');
   x.fm1_key(3,1);level(.18);capture("factory-after-sel");x.fm1_key(3,0);level(3.8);capture("factory-after-reboot");
   for(const [at,n] of [[0xb1000,8192],[0xf4000,24576],[0xd2000,8192]])
     assert(block(at,n).every(b=>b===255),'MDMA user area not erased: '+at.toString(16));
@@ -196,6 +208,10 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
 if(process.env.MDMA_VOCAL_SEQ_SMOKE){
   turn(0,-3);
   const list=box(40,199);
+  const mix=area(8,195,224,40);
+  tap(2);level(.32);assert.notDeepEqual(mix,area(8,195,224,40));
+  tap(2);level(.32);assert.notDeepEqual(mix,area(8,195,224,40));
+  tap(2);level(.32);assert.deepEqual(mix,area(8,195,224,40));
   const sessionRows=area(6,40,228,36);
   const voiceCards=area(8,210,223,26);
   turn(0,2);assert.notDeepEqual(sessionRows,area(6,40,228,36));
@@ -246,7 +262,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   tap(13);tap(1);turn(0,1);tap(1);capture('vocal-ab');
   x.fm1_key(3,1);assert(level(.10)>.0001,'Applying text did not play the phrase');
   x.fm1_key(3,0);level(.8);assert(level(.2)<.0001);
-  turn(0,2);
+  turn(0,3);
 
   changeSkin();capture('classic-home');
   assert(mark().every(p=>!p),'Classic should have no skin icon');

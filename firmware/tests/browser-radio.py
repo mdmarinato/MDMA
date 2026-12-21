@@ -245,6 +245,17 @@ with sync_playwright() as playwright:
         assert len(block) == 8192
         samples = memoryview(block).cast("h")
         assert any(l > 7000 and r < -7000 for l, r in zip(samples[::2], samples[1::2]))
+        assert page.locator("#title").inner_text() == "stereo.wav"
+        command = "04P"
+        page.get_by_text("Paused on FM-1.", exact=True).wait_for()
+        stopped_pcm = []
+        page.on("request", lambda req: stopped_pcm.append(req.url) if req.url == origin+"pcm" else None)
+        page.wait_for_timeout(400)
+        assert not stopped_pcm, stopped_pcm
+        assert page.locator("#title").inner_text() == "stereo.wav"
+        with page.expect_request(lambda r: r.url == origin+"pcm" and any(r.post_data_buffer)):
+            command = "05R"
+        assert page.locator("#title").inner_text() == "stereo.wav"
         with page.expect_request(origin + "stop"):
             page.click("#stop")
         page.get_by_text("Stopped.", exact=True).wait_for()

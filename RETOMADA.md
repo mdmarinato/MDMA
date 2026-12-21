@@ -114,3 +114,13 @@ Test `mdma-0.9.9-panel-retest.fwsc`, 612,252 bytes, FM-1_63770001, SHA-256 `fec1
 - **Wi-Fi → Open Radio** enters the actual Radio page without a second login screen. OCT− returns to Wi-Fi without ending playback; ENV closes Radio and its code. Sample LOOP retains Level and Tone; KNOB3 and KNOB4 now edit existing low/high Sample EQ, centered at zero, with no new effects at defaults. For CHOP SEQ, the grid and hit, slice, pitch and level are exposed only in USER. FREE and DERIVE show their gate mode without the grid.
 - **Battery** adds USB host detection as a fallback when the charger detector does not report power. USB POWER alone never means charging. Retest data USB plug/unplug and a wall adapter separately on the physical FM-1; the percent is still an estimate. Confirm the per-city sound settings, paged LIST, Radio back path, and Sample EQ with actual audio.
 - Checks: 20/20 quick suites, offline package/reference checks and 9,785 host panel/help frames with no text overlaps. The host route checks cover EMPTY to Radio to Capture and back, USER hit edits, separate session EQ, and per-city modes. Native smoke tests are not a substitute for USB power or audio tests on the physical unit.
+
+
+## Current review checkpoint · 0.9.9-ne
+
+This supersedes the previous 0.9.9 panel candidate. Read [the compiled candidate review](docs/review-0.9.9-ne.md) and [the release direction](docs/direction-0.9.9-ne.md). Code and reports are saved on `fix/0.9.6-radio-display`. Do not merge/tag/publish before the exact candidate is physically accepted.
+
+- Build: `python3 firmware/build.py build --stage-release 0.9.9`. Two builds matched; local review filename `mdma-0.9.9-ne.fwsc`, 612,252 B, FM-1_63770001, SHA-256 `62fcd18b8bec5792a9514e0dc98b7a1c4d3fbe65266870e26a633c9e750ecfa2`. No firmware file is being sent with this review.
+- Vocal and Sample use a shared MIX / FX / EQ footer, keep playback mode separate, and retain focus during the short FX cycle. SAMPLE EMPTY opens Radio. Hold PLAY and tap HOME to pause or resume the current paired source without changing the page or groove.
+- Factory Reset now takes over local audio, USB monitoring/capture and wireless before storage preflight and erase. SAVE stops local session playback without deleting completed clips. An active radio stream blocks writes until paused; an idle listener does not. Both Reset Cities actions leave the separate Radio session alone.
+- Host checks, native routes, active-groove Factory Reset, unknown-sector refusal, Vocal LOOP save and browser pause/resume passed. Actual USB charging and active-radio endurance remain on the physical checklist. The existing public downloads and draft PR are unchanged.

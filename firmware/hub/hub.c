@@ -37,6 +37,7 @@ static uint32_t address,owner,last_ms,tick,denied_at;
 static unsigned permit;
 static uint32_t granted;
 static unsigned initialized,denied,command,serial;
+static uint8_t paused;
 static char pin[7],title[TITLE_MAX+1];
 /* A login, station change or close changes the display. Streaming
  * PCM and idle browser polls leave the display alone. */
@@ -153,10 +154,23 @@ void hub_command(unsigned choice)
         granted=plat_ms();
         return;
     }
+    paused=0;
     command=choice;
     serial=(serial+1)&255;
     hub_audio(0,0);
     title[0]=0;
+}
+
+int hub_paused(void){return paused;}
+int hub_play_toggle(void)
+{
+    if(!listener || !owner || !title[0])return 0;
+    paused=!paused;
+    command=paused?'P':'R';
+    serial=(serial+1)&255;
+    if(paused)hub_audio(0,0);
+    ++revision;
+    return paused?1:2;
 }
 
 /* Parse exactly one request. Require an explicit Content-Length for PCM.
@@ -288,13 +302,14 @@ static err_t reply(Client *c)
         }
         ++revision;
     }else if(c->route==TITLE){
+        paused=0;
         for(unsigned i=0;i<c->needed;i++){
             unsigned b=c->body[i];
             title[i]=b>=32 && b<=126?(char)b:'?';
         }
         title[c->needed]=0;
-    }else if(c->route==PCM)hub_audio(c->body,c->needed);
-    else if(c->route==STOP){hub_audio(0,0);title[0]=0;}
+    }else if(c->route==PCM && !paused)hub_audio(c->body,c->needed);
+    else if(c->route==STOP){paused=0;hub_audio(0,0);title[0]=0;}
     else if(c->route==SEARCH_RESULTS)save_search_results(c->body,c->needed);
     #define STATE_HEADER "HTTP/1.1 200 OK\r\nContent-Length: 8\r\nCache-Control: no-store\r\n"
     char msg[144]=STATE_HEADER;
@@ -323,7 +338,7 @@ static err_t reply(Client *c)
     *state++='\r';*state++='\n';
     state[0]=hex[serial>>4];
     state[1]=hex[serial&15];
-    state[2]='0'+command;
+    state[2]=command>9?command:'0'+command;
     for(unsigned i=0;i<5;i++)state[3+i]=hex[(appearance>>(16-4*i))&15];
     reset_request(c);
     if(tcp_write(pcb,msg,state+8-msg,TCP_WRITE_FLAG_COPY)!=ERR_OK)return finish(c,1);
@@ -433,7 +448,7 @@ void hub_close(void)
     memset(pin,0,sizeof pin);
     title[0]=0;
     hub_search_cancel();
-    owner=address=permit=0;
+    owner=address=permit=paused=0;
 }
 int hub_open(uint32_t ip)
 {
@@ -456,7 +471,7 @@ int hub_open(uint32_t ip)
     unsigned n=hub_random()%900000u+100000u;
     for(int i=5;i>=0;i--){pin[i]='0'+n%10;n/=10;}
     ++revision;
-    denied=serial=command=0;
+    denied=serial=command=paused=0;
     address=ip;
     tick=last_ms=plat_ms();
     return 0;
@@ -481,7 +496,7 @@ void hub_poll(uint32_t ip)
     if(owner && now-last_ms>6000u){
         hub_audio(0,0);
         ++revision;
-        owner=permit=0;
+        owner=permit=paused=0;
         hub_search_cancel();
         title[0]=0;
     }

@@ -86,7 +86,7 @@ static void panel_help(void)
             TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
             TIP("ALGORITHM","PLAYBACK MODE");
             TIP("PRESETS","CITY VOICE");
-            TIP("FX TAP / DOUBLE","EFFECTS / TOOLS");
+            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
             TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             break;
         }
@@ -101,7 +101,7 @@ static void panel_help(void)
             TIP("REC","OPEN CAPTURE");
             TIP("EDIT","OPEN SAMPLER");
             TIP("SEQ","FREE / DERIVE / USER");
-            TIP("FX TAP / DOUBLE","EFFECTS / TOOLS");
+            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
             TIP("SEL","MUTE / RESUME");
             TIP("K1-K4","LEVEL TONE LOW EQ HIGH EQ");
             TIP("HOLD FX + KNOBS","LIVE MASTER FX");

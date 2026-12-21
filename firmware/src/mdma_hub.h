@@ -22,6 +22,8 @@ int hub_open(uint32_t ip);
 void hub_close(void);
 void hub_poll(uint32_t ip);
 void hub_command(unsigned choice);
+int hub_play_toggle(void);
+int hub_paused(void);
 const char *hub_code(void);
 const char *hub_title(void);
 unsigned hub_revision(void);
@@ -45,4 +47,6 @@ static inline int hub_connected(void){return 0;}
 static inline const char *hub_code(void){return "";}
 static inline const char *hub_title(void){return "";}
 static inline void hub_command(unsigned choice){(void)choice;}
+static inline int hub_play_toggle(void){return 0;}
+static inline int hub_paused(void){return 0;}
 #endif

@@ -42,6 +42,12 @@ static int st_prog(uint32_t at,const void *p,uint32_t n){return mdma_network_pro
 #include "wifi_nets.h"
 static struct wn_store pending_record, saved_record;
 static int save_pending,save_error;
+void mdma_factory_network_stop(void)
+{
+    save_pending=save_error=0;
+    memset(&pending_record,0,sizeof pending_record);
+}
+
 /* Factory reset owns only the two native MDMA Wi-Fi/preferences slots.
  * An unrecognized sector blocks the reset before any erase is attempted. */
 static int wifi_factory_blank(uint32_t at)

@@ -131,7 +131,7 @@ static void panel_radio(uint16_t ink)
     panel_text(120,80,1,C_WHITE,ALIGN_CENTER,url);
     panel_text(111,99,1,PANEL_OFF,ALIGN_RIGHT,"CODE");
     panel_text(120,99,1,C_WHITE,ALIGN_LEFT,hub_code());
-    panel_text(120,127,1,ink,ALIGN_CENTER,net.audio==2?"PLAYING":net.audio==3?"BUFFERING":net.audio?"BUFFERING":
+    panel_text(120,127,1,ink,ALIGN_CENTER,hub_paused()?"PAUSED":net.audio==2?"PLAYING":net.audio==3?"BUFFERING":net.audio?"BUFFERING":
                hub_connected()?"PRESS PLAY IN BROWSER":"WAITING FOR BROWSER");
     panel_text(120,145,1,C_WHITE,ALIGN_CENTER,hub_title());
     panel_row(157,25,true,ink);

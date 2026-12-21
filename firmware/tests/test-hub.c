@@ -194,9 +194,20 @@ int main(void)
         assert(hub_revision()==visible);
         assert(strstr(response,i<1024?"\r\n\r\n012147F5":"\r\n\r\n0122FFA9") && blocks==i+1);
     }
+    assert(!hub_play_toggle()); /* No source title yet. */
+    n=snprintf(buf,sizeof buf,"POST /title HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 3\r\n\r\nFIP",hub_code());
+    request(buf,n);
+    assert(hub_play_toggle()==1 && hub_paused() && !strcmp(hub_title(),"FIP"));
+    n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8192\r\n\r\n",hub_code());
+    for(unsigned i=0;i<8192;i++)buf[n+i]=(char)i;
+    request(buf,n+8192);
+    assert(strstr(response,"\r\n\r\n02P2FFA9") && blocks==2048);
+    assert(hub_play_toggle()==2 && !hub_paused() && !strcmp(hub_title(),"FIP"));
+    request(buf,n+8192);
+    assert(strstr(response,"\r\n\r\n03R2FFA9") && blocks==2049);
     n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8193\r\n\r\n",hub_code());
     request(buf,n);
-    assert(!browser && strstr(response,"403") && blocks==2048);
+    assert(!browser && strstr(response,"403") && blocks==2049);
     now+=6100;
     hub_poll(LOCAL);
     assert(!hub_connected() && hub_active());

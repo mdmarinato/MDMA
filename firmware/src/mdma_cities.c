@@ -141,35 +141,54 @@ static void panel_factory_reset(void)
 }
 
 
-/* This operation is distinct from resetting the current city or all city
- * rows. Verify every user sector before erasing any. The next boot reloads
- * built-in defaults instead of writing the old RAM settings back. */
+/* A confirmed factory reset owns the transport until reboot. Let the
+ * radio state machines close in the foreground before accessing flash. */
+#ifdef MDMA_TARGET
+static bool factory_reset_pending;
+static uint32_t factory_reset_at;
+
 static void panel_factory_user_reset(void)
 {
-#ifdef MDMA_TARGET
-    if(safe_boot || !flash_ok){
-        panel_feedback("STORAGE UNAVAILABLE");
-        return;
-    }
+    if(safe_boot || !flash_ok){panel_feedback("STORAGE UNAVAILABLE");return;}
     if(qa_save_pending || mdma_store_pending(&groove_store)){
-        panel_feedback("WAIT FOR SAVE");
-        return;
+        panel_feedback("WAIT FOR SAVE");return;
     }
-    if(!quiet() || qa_running || take_active || fm1_in.notes){
-        panel_feedback("STOP PLAYBACK FIRST");
-        return;
-    }
-    if(mdma_usb_alt){
-        panel_feedback("STOP USB AUDIO FIRST");
-        return;
-    }
+    factory_reset_pending=true;
+    factory_reset_at=fm1_ms;
+    panel_quiet_city_change();
+    voice.gate=false;
+    vocal_beat_on=false;
+    vocal_send(SAY_STOP,0);
+    creative_action(CREATIVE_LIVE);
+    arp_on=false;arp_keys=0;
+    take_active=false;
+    mdma_usb_level=0;
+    capture_source=CAP_SILENT;
 #if MDMA_NETWORK
-    if(net.active || net.save>0 || hub_active() || mdma_bt_busy() ||
-       mdma_ble_enabled() || mdma_source_busy()){
-        panel_feedback("TURN OFF WIRELESS FIRST");
+    mdma_factory_network_stop();
+    mdma_network_disconnect();
+    if(net.active || plat_wifi_state()!=NET_OFF)plat_wifi_on(0);
+    net.active=false;net.save=0;
+    mdma_bt_enable(0);mdma_source_enable(0);mdma_ble_enable(0);
+#endif
+    panel_feedback("STOPPING AUDIO AND RADIOS");
+}
+
+static void panel_factory_reset_poll(void)
+{
+    const uint32_t elapsed=fm1_ms-factory_reset_at;
+#if MDMA_NETWORK
+    mdma_network_service(0);
+    if(plat_wifi_state()!=NET_OFF || mdma_bt_busy() || mdma_source_busy() || mdma_ble_enabled()){
+        if(elapsed<3000u)return;
+        factory_reset_pending=false;
+        panel_feedback("RADIO DID NOT STOP. RETRY");
         return;
     }
 #endif
+    if(elapsed<100u || (!quiet() && elapsed<1500u))return;
+    factory_reset_pending=false;
+    if(!quiet()){panel_feedback("AUDIO DID NOT STOP. RETRY");return;}
     uint32_t owned=0;
     for(unsigned i=0;i<10;i++){
         uint32_t seq;
@@ -209,7 +228,7 @@ static void panel_factory_user_reset(void)
 #endif
     creative_action(CREATIVE_CLEAR);
     fm1_reboot();
-#else
-    panel_feedback("RESET REQUIRES HARDWARE");
-#endif
 }
+#else
+static void panel_factory_user_reset(void){panel_feedback("RESET REQUIRES HARDWARE");}
+#endif

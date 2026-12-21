@@ -426,6 +426,14 @@ static void app_main(void)
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
         mdma_bt_poll();
         mdma_source_poll();
+        if(factory_reset_pending){
+            idle_ok=0;
+            panel_factory_reset_poll();
+            (void)fm1_input_edges(&rel);
+            panel_render();
+            fm1_wdt_feed();
+            continue;
+        }
         if(hub_active())hub_theme(panel_skin,city_palette(active_city)->accent);
         network_poll();
         display_save_poll();
@@ -552,11 +560,16 @@ static void app_main(void)
 
         b = fm1_input_edges(&rel);              /* buttons pressed since the last call (bit = button id) */
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
+        b=panel_radio_chord(b,rel);
         const bool save_requested = !qa_save_pending && panel_buttons(b, rel);
         qa_save_pending = (mdma_store_pending(&groove_store) && !background_save) || save_requested;
+        if(factory_reset_pending)continue;
         if (save_requested && groove_save_ready) {
             qa_running = 0;
             panel_set_layers(0);
+            vocal_beat_on=false;
+            vocal_send(SAY_STOP,0);
+            creative_action(CREATIVE_LIVE);
         }
 #else
         groove_buttons(b);

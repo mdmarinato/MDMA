@@ -409,8 +409,10 @@ static void panel_card(unsigned i,int x,int y)
     static const char *const sample_mix_labels[]={"LEVEL","TONE","LOW EQ","HIGH EQ"};
     const bool voice=!live && vocal_list() && !vocal_typing, clip=!live && sample_list();
     const bool session=voice || clip, tone=!session && !live && sound_bank();
-    const bool fx=!session && knob_bank==BANK_FX;
-    const bool eq=!live && (clip?i>=2:!voice && knob_bank==BANK_EQ);
+    const unsigned section=session?session_effect_bank():ADV_COUNT;
+    const bool strip=section!=ADV_COUNT;
+    const bool fx=knob_bank==BANK_FX;
+    const bool eq=!live && (strip?section==ADV_EQ:clip?i>=2:!voice && knob_bank==BANK_EQ);
     const bool pan=!session && knob_bank==BANK_MIX && i==MIX_PAN && !live;
     const bool lfo=!session && knob_bank==BANK_LFO && !live;
     const unsigned l=selected_layer;
@@ -422,10 +424,17 @@ static void panel_card(unsigned i,int x,int y)
         cv_rect(x,y+1,55,24,PANEL_ROW);
         panel_box(x,y+1,55,24,off?PANEL_DIM:colour);
     }
-    const char *label=live?gestures[i]:voice?vocal_labels[i]:clip?sample_mix_labels[i]:stage_label(i);
+    const char *label=live?gestures[i]:strip?router_label(section,i):voice?vocal_labels[i]:clip?sample_mix_labels[i]:stage_label(i);
     panel_text(x+27,y+10,1,off?PANEL_OFF:colour,ALIGN_CENTER,label);
     if(!session){reader_focus(i,true);reader_word(label);}
-    int amount=live?live_gesture[i]:voice?vocal_control[i]:clip?sample_mix_value(i):
+    int strip_value=0;
+    if(strip){
+        unsigned old=router_extra;
+        router_extra=1+(voice?POST_VOCAL:POST_SAMPLE);
+        strip_value=router_value(section,i);
+        router_extra=old;
+    }
+    int amount=live?live_gesture[i]:strip?strip_value:voice?vocal_control[i]:clip?sample_mix_value(i):
         tone?lead_edit_detent(*panel_voice_edits(),i):
         eq?(int)panel_eq[active_city][l][i]-EQ_FLAT:pan?values[i]-64:values[i];
     if(!session && !live && knob_bank==BANK_ENV){
@@ -496,8 +505,8 @@ static void panel_cards(void)
         const bool voice=vocal_list();
         const uint16_t ink=layer_ink[LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE)];
         panel_text(8,y,1,ink,ALIGN_LEFT,voice?"> VOCAL":"> SAMPLE");
-        panel_text(232,y,1,ink,ALIGN_RIGHT,voice?vocal_modes[vocal_mode]:
-            !creative_ready()?"SEL / REC: RADIO":creative_bar()?"LOOP":sample_modes[sample_pattern.mode]);
+        panel_text(232,y,1,ink,ALIGN_RIGHT,!voice && !creative_ready()?"SEL / REC: RADIO":
+            knob_bank<=BANK_EQ?bank_names[knob_bank]:"MIX");
     }else{
         if(knob_bank==BANK_COLOR)panel_text(8,y,1,C_WHITE,ALIGN_LEFT,"GLOBAL");
         else panel_footer(y,false);
@@ -623,6 +632,11 @@ static void panel_home(void)
     cv_rect(235,40,3,114,PANEL_DIM);
     cv_rect(235,first?125:40,3,29,panel_city_colour(active_city));
     panel_text(228,161,1,PANEL_OFF,ALIGN_RIGHT,first?"1-6  SELECT UP":"7+  SELECT DOWN");
+    if(first && (vocal_list() || shown_sample_ready)){
+        const bool voice=vocal_list();
+        panel_text(15,109,1,list_ink(LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE)),ALIGN_LEFT,
+            voice?vocal_modes[vocal_mode]:creative_bar()?"LOOP":sample_modes[sample_pattern.mode]);
+    }
     panel_cards();
 }
 
@@ -895,7 +909,7 @@ static void panel_save(void)
             save_kind?(save_action?backup:city):save_current_city?city:project_mode?"ENTIRE PROJECT":"ENTIRE SET");
         panel_text(120,119,2,accent,ALIGN_CENTER,save_confirm?question:"SAVING");
         panel_text(120,144,1,C_WHITE,ALIGN_CENTER,save_confirm?effect:
-            quiet()?"WRITING AND VERIFYING":"WAITING FOR SILENCE");
+            save_radio_streaming()?"PAUSE RADIO TO CONTINUE":quiet()?"WRITING AND VERIFYING":"WAITING FOR SILENCE");
         if(save_confirm)panel_confirm(false,accent);
         return;
     }
