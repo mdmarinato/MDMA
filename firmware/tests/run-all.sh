@@ -29,6 +29,8 @@ run_sanitized usb-playback
 run_sanitized capture
 run_sanitized deck
 run_sanitized input
+run_sanitized input-bt
+run_sanitized input-usb
 run_sanitized bluetooth
 run_sanitized wifi
 run_sanitized network-native
