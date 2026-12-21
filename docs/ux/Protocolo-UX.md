@@ -52,3 +52,12 @@ Ao retomar o PR #38, confira primeiro a [qualificação](../qualification.md), a
 | Rodada e hash | Tarefa e estado | Descoberta e repetição | ID e efeito no uso | Evidência | Próxima ação e responsável |
 | --- | --- | --- | --- | --- | --- |
 | A preencher | | | | | |
+
+## Rodada de consistência após a RC1
+
+Atue como músico em ensaio e faça uma passagem independente. Comece sem manual. Aprenda o controle em LIST e preveja o que vai acontecer antes de repetir em MAP e MIXER. Segure GLO, solte, tente novamente. Compare a tela, o som, o parâmetro realmente alterado e o foco de retorno. Registre a imagem pelo hash, o gesto, a primeira expectativa frustrada e a captura que sustenta a conclusão.
+
+1. Em cada skin, gire SELECT de SPARKS até VOCAL, SAMPLE e DRUMS e volte. Troque de vista com HOME em cada uma. Teste SAMPLE vazio e com áudio. Compare os quatro knobs do MIX com os respectivos controles de Tools. Teste o centro do pan e volume zero. Alterne SOUND por ENV nas duas camadas de sessão. Compare o comportamento de OCT em MIX e SOUND.
+2. Teste SEL e REC em cada vista. Verifique cancelamento, substituição e recuperação de MIX A e B. Confirme que apenas abrir o menu preserva a mixagem. Confira a primeira barra de METERS contra as oito seleções, inclusive em silêncio.
+3. Explore ARP, SEQ, escalas, Lab, Studio, FX, SAVE, Global, Advanced e Tools. Teste o retorno de uma confirmação sem gravar. Com dados descartáveis, confira rádio, rede, MIDI, Hub e Reader. Registre as dependências que faltaram. Separe leitura de código, evidência de painel, medição e ensaio físico.
+4. Entregue até três propostas por prioridade. Cada uma deve indicar o gesto afetado, a convenção que o músico aprendeu, a consequência da divergência e um teste de aceitação. Preserve diferenças intencionais entre edição de som e performance. O responsável pela integração deve justificar o que aceitou, adiou ou descartou.

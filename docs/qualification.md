@@ -2,7 +2,7 @@
 
 ## Current preview · partial qualification
 
-The [manifest](../firmware/preview.sha256) identifies `1a079c9d5929ecb9df70e1909391f2b564e16dc2f9eccbb1110ac59a3d3b9aae`. Reproduce with the PR #38 FM-1 preview build. Check the matching run and its evidence before using measurements. See the [audit log](ux/Auditoria-099.md) and [device checklist](hardware.md). Hardware validation is pending.
+The [manifest](../firmware/preview.sha256) identifies `8b9204444f5840f5f48512862abddc2f62584bf4cbba18342b53e0cd790f62bd`. Reproduce with the PR #38 FM-1 preview build. Check the matching run and its evidence before using measurements. The [RC1 audit](ux/Auditoria-099.md) covers the [frozen package](../downloads/v0.9.9-rc1/README.md). Use the [device checklist](hardware.md) and the eight-layer tour in the [user protocol](ux/Protocolo-UX.md) on this new build. Hardware validation is pending.
 
 ## Historical results for the previous image only
 
