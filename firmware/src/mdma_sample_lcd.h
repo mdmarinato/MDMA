@@ -58,5 +58,5 @@ static void panel_sample(uint16_t ink)
         reader_focus(k,false);
     }
     panel_hint(clear_armed?"OCT+ CONFIRM   OCT- CANCEL":panel_event?panel_event:
-        steps?"OCT+ HIT   SEQ SOUND   OCT- BACK":"EDIT PAGE  SEQ STEPS  OCT+ APPLY",PANEL_OFF);
+        steps?"ALGO MODE    OCT+ HIT    SEQ SOUND":"ALGO MODE    EDIT PAGE    OCT+ APPLY",PANEL_OFF);
 }
