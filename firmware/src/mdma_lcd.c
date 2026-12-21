@@ -90,6 +90,9 @@ static int panel_text(int x, int baseline, unsigned scale, uint16_t colour, unsi
 #ifdef MDMA_TEXT_BOUNDS
     MDMA_TEXT_BOUNDS(x,y,width,7*(int)scale,text);
 #endif
+    /* Accents can reach two rows above the glyph. Keep Reader and cursor semantics. */
+    if(baseline+cv_oy<0 || y+cv_oy-2*(int)scale>=(int)cv_h)
+        return x+width+(int)scale;
     for (; *text; ++text, x += 6 * (int)scale) {
         const unsigned letter = (uint8_t)*text;
         /* City names encode accents. Network names use literal ASCII. */

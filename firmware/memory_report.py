@@ -4,16 +4,42 @@
 import subprocess
 
 
+def check_buffers(addresses, sizes, sections):
+    """Check the static working sets used concurrently by the panel and audio."""
+    layout = {
+        "cv_px": (".pool", 240 * 80 * 2),
+        "clip_store": (".loop_audio", 20480),
+        "clip_second": (".pool", 20480),
+        "samples": (".pool", 12288 * 4),
+        "btr_pcm": (".pool", 8192 * 4),
+        "abuf": (".bss", 4096),
+        "mdma_usb_ring": (".bss", 4096),
+        "ua_ring": (".bss", 2048),
+    }
+    ranges = []
+    for name, (section, size) in layout.items():
+        if sections.get(name) != section or sizes.get(name) != size:
+            raise ValueError(f"Expected {name} in {section} with {size} bytes")
+        start = addresses[name]
+        ranges.append((start, start + size, name))
+    ranges.sort()
+    for current, following in zip(ranges, ranges[1:]):
+        if current[1] > following[0]:
+            raise ValueError(f"Overlapping buffers {current[2]} and {following[2]}")
+
+
 def measure(compiler, build):
     table = subprocess.check_output(
         [compiler / "common/bin/objdump", "-t", build / "dinghy.elf"], text=True)
-    addresses, sizes = {}, {}
+    addresses, sizes, sections = {}, {}, {}
     for line in table.splitlines():
         fields = line.split()
         if len(fields) >= 4 and fields[-3] in (".text", ".data", ".bss", ".pool", ".ram_text", ".loop_audio", "*ABS*"):
+            sections[fields[-1]] = fields[-3]
             addresses[fields[-1]] = int(fields[0], 16)
             sizes[fields[-1]] = int(fields[-2], 16)
 
+    check_buffers(addresses, sizes, sections)
     # Catch a host-only stub or a discarded radio interrupt handler before
     # promoting the package. Both mixers must be reachable in this same ELF.
     required = {"isr_bti_bt", "isr_bti_slot", "mdma_bt_mix", "mdma_network_mix", "hub_open", "hub_input", "mdma_network_idle", "mdma_radio_power_ready"}
