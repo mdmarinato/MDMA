@@ -14,7 +14,7 @@ Escopo de leitura da tag `v0.9.9` em `631b4bc`. Referências relativas a `firmwa
 | Após mais de 500 ms sem pulsos no laço principal, `qa_running` e `groove_enabled` vão a zero. A fonte permanece externa. F8 sozinho não rearma o transporte. A interface indica WAIT. | `dinghy.c:602–605,219–246`, `mdma_lcd.c:202`, `mdma_access.h:180–181` | Medir a parada do padrão separada das caudas e notas manuais. Distinguir Stop intencional de perda de sinal. Conferir o anúncio do Reader, que usa o BPM da cidade quando parado. |
 | O monitor calcula intervalos suavizados e observa chegadas na thread principal. O motor calcula BPM por divisão inteira de 60000 pelo tempo em ms de 24 intervalos, aceitando 250–1000 ms. | `mdma_midi_monitor.h:8–10,60–84`, `dinghy.c:240–246`, `mdma_qa.c:6` | A 132 BPM, 454 e 455 ms produzem 132 e 131. O valor anterior, inicialmente 132, pode persistir até completar a primeira janela. Medir o som em vez de inferir a fase pela tela. |
 
-Os testes existentes em `firmware/tests/test-midi.c:42–69` cobrem seleção de porta, tempo, pausas e bloqueio. `firmware/tests/test-integration.c:191–196` injeta ticks no motor. Essas verificações curtas não medem a deriva acústica de 30 minutos.
+Os testes existentes em `firmware/tests/test-midi.c:42–69` cobrem seleção de porta, pulsos, Stop/Continue e bloqueio durante SAVE. O watchdog nativo é conferido separadamente no emulador em [E7-CLOCK](rodadas/e7-clock.md). `firmware/tests/test-integration.c:191–196` injeta ticks no motor. Essas verificações curtas não medem a deriva acústica de 30 minutos.
 
 ## Cálculo reproduzível
 

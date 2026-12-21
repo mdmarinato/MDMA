@@ -427,6 +427,30 @@ function lights(){
   x.fm1_leds();level(.2);
   return Array.from(new Float32Array(x.memory.buffer,x.fm1_leds(),41));
 }
+if(process.env.MDMA_CLOCK_LOSS_SMOKE){
+  // UART MIDI is the TRS input, not USB. Select TRS from GLO > CLOCK.
+  tap(7);turn(1,-1);tap(7);
+  const pulse=()=>{x.fm1_midi(0xf8);level(.021)};
+  function pulses(){for(let i=0;i<24;i++)pulse()}
+  assert(lights()[12]<.02,'Selecting TRS started playback');
+  pulses();assert(lights()[12]<.02,'Clock pulses started playback without START');
+  x.fm1_midi(0xfa);pulses();
+  assert(lights()[12]>.04,'TRS START did not start playback');
+  // Observe before and after the watchdog without assuming that an
+  // audio sample window and the emulated timer advance at the same rate.
+  const lastPulse=x.fm1_ms();
+  level(.06);assert(lights()[12]>.04,'Transport stopped before 500 ms');
+  assert(x.fm1_ms()-lastPulse<475,'Early observation window exceeded');
+  level(.25);assert(lights()[12]<.02,'Transport did not stop after losing TRS clock');
+  pulses();assert(lights()[12]<.02,'Bare F8 restarted transport after loss');
+  x.fm1_midi(0xfb);pulses();
+  assert(lights()[12]>.04,'Explicit CONTINUE did not restart transport');
+  x.fm1_midi(0xfc);pulses();
+  assert(lights()[12]<.02,'Explicit STOP did not hold with ongoing clock');
+  assert(lights()[13]<.02,'Clock actions armed REC');
+  console.log('TRS pulses, timeout, bare F8, explicit CONTINUE/STOP and REC isolation passed.');
+  process.exit(0);
+}
 const idleLeds=lights();
 assert(idleLeds.slice(0,14).every(n=>n>0),'Missing button backlight');
 assert(idleLeds[8]>.04 && idleLeds[15]>.04,'HOME and INTRO should be bright');

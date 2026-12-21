@@ -5,7 +5,11 @@ import argparse
 import csv
 import json
 import math
+from pathlib import Path
 from statistics import mean
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 
 
 def read_events(rows, count):
@@ -68,6 +72,52 @@ def analyze(ref, fm, count, rate, offset):
             "segments": segments}
 
 
+def self_test_cli():
+    # 120 BPM at 48 kHz, with 480 frames of phase after channel calibration.
+    with TemporaryDirectory() as temp:
+        ref, fm = (Path(temp) / name for name in ("ref.csv", "fm1.csv"))
+        period = 24000
+        beats = range(1, 11)
+        clean = [(i, (i-1)*period) for i in beats]
+        take = [(i, (i-1)*period+580) for i in beats]
+
+        def write(path, rows):
+            with path.open("w", newline="", encoding="utf-8") as out:
+                writer = csv.writer(out)
+                writer.writerow(("beat", "frame"))
+                writer.writerows(rows)
+
+        def run(expected):
+            result = subprocess.run(
+                [sys.executable, __file__, ref, fm, "--rate", "48000", "--beats", "10", "--offset", "100"],
+                check=False, capture_output=True, text=True)
+            assert result.returncode == expected, result.stderr or result.stdout
+            if expected == 2:
+                assert not result.stdout and "strictly increasing" in result.stderr
+                return None
+            return json.loads(result.stdout)
+
+        write(ref, clean)
+        write(fm, take)
+        report = run(0)
+        assert report["paired_beats"] == 10 and report["initial_delay_ms"] == 10
+        assert report["segments"][0]["fit"]["drift_ms_per_min"] == 0
+        write(ref, clean[:7] + [(7, 6*period+1)] + clean[7:])
+        write(fm, [row for row in take if row[0] != 4])
+        report = run(1)
+        segments = report["segments"]
+        assert report["paired_beats"] == 8 and report["initial_delay_ms"] == 10
+        assert report["reference"] == {"missing": 0, "extra_by_beat": {"7": 1}}
+        assert report["fm1"] == {"missing": 1, "extra_by_beat": {}}
+        assert [(s["first_beat"], s["last_beat"]) for s in segments] == [(1, 3), (5, 6), (8, 10)]
+        assert segments[1]["fit"] is None
+        for fit in (segments[0]["fit"], segments[2]["fit"]):
+            assert fit["reference_bpm"] == fit["fm1_bpm"] == 120
+            assert fit["drift_ms_per_min"] == fit["residual_abs_max_ms"] == 0
+        write(ref, [(1, 10), (2, 9)])
+        run(2)
+
+
 def self_test():
     # 120 BPM at 44.1 kHz. Internal steps truncate to 5512 frames.
     header = ["beat", "frame"]
@@ -90,7 +140,8 @@ def self_test():
         except ValueError:
             continue
         raise AssertionError("Invalid timeline accepted")
-    print("T08 synthetic checks passed")
+    self_test_cli()
+    print("T08 synthetic checks passed (44.1 kHz analysis, 48 kHz CLI)")
 
 
 def main():

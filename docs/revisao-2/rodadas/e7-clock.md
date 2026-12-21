@@ -1,0 +1,10 @@
+# E7-CLOCK · analisador e perda de mestre
+
+Base funcional e imagem de desenvolvimento: `53591f6690e1f04127d9739cadcab09fb9e2a467b6dfaff0a0af5ad5d9edf207`. Esta rodada não mudou o firmware, transporte, política de mestre ou lançamento.
+
+- **HOST, passou:** `python3 tools/t08.py --self-test`. Conserva a tomada sintética de 30 minutos a 44,1 kHz. O novo ensaio percorre a CLI com dois CSV a 48 kHz, 10 tempos e offset de 100 frames: resultado limpo 0 e atraso de 10 ms; tempo 4 ausente no FM-1 e duplicação do tempo 7 na referência resultam em saída 1, oito pares e segmentos 1–3, 5–6 e 8–10. O segmento curto não tem ajuste. Os segmentos longos têm 120 BPM, sem deriva ou resíduo. Frames decrescentes são rejeitados com saída 2. O analisador recebe ataques indexados, não os pulsos F8 brutos.
+- **EMU, passou:** `MDMA_CLOCK_LOSS_SMOKE=1 node --single-threaded firmware/tests/test-lcd.mjs "$EMU_DIR" build/mdma-0.9.9-rc2.fwsc`. Em GLO → CLOCK, selecionar TRS. Injetar 24 pulsos F8 por tempo no UART. Nada toca só com F8; START acende PLAY, a pausa curta o conserva, a pausa longa o apaga. F8 isolado não retoma; CONTINUE explícito retoma; STOP prevalece sobre pulsos subsequentes e REC continua apagado. Não é medição do limiar exato, da fase de retomada, nem de USB físico.
+- **Alternativa de Labs:** manter a parada da imagem atual. Antes de considerar manter o tempo no relógio local, distinguir perda do mestre de STOP deliberado, indicar o estado no LCD e Reader, e exigir retorno explícito sem salto. Não adotar por inferência a partir de um ensaio sintético.
+- **FM-1, não testado:** deriva acústica, fase, latência e rotas USB/TRS em T08. O [caderno da bancada](../clock.md#t08--caderno-para-a-bancada) continua sendo o próximo ensaio físico.
+
+A prova de transporte não fecha E1-MIDI: notas, perda de origem, MIDI Learn e foco têm critérios próprios.

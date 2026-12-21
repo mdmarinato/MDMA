@@ -67,7 +67,7 @@ Cada linha tem um critério de saída. O primeiro ID elegível por ambiente apar
 | E5-MIDI | HOST | ABERTO | - | fm1-labs | Prova isolada de um encoder e um WAV. T03 por mapeamento, sem alterar o som local inadvertidamente. | - |
 | E5-LINK | FM1 | ABERTO | E3-DECK,E5-MIDI | fm1-labs | T03–T05 e T09 por cabo e plataforma. Negociar sessão, medir 100 eventos por condição e rejeitar comandos vencidos. | - |
 | E6-STUDIO | HOST | ABERTO | E5-LINK | fm1-labs | Player, cue, biblioteca, mídia ausente, gravação e looper em incrementos. Verificar reabertura e custo por pista. | - |
-| E7-CLOCK | HOST | ABERTO | - | fm1-labs | Validar analisador e política de perda de mestre sem alterar transporte por inferência. Documentar alternativa e teste com pulsos. | - |
+| E7-CLOCK | HOST | PASSOU | - | fm1-labs | Validar analisador e política de perda de mestre sem alterar transporte por inferência. Documentar alternativa e teste com pulsos. | docs/revisao-2/rodadas/e7-clock.md |
 | E7-SET | FM1 | ABERTO | E3-DECK,E4-LOCAL,E5-LINK,E6-STUDIO,E7-CLOCK | fm1-labs | Com confirmação do músico, T08 por 30 minutos e ensaio FOLLOW e TRANSFORM. Remover o telefone e desfazer cada decisão. | - |
 | E8-LABS | REVISAO | ABERTO | E7-SET | fm1-cycle | Avaliar por recurso, ligado e desligado, com revisão independente, reversão e decisão sobre RETRO opcional. | - |
 <!-- fila-fim -->
