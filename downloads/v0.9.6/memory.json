@@ -1,8 +1,8 @@
 {
-  "sha256": "98805e7a69e6929796c48cf3db67e762b17114c1ac666a493c938384249ff51f",
+  "sha256": "974dff18e104c33a0fcbc387e753358babef8cba836a08e4c6bc61759f76668e",
   "regions": {
     "Application": {
-      "bytes": 466336,
+      "bytes": 468216,
       "limit": 581564
     },
     "RAM code": {
@@ -10,7 +10,7 @@
       "limit": 24576
     },
     "Data and BSS": {
-      "bytes": 97760,
+      "bytes": 94480,
       "limit": 98304
     },
     "Pool": {
@@ -50,7 +50,7 @@
       "load_rows.wire": 4072,
       "stored_rows": 4564,
       "project_work": 4564,
-      "panel_delete_city.state": 4564,
+      "sessions": 1280,
       "history": 2520,
       "mdma_backup_service.snapshot": 4072,
       "groove_autosave.work": 4072
