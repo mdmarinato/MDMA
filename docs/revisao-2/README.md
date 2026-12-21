@@ -100,3 +100,18 @@ The previous exact audit skipped the first 84 blocks per key. A one-sample chang
 Same-image repeatability on FM-1 Emu with the verified development image `a40333f6146348cc89e78d69f5fb5fde914c8eaa376a2611373a98a3e8808e22` at each of 60 and 100 MHz produced 363,520 identical stereo frames for play and 406,528 for six. Total 1,540,096. The live regression at 100 MHz recorded 1,380 blocks, zero overruns and a worst block of 3,402.17 µs. All 21 quick tests and make check passed. Only host tools changed.
 
 Next, run T09 with disposable takes and T10 with Reader on hardware before promoting Stable. Keep INPUT in Labs until the isolated take can be replayed with the phone disconnected.
+
+### Take recovery and device kit · 0190b2e
+
+Use `make device-kit` on the PR branch. Copy the resulting `build/mdma-device-kit.zip` to a separate folder. Check SHA256SUMS before using the internal FM-1 image. Save results in a copy of device-template.csv. The 29 rows start untested. Use disposable material, independent power, low monitor gain and separate stereo recording. Stop on feedback or unexpected project changes. Do not install this image as a public update.
+
+- **Sampler on device firmware.** On 69cdd14, starving the network after 15 frames of a replacement block could leave 241 frames silent (5.46 ms at 44.1 kHz). The mixer now resumes the old take at the first missing frame. Idle playback also avoids repeated writes to phase and priming state. Host T09 matched three full 44,100-frame stereo cycles with Radio muted, including cancellation before the downbeat, explicit disconnection and natural starvation. Check audible recovery with real inserts and active Radio separately.
+- **Labs only.** 3f09f55 ramps DECK over 64 frames. In the opposite-polarity test the maximum change fell from 64,000 to 1,000 sample units per frame. 95352aa tests isolated BT and USB snapshots after conversion, two replay cycles after disconnection and 1,542 interrupted replacements. These short synthetic banks hold 5,120 stereo frames each. The device sampler still records network audio. The hardware sheet excludes the host prototypes.
+- **Reproduce.** Run `make quick TESTS="creative network-native deck input capture exact"`. Save the verified image from 69cdd14 before rebuilding. Run the exact comparisons above using that file as reference. 8ebe9ad checks both measured channels for finite energy and rejects short measured blocks. Startup remains outside this check.
+
+| FM-1 Emu, 40 s stress | Worst block | Margin | Experimental goal | Overruns | Exact play + six |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 60 MHz | 4,809.88 µs | 17.11% | 25% | 0 / 6,891 | 770,048 identical frames |
+| 100 MHz | 3,383.79 µs | 41.69% | 45% | 0 / 6,891 | 770,048 identical frames |
+
+The candidate SHA-256 is `a7524bbe4828c170ec2bd59a9030174c647db9351e8154f042d36fb1e1a61ccb`. Application and RAM sizes stayed unchanged. The previous 60 MHz peak was 4,795.54 µs. Neither margin reached its goal. Profile dense FX at 60 MHz before changing DSP. The emulated internal mix does not test network recovery, RF latency or stack peaks.
