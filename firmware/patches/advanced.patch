@@ -340,6 +340,17 @@ index 6e1ed89..052ce5c 100644
      for (off = 0; off < len; off += 256u) {
          uint32_t n = len - off > 256u ? 256u : len - off;
          if ((rc = st_prog(base + ST_PAYLOAD_OFF + off, st_buf + off, n)) != 0)
+@@ -427,7 +449,10 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
+ #else
+     h.crc = st_crc32(st_buf, len);
+ #endif
+     h.rsv[0] = h.rsv[1] = 0xFFFFFFFFu;
++#ifdef MDMA_STARTUP_WORD
++    h.rsv[0] = MDMA_STARTUP_WORD;
++#endif
+     h.hcrc = st_crc32(&h, sizeof h - 4u);
+     if ((rc = st_prog(base, &h, sizeof h)) != 0)       /* the commit record, last */
+         return rc;
 diff --git a/src/device/unity.c b/src/device/unity.c
 index 2bad0e7..485b661 100644
 --- a/src/device/unity.c

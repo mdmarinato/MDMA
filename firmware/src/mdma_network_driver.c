@@ -28,6 +28,10 @@ int mdma_network_program(uint32_t,const void *,uint32_t);
 enum { OBJ_WIFI=3, OBJ_NOBJ=4 };
 #define APP_STORE_MAP {0,0,0,0xD2000u}
 #define APP_STORE_BOUNCE 1
+/* One CRC-covered header word, outside the network and city payloads.
+ * All ordinary station writes preserve the last committed preference. */
+static uint32_t startup_word=0xffffffffu;
+#define MDMA_STARTUP_WORD startup_word
 #include "../device/storage.c"
 static int st_read(uint32_t at,void *dst,uint32_t n){return mdma_radio_read(at,dst,n);}
 static int st_erase(uint32_t at){return mdma_network_erase(at);}
@@ -35,6 +39,37 @@ static int st_prog(uint32_t at,const void *p,uint32_t n){return mdma_network_pro
 #include "wifi_nets.h"
 static struct wn_store pending_record, saved_record;
 static int save_pending,save_error;
+#define DISPLAY_TAG 0x44535000u
+int mdma_startup_load(void)
+{
+    st_hdr_t h;
+    mdma_store_read_failed=0;
+    int slot=st_current(OBJ_WIFI,&h);
+    if(mdma_store_read_failed)return -1;
+    startup_word=slot>=0?h.rsv[0]:0xffffffffu;
+    return (startup_word&~511u)==DISPLAY_TAG?(int)(startup_word&511u):512;
+}
+
+/* Run only when idle. Reuse the existing A/B transaction, copy the
+ * exact current payload and commit the updated header last. */
+int mdma_startup_save(int value)
+{
+    if(save_pending || save_error || (unsigned)value>511u)return -1;
+    st_hdr_t h;
+    struct wn_store raw;
+    mdma_store_read_failed=0;
+    int slot=st_current(OBJ_WIFI,&h);
+    if(mdma_store_read_failed)return -1;
+    if(slot<0)wn_reset(&raw);
+    else if(h.len!=sizeof raw || st_load(OBJ_WIFI,&raw,sizeof raw)!=(int)sizeof raw ||
+            mdma_store_read_failed)return -1;
+    uint32_t old=startup_word;
+    startup_word=DISPLAY_TAG|(unsigned)value;
+    int rc=st_save(OBJ_WIFI,&raw,sizeof raw);
+    memset(&raw,0,sizeof raw);
+    if(rc)startup_word=old;
+    return rc;
+}
 static int net_load(uint32_t obj,void *dst,uint32_t n)
 {
     if(obj!=OBJ_WIFI || n!=sizeof saved_record)return -1;

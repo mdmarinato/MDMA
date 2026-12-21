@@ -6,6 +6,8 @@
 #include <stdio.h>
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_EXTRA, OBJ_NOBJ };
 #define APP_STORE_MAP {0xD4000u,0xDC000u,0xDA000u,0xD8000u}
+static uint32_t intro_word=0xffffffffu;
+#define MDMA_STARTUP_WORD intro_word
 #include "storage.c"
 
 static uint8_t flash[1u<<20];
@@ -86,5 +88,16 @@ int main(void)
     assert(!st_save(OBJ_EXTRA,bank,sizeof bank));
     assert(st_load(OBJ_EXTRA,loaded,sizeof loaded)==sizeof loaded);
     assert(!memcmp(loaded,bank,sizeof bank));
+    st_hdr_t h;
+    intro_word=0x4453512bu;
+    for(int i=0;i<5;i++){
+        cut=i;
+        assert(st_save(OBJ_EXTRA,bank,sizeof bank)!=0);
+        cut=-1;
+        assert(st_current(OBJ_EXTRA,&h)>=0 && h.rsv[0]==0xffffffffu);
+    }
+    assert(!st_save(OBJ_EXTRA,bank,sizeof bank));
+    assert(st_current(OBJ_EXTRA,&h)>=0 && h.rsv[0]==intro_word);
+    assert(st_load(OBJ_EXTRA,loaded,sizeof loaded)==sizeof loaded && !memcmp(bank,loaded,sizeof bank));
     puts("Advanced settings blocked foreign sectors and read failures, then recovered interrupted writes.");
 }
