@@ -1,8 +1,8 @@
 {
-  "sha256": "974dff18e104c33a0fcbc387e753358babef8cba836a08e4c6bc61759f76668e",
+  "sha256": "ecaa6ef13ac8a30b6bee732f5a35057b11112d40c9c9f7741a9b049195121531",
   "regions": {
     "Application": {
-      "bytes": 468216,
+      "bytes": 473556,
       "limit": 581564
     },
     "RAM code": {
@@ -10,11 +10,11 @@
       "limit": 24576
     },
     "Data and BSS": {
-      "bytes": 94480,
+      "bytes": 94992,
       "limit": 98304
     },
     "Pool": {
-      "bytes": 342836,
+      "bytes": 342964,
       "limit": 344064
     }
   },
@@ -47,13 +47,14 @@
     },
     "Storage": {
       "groove_store": 8244,
-      "load_rows.wire": 4072,
+      "storage_wire": 4072,
       "stored_rows": 4564,
       "project_work": 4564,
-      "sessions": 1280,
+      "sessions": 1472,
       "history": 2520,
       "mdma_backup_service.snapshot": 4072,
-      "groove_autosave.work": 4072
+      "post_state": 3232,
+      "scene_fx": 1024
     },
     "Scope capture": {
       "scope": 1036,
