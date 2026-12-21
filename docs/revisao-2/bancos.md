@@ -14,7 +14,25 @@ Com um take pronto, pressione REC, confira a confirmação e pressione REC novam
 
 **P3 e P4** — [USB](../../firmware/tests/test-usb-playback.c) cobre suspensão e reenumeração no host. [T08](clock.md) mede ataques indexados. LINK completo, gravação física de 30 minutos e FOLLOW ainda dependem de validação.
 
-## Memória estática medida pelo linker
+## Checkpoints do PR 41
+
+| Commit | Mudança | Pool livre |
+| --- | --- | ---: |
+| `1b0bec6` | Dois bancos, seis blocos de rede, LCD em duas faixas | 7.228 B |
+| `95aeddd` | Três faixas de 80 linhas e espelhamento com endereços absolutos | 45.628 B |
+| `a2ecca0` | Recorte antecipado de texto e formas, verificação dos buffers no ELF | 45.628 B |
+
+O [registro atual](evidencias/faixas.json) usa `1b0bec6` como referência direta. O nome interno do arquivo permanece igual. Identifique as imagens pelo SHA-256. Para reproduzir o A/B, compile `1b0bec6` em uma pasta separada com `make build` e use o arquivo gerado como primeiro argumento de firmware em compare-audio.mjs. Confira o hash de referência antes de medir.
+
+As 158 capturas do painel coincidiram byte a byte com as de `1b0bec6` em ambas as versões de três faixas. Executar `make panel` com o mesmo EMU_DIR em cada checkout e comparar as pastas de cada hash em build/panel com `diff -qr`.
+
+Os quatro testes play e six em 60 e 100 MHz reproduziram 1.411.072 frames estéreo idênticos. Em 40 segundos por clock, o pior bloco passou de 4.799,42 para 4.795,54 µs a 60 MHz e de 3.406,88 para 3.383,75 µs a 100 MHz. Zero estouros em 13.782 blocos. As margens de 17,36% e 41,69% ficam abaixo das metas experimentais de 25% e 45%. Uma execução por cenário não demonstra ganho sustentado de CPU. Medir também latência de tela no FM-1 com áudio, transporte e espelhamento ativos.
+
+A aplicação ocupa 496.548 B, o pool 298.436 B. Dados, pilhas reservadas e região do primeiro LOOP mantêm os mesmos tamanhos. A tela usa 38.400 B para 240 × 80 pixels RGB565. Cada faixa contém duas transferências DMA e cinco linhas de blocos de espelhamento. O recorte de texto conserva o avanço do cursor, os acentos e a fala. A cópia de uma foto de descanso de até 124 × 124 pixels cabe na área reutilizada.
+
+O [verificador de memória](../../firmware/memory_report.py) exige seção, tamanho e ausência de sobreposição entre oito buffers. Contraprovas com bancos sobrepostos, canvas maior e buffer de áudio na seção incorreta foram rejeitadas. Manter alocação estática. Não reduzir pilhas sem medir os picos físicos. Preservar as filas simultâneas de rede, Bluetooth e USB, os dados de salvamento e ambas as codificações de áudio. Não há necessidade de um alocador dinâmico ou de reduzir as cores.
+
+## Histórico de memória de 1b0bec6
 
 | Região em bytes | Beta | Revisão 2 | Livre na Revisão 2 |
 | --- | ---: | ---: | ---: |
@@ -27,7 +45,7 @@ O [LCD](../../firmware/src/mdma_lcd.c) reutiliza 76.800 B para duas faixas RGB56
 
 Dos 38.400 B liberados, o segundo banco ocupa 20.480 B e a [fila estéreo](../../firmware/src/mdma_network_listen.h) recebe mais 16.384 B. Sobram 1.536 B adicionais. A capacidade passa de quatro para seis blocos HTTP de 2.048 frames. A partida continua em 4.096 frames para HTTP e 2.048 para UDP. A fila maior pode aumentar o atraso durante rajadas. Ao lotar, rejeita o bloco novo inteiro. A rede não garante entrega. O pico das pilhas e o tempo extra de desenho no LCD físico continuam pendentes.
 
-## Evidência reproduzível
+## Evidência de 1b0bec6 e comparação com a beta
 
 Usar [dependências do projeto](../build.md) e os hashes do [FM-1 Emu](evidencias/emulador.json). Em uma pasta de desenvolvimento, obter a imagem pública em `build/base` e conferir seu hash antes de comparar.
 

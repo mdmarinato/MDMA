@@ -63,3 +63,4 @@ Acrescente uma entrada por rodada ao final deste arquivo. Atualize o estado no t
 - Investigação E0–E8 a partir de `206e8b9` — escopo de leitura e testes sem mudança de código. [Resultados](investigacao.md), [medições reproduzíveis](medicoes.md) e [auditoria independente](auditoria.md). Priorizar 09a, 09b e 10a. Aguardam decisão a recuperação do take e os limites de carga. Nenhuma expansão liberada.
 - Revisão sobre `e397300` — [T09 e estado musical](investigacao.md#t09--preservar-o-estado-musical). Separar transporte ativo de SOLO. Decidir a política de take único após 09a, 09b e 10a. Sem validação física nova.
 - PR 41 — [bancos e medições](bancos.md). Próxima bancada T09 e T10 no FM-1. Validar a rede antes de ativar novas fontes.
+- Checkpoints `95aeddd` e `a2ecca0` — [três faixas e alocação estática](bancos.md#checkpoints-do-pr-41). Salvar cada avanço validado em um commit no PR 41 e atualizar o registro com resultado, limite e próximo teste.
