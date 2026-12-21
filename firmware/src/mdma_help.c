@@ -145,7 +145,7 @@ static void panel_help(void)
         TIP("GLO","GO BACK");
         break;
     case PAGE_MIX_TOOLS:
-        title="MIX MENU";
+        title="MIX.MENU";
         TIP("SELECT","CHOOSE TOOL");
         TIP("OCT+","CONFIRM");
         TIP("OCT-","BACK TO MIXER");
@@ -214,10 +214,22 @@ static void panel_help(void)
             TIP("ENV","CLOSE RADIO LOGIN");
             TIP("UDP AUDIO","SEND FROM COMPUTER");
         }else if(advanced_row==ADV_RADIO){
-            TIP("OCT+",hub_active()?"SEND CHOICE":"START LOCAL PAGE");
+            if(radio_screen==RADIO_KEYBOARD){
+                TIP("SELECT","CHOOSE CHARACTER");
+                TIP("OCT+","INSERT CHARACTER");
+                TIP("SEL","SEARCH");
+                TIP("ENV / REC","DELETE OR CLEAR");
+            }else if(radio_screen==RADIO_RESULTS){
+                TIP("SELECT","CHOOSE STATION");
+                TIP("OCT+","PLAY THE CHOSEN RESULT");
+                TIP("OCT-","RETURN TO SEARCH");
+            }else{
+                TIP("OCT+",hub_active()?"SEND CHOICE OR SEARCH":"START LOCAL PAGE");
             TIP("BROWSER","ENTER DISPLAY CODE");
             TIP("SELECT","STATION OR BACKUP");
+            TIP("KNOB1","RADIO VOLUME 0 TO 100%");
             TIP("ENV","CLOSE RADIO");
+            }
         }else if(advanced_row==ADV_USB){
             TIP("KNOB 1","USB PLAYBACK LEVEL");
             TIP("KNOB 2","USB RECORD SOURCE");
