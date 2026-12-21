@@ -1,6 +1,6 @@
 # MDMA source and licenses
 
-[0.9.6 test source](https://github.com/mdmarinato/MDMA/tree/62b3aec1608df891f9dd2e9c142e5fec4f1f2284) · [0.9.5 checkpoint](../downloads/v0.9.5/README.md) · [Stable 0.8.5](../downloads/v0.8.5/README.md)
+[0.9.9 Beta source](https://github.com/mdmarinato/MDMA/tree/v0.9.9) · [0.9.6 test source](https://github.com/mdmarinato/MDMA/tree/62b3aec1608df891f9dd2e9c142e5fec4f1f2284) · [0.9.5 checkpoint](../downloads/v0.9.5/README.md) · [Stable 0.8.5](../downloads/v0.8.5/README.md)
 
 The new vocal synth and moving logo use local code and the project's splash artwork. The display protocols interoperate with [FM1Mirror](https://github.com/davidpryan/FM1Mirror), [Big Screen for Android](https://github.com/pfkellogg/fm1-big-screen-android) and the [fm1-base mirror](https://github.com/charlesvestal/fm1-base/blob/290bd39f75600e425d662f7c448562bc080bf5a1/device/mirror.c). Those client applications are separate downloads.
 
@@ -20,7 +20,7 @@ These releases use [Dinghy ea1b6bf](https://github.com/zvenson/dinghy/tree/ea1b6
 
 Use the tagged source when reproducing a public package. Version 0.9.2 links components from the [pinned radio platform](../firmware/notices/README.md) into the instrument. The [0.8.6-rc1 test firmware](../downloads/v0.8.6-rc1/README.md) adds the router, network stack and decoders. It has [additional licenses and notices](../firmware/notices/README.md).
 
-## 0.9.6 credits
+## Credits through 0.9.9 Beta
 
 - **Instrument and editor** — [mdmarinato](https://github.com/mdmarinato), built on [Dinghy](https://github.com/zvenson/dinghy). The updated display initialization follows Dinghy 0.6.1 and Jake Handy’s work on the panel sequence.
 - **Audio and connectivity** — [maxravedj’s Audio Router](https://github.com/maxravedj/fm1-audio-router), Charles Vestal’s fm1-base and [FM-1 Radio](https://github.com/charlesvestal/fm1-radio), Henri David’s Optimist radio stacks and the lwIP contributors. See [component revisions and licenses](../firmware/notices/README.md) for the SBC decoder, platform and loader credits.

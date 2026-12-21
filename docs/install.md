@@ -2,7 +2,17 @@
 
 [0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Verification](qualification.md)
 
-For the beta, compare the local file with the [0.9.9 digest](../firmware/preview.sha256) and use the [hardware checklist](hardware.md). The two checksums below apply only to the archived test.
+## Verify 0.9.9 Beta
+
+**[0.9.9 Beta · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) · [Physical test checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
+
+[Back up your cities](backup.md). Compare the result with the **mdma-0.9.9.fwsc** line in SHA256SUMS. The RC1 uses the same filename with a different digest. Stop if the values differ.
+
+- PowerShell — `Get-FileHash .\mdma-0.9.9.fwsc -Algorithm SHA256`
+- macOS — `shasum -a 256 mdma-0.9.9.fwsc`
+- Linux — `sha256sum mdma-0.9.9.fwsc`
+
+The full manifest checks all five downloads. [Install over USB](#install-over-usb) after verifying the firmware.
 
 ## Archived test MDMA 0.9.6
 
@@ -22,6 +32,8 @@ e1b55ea4e83e6e8497cc0db83047c2beabab35c6b5a607b40cbf171c652f018d  backup.html
 [Back up your cities](backup.md) before updating. Keep the original JSON and previous firmware. CITY BACKUP is stored separately. If you are upgrading from 0.6.2, read the [reset warning](backup.md#reset-warning-for-062).
 
 ## Verify the download
+
+These commands are for 0.8.5 only.
 
 Save the firmware and SHA256SUMS in the same folder. Open a terminal there. Run the command for your system.
 
@@ -62,10 +74,8 @@ Use `Get-FileHash .\MDMA-City-Designer-0.8.5.html` in PowerShell, `shasum -a 256
 
 ## Install over USB
 
-For the 0.9.6 test, use the file above in place of the stable package in step 2.
-
 1. Connect the FM-1 over USB and open the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/mdma).
-2. Check the version shown by the Hub. If its catalog still lists an earlier release, choose the verified `mdma-0.8.5.fwsc` file from GitHub in the updater. Stop if the target version differs.
+2. Select the verified local file for your version (`mdma-0.9.9.fwsc` for the beta or `mdma-0.8.5.fwsc` for the previous stable build). Confirm the FM-1 target and version before writing.
 3. After installation, check for the USB product name `MDMA FM-1` and updater ID `FM-1_63770001`.
 
 A key press or encoder turn skips the startup animation. Check the [device checklist](hardware.md) after installing.
