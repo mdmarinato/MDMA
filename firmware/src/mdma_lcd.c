@@ -254,7 +254,7 @@ static void panel_header(const char *title, uint16_t colour)
 {
     reader_begin(title);
     /* Keep full names in Reader and the menus. Only shorten the LCD heading. */
-    if(page==PAGE_ADVANCED && !advanced_fx_menu && (!advanced_detail || help_visible))title="ADV";
+    if(page==PAGE_ADVANCED && !advanced_fx_menu && !advanced_detail)title="ADV";
     if(page==PAGE_LAB && lab_tab==LAB_ENV && (!tool_menu || help_visible))title="ENV";
     if(!help_visible && (page==PAGE_HOME || page==PAGE_MIX || page==PAGE_STAGE ||
                          page==PAGE_ADVANCED || page==PAGE_MIDI ||
@@ -991,7 +991,7 @@ static void meter_column(unsigned layer,int x,int y)
 static void panel_mix_page(void)
 {
     panel_header(mix_calibration?"ENCODERS":"MIXER",display_palette->accent);
-    panel_play_context(mix_calibration?"REC BACK":sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":"SEL MENU");
+    panel_play_context(mix_calibration?"REC BACK":(vocal_list() || sample_list())?"SEL MENU":sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":"SEL MENU");
     if(mix_calibration){
         panel_footer(51,false);
         panel_text(14,92,1,PANEL_OFF,ALIGN_LEFT,"KNOB");

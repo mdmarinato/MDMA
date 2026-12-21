@@ -1395,11 +1395,18 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     /* Preserve focus across HOME. MAP and MIXER own their SEL/REC shortcuts. */
     const bool view_key=b==(1u<<BTN_HOME) || ((page==PAGE_STAGE || page==PAGE_MIX) &&
         (b==(1u<<BTN_SEL) || b==(1u<<BTN_REC)));
+    if(session_layer && (b==(1u<<BTN_OCT_UP) || b==(1u<<BTN_OCT_DOWN)) && knob_bank==BANK_SOUND){
+        const unsigned row=vocal_list()?LAYER_COUNT:LAYER_COUNT+1;
+        const unsigned next=list_layer(panel_cycle(row,b==(1u<<BTN_OCT_UP)?1:-1,LIST_COUNT));
+        if(next<LAYER_COUNT)panel_select_layer(next);
+        else {vocal_focus=next==LAYER_COUNT+POST_VOCAL;sample_focus=!vocal_focus;}
+        panel_show();return false;
+    }
     if(session_layer && b==(1u<<BTN_ENV)){
         select_bank(knob_bank==BANK_SOUND?BANK_MIX:BANK_SOUND);
         return false;
     }
-    if(!vocal_list())vocal_focus=false;
+    if(!vocal_list() && page!=PAGE_MIX_TOOLS)vocal_focus=false;
     if(vocal_list() && b && !view_key){
         if(b==edit_key || b==(1u<<BTN_REC)){page=PAGE_HOME;stage_enabled=false;vocal_edit();return false;}
         if(b==(1u<<BTN_SEQ)){
@@ -1416,7 +1423,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         }
         router_extra=2;vocal_focus=false;panel_show();
     }
-    if(!sample_list())sample_focus=false;
+    if(!sample_list() && page!=PAGE_MIX_TOOLS)sample_focus=false;
     if(sample_list() && b && !view_key){
         if(!creative_ready()){
             if(b==(1u<<BTN_SEL) || b==(1u<<BTN_REC) || b==edit_key){

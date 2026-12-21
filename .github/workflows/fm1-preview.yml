@@ -108,6 +108,8 @@ jobs:
           tour(3,'?',13,'?',3);tour(6,'?',4,'?',5,'?');
           tour('tools',[0,4],1,'?',[0,1],[0,1]);
           tour('adv',[0,7],1,[2,1],[0,1],'?',0);tour('adv',[0,2],1,'?',13,'?',0);
+          tour('tools',[0,6],1,'?',[0,1],[0,1],[0,1],[0,1],[0,1],[0,1],[0,1],[0,1]);
+          boot();level(4);tap(9);tap(1);shot();help();tap(0);shot();
           JS
           node firmware/tests/session.mjs "$EMU_DIR" build/mdma-0.9.9.fwsc build/user
           python3 - <<'PY'
@@ -115,7 +117,7 @@ jobs:
           from pathlib import Path
           import base64,io
           for p in sorted(Path('build/user').glob('*.ppm')):
-              if 51 <= int(p.stem[-3:]) <= 154: continue
+              if 51 <= int(p.stem[-3:]) <= 154 and int(p.stem[-3:]) not in (64,100,114,122): continue
               b=io.BytesIO()
               Image.open(p).save(b,'PNG')
               print('LCD'+p.stem[-3:]+'='+base64.b64encode(b.getvalue()).decode())

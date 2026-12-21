@@ -195,7 +195,7 @@ static void panel_help(void)
         TIP("POWER OFF","CLEARS BOTH MIXES");
         break;
     case PAGE_ADVANCED:
-        title=advanced_fx_menu?"TOOLS":"ADVANCED";
+        title=advanced_detail?advanced_heading():advanced_fx_menu?"TOOLS":"ADVANCED";
         if(advanced_detail && advanced_row==ADV_MONITOR){
             title="MONITOR";
             TIP("SELECT","CHOOSE REPORT");
@@ -331,12 +331,13 @@ static void panel_help(void)
             }else if(!hub_active()){
                 TIP("OCT+",net.state==NET_CONNECTED && net.ip?"START RADIO":"OPEN WI-FI");
                 TIP("PHONE OR PC","SAME PRIVATE NETWORK");
+                TIP("KNOB 1","RADIO VOLUME 0 TO 100%");
                 TIP("REC","OPEN CAPTURE");
             }else{
                 TIP("OCT+","SEND CHOICE OR SEARCH");
                 TIP("BROWSER","ENTER DISPLAY CODE");
                 TIP("SELECT","STATION OR BACKUP");
-                TIP("KNOB1","RADIO VOLUME 0 TO 100%");
+                TIP("KNOB 1","RADIO VOLUME 0 TO 100%");
                 if(hub_connected())TIP("PLAY + HOME","PAUSE / RESUME RADIO");
                 TIP("REC","OPEN CAPTURE");
                 TIP("ENV","CLOSE RADIO");
