@@ -8,7 +8,7 @@ jobs:
   package:
     if: github.event.pull_request.number == 38
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -28,3 +28,58 @@ jobs:
             build/memory.json
       - name: Compare with recorded preview
         run: cd build && sha256sum -c ../firmware/preview.sha256
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: 59842cab93571ad73a763165e5e730c0c946f928
+          path: build/emu
+          persist-credentials: false
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          bash build/emu/web/build.sh
+          echo "EMU_DIR=$PWD/build/emu/web/dist" >> "$GITHUB_ENV"
+      - name: First use
+        run: |
+          sed '/^function changeSkin/,$d' firmware/tests/test-lcd.mjs > firmware/tests/session.mjs
+          cat >> firmware/tests/session.mjs <<'JS'
+          level(4);
+          let i=0;
+          function shot(){level(.18);capture(String(++i).padStart(2,'0'))}
+          function help(){x.fm1_key(7,1);level(2);shot();x.fm1_key(7,0);shot()}
+          shot();tap(8);shot();help();
+          for(const keys of [[30],[30,34],[1],[30],[0]]){
+            for(const k of keys)x.fm1_key(k,1);
+            console.log('RMS',keys,level(.35));shot();
+            for(const k of keys)x.fm1_key(k,0);
+            level(.2);
+          }
+          turn(2,1);shot();help();turn(0,1);shot();tap(30);shot();tap(8);shot();
+          tap(12);shot();tap(12);shot();turn(0,1);shot();help();tap(3);shot();help();
+          JS
+          node firmware/tests/session.mjs "$EMU_DIR" build/mdma-0.9.9.fwsc build/user
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import base64,io
+          for p in sorted(Path('build/user').glob('*.ppm')):
+              b=io.BytesIO()
+              Image.open(p).save(b,'PNG')
+              print('LCD'+p.stem[-2:]+'='+base64.b64encode(b.getvalue()).decode())
+          PY
+      - name: Panel
+        run: make panel
+      - name: Audio and migration
+        if: success() || failure()
+        run: make bench && make report
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fm1-evidence-${{ github.run_id }}
+          retention-days: 7
+          path: |
+            build/user
+            build/panel
+            build/bench
