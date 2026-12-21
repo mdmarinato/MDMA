@@ -78,14 +78,15 @@ readme = (root / "README.md").read_text()
 download = f"https://github.com/mdmarinato/MDMA/releases/download/v{version}/{filename}"
 if f"({download})" not in readme:
     errors.append(f"README.md: missing official {version} download")
-urls = re.findall(r"\((https://joakimeriksson.github.io/fm1-emu/\?[^)]+)\)", readme)
+build_guide = (root / "docs/build.md").read_text()
+urls = re.findall(r"\((https://joakimeriksson.github.io/fm1-emu/\?[^)]+)\)", build_guide)
 query = parse_qs(urlsplit(urls[0]).query) if len(urls) == 1 else {}
 if query.get("name") != [f"MDMA {version}"]:
-    errors.append(f"README.md: expected MDMA {version} in the emulator")
+    errors.append(f"docs/build.md: expected MDMA {version} in the emulator")
 pin = re.fullmatch(r"https://raw\.githubusercontent\.com/mdmarinato/MDMA/([a-f0-9]{40})/"
                    + re.escape(image), query.get("package", [""])[0])
 if not pin or query.get("mhz") != ["100"]:
-    errors.append("README.md: expected one pinned FM-1 Emu link to the firmware at 100 MHz")
+    errors.append("docs/build.md: expected one pinned FM-1 Emu link to the firmware at 100 MHz")
 else:
     check_pin(pin[1], image)
 

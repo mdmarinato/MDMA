@@ -22,8 +22,8 @@ With the layers off, press PLAY/STOP for drums and bass. Turn the SELECT encoder
 
 [Controls](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md) · [Screens](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/screens.md) · [Software checks](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/qualification.md) · [Pending FM-1 hardware checks](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/hardware.md)
 
-## Optional tools
+## City Designer
 
-[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [City Designer digest](https://github.com/mdmarinato/MDMA/blob/e402f3f5c1f88faec970f5e9af7732e8f4442f92/docs/install.md#verify-city-designer) · [Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F247981dcddcd6500cc3b448b61ee31ad5dfc1d7b%2Fdownloads%2Fv0.8.5%2Fmdma-0.8.5.fwsc&name=MDMA%200.8.5&mhz=100)
+[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [City Designer digest](https://github.com/mdmarinato/MDMA/blob/e402f3f5c1f88faec970f5e9af7732e8f4442f92/docs/install.md#verify-city-designer)
 
 [Source](https://github.com/mdmarinato/MDMA/tree/v0.8.5) · [Build](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/build.md) · [GPL-3.0-only](https://github.com/mdmarinato/MDMA/blob/v0.8.5/LICENSE) · [Platform notices](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md)
