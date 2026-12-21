@@ -32,13 +32,23 @@ function measure(label,seconds){
   if(editing || overruns || blocks<seconds*170)process.exitCode=1;
 }
 function render(sec,measure=false){
-  let energy=0;
+  let left=0,right=0;
   for(let i=0;i<sec*44100;i+=128){
     const n=x.fm1_render(128,50000000);
     if(x.fm1_halted())throw Error('halted');
-    if(measure)for(const sample of new Float32Array(x.memory.buffer,x.fm1_out_l(),n))energy+=sample*sample;
+    if(!measure)continue;
+    if(n!==128)throw Error('short measured block at frame '+i);
+    const l=new Float32Array(x.memory.buffer,x.fm1_out_l(),n);
+    const r=new Float32Array(x.memory.buffer,x.fm1_out_r(),n);
+    for(let j=0;j<n;j++){
+      left+=l[j]*l[j];
+      right+=r[j]*r[j];
+    }
   }
-  if(measure && (!Number.isFinite(energy) || energy<=0))throw Error('invalid or silent output');
+  if(measure){
+    for(const [channel,energy] of [['L',left],['R',right]])
+      if(!Number.isFinite(energy) || energy<=0)throw Error('invalid or silent output on '+channel);
+  }
 }
 render(1.5);
 function tap(key){x.fm1_key(key,1);render(.12);x.fm1_key(key,0);render(.12)}
