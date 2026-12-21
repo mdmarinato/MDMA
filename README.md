@@ -17,6 +17,10 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 | --- | --- | --- |
 | [![Prisma layer list](docs/screens/prisma-home.png)](docs/controls.md) | [![Map with layer positions](docs/screens/prisma-map.png)](docs/screens.md) | [![Six mixer channels](docs/screens/prisma-mixer.png)](docs/performance.md) |
 
+## Testing 0.9.6
+
+The [0.9.6 test firmware](https://github.com/mdmarinato/MDMA/pull/36) adds Vocal, Sample, Radio, Bluetooth and USB accessibility. Connect [FM-1 Reader](https://charlesvestal.github.io/fm1-reader/) over USB MIDI for spoken controls. [Guia em português](https://github.com/mdmarinato/MDMA/blob/release/0.9.5/docs/leitor-pt-BR.md) · [Credits](https://github.com/mdmarinato/MDMA/blob/release/0.9.5/docs/licenses.md)
+
 ## First groove
 
 1. Press **HOME** to reach LIST. Turn **PRESETS** to choose a city.
@@ -34,13 +38,13 @@ Play six layers, switch drum scenes and shape sounds live on the M-VAVE FM-1. Pr
 | Edit and restore cities | [Backup and restore](docs/backup.md) · [Studio and projects](docs/production.md) |
 | Check compatibility | [Physical FM-1 checklist](docs/hardware.md) · [Software results](docs/qualification.md) |
 
-## Optional tools
+## City Designer
 
-[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [Verify the editor](docs/install.md#verify-city-designer) · [Play in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F247981dcddcd6500cc3b448b61ee31ad5dfc1d7b%2Fdownloads%2Fv0.8.5%2Fmdma-0.8.5.fwsc&name=MDMA%200.8.5&mhz=100)
+[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [Verify the editor](docs/install.md#verify-city-designer)
 
 ## Development
 
-Run `make resume` for the current status, `make check` to verify downloads and guides, and `make quick` for offline tests.
+[Start a development branch](.github/CONTRIBUTING.md#start-a-development-branch). Run `make resume` for the current status, `make check` to verify downloads and guides, and `make quick` for offline tests.
 
 [Build and test](docs/build.md) · [Source layout](docs/build.md#source-layout) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
 

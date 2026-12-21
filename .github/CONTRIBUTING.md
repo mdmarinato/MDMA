@@ -4,6 +4,18 @@
 
 For documentation changes, stage new files and run `make check` and `git diff --cached --check` from the repository root.
 
+## Start a development branch
+
+Use a clean checkout. Keep any work in progress on its own branch. Replace `feature/my-change` with a short name for the change.
+
+```sh
+git status --short
+git fetch origin main
+git switch --no-track -c feature/my-change origin/main
+```
+
+Follow the developer setup linked above. Use the repository's `.editorconfig` and keep formatting changes limited to the files you edit. Before opening a pull request, run the relevant tests and check the staged changes with `git diff --cached --check`.
+
 ## Report a problem or suggest a feature
 
 Use [Discussions](https://github.com/mdmarinato/MDMA/discussions) for questions about installation, controls and live performance. For unexpected behavior, [open a firmware bug report](https://github.com/mdmarinato/MDMA/issues/new?template=bug_report.md) with your firmware version, starting view and the shortest steps to reproduce the issue.
