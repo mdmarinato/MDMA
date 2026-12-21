@@ -55,7 +55,7 @@ async function capture(file, six, enabled=false) {
   let pcm;
   if(option==='live'){
     // First second is identical. Hold through help, sweep all four controls,
-    // release EDIT, then leave two seconds for the returns to decay.
+    // release FX, then leave two seconds for the returns to decay.
     const mem=Buffer.from(x.memory.buffer);
     const timer=Buffer.from('0b111da942a711f7','hex');
     let at=-1,mark=-1;
@@ -65,9 +65,9 @@ async function capture(file, six, enabled=false) {
     mem.writeUInt32LE(0,mark+8);
     pcm=new Float32Array(8*345*256);
     for(let second=0;second<8;second++){
-      if(second===1)x.fm1_key(6,1);
+      if(second===1)x.fm1_key(2,1);
       if(enabled && second>=2 && second<6)x.fm1_enc(second,[-20,16,20,9][second-2]);
-      if(second===6)x.fm1_key(6,0);
+      if(second===6)x.fm1_key(2,0);
       pcm.set(render(345,true),second*345*256);
     }
     const end=Buffer.from(x.memory.buffer);

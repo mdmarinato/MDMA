@@ -43,7 +43,7 @@ function render(sec,measure=false){
 render(1.5);
 function tap(key){x.fm1_key(key,1);render(.12);x.fm1_key(key,0);render(.12)}
 if(mode!=='dry'){
-  tap(2);tap(2);
+  tap(2);render(.4);tap(2);
   for(let layer=0;layer<6;++layer){
     for(let k=2;k<=5;++k){x.fm1_enc(k,k%2?-3:3);render(.2)}
     x.fm1_enc(0,1);render(.2);
@@ -106,7 +106,7 @@ if(mode==='studio' || mode==='city'){
     x.fm1_key(14,0);render(.1);x.fm1_enc(0,1);render(.2);
   }
   if(mode==='stress'){
-    tap(11);tap(2);tap(2); // Leave SEQ and select FX.
+    tap(11);tap(2);render(.4);tap(2); // Leave SEQ and select FX.
     for(let i=0;i<6;i++){
       for(let k=2;k<=5;k++)for(let turn=0;turn<4;turn++){x.fm1_enc(k,40);render(.13)}
       x.fm1_enc(0,1);render(.15);

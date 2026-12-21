@@ -34,7 +34,7 @@ static void lab_scope(uint16_t ink)
         cv_rect(22,y,206*peak[c]/32768,6,peak[c]>=32767?layer_ink[0]:ink);
     }
     panel_text(12,232,1,PANEL_OFF,ALIGN_LEFT,"STEP");
-    panel_text(78,232,1,PANEL_OFF,ALIGN_LEFT,"SEL BACK");
+    panel_text(71,232,1,PANEL_OFF,ALIGN_LEFT,"FULL MIX");
     lab_value(57,232,groove_enabled?(panel_drum_position&15u)+1:0,1,C_WHITE);
     panel_text(228,232,1,ink,ALIGN_RIGHT,"86 HZ - 11.6 KHZ");
 }
@@ -107,8 +107,8 @@ static void panel_tool_menu(void)
         bool chosen=tool_choice==i;
         panel_row(y,26,chosen,ink);
         char n[]={(char)('1'+i),0};
-        if(chosen && prisma)soft_rect(12,y+4,20,18,ink);
-        panel_text(22,y+16,1,chosen?(prisma?C_BLACK:ink):PANEL_OFF,ALIGN_CENTER,n);
+        if(chosen && panel_skin!=SKIN_CLASSIC)soft_rect(12,y+4,20,18,ink);
+        panel_text(22,y+16,1,chosen?(panel_skin!=SKIN_CLASSIC?C_BLACK:ink):PANEL_OFF,ALIGN_CENTER,n);
         panel_text(45,y+11,1,chosen?ink:C_WHITE,ALIGN_LEFT,lab_names[i]);
         panel_text(45,y+23,1,PANEL_OFF,ALIGN_LEFT,hint[i]);
         if(i==lab_tab)cv_rect(214,y+11,6,6,ink);
@@ -133,7 +133,7 @@ static void studio_draw(uint16_t ink)
         "LEAD CYCLE","DENSITY","ACCENT","PLUCK REPLY",
         "BASS CYCLE","GLIDE","BASS BODY","LEAD TRIANGLE"};
     static const char *const groups[]={"DUCK","DYNAMICS","ENERGY","HUMANIZE","MAP",
-        "MASTER","SWING","EUCLIDEAN","RHYTHM / EFFECTS","COLOR","SPACE","OUTPUT","PHRASE","BASS / SYNTH"};
+        "MASTER","SWING","EUCLIDEAN","RHYTHM / FX","COLOR","SPACE","OUTPUT","PHRASE","BASS / SYNTH"};
     _Static_assert(sizeof groups/sizeof *groups==STUDIO_COUNT/4,"missing Studio page");
     panel_text(12,58,2,ink,ALIGN_LEFT,groups[studio_page]);
     lab_value(227,58,studio_page+1,2,C_WHITE);
@@ -156,7 +156,7 @@ static void studio_draw(uint16_t ink)
     }
     if((studio_page==PHRASE_MODE/4 || studio_page==BASS_CYCLE/4) && studio[studio_page*4]>=4)
         panel_hint(project_mode?"SAVED CITY CYCLES NEED MDMA 0.8.5":"CITY CYCLE RESETS ON POWER OFF",PANEL_OFF);
-    else if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK   K1-4 ADJUST   SEL BACK",PANEL_OFF);
+    else if(studio_page!=ENERGY_INTRO/4)panel_hint("SELECT BANK  KNOBS 1-4 EDIT  SEL BACK",PANEL_OFF);
     else{
         panel_text(120,213,1,ink,ALIGN_CENTER,"EXTRA HATS AND PERCUSSION");
         panel_text(120,229,1,PANEL_OFF,ALIGN_CENTER,"ALL LAYERS  FILTER / REVERB / DRIVE");
@@ -200,13 +200,13 @@ static void panel_lab(void)
     const uint16_t ink=lab_tab==LAB_STUDIO?display_palette->accent:layer_ink[l];
     if(tool_menu){panel_tool_menu();return;}
     panel_header(lab_names[lab_tab],ink);
-    if(lab_tab<=LAB_ENV)panel_context(layer_label[l],ink);
+    if(lab_uses_layer())panel_context(layer_label[l],ink);
     if(lab_tab==LAB_STUDIO){panel_context("GLOBAL",PANEL_OFF);studio_draw(ink);return;}
     if(lab_tab==LAB_LIVE){live_draw(ink);return;}
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
     if(lab_tab==LAB_SYSTEM){lab_system(ink);return;}
     if(lab_tab==LAB_MATRIX){
-        panel_hint("SELECT SLOT   OCT +/- LAYER   SEL BACK",PANEL_OFF);
+        panel_hint("SELECT SLOT   OCT- OCT+ LAYER",PANEL_OFF);
         panel_text(14,58,1,PANEL_OFF,ALIGN_LEFT,"FROM");
         panel_text(75,58,1,PANEL_OFF,ALIGN_LEFT,"TO");
         panel_text(171,58,1,PANEL_OFF,ALIGN_RIGHT,"DEPTH");
@@ -262,7 +262,7 @@ static void panel_lab(void)
             panel_text(x+6,y+13,1,i==lab_pitch?C_BLACK:ink,ALIGN_LEFT,note_names[i]);
             lab_value(x+43,y+36,cents[i],2,i==lab_pitch?C_BLACK:C_WHITE);
         }
-        panel_hint("SELECT NOTE   K1 CENTS   SEL BACK",PANEL_OFF);
+        panel_hint("GLOBAL TUNING   KNOB 1 CENTS",PANEL_OFF);
     }
     if(lab_tab==LAB_GROUPS){
         for(unsigned i=0;i<4;i++){
@@ -273,7 +273,7 @@ static void panel_lab(void)
             if(!(mask&64u))panel_text(216,y,1,PANEL_OFF,ALIGN_RIGHT,"EMPTY");
             else for(unsigned k=0;k<6;k++)cv_rect(106+k*19,y-9,14,9,mask&(1u<<k)?PANEL_DIM:ink);
         }
-        panel_hint(panel_event?panel_event:"K1 RIGHT SAVE   LEFT CLEAR   K2 LOAD",PANEL_OFF);
+        panel_hint(panel_event?panel_event:"DRUMS    KNOB 1 STORE    KNOB 2 LOAD",PANEL_OFF);
         for(unsigned k=0;k<6;k++){
             char name[3]={drum_names[k][0],drum_names[k][1],0};
             panel_text(113+19*k,54,1,ink,ALIGN_CENTER,name);

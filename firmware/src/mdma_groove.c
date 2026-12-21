@@ -1,4 +1,15 @@
 #include <stdbool.h>
+#include "mdma_scenes.h"
+#ifdef MDMA_PANEL_LCD
+#define MDMA_VOCAL_INSERT
+static int post_begin(unsigned);
+static void post_frame(unsigned,int *,int *);
+static int vocal_post_tail(void);
+#include "mdma_vocal.h"
+#endif
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+#include "mdma_sample.h"
+#endif
 /* SPDX-License-Identifier: GPL-3.0-only */
 typedef struct {
     uint16_t hit[6];
@@ -51,6 +62,7 @@ static uint8_t layer_variation[CITY_COUNT][LAYER_COUNT];
 static void select_scene(unsigned city,unsigned scene)
 {
     groove_edits[city].scene=scene;
+    if(flow_mode)++flow_restart;
 }
 static uint8_t layer_origin[CITY_COUNT][LAYER_COUNT] = {
     {0,0,0,0,0,0}, {1,1,1,1,1,1}, {2,2,2,2,2,2}
@@ -62,6 +74,15 @@ static volatile uint32_t city_lead_home[CITY_COUNT], city_lead_borrowed[CITY_COU
 static volatile uint32_t city_ghost_time_q12[CITY_COUNT], lead_recall_serial;
 static volatile int32_t city_ghost_offset[CITY_COUNT];
 static uint8_t city_tonic[CITY_COUNT], city_major[CITY_COUNT], city_swing[CITY_COUNT] = {10, 14, 12};
+/* Global performance controls override the live engine only. Legacy
+ * city values stay round-trippable in projects and older firmware. */
+#ifdef MDMA_PANEL_LCD
+static volatile uint8_t global_swing=10;
+static uint8_t global_release;
+#define LIVE_SETTING(global,legacy) (global)
+#else
+#define LIVE_SETTING(global,legacy) (legacy)
+#endif
 static volatile unsigned queued_city = CITY_COUNT, playing_city;
 static volatile uint32_t city_switch_serial;
 static volatile bool mix_break;
@@ -101,7 +122,7 @@ static void groove_publish(void)
     layer_patterns = patterns;
     layer_origins_command = origins;
     harmonic_controls = city_tonic[active_city] | (uint32_t)city_major[active_city] << 4 |
-                        (uint32_t)city_swing[active_city] << 8;
+                        (uint32_t)LIVE_SETTING(global_swing,city_swing[active_city]) << 8;
     groove_command = e->bpm | (uint32_t)e->scene << 8 | (uint32_t)e->variation << 10 |
                      (uint32_t)e->drum << 13 | (uint32_t)e->bass << 20;
 }
@@ -136,6 +157,15 @@ static unsigned groove_pitch(unsigned semitone)
 #include "mdma_timbres.h"
 static unsigned voice_bank[6];
 #include "mdma_qa.c"
+#ifdef MDMA_PANEL_LCD
+#include "mdma_session_fx.h"
+static int vocal_post_tail(void)
+{
+    if(post_state[POST_VOCAL].tail)return 1;
+    if(post_peak[POST_VOCAL])post_peak[POST_VOCAL]=post_peak[POST_VOCAL]*15u/16;
+    return 0;
+}
+#endif
 #include "mdma_scope.c"
 #include "mdma_lead.c"
 #include "mdma_voice.c"
@@ -235,6 +265,24 @@ static void audio_budget(uint32_t used,uint32_t n)
     }
 }
 
+#ifdef MDMA_PANEL_LCD
+/* Measure post-delivery peaks only while the stereo meters are visible. */
+static volatile bool router_meter_active;
+static volatile unsigned router_peak[2];
+static void router_measure(const int32_t *pcm,uint32_t frames)
+{
+    unsigned peak[2]={router_peak[0]*15u>>4,router_peak[1]*15u>>4};
+    for(uint32_t i=0;i<frames;++i){
+        for(unsigned c=0;c<2;++c){
+            int32_t sample=*pcm++;
+            unsigned magnitude=sample<0?0u-(unsigned)sample:(unsigned)sample;
+            if(magnitude>peak[c])peak[c]=magnitude;
+        }
+    }
+    for(unsigned c=0;c<2;++c)router_peak[c]=peak[c]>32768u?32768u:peak[c];
+}
+#endif
+
 static void groove_audio(int32_t *out, uint32_t n, bool manual)
 {
 #ifdef MDMA_PANEL_LCD
@@ -247,6 +295,11 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     if (queued_city == CITY_COUNT) playing_city = active_city;
     voice_edits(playing_city);
     unsigned enabled=groove_enabled;
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+    const bool solo_sample=sample_pattern.solo && !qa_source;
+#else
+    const bool solo_sample=false;
+#endif
 #ifdef MDMA_PANEL_LCD
     bool audition=preview_kit();
     if(audition && (qa_source && !qa_running)){
@@ -285,7 +338,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     }
     manual |= key_gate[3]!=0;
     unsigned drum_vol = (cfg >> 13) & 127u, bass_vol = (cfg >> 20) & 127u;
-    if (!enabled && !manual_bass_inc && !external) early_lanes=groove_remaining=groove_step=groove_bar=0;
+    if (!enabled && !solo_sample && !manual_bass_inc && !external) early_lanes=groove_remaining=groove_step=groove_bar=0;
     drum_mute_tails();
     if(!(enabled&1u) || (rolling&drum_mutes)){
         for(unsigned lane=0;lane<6;lane++)if(!(enabled&1u) || drum_muted(lane)){
@@ -349,7 +402,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             }
         }
 #endif
-        if (step_due && (enabled || manual_bass_inc || external)) {
+        if (step_due && (enabled || solo_sample || manual_bass_inc || external)) {
             elapsed=0;
             if (external) ++consumed_ticks;
             if (!groove_step) {
@@ -366,6 +419,12 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 }
                 pattern_city = playing_city;
                 if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
+                static SceneFlow flow;
+                if((enabled || solo_sample || external)
+#ifdef MDMA_PANEL_LCD
+                   && !audition
+#endif
+                )current_scene=flow_next(&flow,groove_bar,pattern_city,current_scene);
                 const unsigned group=scene_mutes[current_scene];
                 if((group&64u)
 #ifdef MDMA_PANEL_LCD
@@ -403,7 +462,19 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             const GroovePattern *drums = &groove_patterns[city_pattern_bank(pattern_origin(origins, 0))][current_scene][drum_variation];
             const GroovePattern *bass = &groove_patterns[city_pattern_bank(pattern_origin(origins, 1))][0][bass_variation];
 #ifdef MDMA_PANEL_LCD
+            if(vocal_beat_on && vocal_mode==VOCAL_BEAT && (enabled || (external && running)
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+                || solo_sample
+#endif
+                ) && (vocal_steps>>groove_step&1u))vocal_at=i+1;
             panel_drum_position = ((current_scene + 4u * drum_variation) << 4) | groove_step;
+#endif
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+            if((sample_pattern.mode || !groove_step) && (enabled || solo_sample || (external && running))){
+                unsigned slot=current_scene+4u*drum_variation;
+                creative_step(i,groove_step,pattern_city,current_scene,
+                              drums->hit[0]^live_mask(pattern_city,0,slot),bass->accent);
+            }
 #endif
             const uint16_t bit = (uint16_t)(1u << groove_step);
             if (enabled & 1u) {
@@ -580,7 +651,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             (external || !groove_remaining || (groove_remaining>=4 &&
             !(groove_remaining>706 && groove_remaining<710)));
         const unsigned frames=batch?4:1;
-        if ((enabled || manual_bass_inc) && !external) groove_remaining-=frames;
+        if ((enabled || solo_sample || manual_bass_inc) && !external) groove_remaining-=frames;
         if (stage && (!was_stage || !(stage_clock & 127u))) {
             const unsigned step=(16u*groove_bar+groove_step-1u)&31u;
             const uint32_t phase=(step<<27)+(uint32_t)(((elapsed<step_frames?elapsed:step_frames)*32768u/step_frames)<<12);
@@ -730,6 +801,8 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     }
     delivery(out,n);
 #ifdef MDMA_PANEL_LCD
+    vocal_render(out,n);
+    if(router_meter_active)router_measure(out,n);
     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer) {
         const unsigned decay = (panel_pcm_peaks[layer] * 15u) >> 4;
         panel_pcm_peaks[layer] = decay > meter_peaks[layer] ? decay : meter_peaks[layer];

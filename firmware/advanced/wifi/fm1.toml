@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+name = "MDMAWIFI"
+id_prefix = "FM-1_639"
+usb_product = "MDMA Wi-Fi"
+usb_manufacturer = "mdmarinato"
+font_trim = true
+ble = true
+ble_stack = "own"
+ble_diag = false
+ble_central = false
+wifi = true
+wifi_stack = "own"
+ram_runtime = true
+usb_audio_in = true
+usb_audio_out = false
+usb_console = false
+licence = "MPL-2.0"
+ram_code_allow = ["ble_app_midi_pop", "ble_app_midi_peek", "ble_poll", "fm1_ble_rf_exec", "fm1_rfc_txlo_search", "own_udp_rx", "own_rx", "wt_vm_187",
+    "wifi_ip_rx_frame", "wifi_ip_dhcp_start", "wifi_sta_rx_eapol"]

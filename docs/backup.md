@@ -1,10 +1,14 @@
 # City Designer, backups and restore
 
+[0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Verification](qualification.md)
+
+**Public archive 0.9.6** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html). Project formats remain compatible with 0.8.5. Wi-Fi credentials, Global preferences, Sample and Vocal session data and FX scene overrides stay outside project exports.
+
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 
-**0.8.5.** City cycles use PHR3. Keep your original JSON and follow [the downgrade procedure](production.md#city-cycles) before reinstalling 0.8.2. An older readable city backup remains available when the newer copy has invalid city data. Writes to that pair remain blocked. A committed deletion still takes precedence.
+**0.9.6.** City cycles use PHR3. Keep your original JSON and follow [the downgrade procedure](production.md#city-cycles) before reinstalling 0.8.2. An older readable city backup remains available when the newer copy has invalid city data. Writes to that pair remain blocked. A committed deletion still takes precedence.
 
-**Save formats.** 0.8.5 starts new sets in MGR7. Older files keep their format in the editor. On the FM-1, opening an MGR6 save pauses autosave until you confirm MAIN SAVE → ALL CITIES. MGR6 preserves 16 shared step records. Its extra 48 slots are temporary. [MGR7 project mode](production.md#step-memory-and-migration) stores up to 64 records and the Studio and performance tool settings. Keep a separate MGR6 copy for older firmware.
+**Save formats.** 0.9.6 starts new sets in MGR7. Older files keep their format in the editor. On the FM-1, opening an MGR6 save pauses autosave until you confirm MAIN SAVE → ALL CITIES. MGR6 preserves 16 shared step records. Its extra 48 slots are temporary. [MGR7 project mode](production.md#step-memory-and-migration) stores up to 64 records and the Studio and performance tool settings. Keep a separate MGR6 copy for older firmware.
 
 City Designer is a single HTML file. It runs locally and has no dependencies. Keep a copy of your original JSON before changing any city, installing a new version or returning to an earlier release.
 
@@ -16,7 +20,7 @@ Since 0.7.7, MDMA clears the removed cities’ step records and validates new sa
 
 ## Edit without a device
 
-1. Download [City Designer 0.8.5](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html), [verify the file](install.md#verify-city-designer) and open it in a browser.
+1. Use the local [0.9.9 editor](backup.html) for the preview. For the earlier public test, download [City Designer 0.9.6](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html), [verify the file](install.md#verify-city-designer) and open it in a browser.
 2. Start from the factory set or choose **Open JSON**. A set holds Búzios, Rio, Ibiza and up to five additional cities. Choose an unused recipe and click **Add city** to create one.
 3. Select a city. Set BPM, root, scale, swing and scene. Choose a layer. **Sound from** borrows a source from another city. Edits stay with the active city.
 4. **Drums** has six rows of 16 hits per scene and variation. **Bass, Pluck, Lead and Sparks** have 16 note selectors per variation. Auto follows the built-in phrase. Choose a pitch, Rest or Tie to override a step across scenes. Tie skips the attack. **Amb** is a continuous drone.

@@ -1,9 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI };
+#include "mdma_modes.h"
+#include "mdma_creative.h"
+static unsigned scene_choice;
+static bool clear_armed;
+enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI, PAGE_ADVANCED, PAGE_VOCAL_SEQ };
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
-enum { REC_IDLE, REC_SKIN, REC_TOOL, REC_MAP };
-enum { SKIN_HOLD_MS=600, TOOL_HOLD_MS=350 };
+enum { REC_IDLE, REC_TAKE, REC_TOOL, REC_MAP };
+enum { TOOL_HOLD_MS=350,LIVE_FX_HOLD_MS=250 };
 static unsigned rec_gesture,tool_choice;
 static bool tool_menu,motion_menu;
 static uint32_t rec_at;
@@ -13,13 +17,18 @@ static const char *const layer_label[6]={"DRUMS","BASS","PLUCK","LEAD","AMB","SP
 static const char *const mix_label[] = {"VOLUME", "PAN", "FILTER", "RESONANCE"};
 enum { BANK_MIX, BANK_FX, BANK_EQ, BANK_SOUND, BANK_ENV, BANK_LFO, BANK_COLOR, BANK_COUNT };
 static const char *const bank_names[BANK_COUNT+1]={
-    "MIX","EFFECTS","EQUALIZER","SOUND","ENV","LFO","COLOR","STUDIO"};
+    "MIX","FX","EQ","SOUND","ENV","LFO","COLOR","STUDIO"};
 static unsigned knob_bank,bank_return[BANK_COUNT],detail_return;
 static unsigned fx_choice;
-static bool fx_held,fx_picker,glo_held,live_ready;
-static uint32_t glo_at;
-enum { HELP_HOLD_MS=500 };
-static uint32_t fx_at;
+static bool fx_held,fx_used,fx_picker,glo_held,live_ready;
+static uint32_t glo_at,glo_release_at;
+static bool glo_tapped,glo_shortcut_used;
+enum { HELP_HOLD_MS=500, GLO_DOUBLE_MS=330 };
+static uint32_t fx_at,fx_tap_at,session_fx_at;
+enum { FX_DOUBLE_MS=300, SESSION_FX_IDLE, SESSION_FX_DOWN, SESSION_FX_PENDING, SESSION_FX_SECOND };
+static bool fx_tapped;
+static unsigned fx_first_page,fx_first_bank,fx_next_bank,fx_next_return;
+static unsigned session_fx_state,session_fx_layer;
 static bool mix_page(void){return page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX;}
 static const char *const fx_label[] = {"REVERB", "DELAY", "PHASER", "DRIVE"};
 static bool panel_dirty = true, save_confirm,mix_calibration;
@@ -31,7 +40,7 @@ static uint32_t audition_at;
 static bool audition_held;
 static unsigned card_updates;
 static unsigned audition_buttons;
-static bool take_active;
+static bool take_active,record_monitor=true;
 static uint16_t take_steps;
 static bool map_static;
 static uint32_t knob_previous_ms[4];
@@ -43,23 +52,85 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_MIDI, GLO_COUNT };
+enum { GLO_CLOCK, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_FACTORY_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_STYLE, GLO_LAUNCH, GLO_WALLPAPER, GLO_SILENT, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
 static unsigned held_seq_step=16,held_seq_key,held_seq_lane,held_seq_slot,held_seq_city;
 static bool shape_full,drum_solo;
 static unsigned held_seq_layer,held_seq_variation,step_bank;
-static bool prisma=true;
+/* Values are also transmitted in the Hub status nibble. */
+enum { SKIN_CLASSIC, SKIN_PRISMA, SKIN_FRACTAL, SKIN_COUNT };
+static uint8_t panel_skin=SKIN_PRISMA;
+static const char *const skin_names[SKIN_COUNT]={"CLASSIC","PRISMA","FRACTAL"};
+#include "mdma_display.h"
 static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
+static unsigned advanced_row,radio_choice;
+enum { RADIO_MAIN,RADIO_KEYBOARD,RADIO_RESULTS };
+static unsigned radio_screen,radio_key,radio_len,radio_row;
+static bool advanced_detail,advanced_fx_menu;
+enum { RADIO_BACK_MENU,RADIO_BACK_WIFI,RADIO_BACK_LIST };
+static unsigned radio_back;
+static bool wifi_from_radio;
+static unsigned fx_menu_return=PAGE_HOME;
+static unsigned advanced_selected[2]={ADV_BT,ADV_CITY_TEMPO};
+static const uint8_t advanced_global_rows[]={
+    ADV_BT,ADV_WIFI,ADV_RADIO,ADV_USB,ADV_DYNAMICS,ADV_MIDI,ADV_SCENES,ADV_MONITOR,ADV_BATTERY};
+static const uint8_t advanced_fx_rows[]={
+    ADV_CITY_TEMPO,ADV_CITY_SOUND,ADV_MIXER,ADV_EQ,ADV_FX,ADV_SAMPLER,ADV_VISUAL};
+
+static const uint8_t *advanced_menu_rows(void)
+{
+    return advanced_fx_menu?advanced_fx_rows:advanced_global_rows;
+}
+static unsigned advanced_menu_count(void)
+{
+    return advanced_fx_menu?sizeof advanced_fx_rows:sizeof advanced_global_rows;
+}
+static unsigned advanced_menu_index(void)
+{
+    const uint8_t *rows=advanced_menu_rows();
+    for(unsigned i=0;i<advanced_menu_count();i++)if(rows[i]==advanced_row)return i;
+    return 0;
+}
+static void advanced_open_menu(bool city,unsigned back)
+{
+    advanced_selected[advanced_fx_menu]=advanced_menu_rows()[advanced_menu_index()];
+    advanced_fx_menu=city;
+    radio_back=RADIO_BACK_MENU;
+    wifi_from_radio=false;
+    if(city)fx_menu_return=back;
+    advanced_row=advanced_selected[city];
+    advanced_detail=false;
+    page=PAGE_ADVANCED;
+}
+static void advanced_city_detail(unsigned row)
+{
+    if(!advanced_fx_menu || page!=PAGE_ADVANCED)advanced_open_menu(true,page==PAGE_ADVANCED?PAGE_HOME:page);
+    advanced_selected[true]=advanced_row=row;
+    advanced_detail=true;
+}
+enum { SOUND_BASS, SOUND_LEAD, SOUND_EDIT, SOUND_COUNT };
+static unsigned city_sound_row;
 static unsigned global_row, seq_layer, drum_lane, edit_row;
 static bool edit_held, edit_used, help_visible;
 static uint32_t edit_at, seq_at, observed_city_switch;
 static bool seq_held, seq_fill_gesture, seq_fired;
 static int tempo_direction, tempo_start;
 static uint32_t tempo_at;
+
+static void panel_show(void);
+static void tempo_cancel(void)
+{
+    if(tempo_direction && !global_release){
+        groove_edits[active_city].bpm=tempo_start;
+        groove_publish();
+        panel_show();
+    }
+    tempo_direction=0;
+}
 
 static void gesture_end(void);
 static unsigned city_turn(unsigned city, int32_t direction)
@@ -76,7 +147,7 @@ static void panel_city_poll(void)
     if (city_switch_serial != observed_city_switch || (!groove_enabled && !qa_running)) {
         observed_city_switch = city_switch_serial;
         gesture_end();
-        city_select(queued_city,true);
+        tempo_cancel();city_select(queued_city,true);
         queued_city=CITY_COUNT;
         /* A review belongs to the city shown when it opened. */
         save_confirm=false;
@@ -93,6 +164,7 @@ static void panel_set_layers(unsigned mask)
     for (unsigned layer = 0; layer < LAYER_COUNT; ++layer)
         if (!panel_mix[active_city][layer][MIX_VOL]) mask &= ~(1u << layer);
     if(preview_kit() || !(mask&GROOVE_DRUMS))draft.preview=false;
+    sample_pattern.solo=0;
     qa_ready_mask = mask;
     if(!mask)gesture_end();
     if (mask) mix_break=all_layers_break=false;
@@ -117,6 +189,14 @@ static void panel_show(void)
     panel_dirty = true;
 }
 
+static void city_sound_turn(unsigned row,int32_t ticks)
+{
+    if(!(ticks&1) || row>=SOUND_EDIT)return;
+    volatile uint8_t *mode=row==SOUND_BASS?&city_bass_alien[active_city]:&city_lead_alien[active_city];
+    *mode^=1u;
+    groove_publish();
+    panel_show();
+}
 static void select_bank(unsigned bank)
 {
     if(bank!=knob_bank){
@@ -157,6 +237,7 @@ static void panel_voice_edit(unsigned parameter, int32_t motion)
 /* Stage and ARP use the same bar-quantized city selection. */
 static void panel_turn_city(int32_t preset)
 {
+    tempo_cancel();
     const unsigned city=city_turn(queued_city<CITY_COUNT ? queued_city : active_city,preset);
     if(groove_enabled || qa_running)queued_city=city==active_city ? CITY_COUNT : city;
     else {gesture_end();city_select(city,true);}
@@ -181,7 +262,71 @@ static void panel_feedback(const char *message)
 
 #include "mdma_lab.c"
 #include "mdma_performance.c"
+#include "mdma_router.h"
+static unsigned session_effect_bank(void)
+{
+    if(knob_bank==BANK_SOUND)return ADV_COUNT;
+    return knob_bank==BANK_FX?ADV_FX:knob_bank==BANK_EQ?ADV_EQ:ADV_MIXER;
+}
+static void session_fx_commit(void)
+{
+    session_fx_state=SESSION_FX_IDLE;
+    select_bank(knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_MIX);
+}
+
+static bool session_effect_turn(unsigned layer,unsigned knob,int detents)
+{
+    unsigned section=session_effect_bank();
+    if(section==ADV_COUNT)return false;
+    unsigned old=router_extra;
+    router_extra=layer+1;
+    router_turn(section,knob,detents);
+    router_extra=old;
+    return true;
+}
+
+#include "mdma_capture.h"
+#include "mdma_usb.h"
+#include "mdma_bluetooth.h"
+#include "mdma_ble.h"
+#include "mdma_midi_monitor.h"
+#include "mdma_bluetooth_tx.h"
+enum { BT_RECEIVE, BT_MIDI, BT_HEADPHONES, BT_ROLES };
+static unsigned bt_role,bt_pick;
+static const char *bt_status(void)
+{
+    if(bt_role==BT_MIDI)return mdma_ble_connected()?"CONNECTED":mdma_ble_enabled()?"ADVERTISING":"OFF";
+    if(bt_role==BT_HEADPHONES)return mdma_source_status();
+    return mdma_bt_status();
+}
+static unsigned bt_devices(void)
+{
+    char name[17];
+    unsigned n=0;
+    while(n<8 && mdma_source_found(n,name))n++;
+    return n;
+}
+#include "mdma_network.h"
+static char radio_text[HUB_QUERY_MAX+1];
+static const char radio_chars[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -.'";
+enum { RADIO_KEY_DONE=sizeof radio_chars-1,RADIO_KEY_DEL=RADIO_KEY_DONE+1 };
+#if !MDMA_NETWORK
+static unsigned mdma_radio_level=100,mdma_radio_peak;
+#endif
+#include "mdma_sample_panel.h"
+static void panel_preset_only(void);
+#include "mdma_vocal_panel.h"
+#include "mdma_glo_settings.h"
 #include "mdma_lcd.c"
+
+static void reader_knob(unsigned k)
+{
+#if defined(MDMA_TARGET) || defined(MDMA_ACCESS_TEST)
+    if(reader.active)reader.knob=k+1;
+#else
+    (void)k;
+#endif
+}
 
 static unsigned panel_cycle(unsigned current, int32_t turn, unsigned count)
 {
@@ -197,14 +342,64 @@ static unsigned panel_layer_turn(unsigned layer, int32_t turn)
 
 static void panel_select_layer(unsigned layer)
 {
+    if((sample_focus || vocal_focus) && knob_bank==BANK_SOUND)select_bank(BANK_MIX);
+    sample_focus=vocal_focus=false;router_extra=0;
     if (layer != selected_layer) edit_row = 0;
     selected_layer = layer;
+}
+
+/* Keep the synth index in bounds while the two session strips have focus. */
+static void panel_strip_turn(int32_t delta,bool keep_sound)
+{
+    unsigned row=0;
+    while(row<LIST_COUNT && !list_selected(list_layer(row)))++row;
+    const unsigned layer=list_layer(panel_cycle(row,delta,LIST_COUNT));
+    if(layer<LAYER_COUNT)panel_select_layer(layer);
+    else{
+        vocal_focus=layer==LAYER_COUNT+POST_VOCAL;
+        sample_focus=!vocal_focus;
+        if(knob_bank>BANK_EQ)select_bank(BANK_MIX);
+    }
+    if(keep_sound)select_bank(BANK_SOUND);
+    tempo_cancel();panel_event=0;
 }
 
 /* The reference maps the eleven raised keys, left to right, to four
  * scenes, six layers and ALL LAYERS. Internal layer indices follow MIDI. */
 static int panel_key(unsigned key)
 {
+    glo_tapped=false;
+    if(page==PAGE_VOCAL_SEQ){
+        for(unsigned i=0;i<16;i++)if(sample_keys[i]==key){
+            vocal_seq_hit(i);
+            return 1;
+        }
+        return 1;
+    }
+    if(vocal_list()){
+        if(!vocal_typing)vocal_send(SAY_TEXT,key<25?key:24);
+        return 1;
+    }
+    if(page==PAGE_GLO && key==sample_keys[15]){
+        panel_all_layers();
+        panel_show();
+        return 1;
+    }
+    if(page==PAGE_ADVANCED){
+        for(unsigned i=0;i<16;i++)if(sample_keys[i]==key){
+            if(sample_editor() && sample_bank==SAMPLE_STEPS){
+                if(!glo_held)sample_toggle(i);
+                return 1;
+            }
+            if(advanced_detail && router_extra==2 &&
+               (advanced_row==ADV_MIXER || advanced_row==ADV_FX || advanced_row==ADV_EQ)){
+                vocal_send(SAY_TEXT,key<25?key:24);
+                return 1;
+            }
+            return 0;
+        }
+        return 1;
+    }
     static const uint8_t raised[] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
     for (unsigned i = 0; i < sizeof raised; ++i) {
         if (raised[i] != key) continue;
@@ -253,20 +448,25 @@ static void panel_clock(int direction)
 static void panel_adjust_global(int32_t direction)
 {
     switch (global_row) {
-    case GLO_RELEASE: tempo_manual[active_city] ^= (unsigned)direction & 1u; break;
-    case GLO_SWING:
-        city_swing[active_city] = groove_adjust(city_swing[active_city], direction, 0, 40);
-        groove_publish();
-        break;
-    case GLO_BASS: city_bass_alien[active_city] ^= (unsigned)direction & 1u; break;
-    case GLO_LEAD: city_lead_alien[active_city] ^= (unsigned)direction & 1u; break;
     case GLO_PALETTE:{
-        uint8_t *choice=&palette_override[city_pattern_bank(active_city)];
+        uint8_t *choice=&palette_override;
         *choice=panel_cycle(*choice,direction,PALETTE_COUNT+1);
         break;
     }
-    case GLO_SKIN: if(direction&1)prisma=!prisma; break;
+    case GLO_SKIN: panel_skin=panel_cycle(panel_skin,direction,SKIN_COUNT); break;
     case GLO_CLOCK: panel_clock(direction); break;
+    case GLO_SAVER: case GLO_DELAY: case GLO_SPEED: case GLO_COLORS: case GLO_STYLE: case GLO_WALLPAPER: case GLO_SILENT:
+        if(safe_boot){panel_feedback("SAFE BOOT");return;}
+        if(global_row==GLO_SAVER)saver_on^=direction&1;
+        if(global_row==GLO_DELAY)saver_time=panel_cycle(saver_time,direction,5);
+        if(global_row==GLO_SPEED)saver_speed=panel_cycle(saver_speed,direction,3);
+        if(global_row==GLO_COLORS)saver_color=panel_cycle(saver_color,direction,3);
+        if(global_row==GLO_STYLE)saver_style=panel_cycle(saver_style,direction,SAVER_STYLES);
+        if(global_row==GLO_WALLPAPER)wallpaper_style=panel_cycle(wallpaper_style,direction,WALL_STYLES);
+        if(global_row==GLO_SILENT)silent_startup^=direction&1;
+        display_changed=fm1_ms;display_error=false;
+        break;
+    case GLO_MONITOR: if(direction&1)record_monitor=!record_monitor; break;
     case GLO_RESET: reset_all_cities ^= (unsigned)direction & 1u; break;
     default: return;
     }
@@ -275,6 +475,26 @@ static void panel_adjust_global(int32_t direction)
 
 static void panel_global_press(int32_t direction)
 {
+    if(global_row==GLO_FACTORY_RESET){
+        if(direction>0)global_confirmation=GLO_FACTORY_RESET+1u;
+        else global_confirmation=0;
+        panel_show();
+        return;
+    }
+    if(global_row==GLO_LAUNCH){
+        if(direction>0){
+            if(safe_boot)panel_feedback("SAFE BOOT");
+            else saver_requested=true;
+        }
+        return;
+    }
+    if(global_row==GLO_ADVANCED){
+        if(direction>0){
+            advanced_open_menu(false,PAGE_GLO);
+            panel_show();
+        }
+        return;
+    }
     if(global_row==GLO_MIDI){
         if(direction>0){page=PAGE_MIDI;learn_armed=false;panel_show();}
         return;
@@ -353,30 +573,153 @@ static void panel_begin_edit(void)
 
 static void panel_begin_fx(void)
 {
-    if(fx_held || edit_held || glo_held || mix_calibration || !mix_page())return;
+    if(fx_held || edit_held || glo_held || mix_calibration || !mix_page() || panel_modal())return;
+    gesture_cancelled=fx_used=false;
     fx_held=true;fx_choice=knob_bank;fx_at=fm1_ms;
+}
+
+static void panel_preset_only(void)
+{
+    const int32_t presets=fm1_enc_take(ENC_PRESETS);
+    if(presets)panel_turn_city(presets);
 }
 
 static void panel_scan_knobs(void)
 {
     const int32_t select=fm1_enc_take(ENC_SELECT);
+    if(select){glo_tapped=fx_tapped=false;if(!fx_held)session_fx_state=SESSION_FX_IDLE;}
     if(glo_held || fx_held){
-        if(fx_held && select && !glo_held){
-            fx_picker=true;
-            fx_choice=panel_cycle(fx_choice,select,BANK_COUNT+1);
+        if(fx_held && select && !glo_held && !fx_used){
+            fx_picker=true;live_ready=false;
+            session_fx_state=SESSION_FX_IDLE;
+            fx_choice=panel_cycle(fx_choice,select,(sample_list() || vocal_list())?BANK_SOUND+1:BANK_COUNT+1);
             panel_show();
         }
         fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
-        for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
+        for(unsigned k=0;k<4;k++){
+            int motion=fm1_enc_take(ENC_KNOB1+k);
+            if(motion && fx_held && !glo_held && !fx_picker){
+                fx_tapped=false;session_fx_state=SESSION_FX_IDLE;
+                reader_knob(k);gesture_turn(k,motion);
+            }
+        }
         return;
     }
-    if(page==PAGE_MIX_TOOLS || page==PAGE_MIDI){
+    if(vocal_typing){vocal_knobs(select);return;}
+    if(page==PAGE_VOCAL_SEQ){
+        if(select && vocal_mode==VOCAL_BEAT){vocal_step=panel_cycle(vocal_step,select,16);panel_show();}
+        int mode=fm1_enc_take(ENC_ALGORITHM);
+        if(mode)vocal_change_mode(mode);
+        panel_preset_only();
+        vocal_knobs(0);
+        return;
+    }
+    if(page==PAGE_ADVANCED && advanced_detail){
         if(select){
-            if(page==PAGE_MIDI){learn_armed=false;learn_target=panel_cycle(learn_target,select,8);}
+            if(advanced_row==ADV_MONITOR)monitor_view=panel_cycle(monitor_view,select,MON_END);
+            else if(advanced_row==ADV_CITY_SOUND)city_sound_row=panel_cycle(city_sound_row,select,SOUND_COUNT);
+            else if(advanced_row==ADV_SAMPLER){
+                if(sample_bank==SAMPLE_STEPS){
+                    if(sample_pattern.mode==SAMPLE_USER && !creative_bar())sample_step=panel_cycle(sample_step,select,16);
+                }
+                else if(sample_bank==SAMPLE_CAPTURE && creative_state()!=CREATIVE_CAPTURE)
+                    sample_capture_loop^=(unsigned)select&1u;
+                else if(sample_bank==SAMPLE_SOUND && !creative_bar()){
+                    unsigned next=CREATIVE_LOOP+panel_cycle(sample_sound_mode()-CREATIVE_LOOP,select,3);
+                    if(creative_playing(creative_state()))sample_apply(next);
+                    else sample_last=next;
+                }
+                clear_armed=false;
+            }else if(advanced_row==ADV_SCENES)scene_choice=panel_cycle(scene_choice,select,FLOW_COUNT);
+            else if(advanced_row==ADV_WIFI)network_turn(select);
+            else if(advanced_row==ADV_RADIO){
+                if(radio_screen==RADIO_KEYBOARD)radio_key=panel_cycle(radio_key,select,RADIO_KEY_DEL+1);
+                else if(radio_screen==RADIO_RESULTS){
+                    unsigned count=hub_search_count();
+                    if(count)radio_row=panel_cycle(radio_row,select,count);
+                }else if(hub_active())radio_choice=panel_cycle(radio_choice,select,HUB_COUNT+1);
+            }
+            else if(advanced_row==ADV_BT){
+                if(mdma_source_busy()){
+                    unsigned count=bt_devices();
+                    if(count)bt_pick=panel_cycle(bt_pick,select,count);
+                }else if(!mdma_bt_busy() && !mdma_ble_enabled()){
+                    bt_role=panel_cycle(bt_role,select,BT_ROLES);
+                    bt_pick=0;
+                }else panel_feedback("ENV DISABLE FIRST");
+            }else if(advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS && advanced_row!=ADV_CITY_TEMPO && advanced_row!=ADV_BATTERY){
+                /* Use the LIST order without changing stored post-layer IDs. */
+                const unsigned current=router_layer();
+                unsigned row=0;
+                while(row<LIST_COUNT && list_layer(row)!=current)++row;
+                const unsigned next=list_layer(panel_cycle(row,select,LIST_COUNT));
+                if(next<LAYER_COUNT)panel_select_layer(next);
+                else router_extra=1+next-LAYER_COUNT;
+            }
+            panel_show();
+        }
+        const bool session_strip=router_extra && (advanced_row==ADV_MIXER ||
+            advanced_row==ADV_FX || advanced_row==ADV_EQ);
+        if(advanced_row==ADV_SAMPLER || session_strip){
+            int32_t mode=fm1_enc_take(ENC_ALGORITHM);
+            if(mode){
+                if(advanced_row==ADV_SAMPLER || router_extra==1){sample_change_mode(mode);panel_show();}
+                else vocal_change_mode(mode);
+            }
+            panel_preset_only();
+        }else{
+            int32_t mode=fm1_enc_take(ENC_ALGORITHM);
+            if(advanced_row==ADV_CITY_SOUND)city_sound_turn(city_sound_row,mode);
+            panel_preset_only();
+        }
+        for(unsigned k=0;k<4;k++){
+            int delta=fm1_enc_take(ENC_KNOB1+k);
+            if(!delta)continue;
+            if((advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS) ||
+               advanced_row==ADV_SAMPLER || advanced_row==ADV_SCENES)reader_knob(k);
+            if(advanced_row==ADV_MONITOR && !k)monitor_port=panel_cycle(monitor_port,delta,MON_PORTS);
+            else if(advanced_row==ADV_SAMPLER){
+                sample_turn(k,delta);
+            }else if(advanced_row==ADV_SCENES)
+                flow_controls[k]=groove_adjust(flow_controls[k],delta,flow_low[k],flow_high[k]);
+            else if(advanced_row==ADV_CITY_TEMPO){
+                if(!k){
+                    volatile GrooveEdit *edit=&groove_edits[active_city];
+                    edit->bpm=groove_adjust(edit->bpm,delta,60,240);
+                    groove_publish();
+                }else if(k==1)global_release^=(unsigned)delta&1;
+                else if(k==2){
+                    global_swing=groove_adjust(global_swing,delta,0,40);
+                    groove_publish();
+                }
+            }else if(advanced_row==ADV_CITY_SOUND && k<SOUND_EDIT){
+                city_sound_row=k;
+                city_sound_turn(k,delta);
+            }else if(advanced_row==ADV_RADIO && !k && !radio_screen)
+                mdma_radio_level=groove_adjust(mdma_radio_level,delta,0,100);
+            else if(advanced_row==ADV_USB && !k)
+                mdma_usb_level=groove_adjust(mdma_usb_level,delta,0,100);
+            else if(advanced_row==ADV_USB && k==1)
+                capture_source=panel_cycle(capture_source,delta,CAP_COUNT);
+            else if(advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
+                router_turn(advanced_row,k,delta);
+            panel_show();
+        }
+        return;
+    }
+    if(page==PAGE_MIX_TOOLS || page==PAGE_MIDI || page==PAGE_ADVANCED){
+        if(select){
+            if(page==PAGE_ADVANCED){
+                unsigned row=panel_cycle(advanced_menu_index(),select,advanced_menu_count());
+                advanced_selected[advanced_fx_menu]=advanced_row=advanced_menu_rows()[row];
+            }
+            else if(page==PAGE_MIDI){learn_armed=false;learn_target=panel_cycle(learn_target,select,8);}
             else mix_tool=panel_cycle(mix_tool,select,MIX_TOOL_COUNT);
             panel_event=0;panel_show();
         }
-        fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);
+        fm1_enc_take(ENC_ALGORITHM);
+        if(page==PAGE_MIX_TOOLS)fm1_enc_take(ENC_PRESETS);
+        else panel_preset_only();
         for(unsigned k=0;k<4;k++)fm1_enc_take(ENC_KNOB1+k);
         return;
     }
@@ -413,6 +756,14 @@ static void panel_scan_knobs(void)
     }
     if (select && page != PAGE_SAVE) {
         switch (page) {
+        case PAGE_HOME: case PAGE_FX: case PAGE_STAGE: case PAGE_MIX:{
+            if(mix_calibration || edit_held || take_active || rec_gesture!=REC_IDLE || audition_buttons){
+                panel_select_layer(panel_layer_turn(selected_layer,select));
+                break;
+            }
+            panel_strip_turn(select,false);
+            break;
+        }
         case PAGE_GLO:
             global_confirmation = 0;
             global_row = panel_cycle(global_row, select, GLO_COUNT);
@@ -440,8 +791,31 @@ static void panel_scan_knobs(void)
         }
         panel_show();
     }
+    if(vocal_list()){
+        int32_t mode=fm1_enc_take(ENC_ALGORITHM);
+        if(mode)vocal_change_mode(mode);
+        panel_preset_only();
+        vocal_knobs(0);
+        return;
+    }
+    if(sample_list()){
+        int32_t mode=fm1_enc_take(ENC_ALGORITHM);
+        if(mode && creative_ready() && !creative_bar()){sample_change_mode(mode);panel_show();}
+        panel_preset_only();
+        for(unsigned k=0;k<4;k++){
+            int delta=fm1_enc_take(ENC_KNOB1+k);
+            if(delta && session_fx_state==SESSION_FX_PENDING)session_fx_commit();
+            if(delta && (creative_ready() || session_effect_bank()!=ADV_COUNT)){
+                reader_knob(k);
+                if(!session_effect_turn(POST_SAMPLE,k,delta))sample_mix_turn(k,delta);
+                panel_show();
+            }
+        }
+        return;
+    }
     const int32_t variation = fm1_enc_take(ENC_ALGORITHM);
     const int32_t preset = fm1_enc_take(ENC_PRESETS);
+    if(variation || preset)glo_tapped=fx_tapped=false;
     if(page==PAGE_SAVE && variation){
         if(save_row==SAVE_MAIN){
             if(legacy_main){
@@ -509,6 +883,9 @@ static void panel_scan_knobs(void)
     for(unsigned knob=0;knob<4;knob++){
         int32_t motion=fm1_enc_take(ENC_KNOB1+knob);
         if(!motion)continue;
+        /* A knob edit makes the previous FX click an intentional single. */
+        glo_tapped=fx_tapped=false;
+        if(mix_page())reader_knob(knob);
         if (page == PAGE_SEQ) {
             if(held_seq_step<16){
                 if(!seq_held_valid() || fm1_ms-held_seq_at<275u)continue;
@@ -531,7 +908,7 @@ static void panel_scan_knobs(void)
             else continue;
             panel_show();
         } else if(edit_held && mix_page() && !(page==PAGE_MIX && mix_calibration)){
-            gesture_turn(knob,motion);
+            edit_used=true; /* Holding EDIT must not touch the resting mix. */
         } else if(mix_page() && !mix_calibration && knob_bank>=BANK_ENV){
             if(knob_bank==BANK_COLOR)
                 studio[DRUM_BODY+knob]=groove_adjust(studio[DRUM_BODY+knob],motion,0,127);
@@ -565,12 +942,6 @@ static void panel_scan_knobs(void)
             panel_voice_edit(knob,panel_knob_motion(knob,motion,true));
             groove_publish();
             panel_show();
-        } else if (page == PAGE_GLO) {
-            global_confirmation = 0;
-            /* Preserve the physical knob assignment across the grouped rows. */
-            static const unsigned rows[]={GLO_RELEASE,GLO_SWING,GLO_BASS,GLO_LEAD};
-            global_row=rows[knob];
-            panel_adjust_global(motion);
         } else if (page == PAGE_SCL && knob < 2) {
             if (knob == 0) city_tonic[active_city] = (uint8_t)panel_cycle(city_tonic[active_city], motion, 12);
             else city_major[active_city] ^= (unsigned)motion & 1u;
@@ -583,13 +954,13 @@ static void panel_scan_knobs(void)
 static void open_lab(unsigned tab,unsigned back)
 {
     tool_return=back;lab_tab=tab;page=PAGE_LAB;
-    tempo_direction=0;stage_enabled=false;
+    tempo_cancel();stage_enabled=false;
     panel_event=0;panel_show();
 }
 
 static void open_mix_tools(unsigned row)
 {
-    mix_tool=row;page=PAGE_MIX_TOOLS;tempo_direction=0;
+    mix_tool=row;page=PAGE_MIX_TOOLS;tempo_cancel();
     panel_event=0;panel_show();
 }
 
@@ -635,37 +1006,466 @@ static bool audition_input(uint32_t b,uint32_t released)
     return false;
 }
 
+static void radio_search_close(void)
+{
+    radio_screen=RADIO_MAIN;
+    radio_len=radio_key=radio_row=0;
+    radio_text[0]=0;
+    hub_search_cancel();
+}
+
+static void radio_search_buttons(uint32_t b)
+{
+    if(b==(1u<<BTN_OCT_DOWN)){
+        if(radio_screen==RADIO_RESULTS){
+            hub_search_cancel();
+            radio_screen=RADIO_KEYBOARD;
+        }else radio_search_close();
+        return;
+    }
+    if(radio_screen==RADIO_RESULTS){
+        if(b==(1u<<BTN_OCT_UP) && hub_search_pick(radio_row)){
+            radio_screen=RADIO_MAIN;
+            radio_text[0]=0;
+            radio_len=0;
+            radio_choice=HUB_BROWSER;
+        }
+        return;
+    }
+    if(b==(1u<<BTN_REC))radio_text[radio_len=0]=0;
+    else if(b==(1u<<BTN_ENV) || (b==(1u<<BTN_OCT_UP) && radio_key==RADIO_KEY_DEL)){
+        if(radio_len)radio_text[--radio_len]=0;
+    }else if(b==(1u<<BTN_SEL) || (b==(1u<<BTN_OCT_UP) && radio_key==RADIO_KEY_DONE)){
+        if(hub_search_start(radio_text)){
+            radio_row=0;
+            radio_screen=RADIO_RESULTS;
+        }else panel_feedback(hub_connected()?"ENTER A STATION NAME":"CONNECT BROWSER FIRST");
+    }else if(b==(1u<<BTN_OCT_UP) && radio_len<HUB_QUERY_MAX && radio_key<RADIO_KEY_DONE){
+        radio_text[radio_len++]=radio_chars[radio_key];
+        radio_text[radio_len]=0;
+    }
+}
+
+static void panel_advanced_buttons(uint32_t b)
+{
+    if(!b)return;
+    panel_event=0;
+    if(!advanced_detail && b==(1u<<BTN_SEL)){
+        panel_feedback("OCT+ OPEN   OCT- BACK");
+        return;
+    }
+    const bool wifi=advanced_detail && advanced_row==ADV_WIFI;
+    if(b&((1u<<BTN_HOME)|(1u<<BTN_GLO))){
+        if(wifi)network_close();
+        if((sample_editor() || (advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST)) && b&(1u<<BTN_HOME)){
+            sample_focus=true;vocal_focus=false;
+        }
+        if(advanced_detail && advanced_row==ADV_RADIO && radio_screen)radio_search_close();
+        advanced_detail=false;advanced_fx_menu=false;sample_return_radio=false;radio_back=RADIO_BACK_MENU;
+        page=b&(1u<<BTN_HOME)?PAGE_HOME:PAGE_GLO;
+    }else if(advanced_detail && advanced_row==ADV_RADIO && radio_screen){
+        radio_search_buttons(b);
+    }else if(advanced_detail && advanced_row==ADV_FX && (b==(1u<<BTN_REC) || b==(1u<<BTN_ENV))){
+        volatile uint32_t *slot=&scene_fx[active_city][fx_scene()][router_layer()];
+        if(b==(1u<<BTN_ENV))*slot=0;
+        else if(!*slot)*slot=0x80000000u|pack_controls((const uint8_t *)router_parameter(ADV_FX,0));
+    }else if(sample_editor() && b==(1u<<BTN_FX)){
+        clear_armed=false;
+        if(creative_ready()){
+            sample_return_radio=false;
+            router_extra=1;advanced_row=ADV_FX;
+        }
+    }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_REC)){
+        unsigned back=radio_back;
+        sample_open(SAMPLE_CAPTURE);
+        radio_back=back;sample_return_radio=true;
+    }else if(sample_editor() && b==(1u<<BTN_ENV)){
+        if(sample_bank==SAMPLE_CAPTURE && creative_state()!=CREATIVE_CAPTURE){
+            sample_capture_loop=!sample_capture_loop;
+            clear_armed=false;
+        }else if(creative_ready())clear_armed=true;
+    }else if(sample_editor() && b==(1u<<BTN_REC)){
+        if(sample_bank!=SAMPLE_CAPTURE)sample_open(SAMPLE_CAPTURE);
+        else if(creative_state()!=CREATIVE_CAPTURE)sample_apply(CREATIVE_CAPTURE);
+    }else if(sample_editor() && (b==(1u<<BTN_PLAY) || b==(1u<<BTN_SEL))){
+        if(!clear_armed)sample_play();
+    }else if(sample_editor() && b==(1u<<BTN_SEQ)){
+        if(!creative_ready() || creative_bar())panel_feedback("PATTERN IS FOR CHOP");
+        else sample_bank=sample_bank==SAMPLE_STEPS?SAMPLE_TRIM:SAMPLE_STEPS;
+        clear_armed=false;
+    }else if(sample_editor() && b==(1u<<BTN_EDIT)){
+        if(creative_ready()){
+            if(creative_bar())sample_bank=SAMPLE_TRIM;
+            else if(sample_bank==SAMPLE_TRIM)sample_bank=SAMPLE_SOUND;
+            else if(sample_bank==SAMPLE_SOUND && sample_sound_mode()==CREATIVE_LORENZ)sample_bank=SAMPLE_CHAOS;
+            else sample_bank=SAMPLE_TRIM;
+        }
+        clear_armed=false;
+    }else if(wifi && network_radio_requested(b)){
+        network_close();
+        advanced_selected[false]=advanced_row=ADV_RADIO;
+        if(!wifi_from_radio)radio_back=RADIO_BACK_WIFI;
+        wifi_from_radio=false;
+#if MDMA_NETWORK
+        const char *error=network_web_start();
+        if(error)panel_feedback(error);
+#endif
+    }else if(wifi){
+        if(!network_buttons(b)){
+            network_close();
+            if(wifi_from_radio){
+                wifi_from_radio=false;
+                advanced_selected[false]=advanced_row=ADV_RADIO;
+            }else advanced_detail=false;
+        }
+    }else if(b==(1u<<BTN_OCT_DOWN)){
+        if(sample_editor() && creative_state()==CREATIVE_CAPTURE){
+            creative_action(CREATIVE_CANCEL);panel_show();return;
+        }
+        if(advanced_detail && advanced_row==ADV_SAMPLER && clear_armed){
+            clear_armed=false;panel_show();return;
+        }
+        if(sample_editor() && sample_return_radio){
+            sample_return_radio=false;
+            advanced_fx_menu=false;
+            advanced_selected[false]=advanced_row=ADV_RADIO;
+            panel_show();return;
+        }
+        if(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST){
+            radio_back=RADIO_BACK_MENU;
+            advanced_detail=false;page=PAGE_HOME;sample_focus=true;vocal_focus=false;
+            panel_show();return;
+        }
+        if(advanced_detail && advanced_row==ADV_RADIO && radio_back==RADIO_BACK_WIFI){
+            radio_back=RADIO_BACK_MENU;
+            advanced_selected[false]=advanced_row=ADV_WIFI;
+            network_enter();
+            net.row=net.state==NET_CONNECTED?NET_WEB_ROW:0;
+            panel_show();return;
+        }
+        if(!advanced_detail){
+            page=advanced_fx_menu?fx_menu_return:PAGE_GLO;
+            advanced_fx_menu=false;
+        }
+        advanced_detail=false;
+    }else if(b==(1u<<BTN_OCT_UP)){
+        if(!advanced_detail){
+            if(advanced_row==ADV_MIDI){
+                learn_armed=false;
+                page=PAGE_MIDI;
+            }else{
+                advanced_detail=true;
+                if(advanced_row==ADV_WIFI)network_enter();
+                if(advanced_row==ADV_SCENES)scene_choice=flow_mode;
+                if(advanced_row==ADV_SAMPLER){sample_focus=false;sample_open(SAMPLE_TRIM);}
+            }
+        }else if(advanced_row==ADV_CITY_SOUND && city_sound_row==SOUND_EDIT){
+            panel_select_layer(selected_layer);
+            detail_return=PAGE_ADVANCED;
+            page=PAGE_EDIT;
+        }else if(advanced_row==ADV_SCENES){
+            flow_mode=scene_choice;
+            ++flow_restart;
+        }else if(advanced_row==ADV_SAMPLER){
+            if(sample_bank==SAMPLE_CAPTURE){
+                if(creative_state()!=CREATIVE_CAPTURE)sample_apply(CREATIVE_CAPTURE);
+            }else if(clear_armed)sample_apply(CREATIVE_CLEAR);
+            else if(sample_bank==SAMPLE_STEPS)sample_toggle(sample_step);
+            if(!creative_ready() && creative_state()!=CREATIVE_CAPTURE)sample_bank=SAMPLE_CAPTURE;
+        }else if(advanced_row==ADV_RADIO){
+            if(hub_active() && radio_choice==HUB_COUNT){
+                if(!hub_connected())panel_feedback("CONNECT BROWSER FIRST");
+                else{radio_search_close();radio_screen=RADIO_KEYBOARD;}
+            }else if(hub_active())hub_command(radio_choice);
+            else if(net.state!=NET_CONNECTED || !net.ip){
+                wifi_from_radio=radio_back!=RADIO_BACK_WIFI;
+                advanced_row=ADV_WIFI;
+                network_enter();
+            }else{
+#if MDMA_NETWORK
+                const char *error=network_web_start();
+                if(error)panel_feedback(error);
+#endif
+            }
+        }else if(advanced_row==ADV_BT){
+            if(bt_role==BT_MIDI){
+                if(mdma_ble_enable(1))panel_feedback("BLE UNAVAILABLE");
+            }else if(bt_role==BT_HEADPHONES){
+                if(!mdma_source_busy()){
+                    bt_pick=0;
+                    if(mdma_source_enable(1))panel_feedback("TURN OFF WI-FI AND OTHER BLUETOOTH");
+                }else if(bt_pick>=bt_devices() || mdma_source_choose(bt_pick))panel_feedback("CHECK DEVICE LIST");
+            }else if(!mdma_bt_enabled()){
+                int state=mdma_bt_enable(1);
+                if(state)panel_feedback(state==-2?"RADIO POWER CHECK FAILED":"CHECK BLUETOOTH MODE OR RADIO");
+            }
+            else if(!mdma_bt_connected())mdma_bt_pair(!mdma_bt_pairing());
+        }
+    }else if(advanced_detail && advanced_row==ADV_MONITOR && b==(1u<<BTN_ENV)){
+        monitor_reset(monitor_port,fm1_ms,mdma_ble_overflows());
+    }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_ENV)){
+#if MDMA_NETWORK
+        hub_close();
+#endif
+    }else if(advanced_detail && advanced_row==ADV_BT && b==(1u<<BTN_ENV)){
+        if(bt_role==BT_MIDI)mdma_ble_enable(0);
+        else if(bt_role==BT_HEADPHONES)mdma_source_enable(0);
+        else mdma_bt_enable(0);
+    }
+    panel_show();
+}
+
+static void panel_wireless_shortcut(unsigned row)
+{
+    if(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_RADIO && radio_screen)
+        radio_search_close();
+    if(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_WIFI && row!=ADV_WIFI)
+        network_close();
+    global_row=GLO_ADVANCED;
+    advanced_open_menu(false,PAGE_GLO);
+    advanced_selected[false]=advanced_row=row;
+    panel_advanced_buttons(1u<<BTN_OCT_UP);
+}
+
+static void panel_fx_menu(void)
+{
+    if(sample_list())router_extra=1;
+    if(vocal_list())router_extra=2;
+    advanced_open_menu(true,page);
+    tempo_cancel();panel_event=0;panel_show();
+}
+
+/* Delay the short bank switch so a double tap can open TOOLS without
+ * changing MIX / FX / EQ or leaving the selected session layer. */
+static bool panel_session_fx(uint32_t b,uint32_t released)
+{
+    const uint32_t key=1u<<BTN_FX;
+    const unsigned session=vocal_list()?2:sample_list()?1:0;
+    if(!session || vocal_typing || b&~key || panel_modal()){
+        session_fx_state=SESSION_FX_IDLE;
+        return false;
+    }
+    if(session_fx_state!=SESSION_FX_IDLE && session!=session_fx_layer)session_fx_state=SESSION_FX_IDLE;
+    if(session_fx_state==SESSION_FX_PENDING && fm1_ms-session_fx_at>FX_DOUBLE_MS){
+        session_fx_commit();
+        if(!b)return true;
+    }
+    if(b==key){
+        session_fx_state=session_fx_state==SESSION_FX_PENDING?SESSION_FX_SECOND:SESSION_FX_DOWN;
+        session_fx_layer=session;
+        session_fx_at=fm1_ms;
+        return true;
+    }
+    if((released&key) && session_fx_state){
+        if(session_fx_state==SESSION_FX_SECOND && fm1_ms-session_fx_at<TOOL_HOLD_MS){
+            session_fx_state=SESSION_FX_IDLE;
+            panel_fx_menu();
+        }else{
+            session_fx_state=SESSION_FX_PENDING;
+            session_fx_at=fm1_ms;
+        }
+        return true;
+    }
+    return false;
+}
+
+#ifdef MDMA_TARGET
+static unsigned radio_play_hold;
+static uint32_t panel_radio_chord(uint32_t b,uint32_t released)
+{
+    const uint32_t play=1u<<BTN_PLAY,home=1u<<BTN_HOME;
+    if((b&play) && hub_connected()){
+        radio_play_hold=1;
+        b&=~play;
+    }
+    if((b&home) && radio_play_hold){
+        if(radio_play_hold==1){
+            int result=hub_play_toggle();
+            panel_feedback(result==1?"RADIO PAUSED":result==2?"RADIO RESUMED":"PLAY A RADIO SOURCE FIRST");
+            radio_play_hold=2;
+        }
+        b&=~home;
+    }
+    if((released&play) && radio_play_hold){
+        if(radio_play_hold==1)b|=play;
+        radio_play_hold=0;
+    }
+    return b;
+}
+#endif
+
 static bool panel_buttons(uint32_t b, uint32_t released)
 {
     if(preview_kit() && (qa_save_pending || queued_city<CITY_COUNT || page!=PAGE_SEQ))
         draft.preview=false;
     if(take_active && !take_matches()){
         take_active=false;panel_feedback("TAKE CANCELED");
-        if(page==PAGE_HOME)b&=~((1u<<BTN_SEL)|(1u<<BTN_REC));
+        if(page==PAGE_HOME)b&=~((1u<<BTN_SEL)|(1u<<BTN_REC)|(1u<<BTN_OCT_UP)|(1u<<BTN_OCT_DOWN));
     }
     const uint32_t edit_key=1u<<BTN_EDIT,fx_key=1u<<BTN_FX,glo_key=1u<<BTN_GLO;
+    if(tempo_direction && (b&~((1u<<BTN_OCT_DOWN)|(1u<<BTN_OCT_UP))))tempo_cancel();
+    if((b&~fx_key) || panel_modal()){
+        fx_tapped=false;
+        session_fx_state=SESSION_FX_IDLE;
+    }
+    if((b&~glo_key) || panel_modal() || (page!=PAGE_GLO && page!=PAGE_HOME) ||
+       (!glo_held && fm1_ms-glo_release_at>GLO_DOUBLE_MS))glo_tapped=false;
     /* GLO is resolved on release. Holding help never enters Global or
      * edits the underlying bank, even when a knob is turned. */
     if(b&glo_key){
-        if(tempo_direction && !tempo_manual[active_city]){
-            groove_edits[active_city].bpm=tempo_start;groove_publish();
-        }
-        tempo_direction=0;
+        tempo_cancel();
         drum_solo=false;
-        glo_at=fm1_ms;glo_held=true;
+        glo_at=fm1_ms;glo_held=true;glo_shortcut_used=false;
         gesture_end();edit_held=live_ready=fx_held=fx_picker=false;
-        audition_buttons=0;listen_mask=63;learn_armed=false;
+        audition_buttons=0;listen_mask=63;
         rec_gesture=REC_IDLE;motion_menu=tool_menu=false;seq_held=false;
         panel_show();
     }
     if(glo_held){
+        if(!glo_shortcut_used && !(released&glo_key)){
+            const uint32_t chord=b&~glo_key;
+            const unsigned row=chord==(1u<<BTN_HOME)?ADV_RADIO:
+                               chord==fx_key?ADV_WIFI:
+                               chord==(1u<<BTN_SEL)?ADV_BT:ADV_COUNT;
+            if(row!=ADV_COUNT){
+                glo_tapped=false;
+                glo_shortcut_used=true;
+                if(!panel_modal() && !vocal_typing){learn_armed=false;panel_wireless_shortcut(row);}
+                else panel_show();
+            }
+        }
         if(!(released&glo_key))return false;
         glo_held=false;panel_show();
-        if(fm1_ms-glo_at>=HELP_HOLD_MS)return false;
+        if(glo_shortcut_used){glo_shortcut_used=false;return false;}
+        if(fm1_ms-glo_at>=HELP_HOLD_MS){glo_tapped=false;return false;}
+        if(glo_tapped){
+            glo_tapped=false;
+            global_row=GLO_ADVANCED;
+            panel_global_press(1);
+            return false;
+        }
         b=glo_key;
     }
+    if(page==PAGE_ADVANCED){
+        panel_advanced_buttons(b);
+        return false;
+    }
+    if(vocal_typing){vocal_input(b);return false;}
+    if(page==PAGE_GLO && global_confirmation==GLO_FACTORY_RESET+1u &&
+       b==(1u<<BTN_SEL)){
+        global_confirmation=0;
+        panel_factory_user_reset();
+        panel_show();
+        return false;
+    }
+    if(page==PAGE_VOCAL_SEQ){
+        if(b&glo_key){page=PAGE_GLO;vocal_focus=false;panel_show();}
+        else if(b&((1u<<BTN_HOME)|(1u<<BTN_SEQ)|(1u<<BTN_OCT_DOWN))){
+            page=PAGE_HOME;vocal_focus=true;panel_show();
+        }else if(b==(1u<<BTN_OCT_UP))vocal_seq_hit(vocal_step);
+        else if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
+            panel_set_layers(qa_ready_mask^(GROOVE_DRUMS|GROOVE_BASS));
+        else if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
+            vocal_toggle();
+            panel_show();
+        }
+        return false;
+    }
+    const bool session_layer=sample_list() || vocal_list();
+    if(b==fx_key)panel_begin_fx();
+    if(fx_held && (b&~fx_key)){
+        gesture_end();fx_held=fx_picker=live_ready=false;panel_show();
+    }
+    if(fx_held){
+        const bool long_press=fx_used || fm1_ms-fx_at>=LIVE_FX_HOLD_MS;
+        if(released&fx_key){
+            fx_held=false;
+            if(fx_picker){
+                session_fx_state=SESSION_FX_IDLE;
+                fx_tapped=false;
+                if(fx_choice==BANK_COUNT){studio_page=9;open_lab(LAB_STUDIO,page);}
+                else select_bank(fx_choice);
+            }else if(long_press){
+                session_fx_state=SESSION_FX_IDLE;
+                fx_tapped=false;gesture_end();
+                live_ready=false;panel_show();
+            }else if(session_layer){
+                panel_session_fx(b,released);
+            }else if(fx_tapped && fx_at-fx_tap_at<=FX_DOUBLE_MS &&
+                     page==fx_first_page && knob_bank==fx_next_bank){
+                bank_return[fx_next_bank]=fx_next_return;
+                knob_bank=fx_first_bank;knob_context=~0u;fx_tapped=false;
+                panel_fx_menu();
+            }else{
+                fx_tapped=true;fx_tap_at=fm1_ms;fx_first_page=page;fx_first_bank=knob_bank;
+                fx_next_bank=knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_FX;
+                fx_next_return=bank_return[fx_next_bank];
+                select_bank(fx_next_bank);
+            }
+            fx_picker=false;
+        }else if(long_press && !fx_picker){
+            if(!live_ready){live_ready=true;panel_show();}
+            session_fx_state=SESSION_FX_IDLE;
+        }else if(session_layer && !fx_picker)panel_session_fx(b,released);
+        return false;
+    }
+    if(panel_session_fx(b,released))return false;
+    /* Preserve focus across HOME. MAP and MIXER own their SEL/REC shortcuts. */
+    const bool view_key=b==(1u<<BTN_HOME) || b==(1u<<BTN_OCT_UP) || b==(1u<<BTN_OCT_DOWN) ||
+        ((page==PAGE_STAGE || page==PAGE_MIX) && (b==(1u<<BTN_SEL) || b==(1u<<BTN_REC)));
+    if(session_layer && b==(1u<<BTN_ENV)){
+        select_bank(knob_bank==BANK_SOUND?BANK_MIX:BANK_SOUND);
+        return false;
+    }
+    if(!vocal_list() && page!=PAGE_MIX_TOOLS)vocal_focus=false;
+    if(vocal_list() && b && !view_key){
+        if(b==edit_key || b==(1u<<BTN_REC)){page=PAGE_HOME;stage_enabled=false;vocal_edit();return false;}
+        if(b==(1u<<BTN_SEQ)){
+            stage_enabled=false;page=PAGE_VOCAL_SEQ;vocal_step=0;panel_event=0;panel_show();return false;
+        }
+        if(b==(1u<<BTN_SEL) || b==(1u<<BTN_PLAY)){
+            if(b==(1u<<BTN_PLAY) && vocal_mode==VOCAL_BEAT)
+                panel_set_layers(qa_ready_mask^(GROOVE_DRUMS|GROOVE_BASS));
+            else vocal_toggle();
+            panel_show();return false;
+        }
+        if(b==(1u<<BTN_LFO)){
+            panel_feedback("EDIT TEXT   SEQ PATTERN");return false;
+        }
+        router_extra=2;vocal_focus=false;panel_show();
+    }
+    if(!sample_list() && page!=PAGE_MIX_TOOLS)sample_focus=false;
+    if(sample_list() && b && !view_key){
+        if(!creative_ready()){
+            if(b==(1u<<BTN_SEL) || b==(1u<<BTN_REC) || b==edit_key){
+                panel_wireless_shortcut(ADV_RADIO);
+                radio_back=RADIO_BACK_LIST;
+                return false;
+            }
+            if(b==(1u<<BTN_SEQ) || b==(1u<<BTN_PLAY)){
+                panel_feedback("SEL OR REC OPENS RADIO");
+                return false;
+            }
+        }
+        if(b==(1u<<BTN_SEL)){
+            sample_play();
+            panel_show();return false;
+        }
+        if(b==(1u<<BTN_SEQ) && creative_bar()){
+            panel_feedback("SEQ IS FOR CHOP");return false;
+        }
+        if(b==edit_key || b==(1u<<BTN_REC) || b==(1u<<BTN_SEQ)){
+            stage_enabled=false;
+            sample_open(b==(1u<<BTN_REC)?SAMPLE_CAPTURE:b==(1u<<BTN_SEQ)?SAMPLE_STEPS:SAMPLE_TRIM);
+            return false;
+        }
+        if(b==(1u<<BTN_PLAY)){sample_play();panel_show();return false;}
+        if(b==(1u<<BTN_LFO)){
+            panel_feedback("EDIT CLIP   FX EFFECTS");return false;
+        }
+        router_extra=1;sample_focus=false;panel_show();
+    }
     if(b&edit_key)panel_begin_edit();
-    if(fx_held && (b&~fx_key)){fx_held=fx_picker=false;panel_show();}
     if(edit_held && mix_page() && !mix_calibration &&
        (b&(fx_key|(1u<<BTN_ENV)|(1u<<BTN_LFO)))){
         gesture_end();live_ready=false;edit_used=true;
@@ -674,48 +1474,42 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         else open_lab((b&(1u<<BTN_ENV))?LAB_ENV:LAB_MATRIX,page);
         return false;
     }
-    if((b&fx_key) && mix_page() && !mix_calibration)panel_begin_fx();
-    if(fx_held){
-        if(released&fx_key){
-            fx_held=false;
-            if(fx_picker && fx_choice==BANK_COUNT){
-                studio_page=9;open_lab(LAB_STUDIO,page);
-            }else select_bank(fx_picker?fx_choice:knob_bank<=BANK_EQ?(knob_bank+1)%3:BANK_FX);
-            fx_picker=false;
-        }else if(!fx_picker && fm1_ms-fx_at>=TOOL_HOLD_MS){
-            fx_picker=true;panel_show();
-        }
-        return false;
-    }
     if(page!=PAGE_MIDI)learn_armed=false;
     if(page!=PAGE_MIX)mix_calibration=false;
     const uint32_t end_gesture=(1u<<BTN_LFO)|(1u<<BTN_ENV)|(1u<<BTN_HOME)|(1u<<BTN_GLO)|(1u<<BTN_ARP)|
         (1u<<BTN_SEQ)|(1u<<BTN_SAVE)|(1u<<BTN_SEL)|(1u<<BTN_PLAY)|(1u<<BTN_REC);
-    if((released&edit_key) || (b&end_gesture)){
+    if(b&end_gesture){
         gesture_end();
         if(live_ready){live_ready=false;panel_show();}
         if(edit_held && (b&end_gesture))edit_used=true;
-    }else if(edit_held && !edit_used && mix_page() && !mix_calibration && !live_ready &&
-             fm1_ms-edit_at>=250u){
-        live_ready=true;panel_show();
     }
     /* SAVE and ARP can return before the regular EDIT release handler. */
     if(gesture_cancelled && (released&(1u<<BTN_EDIT)))edit_held=false;
     /* A hold belongs to the page where it started. Other buttons cancel it. */
     const uint32_t rec=1u<<BTN_REC;
-    if(rec_gesture && ((b&~rec) || page!=(rec_gesture==REC_SKIN?PAGE_HOME:rec_gesture==REC_MAP?PAGE_STAGE:PAGE_LAB))){
+    if(rec_gesture && ((b&~rec) || page!=(rec_gesture==REC_TAKE?PAGE_HOME:rec_gesture==REC_MAP?PAGE_STAGE:PAGE_LAB))){
         rec_gesture=REC_IDLE;
         motion_menu=tool_menu=false;
         panel_show();
     }
     if(audition_input(b,released))return false;
-    if(page==PAGE_HOME && take_active && (b&(1u<<BTN_SEL))){take_finish();return false;}
+    if(page==PAGE_HOME && take_active){
+        if(b==(1u<<BTN_OCT_UP)){take_finish();return false;}
+        if(b==(1u<<BTN_OCT_DOWN)){take_toggle();return false;}
+        if(b&(1u<<BTN_SEL))return false;
+    }
     if(page==PAGE_MIX_TOOLS){
-        if(b&rec){page=PAGE_MIX;panel_show();return false;}
-        if(b&(1u<<BTN_SEL)){select_mix_tool();return false;}
+        if(b&(rec|(1u<<BTN_OCT_DOWN))){page=PAGE_MIX;panel_show();return false;}
+        if(b==(1u<<BTN_OCT_UP)){select_mix_tool();return false;}
+        if(b&(1u<<BTN_SEL))return false;
     }
     if(page==PAGE_MIDI){
-        if(b&(1u<<BTN_SEL)){learn_armed=!learn_armed;panel_event=0;panel_show();return false;}
+        if(b==(1u<<BTN_OCT_DOWN)){
+            if(!learn_armed)page=global_row==GLO_ADVANCED?PAGE_ADVANCED:PAGE_GLO;
+            learn_armed=false;panel_event=0;panel_show();return false;
+        }
+        if(b==(1u<<BTN_OCT_UP)){learn_armed=true;panel_event=0;panel_show();return false;}
+        if(b&(1u<<BTN_SEL))return false;
         if(b&(1u<<BTN_ENV)){
             if(learned_cc[learn_target])panel_feedback("MIDI MAPPING CLEARED");
             learned_cc[learn_target]=0;learn_armed=false;panel_show();return false;
@@ -749,12 +1543,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     }
     if(b==rec && !edit_held && (page==PAGE_HOME || page==PAGE_STAGE || (page==PAGE_LAB && lab_tab!=LAB_SYSTEM))){
         rec_at=fm1_ms;
-        rec_gesture=page==PAGE_HOME?REC_SKIN:page==PAGE_STAGE?REC_MAP:REC_TOOL;
-    }
-    if(rec_gesture==REC_SKIN && fm1_ms-rec_at>=SKIN_HOLD_MS){
-        prisma=!prisma;
-        rec_gesture=REC_IDLE;
-        panel_show();
+        rec_gesture=page==PAGE_HOME?REC_TAKE:page==PAGE_STAGE?REC_MAP:REC_TOOL;
     }
     if(rec_gesture==REC_TOOL && !tool_menu && fm1_ms-rec_at>=TOOL_HOLD_MS){
         tool_choice=lab_tab;
@@ -766,10 +1555,10 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         panel_show();
     }
     if(released&rec){
-        if(rec_gesture==REC_SKIN && fm1_ms-rec_at<TOOL_HOLD_MS)take_toggle();
+        if(rec_gesture==REC_TAKE && fm1_ms-rec_at<TOOL_HOLD_MS)take_toggle();
         if(rec_gesture==REC_MAP){
             if(!motion_menu){
-                tempo_direction=0;
+                tempo_cancel();
                 tool_return=PAGE_STAGE;lab_tab=LAB_SCOPE;
                 page=PAGE_LAB;
                 stage_enabled=false;
@@ -792,7 +1581,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         return false;
     }
     if(b&(1u<<BTN_ARP)){
-        tempo_direction=0;
+        tempo_cancel();
         arp_on = page != PAGE_PERF;
         page = arp_on ? PAGE_PERF : PAGE_HOME;
         perf_focus=PERF_PLAY;panel_event=0;panel_show();return false;
@@ -835,7 +1624,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         save_row=save_kind=save_action=0;
         save_current_city=false;
         save_confirm = false;
-        tempo_direction = 0;
+        tempo_cancel();
         panel_show();
         return false;
     }
@@ -883,7 +1672,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(seq_layer==4)panel_feedback("DRONE HAS NO PATTERN");
         else if(octave==(1u<<BTN_OCT_DOWN))seq_copy();
         else if(octave==(1u<<BTN_OCT_UP))seq_paste();
-        else panel_feedback("USE ONE OCTAVE KEY");
+        else panel_feedback("PRESS ONLY OCT- OR OCT+");
         return false;
     }
     if (seq_held && seq_fill_gesture && !seq_fired &&
@@ -900,7 +1689,9 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         seq_held = false;
     }
     if (b & (1u << BTN_GLO)) {
+        glo_tapped=!panel_modal();
         page = page == PAGE_GLO ? PAGE_HOME : PAGE_GLO;
+        glo_release_at=fm1_ms;
         global_confirmation = 0;
         panel_show();
     }
@@ -931,6 +1722,8 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             }
             if (save_confirm) {
                 save_confirm = false;
+                if(save_radio_streaming()){panel_set_notice("PAUSE RADIO BEFORE SAVE");return false;}
+                if(creative_state()==CREATIVE_CAPTURE){panel_set_notice("FINISH SAMPLE CAPTURE FIRST");return false;}
                 panel_show();
                 return true;
             }
@@ -947,7 +1740,6 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             return false;
         }
         if(page==PAGE_GLO){
-            if(global_row==GLO_MIDI || global_row==GLO_SYSTEM)panel_global_press(1);
             return false;
         }
         if(page==PAGE_SEQ)return false;
@@ -960,11 +1752,12 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         panel_show();
     GrooveEdit *edit = &groove_edits[active_city];
     /* Keep the active editor and slot. SEQ has its own layer cursor. */
-    if(page==PAGE_MIDI){tempo_direction=0;return false;}
+    if(page==PAGE_MIDI){tempo_cancel();return false;}
     if (page == PAGE_EDIT || page == PAGE_LAB || page == PAGE_SEQ || page == PAGE_PERF || sound_bank()) {
-        tempo_direction = 0;
+        tempo_cancel();
         if (!direction) return false;
-        if (page == PAGE_SEQ) {
+        if(sound_bank())panel_strip_turn(direction,true);
+        else if (page == PAGE_SEQ) {
             if (held_seq_step < 16) return false;
             draft.preview=draft.ready=false;
             seq_layer = panel_layer_turn(seq_layer, direction);
@@ -990,8 +1783,8 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             int bpm = edit->bpm;
             if (released & (1u << button)) {
                 bpm = elapsed < 250u ? tempo_start + tempo_direction :
-                      tempo_manual[active_city] ? bpm : tempo_start;
-                tempo_direction = 0;
+                      global_release ? bpm : tempo_start;
+                tempo_direction=0;
             } else if (elapsed >= 250u) {
                 const int progress = elapsed >= 3250u ? 3000 : (int)elapsed - 250;
                 const int end = tempo_direction > 0 ? 240 : 60;
@@ -1006,7 +1799,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         }
         return false;
     }
-    tempo_direction = 0;
+    tempo_cancel();
     if (!direction) return false;
     panel_global_press(direction);
     return false;

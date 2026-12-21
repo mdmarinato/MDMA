@@ -1,0 +1,140 @@
+name: FM-1 preview build
+on:
+  pull_request:
+    branches: [release/0.9.9]
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.event.pull_request.number == 38
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y python3-pil lib32z1 libc6-i386
+      - run: make build
+      - run: cd build && sha256sum -c SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fm1-preview-${{ github.event.pull_request.head.sha }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            build/mdma-0.9.9.fwsc
+            build/SHA256SUMS
+            build/memory.json
+      - name: Compare with recorded preview
+        run: cd build && sha256sum -c ../firmware/preview.sha256
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: joakimeriksson/fm1-emu
+          ref: 59842cab93571ad73a763165e5e730c0c946f928
+          path: build/emu
+          persist-credentials: false
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          bash build/emu/web/build.sh
+          echo "EMU_DIR=$PWD/build/emu/web/dist" >> "$GITHUB_ENV"
+      - name: First use
+        run: |
+          sed '/^function changeSkin/,$d' firmware/tests/test-lcd.mjs > firmware/tests/session.mjs
+          cat >> firmware/tests/session.mjs <<'JS'
+          level(4);
+          let i=0;
+          function shot(){level(.18);capture(String(++i).padStart(3,'0'))}
+          function help(){x.fm1_key(7,1);level(2);shot();x.fm1_key(7,0);shot()}
+          shot();tap(8);shot();help();
+          for(const keys of [[30],[30,34],[1],[30],[0]]){
+            for(const k of keys)x.fm1_key(k,1);
+            console.log('RMS',keys,level(.35));shot();
+            for(const k of keys)x.fm1_key(k,0);
+            level(.2);
+          }
+          turn(6,1);shot();help();turn(6,-1);turn(0,1);shot();tap(30);shot();tap(8);shot();
+          tap(12);shot();tap(12);shot();turn(0,1);shot();help();tap(3);shot();help();
+          turn(0,3);shot();tap(1);shot();tap(0);shot();turn(2,-35);shot();
+          tap(3);turn(0,4);shot();tap(0);shot();tap(3);turn(0,4);tap(1);shot();tap(0);shot();
+          tap(8);shot();help();tap(13);shot();level(2);tap(14);shot();tap(1);shot();tap(13);shot();tap(0);shot();
+          tap(8);tap(8);tap(6);shot();tap(4);shot();help();turn(0,1);shot();turn(3,4);shot();tap(30);shot();tap(5);shot();help();
+          boot();level(4);tap(7);tap(7);shot();
+          for(let k=0;k<9;k++){
+            shot();tap(1);shot();help();
+            if(k===1){turn(0,1);tap(1);shot();help();tap(0)}
+            if(k===5){tap(1);shot();x.fm1_key(7,1);level(.8);turn(0,1);shot();x.fm1_key(7,0);shot();tap(0)}
+            tap(0);turn(0,1);
+          }
+          boot();level(4);tap(2);tap(2);shot();
+          for(let k=0;k<7;k++){shot();tap(1);shot();help();if(k===1){turn(0,2);shot();help()}tap(0);turn(0,1)}
+          boot();level(4);turn(0,-1);tap(12);level(2);
+          tap(11);shot();tap(11);shot();tap(13);shot();
+          for(let k=0;k<4;k++)tap(14);
+          tap(1);shot();tap(11);shot();tap(11);tap(13);tap(18);tap(0);shot();
+          tap(11);shot();tap(13);shot();tap(13);shot();
+          boot();level(4);tap(7);tap(7);turn(0,1);tap(1);turn(0,1);tap(1);
+          tap(1);shot();turn(0,-2);shot();tap(1);shot();help();tap(0);shot();
+          for(const playing of [false,true]){
+            boot();level(4);if(playing)tap(12);
+            tap(7);tap(7);turn(0,5);tap(1);tap(1);shot();help();
+            for(const byte of [0xb0,23,64])x.fm1_midi(byte);
+            level(.4);shot();
+          }
+          boot();level(4);tap(12);tap(7);tap(7);turn(0,1);tap(1);turn(0,1);tap(1);
+          tap(1);shot();help();turn(0,-2);tap(1);shot();help();tap(0);shot();
+          boot();level(4);turn(0,4);shot();
+          for(const view of ['list','map','mixer']){
+            turn(0,1);shot();tap(4);shot();tap(4);turn(0,1);shot();turn(2,-30);shot();turn(2,30);
+            tap(8);shot();turn(0,-2);
+          }
+          boot();level(4);tap(8);tap(8);tap(13);shot();tap(1);shot();turn(0,2);tap(1);shot();tap(13);shot();
+          function tour(...steps){
+            boot();level(4);
+            for(const step of steps){
+              if(Array.isArray(step))turn(...step);
+              else if(step==='?'){x.fm1_key(7,1);level(.8);shot();x.fm1_key(7,0);level(.3);continue}
+              else if(step==='tools'){tap(2);tap(2)}
+              else if(step==='adv'){tap(7);tap(7)}
+              else tap(step);
+              shot();
+            }
+          }
+          tour(8,13,'?',13,'?',13,'?',13,'?',13,'?',13,'?',13,'?',13,'?');
+          tour(10,'?',3,'?',13,10);tour(9,'?',1,'?',0,9);tour(11,'?',4,'?',4,'?',13,3);
+          tour(3,'?',13,'?',3);tour(6,'?',4,'?',5,'?');
+          tour('tools',[0,4],1,'?',[0,1],[0,1]);
+          tour('adv',[0,7],1,[2,1],[0,1],'?',0);tour('adv',[0,2],1,'?',13,'?',0);
+          tour('tools',[0,6],1,'?',[0,1],[0,1],[0,1],[0,1],[0,1],[0,1],[0,1],[0,1]);
+          boot();level(4);tap(9);tap(1);shot();help();tap(0);shot();
+          JS
+          node firmware/tests/session.mjs "$EMU_DIR" build/mdma-0.9.9.fwsc build/user
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import base64,io
+          for p in sorted(Path('build/user').glob('*.ppm')):
+              if 51 <= int(p.stem[-3:]) <= 154 and int(p.stem[-3:]) not in (64,100,114,122): continue
+              b=io.BytesIO()
+              Image.open(p).save(b,'PNG')
+              print('LCD'+p.stem[-3:]+'='+base64.b64encode(b.getvalue()).decode())
+          PY
+      - name: Panel
+        run: make panel
+      - name: Audio and migration
+        if: always() && env.EMU_DIR != ''
+        run: |
+          make bench || { head -20 build/bench/migration.log; exit 1; }
+          make report
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fm1-evidence-${{ github.run_id }}
+          retention-days: 7
+          path: |
+            build/user
+            build/panel
+            build/bench

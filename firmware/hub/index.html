@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>MDMA Hub · FM-1 Radio</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#fff44a;--dim:#ccc6dd;--row:#1b1424;--line:#42375b;--radius:9px;--mono:ui-monospace,"Courier New",monospace}
+body{margin:0;background:#08060f;color:#faf8ff;font:16px/1.45 system-ui}
+main{width:min(100%,560px);margin:auto;padding:clamp(16px,5vh,54px) 16px 24px}
+header,.bar,.row,form,.strip{display:flex;align-items:center;gap:10px}
+header,.bar,.strip{justify-content:space-between}
+header{margin:0 0 16px}
+header img{width:112px;height:auto;image-rendering:pixelated}
+header div{text-align:right}
+header small{margin-right:auto;letter-spacing:0;color:var(--dim);font-size:10px}
+header b{display:block;color:var(--ink);font-size:14px}
+@media(max-width:550px){
+  header{flex-wrap:wrap;gap:4px 10px}
+  header img{width:94px}
+  header div{width:100%;display:flex;align-items:center;justify-content:space-between}
+}
+header strong{display:block;color:var(--ink);font:900 clamp(26px,6vw,40px)/1 var(--mono);letter-spacing:-.05em}
+small,label,header span,.strip,.bar,footer{font:700 12px/1.5 var(--mono);letter-spacing:.06em}
+header span,.bar,label,a{color:var(--ink)}
+header span{display:block;margin-top:6px;color:var(--dim)}
+section{padding:18px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;background:#100c1c}
+.strip{padding:10px 2px;border-block:1px solid var(--line);color:var(--dim);margin-bottom:14px}
+#tools{display:flex;justify-content:space-evenly;font:700 14px var(--mono);margin-bottom:10px}
+#tools a{padding:12px 2px}
+#link{color:var(--ink)}
+#link:before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;margin-right:8px}
+#link.on:before{border-radius:50%;box-shadow:0 0 9px var(--ink)}
+#link.error{color:#ff8585}
+h1{font:800 clamp(23px,5vw,30px)/1.15 var(--mono);letter-spacing:-.04em;margin:2px 0 10px;overflow-wrap:anywhere}
+p{font-size:15px;color:var(--dim);margin:0 0 16px;line-height:1.5}
+button,input,select,::file-selector-button{border:1px solid var(--line);border-radius:var(--radius);min-width:0;min-height:46px;background:var(--row);color:inherit;padding:11px;font:600 15px var(--mono)}
+button,select,::file-selector-button{cursor:pointer}
+button:hover,input:hover,select:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid #fff600;outline-offset:3px}
+input,.row>button:not(.tip){flex:1}
+#code{letter-spacing:.25em;font-size:18px}
+#code::placeholder{font-size:14px;letter-spacing:0}
+.primary{background:var(--ink);color:#090a0b;border-color:transparent;padding-inline:20px}
+.primary:hover{filter:brightness(1.1)}
+#level{display:block;width:100%;height:15px;margin:6px 0 19px;appearance:none;background:var(--row);border:0}
+meter::-webkit-meter-bar{background:var(--row);border:none;height:10px}
+meter::-webkit-meter-optimum-value{background:var(--ink)}
+meter::-moz-meter-bar{background:var(--ink)}
+select,input[type=file]{display:block;width:100%;margin:6px 0 10px}
+#favorites{min-width:0;flex:2}
+#results{margin:12px 0}
+input[type=file]{padding:0 8px 0 0;line-height:44px;margin-bottom:0;font-size:13px}
+::file-selector-button{margin-right:10px;color:var(--ink);background:#090909;border:none}
+footer{text-align:center;color:var(--dim);font-weight:400;letter-spacing:0}
+footer nav{margin-top:10px}
+footer a{display:inline-block;padding:5px}
+body.live main{padding-top:12px}
+.live header img{width:94px}
+.live header{margin-bottom:4px}
+.fractal{--radius:0;--line:#7451bb;background:#05030d}
+.fractal header strong{text-shadow:2px 3px #5b00f1}
+.fractal section{background:#120a26;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));border-top:2px solid var(--ink)}
+.classic{--row:#101010;--radius:0;--line:#484848;background:#000}
+.classic section{background:#000;border-color:var(--ink)}
+.classic header strong{font-weight:500;letter-spacing:0}
+@media(max-width:380px){section{padding:13px}form{gap:6px}.primary{padding-inline:12px}small,.strip,header span{font-size:11px}input{padding:8px}}
+.topic{display:flex;align-items:center;gap:8px;margin:6px 0}
+.tip{padding:0;min-height:26px;width:26px;border-radius:50%;color:var(--ink);font:700 15px var(--mono)}
+.tip[aria-expanded=true]{background:var(--ink);color:black}
+[role=tooltip]{position:fixed;z-index:2;width:min(300px,100vw - 24px);max-height:45vh;overflow:auto;padding:12px 14px;border:1px solid var(--ink);border-radius:var(--radius);background:#1c0f3b;color:white;font:14px/1.45 system-ui;letter-spacing:0;box-shadow:0 4px 16px #0009}
+#transfer p{margin-block:8px;font-size:14px}
+#transfer b{color:var(--ink)}
+#transfer button:not(.tip){width:100%;overflow-wrap:anywhere}
+#transfer canvas:not([hidden]){display:block;width:144px;margin:12px auto;image-rendering:pixelated}
+@media(max-width:380px){#transfer .row{flex-direction:column;gap:6px}}
+#transfer button:disabled{opacity:.6}
+#result:empty{display:none}
+[hidden]{display:none}
+</style>
+<main>
+<header>
+<img src="data:image/png;base64,MDMA_SPLASH" alt="MDMA Firmware" width="240" height="180">
+<small><b>by mdmarinato</b>MAKE MUSIC. NOT PROJECTS.</small>
+<div><strong>MDMA HUB</strong><span id="skin">LOCAL NETWORK</span></div>
+</header>
+<nav id="tools" aria-label="Download tools">
+<a href="https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html" target="_blank" rel="noreferrer">City Designer</a>
+<a href="https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-Live-Visual-0.9.9.html" target="_blank" rel="noreferrer">Live Visual</a>
+</nav>
+<div class="strip"><div class="topic"><span id="link">RADIO LOGIN</span><span data-tip="Connection">Open Radio on the FM-1. UDP is a separate input.</span></div><span>44.1 kHz · STEREO</span></div>
+<section>
+<h1 id="title" tabindex="-1">Connect to your FM-1</h1>
+<p id="status" role="status">Open Radio on the FM-1. Enter the six digits and keep MASTER low.</p>
+<div id="login">
+<div class="topic"><label for="code">BROWSER CODE</label><span data-tip="Connect">Use the six digits on your FM-1. One browser can connect at a time. This is separate from your Wi-Fi password.</span></div>
+<form id="pair">
+<input id="code" type="password" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" maxlength="6" aria-label="Six-digit login code" placeholder="6-digit code" required>
+<button class="primary">Connect</button>
+</form>
+</div>
+<div id="transport" hidden>
+<div class="bar"><div class="topic"><label for="level">OUTPUT TO FM-1</label><span data-tip="Output meter">The bar shows the signal leaving this tab. Check MASTER on the instrument for listening volume. Keep the tab open.</span></div><small>16-BIT PCM</small></div>
+<meter id="level" max="1"></meter>
+<div class="row"><button class="primary" id="play">▶ Play</button><span data-tip="Play">Start the selected station or file. Your browser decodes audio and sends stereo samples over Wi-Fi to the FM-1.</span><button id="stop">■ Stop</button><span data-tip="Stop">Stop audio and stay connected. To close the session, press ENV on the FM-1 Radio page.</span></div>
+</div>
+</section>
+<section id="library" hidden>
+<div class="topic"><label for="stations">RADIO STATIONS</label><span data-tip="Stations">Pick a station, then press Play. Changing it stops the previous source. The first eight presets also work with SELECT and OCT+ on the Radio screen.</span></div>
+<select id="stations">
+<option value="https://stream.nightride.fm/nightride.mp3">Nightride</option>
+<option value="https://icecast.radiofrance.fr/fip-midfi.mp3">FIP</option>
+<option value="https://icecast.radiofrance.fr/fipelectro-midfi.mp3">FIP Electro</option>
+<option value="https://icecast.radiofrance.fr/fipjazz-midfi.mp3">FIP Jazz</option>
+<option value="https://icecast.radiofrance.fr/fipgroove-midfi.mp3">FIP Groove</option>
+<option value="https://stream.nightride.fm/chillsynth.mp3">Chillsynth</option>
+<option value="https://rs101-krk.rmfstream.pl/rmf_fm">RMF FM</option>
+<option value="https://stream.nightride.fm/datawave.mp3">Datawave</option>
+</select>
+<div class="row"><select id="favorites" aria-label="Favorites"></select><button id="favorite" type="button">☆ Save</button></div>
+<div class="topic"><label for="query">STATION SEARCH</label><span data-tip="Find stations">Find sends the station name to Radio Browser. Results appear in Radio Stations. Some providers block playback from other sites.</span></div>
+<form id="search"><input id="query" aria-label="Station name" placeholder="Search stations" required maxlength="64"><button>Find</button></form>
+<p id="results" role="status"></p>
+<div class="topic"><label for="file">LOCAL AUDIO FILE</label><span data-tip="Local file">Choose an audio file on this device and press Play. A file works without internet on the same Wi-Fi. Select a station to switch back.</span></div>
+<input type="file" id="file" accept="audio/*">
+</section>
+<div id="transfer" hidden>
+<section data-image="wallpaper"><div class="topic"><small>WALLPAPER</small><span data-tip="Wallpaper">Select CUSTOM in GLO → Wallpaper. The image clears on restart.</span></div></section>
+<section data-image="saver-image"><div class="topic"><small>SCREENSAVER</small><span data-tip="Screensaver">Select CUSTOM in GLO → Saver Style. The image clears on restart.</span></div></section>
+<template id="imageControls"><label>Image · PNG, JPEG or WebP <input type="file" accept="image/png,image/jpeg,image/webp"></label>
+<canvas width="60" height="60" hidden></canvas>
+<div class="row"><button disabled>Send image</button><button>Clear image</button></div>
+<p role="status"></p></template>
+<section>
+<div class="topic"><small>WI-FI BACKUP · CITY DESIGNER</small><span data-tip="Backup">Approve each download on the instrument. Save the JSON file for City Designer. The backup excludes your photo and network credentials.</span></div>
+<p>Export the current cities, including unsaved edits. Use a trusted network. This connection is unencrypted.</p>
+<p>Stop Radio. On the FM-1, turn <b>SELECT</b> to <b>ALLOW BACKUP</b> and press <b>OCT+</b>. Download once within 30 seconds.</p>
+<button type="button" id="snapshot">↓ Download cities · JSON</button>
+<p id="result" role="status"></p>
+</section>
+</div>
+<footer>Keep this tab open and start at low volume.<br>Press ENV in Radio to disconnect.
+<nav aria-label="Sources and project">
+<a href="https://nightride.fm/" target="_blank" rel="noopener">Nightride</a> <a href="https://www.radiofrance.fr/fip" target="_blank" rel="noopener">FIP</a>
+<a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a><a href="https://www.rmf.fm/" target="_blank" rel="noopener">RMF FM</a><a href="https://github.com/mdmarinato/MDMA" target="_blank" rel="noopener noreferrer">MDMA source on GitHub</a></nav></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), list=$('stations'), file=$('file');
+const say=t=>$('status').textContent=t;
+// Keep one visible explanation. The code, audio transport and form
+// submission are independent of pointer, keyboard and touch help.
+let activeTip,tipTimer;
+function dismiss(){
+  clearTimeout(tipTimer);
+  if(!activeTip)return;
+  activeTip.nextElementSibling.hidden=true;
+  activeTip.setAttribute('aria-expanded','false');
+  activeTip=null;
+}
+document.querySelectorAll('[data-tip]').forEach((tip,i)=>{
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='tip';btn.textContent='?';
+  tip.id='help'+i;tip.role='tooltip';tip.hidden=true;
+  btn.setAttribute('aria-label','Help: '+tip.dataset.tip);
+  btn.setAttribute('aria-describedby',tip.id);
+  btn.setAttribute('aria-expanded','false');
+  tip.before(btn);
+  function show(){
+    dismiss();activeTip=btn;tip.hidden=false;btn.setAttribute('aria-expanded','true');
+    const r=btn.getBoundingClientRect(),h=tip.offsetHeight;
+    tip.style.left=Math.max(12,Math.min(r.left,innerWidth-tip.offsetWidth-12))+'px';
+    tip.style.top=(r.bottom+h+10<innerHeight?r.bottom+4:Math.max(4,r.top-h-4))+'px';
+  }
+  btn.onpointerenter=e=>{if(e.pointerType==='mouse')show()};
+  tip.onpointerenter=()=>clearTimeout(tipTimer);
+  btn.onpointerleave=tip.onpointerleave=e=>{
+    if(e.pointerType==='mouse'&&activeTip===btn)tipTimer=setTimeout(dismiss,180);
+  };
+  btn.onfocus=()=>{if(btn.matches(':focus-visible'))show()};
+  btn.onblur=()=>{if(activeTip===btn)dismiss()};
+  btn.onclick=e=>{if(activeTip===btn&&e.pointerType==='touch')dismiss();else show()};
+});
+document.addEventListener('pointerdown',e=>{if(activeTip&&e.target!==activeTip&&e.target!==activeTip.nextElementSibling)dismiss()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
+addEventListener('scroll',dismiss);addEventListener('resize',dismiss);
+const saved=$('favorites'),star=$('favorite'),key='mdma.stations.v1';
+let favorites=[];
+try{
+  const stored=JSON.parse(localStorage.getItem(key));
+  if(Array.isArray(stored))for(const row of stored.slice(0,16)){
+    if(!Array.isArray(row))continue;
+    const [url,name]=row;
+    if(typeof url!=='string'||url.length>1024||!/^https:\/\//i.test(url)||
+       typeof name!=='string'||!name||name.length>70)continue;
+    favorites.push([url,name]);
+    if(!Array.from(list.options).some(o=>o.value===url))list.add(new Option(name,url));
+  }
+}catch{}
+function refreshStar(){
+  star.textContent=favorites.some(row=>row[0]===list.value)?'★ Remove':'☆ Save';
+  star.disabled=!!file.files.length;
+  saved.replaceChildren(new Option('Favorites ('+favorites.length+')',''));
+  for(const [url,name] of favorites)saved.add(new Option(name,url));
+  saved.disabled=!favorites.length;
+}
+star.onclick=()=>{
+  const url=list.value, results=$('results');
+  const index=favorites.findIndex(row=>row[0]===url);
+  if(index>=0)favorites.splice(index,1);
+  else if(favorites.length===16||url.length>1024){
+    results.textContent='Limit 16 stations and 1024 characters per URL.';return;
+  }else favorites.push([url,selected()]);
+  refreshStar();
+  try{
+    localStorage.setItem(key,JSON.stringify(favorites));
+    results.textContent='Favorites updated in this browser.';
+  }catch{results.textContent='Storage blocked. Favorites are available in this tab only.'}
+};
+saved.onchange=()=>{if(saved.value){list.value=saved.value;list.onchange()}};
+refreshStar();
+let theme='',waiting,opening,retry;
+function applyTheme(state){
+  if(theme===state)return;
+  theme=state;
+  const skin=Number(state[0]), c=parseInt(state.slice(1),16);
+  const rgb=[(c>>11)*255/31,((c>>5)&63)*255/63,(c&31)*255/31].map(Math.round);
+  document.body.classList.toggle('classic',skin===0);
+  document.body.classList.toggle('prisma',skin===1);
+  document.body.classList.toggle('fractal',skin===2);
+  document.body.style.setProperty('--ink','rgb('+rgb+')');
+  document.body.style.setProperty('--row',skin===0?'#101010':skin===2?'#1c0f3b':'rgb('+rgb.map((n,i)=>[18,12,34][i]+Math.floor(n/28))+')');
+  $('skin').textContent=['CLASSIC','PRISMA','FRACTAL'][skin]+' / WI-FI';
+}
+let code='',generation=0,serial='',busy=false,paired=false,ctx,node,player,local='',lastPoll=0;
+// Tab tag only routes a selected index back to the tab that submitted its
+// labels. The existing pairing code and source-IP owner remain the checks.
+const deviceTab=Array.from(crypto.getRandomValues(new Uint8Array(4)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+let radioPaused=false;
+let deviceSeen='',deviceRows=[],deviceEpoch=0,pendingSearch,pendingControl;
+function halt(){
+  radioPaused=false;generation++;waiting=null;clearTimeout(opening);clearTimeout(retry);retry=null;
+  if(player){player.onwaiting=player.onplaying=player.onerror=player.onended=null;player.pause();player.removeAttribute('src');player.load();player=null}
+  if(node){node.disconnect();node.onaudioprocess=null;node=null}
+  if(local){URL.revokeObjectURL(local);local=''}
+  $('level').value=0;
+}
+function selected(){
+  return file.files[0]?.name || list.selectedOptions[0].text;
+}
+function fail(msg){
+  dismiss();halt();paired=false;serial='';code='';
+  deviceEpoch++;deviceSeen='';deviceRows=[];
+  $('login').hidden=false;$('transport').hidden=$('library').hidden=$('transfer').hidden=true;
+  document.body.classList.remove('live');
+  $('link').className='error';$('code').value='';$('code').focus();
+  $('link').textContent='OFFLINE';$('title').textContent='Reconnect';say(msg);
+}
+async function send(route,data){
+  if(!code)return;
+  if(busy){
+    if(route==='search-results')pendingSearch={data,epoch:deviceEpoch};
+    if(route==='title'||route==='stop')return new Promise(done=>{
+      pendingControl?.done();
+      pendingControl={route,data,token:generation,done};
+    });
+    return;
+  }
+  busy=true;
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),3500);
+  try{
+    const r=await fetch('/'+route,{method:'POST',body:data,headers:{'X-MDMA':code},signal:ctl.signal});
+    if(!r.ok)throw Error('Check the code and disconnect any other browser.');
+    const state=await r.text();
+    if(!/^[0-9A-F]{2}[0-9PR][012][0-9A-F]{4}$/.test(state))throw Error('Unexpected reply');
+    lastPoll=Date.now();applyTheme(state.slice(3));
+    if(!paired){
+      dismiss();document.body.classList.add('live');paired=true;$('code').value='';$('login').hidden=true;
+      $('transport').hidden=$('library').hidden=$('transfer').hidden=false;
+      $('link').textContent='CONNECTED TO FM-1';$('link').className='on';
+      $('title').textContent=selected();say('Choose a station with SELECT and OCT+ on the FM-1 or press Play here.');$('play').focus();
+    }
+    if(serial!==state.slice(0,2)){
+      serial=state.slice(0,2);
+      const choice=Number(state[2]);
+      if(state[2]==='P'||state[2]==='R')radioTransport(state[2]==='P');
+      else if(choice===4){halt();say('Stopped on FM-1.')}
+      else if(!choice&&(node||retry)){stop('Choose a source in this browser.')}
+      else if(choice){
+        file.value='';list.selectedIndex=choice>4?choice-2:choice-1;refreshStar();$('title').textContent=selected();
+        if(ctx?.state==='running')queueMicrotask(play);
+        else{halt();say('Selected on FM-1. Press Play to enable audio.')}
+      }
+    }
+    const remote=r.headers.get('X-MDMA-Search');
+    if(remote && remote!==deviceSeen){
+      deviceSeen=remote;
+      queueMicrotask(()=>deviceCommand(remote));
+    }
+  }catch(e){fail(e.name==='Error'?e.message:'Check Wi-Fi and reopen Radio on your FM-1.')}
+  finally{
+    clearTimeout(timer);busy=false;
+    const control=pendingControl;pendingControl=null;
+    if(control&&paired&&control.token===generation){
+      send(control.route,control.data).finally(control.done);
+    }else{
+      control?.done();
+      const result=pendingSearch;pendingSearch=null;
+      if(result&&paired&&result.epoch===deviceEpoch)send('search-results',result.data);
+      else if(waiting&&paired&&!radioPaused){
+        const block=waiting;waiting=null;send('pcm',block);
+      }
+    }
+  }
+}
+async function enableAudio(){
+  ctx ||= new AudioContext({sampleRate:44100});
+  if(ctx.sampleRate!==44100)throw Error();
+  await ctx.resume();
+}
+$('pair').onsubmit=e=>{
+  e.preventDefault();
+  if(busy)return;
+  enableAudio().catch(()=>{});
+  code=$('code').value;send('poll');
+};
+setInterval(()=>{if(paired&&Date.now()-lastPoll>650)send('poll')},400);
+async function radioTransport(pause){
+  radioPaused=pause;waiting=null;
+  clearTimeout(opening);
+  if(!player)return;
+  const media=player;
+  if(pause){media.pause();$('level').value=0;say('Paused on FM-1.');return}
+  try{
+    await media.play();
+    if(player===media&&!radioPaused)say('Sending audio to FM-1');
+  }catch(e){if(player===media&&!radioPaused)say('Press Play to resume audio.')}
+}
+function stop(msg){
+  halt();say(msg);send('stop');
+}
+async function play(attempt=0){
+  halt();
+  const token=generation;
+  const name=selected();
+  const problem='Source unavailable. Try another station or a local file.';
+  const station=!file.files.length;
+  function lost(){
+    if(token!==generation || radioPaused)return;
+    if(!station||attempt>=3){stop(problem);return}
+    const delay=1<<attempt;
+    stop('Source unavailable. Retrying in '+delay+'s ('+(attempt+1)+'/3).');
+    retry=setTimeout(()=>{if(paired)play(attempt+1)},delay*1000);
+  }
+  function watch(){
+    clearTimeout(opening);
+    if(radioPaused)return;
+    opening=setTimeout(lost,15000);
+  }
+  $('title').textContent=name;say('Opening source…');
+  try{
+    await enableAudio();
+    if(token!==generation)return;
+    player=new Audio();
+    player.crossOrigin='anonymous';
+    player.src=file.files[0]?(local=URL.createObjectURL(file.files[0])):list.value;
+    player.onended=station?lost:()=>stop('Finished.');
+    player.onerror=lost;
+    if(station){
+      player.onwaiting=watch;
+      player.onplaying=()=>clearTimeout(opening);
+    }
+    const src=ctx.createMediaElementSource(player);
+    // AudioWorklet requires a secure origin. The FM-1 serves local HTTP.
+    node=ctx.createScriptProcessor(2048,2,2);
+    node.connect(ctx.destination);
+    src.connect(node);
+    watch();
+    await player.play();
+    if(token!==generation)return;
+    clearTimeout(opening);
+    const label=name.normalize('NFKD').replace(/[^ -~]/g,'').slice(0,28)||'Radio';
+    await send('title',label);
+    if(token!==generation)return;
+    say('Sending audio to FM-1');
+    node.onaudioprocess=e=>{
+      if(token!==generation||!paired||radioPaused)return;
+      const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.getChannelData(1);
+      const pcm=new DataView(new ArrayBuffer(8192));
+      let peak=0;
+      for(let i=0;i<2048;i++){
+        const l=Math.max(-1,Math.min(1,a[i])),r=Math.max(-1,Math.min(1,b[i]));
+        pcm.setInt16(i*4,l*32767,true);pcm.setInt16(i*4+2,r*32767,true);
+        peak=Math.max(peak,Math.abs(l),Math.abs(r));
+      }
+      $('level').value=peak;
+      // Only one HTTP request and one recent audio block may be outstanding.
+      if(busy)waiting=pcm.buffer;
+      else send('pcm',pcm.buffer);
+    };
+  }catch(e){if(e.name==="NotAllowedError"&&token===generation)stop("Press Play to enable audio.");else lost()}
+}
+$('play').onclick=()=>play();$('stop').onclick=()=>stop('Stopped.');
+list.onchange=()=>{file.value='';refreshStar();stop('Press Play to start.');$('title').textContent=selected()};
+file.onchange=()=>{refreshStar();stop('Press Play to start.');$('title').textContent=selected()};
+async function findStations(term,current){
+  const q=new URLSearchParams({name:term.trim(),limit:30,hidebroken:true,order:'votes',reverse:true});
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);
+  try{
+    const r=await fetch('https://de1.api.radio-browser.info/json/stations/search?'+q,{signal:ctl.signal});
+    if(!r.ok)throw Error();
+    const rows=await r.json();
+    if(!Array.isArray(rows))throw Error();
+    if(!current())return [];
+    const matched=new Map(),options=Array.from(list.options);
+    const known=new Map(options.map(o=>[o.value,o])),labels=new Set(options.map(o=>o.text));
+    for(const row of rows.slice(0,30)){
+      if(!row || row.hls || typeof row.url_resolved!=='string' || row.url_resolved.length>1024)continue;
+      const url=row.url_resolved;
+      const name=typeof row.name==='string'&&row.name.trim().slice(0,50);
+      if(!name || !/^https:\/\//i.test(url) || matched.has(url))continue;
+      let parsed;
+      try{parsed=new URL(url)}catch{continue}
+      if(parsed.username||parsed.password)continue;
+      let option=known.get(url);
+      if(!option){
+        let label=name;
+        for(let n=2;labels.has(label);n++)label=name+' · '+n;
+        labels.add(label);
+        option=new Option(label,url);
+        list.add(option);
+      }
+      matched.set(url,option);
+    }
+    // Keep the presets, favorites, playing choice and the active device list.
+    for(const o of options.slice(8,-30))
+      if(!o.selected&&!matched.has(o.value)&&!favorites.some(r=>r[0]===o.value)&&!deviceRows.some(r=>r.option===o))o.remove();
+    return Array.from(matched.values());
+  }finally{clearTimeout(timer)}
+}
+function stationStatus(rows){
+  $('results').textContent=rows.length?rows.length+(rows.length===1?' result':' results')+'. Some streams block browser playback.':'No supported HTTPS streams found.';
+}
+let searchSerial=0;
+$('search').onsubmit=async e=>{
+  e.preventDefault();
+  const n=++searchSerial,current=()=>n===searchSerial;
+  $('results').textContent='Searching…';
+  try{const rows=await findStations($('query').value,current);if(current())stationStatus(rows)}
+  catch{if(current())$('results').textContent='Directory unavailable. Presets and local files still work.'}
+};
+async function deviceCommand(value){
+  if(!paired)return;
+  const pick=/^P:([0-9A-F]{4}):([0-9A-F]{8}):([0-5])$/.exec(value);
+  if(pick){
+    const entry=deviceRows[+pick[3]];
+    if(pick[2]!==deviceTab || !entry || entry.id!==pick[1])return;
+    file.value='';entry.option.selected=true;refreshStar();$('title').textContent=selected();
+    if(ctx?.state==='running')queueMicrotask(play);
+    else{halt();say('Selected on FM-1. Press Play to enable audio.')}
+    return;
+  }
+  const search=/^S:([0-9A-F]{4}):([A-Za-z0-9 .'-]{1,24})$/.exec(value);
+  if(!search)return;
+  const epoch=++deviceEpoch,n=++searchSerial;
+  $('query').value=search[2];$('results').textContent='Searching from FM-1…';
+  let rows=[],failed=false;
+  try{rows=await findStations(search[2],()=>paired&&epoch===deviceEpoch)}catch{failed=true}
+  if(!paired || epoch!==deviceEpoch)return;
+  if(n===searchSerial){
+    if(failed)$('results').textContent='Directory unavailable. Presets still work.';
+    else stationStatus(rows);
+  }
+  const shown=rows.slice(0,6);
+  deviceRows=shown.map(option=>({id:search[1],option}));
+  const body=new Uint8Array(12+22*shown.length);
+  new DataView(body.buffer).setUint16(0,parseInt(search[1],16),true);
+  for(let i=0;i<8;i++)body[2+i]=deviceTab.charCodeAt(i);
+  body[10]=failed?255:rows.length;body[11]=shown.length;
+  for(const [i,option] of shown.entries()){
+    const label=(option.text.normalize('NFKD').replace(/[^ -~]/g,'').trim()||'Station').slice(0,22).padEnd(22);
+    for(let j=0;j<22;j++)body[12+i*22+j]=label.charCodeAt(j);
+  }
+  send('search-results',body);
+}
+// City Designer uses the same MGR6/MGR7 payload and CRC over USB.
+function cityFile(buffer){
+  if(buffer.byteLength!==4076)throw Error('Incomplete backup.');
+  const b=new Uint8Array(buffer,0,4072);
+  const magic=String.fromCharCode(...b.slice(0,4));
+  let crc=-1;
+  for(const v of b){crc^=v;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+  crc=(~crc)>>>0;
+  if(!/^MGR[67]$/.test(magic)||new DataView(buffer).getUint32(4072,true)!==crc)
+    throw Error('Backup check failed.');
+  return JSON.stringify({format:'mdma-native-'+magic.toLowerCase(),bytes:b.length,crc32:crc,
+    data:btoa(String.fromCharCode(...b))});
+}
+$('snapshot').onclick=async function(){
+  const result=$('result');
+  if(!paired||node||player||retry){result.textContent='Stop Radio before exporting.';return}
+  this.disabled=true;result.textContent='Reading cities…';
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),4000);
+  try{
+    const r=await fetch('/snapshot',{method:'POST',headers:{'X-MDMA':code},signal:ctl.signal});
+    if(!r.ok)throw Error('Wait for saves to finish and allow backup again on the FM-1.');
+    const json=cityFile(await r.arrayBuffer());
+    if(!paired)return;
+    const a=document.createElement('a');
+    const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    a.href=url;a.download='MDMA-cities.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    result.textContent='Checksum verified. Open the JSON in City Designer. Restore over USB MIDI.';
+  }catch(e){result.textContent=e.name==='Error'?e.message:'Connection lost. Try again.'}
+  finally{clearTimeout(timer);this.disabled=false}
+};
+for(const box of document.querySelectorAll('[data-image]')){
+  const label=box.querySelector('small').textContent;
+  box.append($('imageControls').content.cloneNode(true));
+  const input=box.querySelector('input'),canvas=box.querySelector('canvas'),status=box.querySelector('p');
+  const [apply,clear]=box.querySelectorAll('button:not(.tip)');
+  input.setAttribute('aria-label',label+' image');
+  canvas.setAttribute('aria-label',label+' preview');
+  let picture,revision=0;
+  const c=canvas.getContext('2d');
+  input.onchange=async()=>{
+    const id=++revision,f=input.files[0];
+    picture=null;canvas.hidden=apply.disabled=true;status.textContent='';
+    try{
+      if(!f||f.size>12000000||!input.accept.split(',').includes(f.type))throw Error();
+      const img=await createImageBitmap(f);
+      if(id!==revision){img.close();return}
+      const w=img.width,h=img.height,n=Math.min(w,h);
+      c.fillStyle='black';c.fillRect(0,0,60,60);
+      c.drawImage(img,(w-n)/2,(h-n)/2,n,n,0,0,60,60);img.close();
+      const frame=c.getImageData(0,0,60,60),d=frame.data;
+      picture=new Uint8Array(3600);
+      for(let i=0;i<3600;i++){
+        const j=4*i,r=d[j]>>5,g=d[j+1]>>5,b=d[j+2]>>6;
+        picture[i]=r*32+g*4+b;d[j]=r*8;d[j+1]=g*8;d[j+2]=b*16;
+      }
+      c.putImageData(frame,0,0);
+      canvas.hidden=apply.disabled=false;status.textContent='Preview ready.';
+    }catch{if(id===revision)status.textContent='Choose a supported photo up to 12 MB.'}
+  };
+  async function upload(data){
+    if(!paired||node||player||retry){status.textContent='Connect and stop Radio first.';return}
+    input.disabled=apply.disabled=clear.disabled=true;
+    try{
+      const r=await fetch('/'+box.dataset.image,{method:'POST',body:data,headers:{'X-MDMA':code},signal:AbortSignal.timeout(5000)});
+      if(!r.ok)throw Error();
+      if(!data){
+        ++revision;picture=null;input.value='';canvas.hidden=true;
+      }
+      status.textContent=data?'Sent. Select CUSTOM in GLO.':'Custom image cleared.';
+    }catch{status.textContent='Check the Wi-Fi session and retry.'}
+    finally{apply.disabled=!picture;input.disabled=clear.disabled=false}
+  }
+  apply.onclick=()=>upload(picture);
+  clear.onclick=()=>upload(null);
+}
+</script>
+</html>

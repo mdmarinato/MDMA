@@ -32,7 +32,7 @@ typedef struct {
     bool phase_active; /* resets at zero wet */
 } LayerEffects;
 
-static LayerEffects layer_effects[LAYER_COUNT] __attribute__((section(".pool")));
+static LayerEffects layer_effects[LAYER_COUNT+2] __attribute__((section(".pool")));
 
 static int32_t mix_delay_send,mix_room_send;
 enum { MIX_VOL, MIX_PAN, MIX_FLT, MIX_RES, MIX_CONTROLS };
@@ -58,6 +58,12 @@ static uint32_t pack_controls(const uint8_t *v)
 #ifdef MDMA_PANEL_LCD
 static bool gesture_active;
 static int live_gesture[4];
+static void live_wet_offsets(uint32_t *target,unsigned layer)
+{
+    strip_add(target,4+FX_DLY,live_gesture[1]/(layer<2?3:2));
+    strip_add(target,4+FX_REV,live_gesture[2]/(layer<2?3:2));
+    strip_add(target,4+FX_SAT,live_gesture[3]/2);
+}
 #endif
 static void panel_publish_layer(unsigned layer)
 {
@@ -70,9 +76,7 @@ static void panel_publish_layer(unsigned layer)
     if(gesture_active){
         const int tone=live_gesture[0];
         strip_add(target,MIX_FLT,tone/(layer<2 && tone>0?4:2));
-        strip_add(target,4+FX_DLY,live_gesture[1]/(layer<2?3:2));
-        strip_add(target,4+FX_REV,live_gesture[2]/(layer<2?3:2));
-        strip_add(target,4+FX_SAT,live_gesture[3]/2);
+        live_wet_offsets(target,layer);
     }
 #endif
     mix_controls[layer]=target[0];
@@ -147,6 +151,16 @@ static void morph_begin(unsigned frames)
     morph_left=morph_span=frames;
     morph_fraction=256;
 }
+#ifdef MDMA_PANEL_LCD
+/* A word is published in a single store. Bit 31 marks a recorded scene,
+ * including the all-dry setting. Project and backup layouts stay unchanged. */
+static volatile uint32_t scene_fx[CITY_COUNT][4][LAYER_COUNT+2];
+static unsigned fx_scene(void)
+{
+    return (groove_enabled || qa_running)?live_scene&3u:groove_edits[active_city].scene&3u;
+}
+static uint32_t scene_effects(unsigned layer){return scene_fx[active_city][fx_scene()][layer];}
+#endif
 static void mixer_slew(void)
 {
     static uint32_t state[6][8],previous[6][2],previous_eq[LAYER_COUNT];
@@ -160,6 +174,13 @@ static void mixer_slew(void)
             heard_eq[l]=eq==0x09090909u?(EqWeights){0}:eq_weights(eq);
         }
         uint32_t target[]={stage_enabled?stage_mix[l]:mix_controls[l],stage_enabled?stage_fx[l]:fx_controls[l]};
+#ifdef MDMA_PANEL_LCD
+        uint32_t recorded=scene_effects(l);
+        if(recorded){
+            target[1]=recorded&0x7f7f7f7fu;
+            if(gesture_active)live_wet_offsets(target,l);
+        }
+#endif
         if(!l && (groove_enabled&1u)){
             for(unsigned k=0;k<4;k++)if(drum_lock[k]){
                 unsigned shift=((k+2)&3)*8;
@@ -260,7 +281,7 @@ static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, u
 
 /* Three complementary one-pole splits at 11.025 kHz. At unity their
  * four components sum to the input sample exactly. */
-static int32_t eq_state[LAYER_COUNT][2][3];
+static int32_t eq_state[LAYER_COUNT+2][2][3];
 static inline __attribute__((always_inline)) int32_t layer_eq(unsigned layer,unsigned channel,int32_t input,const EqWeights *w)
 {
     int32_t *state=eq_state[layer][channel];
@@ -394,7 +415,7 @@ static inline __attribute__((always_inline)) void qa_effects(LayerEffects *fx, u
     const bool compact=compact_fx;
     if(phs && phase_relief<8){
         if(!fx->phase_active){
-            static const uint32_t initial[]={0,715827883u,2147483648u,2863311531u,1431655765u,3579139413u};
+            static const uint32_t initial[]={0,715827883u,2147483648u,2863311531u,1431655765u,3579139413u,1073741824u,3221225472u};
             fx->phase=initial[fx-layer_effects];
             fx->phase_count=0;
             fx->phase_active=true;

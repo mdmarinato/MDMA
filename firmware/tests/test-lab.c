@@ -59,18 +59,20 @@ static void layer_navigation(void)
     const unsigned bpm=groove_edits[active_city].bpm;
     const unsigned order[]={0,1,4,2,3,5};
     page=PAGE_LAB;lab_slot=3;
+    const unsigned pitch=lab_pitch,scene=lab_scene,city=active_city,mutes=drum_mutes;
     for(unsigned tab=0;tab<LAB_COUNT;tab++){
         lab_tab=tab;selected_layer=0;
         for(unsigned i=1;i<=6;i++){
             press(BTN_OCT_UP);fm1_ms+=400;release(BTN_OCT_UP);
-            assert(selected_layer==(tab<=LAB_ENV?order[i%6]:0));
+            assert(selected_layer==(tab<=LAB_SCOPE?order[i%6]:0));
             assert(page==PAGE_LAB && lab_tab==tab && lab_slot==3);
         }
         press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
-        assert(selected_layer==(tab<=LAB_ENV?5:0));
+        assert(selected_layer==(tab<=LAB_SCOPE?5:0));
         input(ENC_PRESETS,1);
         assert(selected_layer==0);
     }
+    assert(lab_pitch==pitch && lab_scene==scene && active_city==city && drum_mutes==mutes);
     page=PAGE_SEQ;seq_layer=0;held_seq_step=16;
     press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
     assert(seq_layer==5 && page==PAGE_SEQ && !selected_layer);
@@ -143,8 +145,8 @@ static void meters(void)
     scope.count=0;scope_capture(samples,512);
     assert(scope.peak[0]==32768 && scope_trigger()==0);
     for(unsigned b=0;b<12;b++)assert(scope_band(b)<=54);
-    for(unsigned skin=0;skin<2;skin++){
-        prisma=skin;
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
         for(lab_tab=0;lab_tab<LAB_COUNT;lab_tab++)panel_lab();
     }
 }

@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 static void panel_reset_city(unsigned city)
 {
+    memset((void*)scene_fx[city],0,sizeof scene_fx[city]);
+    memset(&sessions[city],0,sizeof sessions[city]);
+    if(city==active_city)session_recall(city);
     const CityRecipe *recipe = city_get_recipe(city);
     static const uint8_t factory_swing[] = {10,14,12};
     groove_edits[city] = (GrooveEdit){recipe ? recipe->bpm : 132, 0, 0, 80, 80, 50, LEAD_CUTOFF_DEFAULT};
@@ -68,7 +71,8 @@ static void panel_delete_city(void)
 {
     if (active_city < FACTORY_COUNT) return;
     panel_quiet_city_change();
-    static uint8_t state[PROJECT_BYTES];
+    /* Synchronous foreground operation. Reuse the expanded project buffer. */
+    uint8_t *state=project_work;
     capture_project(state);
     const unsigned removed = active_city;
     const unsigned remaining = city_count - 1u;
@@ -92,13 +96,23 @@ static void panel_delete_city(void)
         else if(v.key && city>removed)v.key-=3072;
         memcpy(state+SHAPE_START+i*6,&v,6);
     }
-    if(groove_decode(state,GROOVE_RECORD,true))
+    if(groove_decode(state,GROOVE_RECORD,true)){
         memcpy(step_shapes,state+SHAPE_START,sizeof step_shapes);
+        for(unsigned i=removed;i<remaining;i++)sessions[i]=sessions[i+1];
+        for(unsigned i=removed;i<remaining;i++)
+            memcpy((void*)scene_fx[i],(const void*)scene_fx[i+1],sizeof scene_fx[i]);
+        memset((void*)scene_fx[remaining],0,sizeof scene_fx[remaining]);
+        memset(&sessions[remaining],0,sizeof sessions[remaining]);
+    }
 }
 
 static void panel_factory_reset(void)
 {
     panel_quiet_city_change();
+    /* The single session clip is not city storage. Either reset clears
+     * that clip without touching the global Radio input. */
+    creative_action(CREATIVE_CLEAR);
+    sample_focus=false;
     if (reset_all_cities) {
         /* There are no other city edits left to protect. A format change
          * still needs an explicit full save, even after a city reset. */
@@ -110,6 +124,9 @@ static void panel_factory_reset(void)
         /* Removed cities must leave no persistent or session-only step keys. */
         memset(step_shapes, 0, sizeof step_shapes);
         draft.ready = draft.preview = false;
+        memset((void*)scene_fx,0,sizeof scene_fx);
+        memset(sessions,0,sizeof sessions);
+        memset(vocal_clipboard,0,sizeof vocal_clipboard);
         active_city = 0;
         city_count = FACTORY_COUNT;
         for (unsigned city = 0; city < FACTORY_COUNT; ++city) panel_reset_city(city);
@@ -122,3 +139,96 @@ static void panel_factory_reset(void)
     panel_publish();
     ++lead_recall_serial;
 }
+
+
+/* A confirmed factory reset owns the transport until reboot. Let the
+ * radio state machines close in the foreground before accessing flash. */
+#ifdef MDMA_TARGET
+static bool factory_reset_pending;
+static uint32_t factory_reset_at;
+
+static void panel_factory_user_reset(void)
+{
+    if(safe_boot || !flash_ok){panel_feedback("STORAGE UNAVAILABLE");return;}
+    if(qa_save_pending || mdma_store_pending(&groove_store)){
+        panel_feedback("WAIT FOR SAVE");return;
+    }
+    factory_reset_pending=true;
+    factory_reset_at=fm1_ms;
+    panel_quiet_city_change();
+    voice.gate=false;
+    vocal_beat_on=false;
+    vocal_send(SAY_STOP,0);
+    creative_action(CREATIVE_LIVE);
+    arp_on=false;arp_keys=0;
+    take_active=false;
+    mdma_usb_level=0;
+    capture_source=CAP_SILENT;
+#if MDMA_NETWORK
+    mdma_factory_network_stop();
+    mdma_network_disconnect();
+    if(net.active || plat_wifi_state()!=NET_OFF)plat_wifi_on(0);
+    net.active=false;net.save=0;
+    mdma_bt_enable(0);mdma_source_enable(0);mdma_ble_enable(0);
+#endif
+    panel_feedback("STOPPING AUDIO AND RADIOS");
+}
+
+static void panel_factory_reset_poll(void)
+{
+    const uint32_t elapsed=fm1_ms-factory_reset_at;
+#if MDMA_NETWORK
+    mdma_network_service(0);
+    if(plat_wifi_state()!=NET_OFF || mdma_bt_busy() || mdma_source_busy() || mdma_ble_enabled()){
+        if(elapsed<3000u)return;
+        factory_reset_pending=false;
+        panel_feedback("RADIO DID NOT STOP. RETRY");
+        return;
+    }
+#endif
+    if(elapsed<100u || (!quiet() && elapsed<1500u))return;
+    factory_reset_pending=false;
+    if(!quiet()){panel_feedback("AUDIO DID NOT STOP. RETRY");return;}
+    uint32_t owned=0;
+    for(unsigned i=0;i<10;i++){
+        uint32_t seq;
+        /* MGR7 unpack uses project_work as its destination: the wire
+         * payload must not alias that buffer. */
+        unsigned state=groove_slot(i,storage_wire,&seq,0);
+        if(state==FLASH_READ_ERROR || (i<2 && state==FLASH_UNKNOWN)){
+            panel_feedback("DATA AREA BLOCKED");
+            return;
+        }
+        /* Some boards reserve a return-point sector for other data.
+         * An unowned optional slot stays untouched, just as on normal SAVE. */
+        if(state==FLASH_OWNED)owned|=1u<<i;
+    }
+#if MDMA_NETWORK
+    if(mdma_factory_wifi(0)){
+        panel_feedback("WI-FI AREA BLOCKED");
+        return;
+    }
+#endif
+    /* Prevent background writes if the operation fails partway through. */
+    groove_save_ready=false;
+    for(unsigned i=0;i<10;i++)if(owned>>i&1u){
+        uint32_t seq,ticks;
+        fm1_wdt_feed();
+        if(fl_erase4k(point_physical(GROOVE_BASE+i*GROOVE_SECTOR),&ticks) ||
+           groove_slot(i,storage_wire,&seq,0)!=FLASH_BLANK){
+            panel_feedback("ERASE FAILED. RETRY");
+            return;
+        }
+    }
+#if MDMA_NETWORK
+    if(mdma_factory_wifi(1)){
+        panel_feedback("ERASE FAILED. RETRY");
+        return;
+    }
+#endif
+    creative_action(CREATIVE_CLEAR);
+    fm1_reboot();
+}
+#else
+static void panel_factory_user_reset(void){panel_feedback("RESET REQUIRES HARDWARE");}
+#endif

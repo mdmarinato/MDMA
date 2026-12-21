@@ -37,6 +37,7 @@ int main(void)
     panel_defaults();save_probe_boot();
     page=PAGE_HOME;
     for(unsigned i=0;i<3;++i){
+        fm1_ms+=FX_DOUBLE_MS+1; /* Independent passes, not a double click. */
         unsigned view=page;
         press(BTN_FX);release(BTN_FX);assert(page==view && knob_bank==BANK_FX);
         enc[ENC_KNOB1]=1;panel_scan_knobs();

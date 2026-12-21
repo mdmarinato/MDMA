@@ -3,14 +3,15 @@
 enum { GROOVE_DRUMS=1, GROOVE_BASS=2, GROOVE_PLUCK=4, GROOVE_LEAD=8,
        GROOVE_AMB=16, GROOVE_SPARKS=32, GROOVE_ALL=63 };
 
+/* Repeated 16-step rows share flash storage. Keep the full reference
+ * in the generator for tests. No unpacking into the audio pool at boot. */
 typedef struct {
-    int8_t pluck[16];
-    uint8_t pluck_density[16], pluck_spacing[16];
-    int8_t lead[16];
-    uint8_t lead_timbre[16], lead_phrase[16], amb_mode[16], amb_bright[16],
-            amb_density[16], amb_reverb[16], sparks_pitch[16], sparks_density[16], sparks_pan[16];
+    const int8_t *pluck;
+    const uint8_t *pluck_density, *pluck_spacing;
+    const int8_t *lead;
+    const uint8_t *sparks_pitch, *sparks_density, *sparks_pan;
 } MelodyPattern;
-#include "mdma_melody_patterns.h"
+#include "mdma_melody_rows.h"
 
 /* Walk the selected stable phrase forward and back. GRID samples the phrase on
  * beats; STABLE can follow every step. A high accent resolves after two steps. */

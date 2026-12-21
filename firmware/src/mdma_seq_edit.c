@@ -151,6 +151,16 @@ static void take_note(unsigned key,unsigned note)
     panel_show();
 }
 
+/* Record the event before deciding whether to audition this local key.
+ * Keep outgoing MIDI and its matching release on the regular keyboard path. */
+static void panel_play_key(unsigned key,unsigned layer,unsigned degree,unsigned note)
+{
+    take_note(degree,note);
+    if(take_active && !record_monitor)return;
+    direct_keys|=1u<<degree;
+    key_press(key,layer,degree,groove_inc(note-24u));
+}
+
 static void take_finish(void)
 {
     take_active=false;
@@ -190,7 +200,7 @@ static void panel_draft(unsigned knob,int direction)
         }
         draft.ready=true;
     }else if(!draft_matches(active_city,slot)){
-        panel_feedback("TURN K1 TO GENERATE FIRST");
+        panel_feedback("TURN KNOB 1 TO GENERATE FIRST");
     }else{
         if(direction<0){
             draft.ready=draft.preview=false;

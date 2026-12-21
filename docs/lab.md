@@ -2,16 +2,16 @@
 
 [Studio, project mode and export](production.md) · [Software report](qualification.md)
 
-[Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.8.5/README.md) · [Roadmap](roadmap.md)
+[Overview](../README.md) · [Build](build.md) · [Release notes](../downloads/v0.9.6/README.md) · [Roadmap](roadmap.md)
 
 Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](hardware.md).
 
 ## First minute
 
-1. Start playback. Press EDIT + LFO for ROUTES. Use OCT− or OCT+ until BASS appears.
+1. Start playback. Press EDIT + LFO for ROUTES. Use OCT- or OCT+ until BASS appears.
 2. Select slot 1 with SELECT. Set knob 1 to SINE, knob 2 to FLT, knob 3 to +24 and knob 4 to 1.0 Hz. The cutoff moves at 1 Hz. Set knob 3 to zero to hear the base sound again.
 3. Tap REC to cycle through ENVELOPE, TUNING, MUTES, SCOPE, STUDIO, LEVELS and back to ROUTES. HOME exits to LIST. From MAP, REC opens SCOPE directly and leaves the stage modulation page.
-4. To check the overload protection during a set, open MIXER → SEL → ENCODER TEST. Check the late block counter in SYSTEM before and after the set.
+4. To check the overload protection during a set, open MIXER → SEL → ENCODER TEST → OCT+. Check the late block counter in SYSTEM before and after the set.
 
 | Mod Routes | Envelope | Fine Tune |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](
 | --- | --- | --- |
 | ![Four drum mute groups](screens/prisma-groups.png) | ![Live stereo meters and spectrum](screens/prisma-scope.png) | ![Firmware and device diagnostics](screens/prisma-system.png) |
 
-**Jump to a tool.** From any of the seven tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. In ROUTES and ENVELOPE, use OCT− or OCT+ to change the layer without leaving the page or changing the tempo. PRESETS also works. In TUNING, MUTES, SCOPE and SYSTEM, OCT and PRESETS are inactive.
+**Jump to a tool.** From any of the seven tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. Use OCT- and OCT+ to change the selected layer in ROUTES, ENVELOPE, TUNING, MUTES and SCOPE. PRESETS also works. Changing the layer leaves the tempo and tool selection intact. The header identifies the layer you will play. Tuning still applies across pitched layers, Mutes controls drum lanes and Scope shows the full mix.
 
 ## Modulation and tuning
 
@@ -29,7 +29,7 @@ Each layer has four routes. In MGR6 these and the other tool settings are tempor
 
 | Control | Range or behavior |
 | --- | --- |
-| OCT− / OCT+ or PRESETS | Choose a layer. |
+| OCT- / OCT+ or PRESETS | Choose a layer. |
 | SELECT | Choose one of four slots on that layer. |
 | Knob 1 | OFF, sine LFO, triangle LFO, envelope or velocity. |
 | Knob 2 | Volume, pan, filter, resonance, reverb send, delay send, phaser, saturation or pitch. Pitch acts on pitched oscillators. Noise remains unpitched. |
@@ -44,7 +44,7 @@ In TUNING, SELECT chooses one of twelve pitch classes and knob 1 adjusts it by u
 
 - **Mute groups.** Set lane mutes on drum SEQ. Hold SEQ and tap SEL. In MUTES, SELECT chooses a scene. Turn knob 1 clockwise to capture its six mute bits, counterclockwise to forget the group, or turn knob 2 to recall immediately. Stored groups apply at the start of each bar for the manually selected scene. EMPTY leaves the current mutes in place. Drum Mutes follow the four scene names across cities during the session.
 - **Undo.** In SEQ, release the steps and press REC to undo or SEL to redo. The history stores six edits including kept takes, applied rhythms, pattern pastes and variation changes. A load or reset invalidates undo. REC on a held step clears its current edit bank.
-- **Step memory in 0.8.5.** PROJECT offers 64 shared records. The count marked FREE shows remaining records. An older MGR6 save opens with automatic writes paused. [Back up the original before converting](production.md#step-memory-and-migration).
+- **Step memory in 0.9.6.** PROJECT offers 64 shared records. The count marked FREE shows remaining records. An older MGR6 save opens with automatic writes paused. [Back up the original before converting](production.md#step-memory-and-migration).
 - **Step memory through RC2.** MGR6 still reserves 16 persistent records across all cities. In SYSTEM turn knob 1 clockwise to enable 48 additional records in RAM. The first 16 slots remain persistent. RAM+ appears in SEQ. The number on SYSTEM counts overflow records. Clear those records before disabling expansion. Edits that toggle drum hits can still change the persistent pattern mask.
 - **Session limits.** MGR6 excludes the 48 extra records from saves and backups. MGR7 can store all 64 records. Undo history and uncommitted drafts are always temporary.
 
@@ -59,11 +59,11 @@ Open **GLO → SYSTEM → OCT+**. Press GLO to return. Press **SEL** to start a 
 | AUDIO HEADROOM | Time left in the slowest 256-frame block since the reset, rounded down to a whole percent. Higher is better. The block budget is about 5.803 ms. |
 | LATE BLOCKS | Blocks that exceeded the budget since the last meter reset. Aim for zero. This counts firmware deadlines. It cannot detect all USB or browser glitches. |
 | AUDIO | The current processing mode. FULL QUALITY means the full signal path is available. A reduction can stay active after the peak has passed. |
-| SAVE MODE | CITIES identifies older projects. 0.8.5 starts new projects in PROJECT, which includes Studio and other project settings. Only the first page accepts storage adjustments. |
+| SAVE MODE | CITIES identifies older projects. 0.9.6 starts new projects in PROJECT, which includes Studio and other project settings. Only the first page accepts storage adjustments. |
 
 Turn **SELECT** for the peak block time, late blocks since boot, memory use, display time, MIDI statistics and save format. Resetting the audio meters leaves the lifetime count intact. MIDI Start resets the MIDI timing history. Continue excludes the paused interval. Rapid tempo changes can count as long intervals.
 
-**Safe boot.** Hold HOME while starting the emulator, then release it when SYSTEM appears. This bypasses city loading, blocks city saves, CITY BACKUP operations and USB city transfers, and leaves the existing flash contents intact. Restart normally to return. The platform's OCT− rescue path remains separate. The pinned Dinghy flash allow-list includes Puya P25Q80 and UC25HQ80. Unknown chips stay blocked.
+**Safe boot.** Hold HOME while starting the emulator, then release it when SYSTEM appears. This bypasses city loading, blocks city saves, CITY BACKUP operations and USB city transfers, and leaves the existing flash contents intact. Restart normally to return. The platform's OCT- rescue path remains separate. The pinned Dinghy flash allow-list includes Puya P25Q80 and UC25HQ80. Unknown chips stay blocked.
 
 ## Processing under pressure
 

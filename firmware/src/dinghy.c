@@ -2,15 +2,22 @@
 /* MDMA for the M-VAVE FM-1 by mdmarinato, built on Dinghy.
  * The display and panel run on the main thread. The audio interrupt uses
  * fixed-point arithmetic. See the pinned Dinghy docs/API.md and RULES.md. */
+static volatile unsigned idle_ok;
 static void app_idle(void);
+static void access_drain(void);
 #define LCD_IDLE app_idle                       /* while the screen's DMA runs: MIDI in (platform.c) */
 #define APP_NAME "MDMA"
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
 #define MDMA_PANEL_LCD
 #define MDMA_TARGET
+#include "mdma_capture.h"
+#include "mdma_bluetooth_tx.h"
 #define CV_MAX (240u * 240u)
 #endif
 #include "platform.c"
+#include "mdma_ble.h"
+#include "mdma_midi_monitor.h"
+#include "mdma_creative.h"
 #include <stdbool.h>
 #if BOARD_SMK37
 #include "smk_wheel.h"
@@ -38,15 +45,31 @@ static void lead_cutoff_turn(int32_t detents)
 
 #include "mdma_groove.c"
 
+#ifdef MDMA_PANEL_LCD
+static volatile uint32_t mdma_audio_frame;
+#endif
 static void app_audio(int32_t *out, uint32_t n)
 {
 #ifdef MDMA_PANEL_LCD
+    mdma_audio_frame+=n;
+#if MDMA_NETWORK
+    creative_transport(qa_source?qa_running:(groove_enabled || sample_pattern.solo));
+#endif
     /* The platform already zeroed this buffer. Never skip a note release,
      * transport event, load recovery or a delay/reverb tail. */
-    if (!voice.gate && !groove_enabled && !preview_kit() && !groove_sounding && !key_pending &&
+    if (!voice.gate && !groove_enabled &&
+#if MDMA_NETWORK
+        !sample_pattern.solo &&
+#endif
+        !preview_kit() && !groove_sounding && !key_pending &&
         !qa_source && !tail_frames && !audio_lite && !groove_remaining){
+        vocal_render(out,n);
         if(scope_active)scope_capture(out,n);
         if(mod_mask)mod_advance(0,n);
+        if(router_meter_active){
+            router_peak[0]=router_peak[1]=peak_hold=0;
+            for(unsigned i=0;i<LAYER_COUNT;i++)panel_pcm_peaks[i]=0;
+        }
         return;
     }
 #endif
@@ -81,6 +104,9 @@ static void play(uint32_t note, uint32_t vel) { play_from(note, vel, 0); }
 static void stop(uint32_t note) { stop_from(note, 0); }
 static int quiet(void)
 {
+#ifdef MDMA_PANEL_LCD
+    if(vocal_active || sample_pattern.solo || creative_state()!=CREATIVE_LIVE)return 0;
+#endif
     return !voice.gate && !groove_enabled && !groove_sounding;
 }
 
@@ -154,7 +180,7 @@ static void draw_midi(uint32_t src, uint32_t bpm, uint32_t running)   /* where n
 
 /* ---- MIDI in: from the main loop, and from app_idle while the screen draws (idle_ok) */
 static struct { uint8_t oct, ch; } set = {0, 0};   /* what survives a power-off (add yours, up to SECTOR_MAX bytes) */
-static uint32_t idle_ok, midi_src, clk_n, clk_t0, clk_bpm, clk_run, clk_beat_ms;
+static uint32_t midi_src, clk_n, clk_t0, clk_bpm, clk_run, clk_beat_ms;
 
 static unsigned qa_clock_count;
 
@@ -225,8 +251,11 @@ static void midi_in(void)
 {
     uint8_t st, d1, d2;
     int src;
-    while ((src = midi_get(&st, &d1, &d2)) != 0) {   /* 1 USB, 2 the TRS jack */
+    while ((src = midi_get(&st, &d1, &d2)) != 0 ||
+           (src = mdma_ble_get(&st, &d1, &d2)) != 0) { /* USB, TRS, BLE */
         uint32_t ty = st & 0xF0u;
+        monitor_message(src,st,d1,d2,fm1_ms);
+        if(st<128 || (st<240 && (d1>127 || ((ty!=0xc0 && ty!=0xd0) && d2>127))))continue;
         qa_midi((uint32_t)src, st, d1, d2);
         if (st == 0xF8u) {                      /* clock: 24 a quarter note */
             if (clk_n % 24u == 0u) {
@@ -246,6 +275,13 @@ static void midi_in(void)
         if (set.ch && (st & 15u) != set.ch - 1u) continue;      /* not our channel */
         const unsigned source = 1u + ((unsigned)src - 1u) * 16u + (st & 15u);
         #ifdef MDMA_PANEL_LCD
+        #if MDMA_NETWORK
+        if((ty==0x90u || ty==0x80u) && (st&15u)==6 && !qa_save_pending &&
+           creative_midi_chop(d1,ty==0x90u?d2:0)){
+            midi_src=(uint32_t)src;
+            continue;
+        }
+        #endif
         if((ty==0x90u||ty==0x80u) && (st&15u)<6){
             const unsigned id=(source<<8)+d1;
             if(ty==0x90u&&d2&&!qa_save_pending){
@@ -264,7 +300,13 @@ static void app_idle(void)
     if (idle_ok) {
         midi_in();
 #ifdef MDMA_PANEL_LCD
-        /* DMA is independent. Keep reading MIDI during a large transfer. */
+        access_drain();
+        /* A full 240x240 frame takes about 77 ms at 12 MHz. Drain the
+         * station between strips without UI work or flash commits. */
+#if MDMA_NETWORK
+        extern void mdma_network_idle(void);
+        mdma_network_idle();
+#endif
         if (!fm1_lcd_done()) fm1_delay_us(20);
 #endif
     }
@@ -275,6 +317,24 @@ static void app_idle(void)
 #include "mdma_panel.c"
 #include "mdma_backup.c"
 #include "mdma_splash.c"
+#include "mdma_saver.h"
+
+static void display_save_poll(void)
+{
+    if(safe_boot || !preferences_dirty(fm1_ms) ||
+       net.active || net.save>0 || hub_active() || mdma_bt_busy() || mdma_ble_enabled() ||
+       mdma_source_busy() || qa_save_pending || mdma_store_pending(&groove_store) ||
+       !quiet() || !groove_save_ready || qa_running || take_active || fm1_in.notes ||
+       fm1_in.buttons || creative_state()!=CREATIVE_LIVE || mdma_usb_alt)return;
+    if(mdma_startup_save(display_seen,&preferences_seen)){
+        display_error=true;
+    }else{
+        display_saved=display_seen;
+        preferences_saved=preferences_seen;
+        preferences_pending=false;
+    }
+    panel_show();
+}
 #endif
 
 #if !defined(DINGHY_HOST) && !defined(MDMA_PANEL_LCD)
@@ -313,6 +373,12 @@ static void app_main(void)
     panel_defaults();
 
 #ifdef MDMA_PANEL_LCD
+    /* Light the printed controls with the HAL's short pulse. The scanner
+     * gives active keys priority and leaves the 27 note LEDs independent. */
+    for(unsigned col=0;col<FM1_NCOL;++col)
+        for(unsigned row=1;row<=4;++row)
+            if((unsigned)FM1_KEYMAP[row][col]<KEY_LED(0))
+                fm1_led_dim[col]|=1u<<row;
     qa_ready_mask = 0;
     /* Allow the key scanner to debounce HOME before reading any city.
      * Platform rescue on OCT- remains independent. */
@@ -327,6 +393,18 @@ static void app_main(void)
     save_probe_boot();groove_autosave_boot();
     const uint32_t splash_at=fm1_ms;
     bool splash=!safe_boot && groove_save_ready;
+    vocal_compile(vocal_text);
+    /* On the first boot of an older project, inherit the active city's
+     * performance options without rewriting the project or its backups. */
+    GlobalPreferences defaults=preferences_current();
+    defaults.swing=city_swing[active_city];
+    defaults.release=tempo_manual[active_city];
+    defaults.bass=city_bass_alien[active_city];
+    defaults.lead=city_lead_alien[active_city];
+    int saved_display=safe_boot?MDMA_DISPLAY_UNSET:mdma_startup_load(&defaults);
+    preferences_restore(&defaults,saved_display);
+    if(splash && !silent_startup && !display_error && !fm1_in.buttons && !fm1_in.notes)
+        vocal_send(SAY_BOOT,12);
 #else
     lcd_fill(0, 0, 240, 240, C_BLACK);
     draw_text_box(0, 18, 240, &FONT_L, APP_NAME, C_ACC, 1);
@@ -346,6 +424,21 @@ static void app_main(void)
         uint32_t base = (uint32_t)((int32_t)KEY0 + 12 * oct);
         platform_poll();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
+        mdma_bt_poll();
+        mdma_source_poll();
+        if(factory_reset_pending){
+            idle_ok=0;
+            panel_factory_reset_poll();
+            (void)fm1_input_edges(&rel);
+            panel_render();
+            fm1_wdt_feed();
+            continue;
+        }
+        if(hub_active())hub_theme(panel_skin,city_palette(active_city)->accent);
+        network_poll();
+        display_save_poll();
+        bool touched=fm1_in.buttons || fm1_in.notes;
+        for(unsigned i=0;i<FM1_NENC;++i)if(fm1_in.enc_steps[i])touched=true;
         arp_poll();
         static uint32_t seen_event[5];
         static uint8_t sent_note[5],sent_channel[5];
@@ -364,13 +457,13 @@ static void app_main(void)
         }
         if (!qa_save_pending) {
             panel_city_poll();
-            if(splash)for(unsigned i=0;i<FM1_NENC;++i)
-                if(fm1_in.enc_steps[i])splash=false;
+            if(touched)splash=false;
             /* The knob scan precedes the button edges. Treat EDIT and a
-             * detent sampled together as a gesture from the first click. */
-            if(mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
+             * detent sampled together before routing either one. */
+            if(!vocal_list() && !sample_list() && mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
             static bool fx_down;
-            if(!fx_down && (fm1_in.buttons&(1u<<BTN_FX)))panel_begin_fx();
+            if(!vocal_typing && !fx_down && (fm1_in.buttons&(1u<<BTN_FX)) &&
+               !(fm1_in.buttons&(1u<<BTN_GLO)))panel_begin_fx();
             fx_down=!!(fm1_in.buttons&(1u<<BTN_FX));
             panel_scan_knobs();
         }
@@ -428,11 +521,9 @@ static void app_main(void)
                     unsigned degree = 0;
                     for (unsigned key = 0; key < k; ++key) degree += !black(KEY0 + key);
                     note = 24u + lead_scale_degree(degree, harmonic_controls);
-                    if(qa_save_pending || page==PAGE_SAVE) continue;
+                    if(qa_save_pending) continue;
                     const unsigned layer=page==PAGE_SEQ?seq_layer:selected_layer;
-                    take_note(degree,note);
-                    direct_keys|=1u<<degree;
-                    key_press(k,layer,degree,groove_inc(note-24u));
+                    panel_play_key(k,layer,degree,note);
                     held[k]=(uint8_t)note;
                     midi_send(0x90u|out_ch,note,vel);
                     continue;
@@ -469,11 +560,16 @@ static void app_main(void)
 
         b = fm1_input_edges(&rel);              /* buttons pressed since the last call (bit = button id) */
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
+        b=panel_radio_chord(b,rel);
         const bool save_requested = !qa_save_pending && panel_buttons(b, rel);
         qa_save_pending = (mdma_store_pending(&groove_store) && !background_save) || save_requested;
+        if(factory_reset_pending)continue;
         if (save_requested && groove_save_ready) {
             qa_running = 0;
             panel_set_layers(0);
+            vocal_beat_on=false;
+            vocal_send(SAY_STOP,0);
+            creative_action(CREATIVE_LIVE);
         }
 #else
         groove_buttons(b);
@@ -490,6 +586,7 @@ static void app_main(void)
 
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
         if(page!=PAGE_MIDI)learn_armed=false;
+        for(unsigned i=0;i<MON_PORTS;i++)monitor_poll(i,fm1_ms);
 #endif
         midi_in();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
@@ -500,7 +597,8 @@ static void app_main(void)
         if(!viewing)scope.count=0;
         scope_active=viewing;
         if(page!=PAGE_SEQ){draft.ready=draft.preview=false;held_seq_step=16;}
-        panel_meter_active = (page==PAGE_LAB && lab_tab==LAB_LIVE) || page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
+        router_meter_active=page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_VISUAL;
+        panel_meter_active = router_meter_active || (page==PAGE_LAB && lab_tab==LAB_LIVE) || page==PAGE_HOME || page==PAGE_FX || page==PAGE_MIX || page==PAGE_STAGE;
         if (qa_source && qa_running && qa_clock_seen && fm1_ms - qa_last_clock > 500u) {
             qa_running = groove_enabled = 0;
             panel_show();
@@ -520,20 +618,27 @@ static void app_main(void)
 #endif
         for (k = 0; k < 27u; k++)
             fm1_led_key(KEY_LED(k), lit >> k & 1u);
-        fm1_led_key(BTN_OCT_DOWN, oct < 0);
-        fm1_led_key(BTN_OCT_UP, oct > 0);
 #ifdef MDMA_PANEL_LCD
-        fm1_led_key(BTN_HOME, page == PAGE_HOME || page == PAGE_STAGE);
-        fm1_led_key(BTN_FX, mix_page() && knob_bank!=BANK_MIX);
-        fm1_led_key(BTN_SEQ, page == PAGE_SEQ || fill_active || fill_queued);
-        fm1_led_key(BTN_EDIT, page == PAGE_EDIT || sound_bank() || gesture_active || live_ready);
-        fm1_led_key(BTN_REC,take_active);
+        fm1_led_key(BTN_OCT_DOWN, fm1_in.buttons & (1u<<BTN_OCT_DOWN));
+        fm1_led_key(BTN_OCT_UP, fm1_in.buttons & (1u<<BTN_OCT_UP));
+        fm1_led_key(BTN_PLAY, groove_enabled || qa_running || sample_pattern.solo);
+        fm1_led_key(BTN_HOME, mix_page());
+        fm1_led_key(BTN_FX, fx_held || (mix_page() && (knob_bank==BANK_FX || knob_bank==BANK_EQ || knob_bank==BANK_COLOR)) ||
+                    (page==PAGE_ADVANCED && advanced_detail && (advanced_row==ADV_FX || advanced_row==ADV_EQ)));
+        fm1_led_key(BTN_SEQ, page == PAGE_SEQ || page==PAGE_VOCAL_SEQ || (sample_editor() && sample_bank==SAMPLE_STEPS) || fill_active || fill_queued);
+        fm1_led_key(BTN_EDIT, page == PAGE_EDIT || sound_bank());
+        fm1_led_key(BTN_REC,take_active || creative_state()==CREATIVE_CAPTURE);
         fm1_led_key(BTN_LFO,(page==PAGE_LAB && lab_tab==LAB_MATRIX) || (mix_page() && knob_bank==BANK_LFO));
         fm1_led_key(BTN_ENV,(page==PAGE_LAB && lab_tab==LAB_ENV) || (mix_page() && knob_bank==BANK_ENV));
         fm1_led_key(BTN_ARP,page==PAGE_PERF);
         fm1_led_key(BTN_SEL, page==PAGE_SCL || (page==PAGE_STAGE && map_static) || (page==PAGE_MIDI && learn_armed));
-        fm1_led_key(BTN_GLO, page == PAGE_GLO || help_visible);
+        fm1_led_key(BTN_GLO, page==PAGE_GLO || page==PAGE_ADVANCED || page==PAGE_MIDI ||
+                    (page==PAGE_LAB && lab_tab==LAB_SYSTEM) || help_visible);
         fm1_led_key(BTN_SAVE, page == PAGE_SAVE);
+        if((sample_editor() && sample_bank==SAMPLE_STEPS) || page==PAGE_VOCAL_SEQ){
+            unsigned mask=page==PAGE_VOCAL_SEQ?(vocal_mode==VOCAL_BEAT?vocal_steps:0):sample_mask();
+            for(unsigned j=0;j<16;j++)fm1_led_key(KEY_LED(sample_keys[j]),(mask>>j)&1);
+        }
         static const uint8_t scene_keys[] = {1,3,5,8};
         static const uint8_t layer_keys[] = {10,13,15,17,20,22};
         const bool drum_page=(page==PAGE_SEQ && !seq_layer) || (page==PAGE_LAB && lab_tab==LAB_GROUPS);
@@ -543,6 +648,8 @@ static void app_main(void)
         for (unsigned i = 0; i < LAYER_COUNT; ++i)
             fm1_led_key(KEY_LED(layer_keys[i]), drum_page?!drum_muted(i):(qa_ready_mask >> layer_order[i]) & 1u);
 #else
+        fm1_led_key(BTN_OCT_DOWN, oct < 0);
+        fm1_led_key(BTN_OCT_UP, oct > 0);
         fm1_led_key(BTN_HOME, groove_enabled != 0);
         fm1_led_key(BTN_FX, (groove_enabled & GROOVE_DRUMS) != 0);
         fm1_led_key(BTN_SEQ, (groove_enabled & GROOVE_BASS) != 0);
@@ -550,8 +657,8 @@ static void app_main(void)
         fm1_led_key(BTN_LFO, (groove_enabled & GROOVE_LEAD) != 0);
         fm1_led_key(BTN_ENV, (groove_enabled & GROOVE_AMB) != 0);
         fm1_led_key(BTN_ARP, 0);
-#endif
         fm1_led_key(BTN_PLAY, (groove_enabled & 3u) || clk_run || (clk_bpm && fm1_ms - clk_beat_ms < 80u));   /* lit: running; a blink a beat */
+#endif
 #if BOARD_SMK37
         for (k = 0; k < 16u; k++) {             /* a pad glows lilac while its key sounds */
             uint32_t w = k < 8u ? k + 8u : k - 8u, on = lit >> WHITE[w] & 1u;
@@ -562,11 +669,18 @@ static void app_main(void)
 
         idle_ok = 1;                            /* the drawing below may read MIDI meanwhile (LCD_IDLE) */
 #ifdef MDMA_PANEL_LCD
+        access_poll(usb.config!=0);
         const unsigned lcd_at=fm1_ticks();
-        if(splash)
-            splash=!(keys || b || rel || groove_enabled || qa_running || qa_save_pending ||
-                     page!=PAGE_HOME || groove_sounding) && boot_display(fm1_ms-splash_at);
-        if(!splash)panel_render();
+        touched=touched || keys || b || rel || voice.gate || key_pending;
+        bool cancel=touched || groove_enabled || qa_running || qa_save_pending ||
+                    page!=PAGE_HOME || groove_sounding;
+        if(cancel && (vocal_command&3)==SAY_BOOT)vocal_send(SAY_STOP,0);
+        if(splash)splash=!cancel && boot_display(fm1_ms-splash_at);
+        bool busy=touched || safe_boot || panel_modal() || page==PAGE_SAVE ||
+                  vocal_typing || learn_armed || take_active || help_visible ||
+                  reader.active || mirror.active || access_private() || mdma_bt_pairing() ||
+                  creative_state()==CREATIVE_CAPTURE || mdma_store_pending(&groove_store);
+        if(!splash && !saver_poll(fm1_ms,busy))panel_render();
         const unsigned duration=(fm1_ticks()-lcd_at)/FM1_TICKS_PER_US;
         if(duration>lcd_peak_us)lcd_peak_us=duration;
 #else

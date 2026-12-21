@@ -1,4 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "mdma_creative.h"
+#ifdef MDMA_PANEL_LCD
+static void session_change(unsigned city);
+#endif
 #define MDMA_STORAGE_UNITY
 #include "storage.c"
 
@@ -226,6 +230,9 @@ static bool groove_decode(const uint8_t *p, uint32_t n, bool apply)
     else memset(step_shapes,0,(SHAPE_CAP*sizeof(StepShape)));
     draft.ready=draft.preview=false;
 
+#ifdef MDMA_PANEL_LCD
+    session_change(p[4]);
+#endif
     active_city = p[4];
     city_count = cities < FACTORY_COUNT ? FACTORY_COUNT : (uint8_t)cities;
     for (unsigned city = 0; city < cities; ++city) {
@@ -446,6 +453,9 @@ static void city_select(unsigned city, bool preserve_performance)
         for(unsigned l=0;l<LAYER_COUNT;++l)
             if(l!=1 && l!=3)layer_variation[city][l]=layer_variation[old][l];
     }
+#ifdef MDMA_PANEL_LCD
+    session_change(city);
+#endif
     active_city = (uint8_t)city;
     const GrooveEdit *e=&groove_edits[active_city];
     lead_cutoff_turn((int32_t)e->lead-lead_cutoff_position);
@@ -457,10 +467,13 @@ static void city_select(unsigned city, bool preserve_performance)
 /* Merges operate on expanded rows. Only the active city's sparse
  * records change. Global Studio settings belong to SAVE ALL. */
 static uint8_t stored_rows[PROJECT_BYTES] __attribute__((section(".pool")));
+/* Autosave and row loading are synchronous foreground jobs. The store
+ * copies a requested write into its own pending buffer before returning. */
+static uint8_t storage_wire[GROOVE_RECORD];
 static bool load_rows(unsigned kind,bool *extended)
 {
     uint32_t n;
-    static uint8_t wire[GROOVE_RECORD];
+    uint8_t *wire=storage_wire;
     if(kind){
         /* Match the boot scan. A newer CRC-valid but invalid project must
          * not hide a readable backup. A committed deletion still wins.
@@ -475,7 +488,7 @@ static bool load_rows(unsigned kind,bool *extended)
             uint32_t check;
             if(groove_slot(2*kind,wire,&check,&n)!=FLASH_OWNED || check!=a)return false;
         }
-    }else if(!mdma_store_load(&groove_store,kind,wire,sizeof wire,&n))return false;
+    }else if(!mdma_store_load(&groove_store,kind,wire,GROOVE_RECORD,&n))return false;
     if(n!=GROOVE_RECORD)return false;
     *extended=get32(wire)==PROJECT_MAGIC;
     if(*extended)return project_unpack(stored_rows,wire) && project_apply(stored_rows,false);
@@ -495,7 +508,12 @@ static bool point_restore(unsigned kind)
     uint8_t *row=saved+8u+from*GROOVE_CITY_BYTES;
     if(from>=FACTORY_COUNT){
         for(to=FACTORY_COUNT;to<city_count && city_recipe[to]!=row[GROOVE_V4_CITY];++to){}
-        if(to==city_count)return false;
+        /* A city backup contains its recipe. Reuse a free slot without
+         * replacing a different custom city or changing live state on failure. */
+        if(to==city_count){
+            if(to>=CITY_COUNT)return false;
+            current[5]=(uint8_t)(to+1);
+        }
     }
     for(unsigned l=0;l<LAYER_COUNT;++l){
         unsigned origin=row[105+l]&15;
@@ -521,7 +539,7 @@ static bool point_restore(unsigned kind)
     memcpy(current+SHAPE_START,merged,sizeof merged);
     memcpy(current+8+to*GROOVE_CITY_BYTES,row,GROOVE_CITY_BYTES);
     current[4]=(uint8_t)to;
-    if(!valid_shapes(current,city_count,LIVE_CAP) || !groove_decode(current,GROOVE_RECORD,true))return false;
+    if(!valid_shapes(current,current[5],LIVE_CAP) || !groove_decode(current,GROOVE_RECORD,true))return false;
     queued_city=CITY_COUNT;
     memcpy(step_shapes,current+SHAPE_START,sizeof step_shapes);
     return true;
@@ -600,6 +618,16 @@ static void protect_failed_save(unsigned kind)
     }
 }
 
+static bool save_radio_streaming(void)
+{
+#if MDMA_NETWORK
+    extern int mdma_network_audio(void);
+    return mdma_network_audio()>=2;
+#else
+    return false;
+#endif
+}
+
 static void save_probe_poll(bool pressed)
 {
     if(safe_boot){if(pressed)groove_show("SAFE MODE");return;}
@@ -625,7 +653,7 @@ static void save_probe_poll(bool pressed)
         return;
     }
     if(!groove_save_ready && !mdma_store_pending(&groove_store)) return;
-    const MdmaStoreStep status=mdma_store_service(&groove_store,quiet()&&!fm1_in.notes);
+    const MdmaStoreStep status=mdma_store_service(&groove_store,quiet()&&!fm1_in.notes&&!save_radio_streaming());
     if(status==MDMA_STORE_DONE){
         uint8_t record[GROOVE_RECORD];
         uint32_t n;
@@ -711,16 +739,23 @@ static void groove_autosave(void)
 {
     if(safe_boot || autosave_suspended)return;
     const uint32_t now=fm1_ms, activity=audio_activity_serial;
-    if(!quiet() || fm1_in.notes || qa_running || activity!=autosave_serial){
+    /* Synth silence alone cannot establish an idle flash window while
+     * the station is filling the stereo ring. Start a fresh quiet period. */
+#if MDMA_NETWORK
+    bool streaming=save_radio_streaming() || creative_state()!=CREATIVE_LIVE;
+#else
+    bool streaming=false;
+#endif
+    if(streaming || !quiet() || fm1_in.notes || qa_running || activity!=autosave_serial){
         autosave_quiet_at=now;autosave_serial=activity;autosave_done_check=false;return;
     }
     if(now-autosave_quiet_at<AUTOSAVE_SILENCE_MS || !groove_save_ready || qa_save_pending ||
        mdma_store_pending(&groove_store) || (autosave_done_check && now-autosave_check<1000u))return;
     autosave_check=now;autosave_done_check=true;
-    static uint8_t work[GROOVE_RECORD];
+    uint8_t *work=storage_wire;
     uint32_t hash=autosave_fingerprint(work);
     if(hash==autosave_hash)return;
     if(!project_encode(work))return;
-    if(request_city_write(0,work,sizeof work)){background_save=true;}
+    if(request_city_write(0,work,GROOVE_RECORD)){background_save=true;}
 }
 #endif

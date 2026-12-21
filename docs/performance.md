@@ -1,12 +1,14 @@
 # Live performance on the FM-1
 
+[0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Verification](qualification.md)
+
 [Controls](controls.md) · [Skins](skins.md) · [City Designer](backup.md)
 
 ## Play a transition
 
-1. Start PLAY. Count four beats. Hold EDIT and turn knob 1 to the left to soften the mix.
-2. Turn knob 2 up on the last beat. Release EDIT on beat one. The mix comes back and the echo decays. Try knob 3 for space or knob 4 for drive. The four knobs affect all sounding layers. [Both skins](screens.md#playing-live)
-3. In SEQ hold SEQ and tap OCT−. Choose a new variation. Hold SEQ and tap OCT+ to paste. Try REC to undo, then SEL to redo. [What gets copied](production.md#move-a-pattern)
+1. Start PLAY. Count four beats. Hold FX and turn knob 1 to the left to soften the mix.
+2. Turn knob 2 up on the last beat. Release FX on beat one. The mix comes back and the echo decays. Try knob 3 for space or knob 4 for drive. The four knobs affect all eight layers, including Sample and Vocal. [Both skins](screens.md#playing-live)
+3. In SEQ hold SEQ and tap OCT-. Choose a new variation. Hold SEQ and tap OCT+ to paste. Try REC to undo, then SEL to redo. [What gets copied](production.md#move-a-pattern)
 
 ## Choose any combination of drums
 
@@ -36,13 +38,13 @@ Dynamics and rules enable the hit when you edit it. Rules belong to a lane, step
 
 ## Edit a melody
 
-In SEQ, release all steps and use OCT−/+, or turn knob 4, to choose BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. A dash marks an AUTO step that follows the built-in phrase. Hold the step to see its full value. Hold the key and use knob 1 for MIDI pitch 24–96, knob 2 for mode, knob 3 for octave or knob 4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
+In SEQ, release all steps and use OCT- and OCT+, or turn knob 4, to choose BASS, PLUCK, LEAD or SPARKS. Tap a white key to cycle through a note, REST, TIE and AUTO. A dash marks an AUTO step that follows the built-in phrase. Hold the step to see its full value. Hold the key and use knob 1 for MIDI pitch 24–96, knob 2 for mode, knob 3 for octave or knob 4 for AUTO. TIE skips retriggering. Percussive sounds still decay. AMB remains a playable drone.
 
 Step memory holds **16 shared records** in MGR6 or **64** in [MGR7](production.md#step-memory-and-migration). A group of four adjacent melodic steps costs one record. Each edited drum shape, rule or bus lock costs one record. A full set of 64 edited melodic steps uses all 16 records. Returning all values in a record to neutral frees it. Back up before upgrading. Older firmware can reject saves with the new step types.
 
 ## ARP and performance controls
 
-1. Tap **ARP**. It opens enabled. Choose a layer with **OCTAVE −/+**. PRESETS changes the city. READY means the arpeggiator is enabled. MIDI WAIT means the external clock is stopped.
+1. Tap **ARP**. It opens enabled. Choose a layer with **OCT- and OCT+**. PRESETS changes the city. READY means the arpeggiator is enabled. MIDI WAIT means the external clock is stopped.
 2. Hold a chord on the white keys, even with all six layers off. While PLAYING, colored bars mark held keys and a white bar marks the sounding step. Release the keys to stop. With an external clock, start the MIDI transport on the source.
 3. Turn knob 1 for note order, knob 2 for speed, knob 3 for octaves and knob 4 for note length. Percussive sounds still decay naturally.
 4. Tap the last black key for DIRECT play. Tap it again to resume arpeggiation. Press **ARP** to exit.
@@ -54,16 +56,16 @@ Hold **GLO** for the [current controls](screens.md#arpeggiator). The full shortc
 | Black keys 1–4 | Choose Intro, Groove, Tension or Peak by hand. The last choice plays from the next bar. |
 | Black keys 5–10 | Toggle individual layers without moving the keyboard to another instrument. |
 | Last black key or SEL | Switch between ARP and Direct. |
-| SELECT or OCT−/+ | Choose the instrument. |
+| SELECT or OCT- and OCT+ | Choose the instrument. |
 | ALGORITHM and REC | Set a fill length of 1–16 steps and queue or cancel a fill. Enable DRUMS first. |
 
 **DRUM FILL 2 STEPS** means a short drum variation on steps 15 and 16 of the next bar. Set the length with ALGORITHM. The fill waits for REC before it is queued.
 
-**Mix A/B.** Press REC in MIXER. Turn SELECT to choose Store or Recall for A or B and confirm with SEL. A snapshot includes layers, drum mutes, mix, FX and EQ. Recalling changes the actual mixer values, which you can save. Snapshots, ARP settings, fill length and MIDI assignments last for the session.
+**Mix A/B.** Press REC in MIXER. Turn SELECT to choose Store or Recall for A or B. In 0.9.6, OCT+ confirms and OCT- returns. In 0.8.5 and RC1, SEL confirms. A snapshot includes layers, drum mutes, mix, FX and EQ. Recalling changes the actual mixer values, which you can save. Snapshots, ARP settings, fill length and MIDI assignments last for the session.
 
 ## MIDI
 
-**Learn a controller.** Open GLO → MIDI LEARN with SEL. Turn SELECT to a target, press SEL and move one controller. SEL cancels learning. ENV clears the selected mapping. FREE means there is no assignment. Leaving this page disarms learning.
+**Learn a controller.** In 0.9.6, open GLO → MIDI LEARN with OCT+. Turn SELECT to a target, press OCT+ and move one controller. OCT- cancels learning or goes back. For 0.8.5 and RC1, use SEL to open, arm or cancel. ENV clears the selected mapping. FREE means there is no assignment. Leaving this page disarms learning.
 
 MIDI Continue preserves the position and starts a new tempo measurement so the pause does not affect BPM. Start resets the position.
 

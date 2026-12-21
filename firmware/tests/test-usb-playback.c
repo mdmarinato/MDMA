@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Exercise the device's USB monitor with mocked EP4 registers. */
+#include <stdint.h>
+#include <assert.h>
+#include <string.h>
+#define MDMA_TARGET
+#define FELUCCA_UAC 1
+#define RING_PUBLISH() ((void)0)
+enum { S_RXCSR1, S_RXCSR2, S_INDEX, S_RXMAXP, S_RXCOUNT1, S_RXCOUNT2 };
+static uint32_t regs[6], FM1_USB_EP4_RADR;
+static struct { int config, up, suspended; } usb;
+static struct { int flowing, r48; } uac;
+static void sie_wr(unsigned r, unsigned v) { regs[r] = v; }
+static unsigned sie_rd(unsigned r) { return regs[r]; }
+static void fm1_usb_rx_sync(void) {}
+static void fm1_usb_set_ep4_rx(void *p) { FM1_USB_EP4_RADR = (uint32_t)(uintptr_t)p; }
+#include "../src/mdma_usb.h"
+
+static void packet(unsigned bytes)
+{
+    regs[S_RXCSR1] = 1;
+    regs[S_RXCOUNT1] = bytes & 255;
+    regs[S_RXCOUNT2] = bytes >> 8;
+    mdma_usb_receive();
+}
+int main(void)
+{
+    int32_t out[512] = {0};
+    assert(!strcmp(mdma_usb_status(), "OFFLINE"));
+    usb.config = usb.up = 1;
+    mdma_usb_stream(1);
+    assert(!strcmp(mdma_usb_status(), "PLAY"));
+    uac.flowing = uac.r48 = 1;
+    assert(!strcmp(mdma_usb_status(), "DUPLEX 48"));
+    for (int i = 0; i < 46; ++i) mdma_usb_dma[i] = 0xc0004000u;
+    packet(188);
+    packet(1023);
+    assert(!mdma_usb_write);
+    packet(176);
+    mdma_usb_mix(out, 256, 4096);
+    assert(mdma_usb_read == 44 && out[0] == 0);
+    mdma_usb_level = 50;
+    for (int i = 0; i < 12; ++i) packet(176);
+    out[510] = 32000;
+    out[511] = -32000;
+    mdma_usb_mix(out, 256, 4096);
+    assert(out[0] == 8192 && out[1] == -8192);
+    assert(out[510] == 32767 && out[511] == -32767);
+    mdma_usb_stream(0);
+    mdma_usb_stream(1);
+    mdma_usb_mix(out, 256, 4096);
+    assert(out[0] == 8192 && mdma_usb_write == mdma_usb_read);
+    /* 100 seconds of playback with independent 44.1 and 44.118 kHz clocks. */
+    unsigned elapsed = 0;
+    for (unsigned i = 0; i < 100000; ++i) {
+        packet((44 + (i % 10 == 9)) * 4);
+        elapsed += 44118;
+        if (elapsed >= 256000) {
+            elapsed -= 256000;
+            memset(out, 0, sizeof out);
+            mdma_usb_mix(out, 256, 2048);
+            if (i > 20) assert(out[0] == 4096 && out[511] == -4096);
+        }
+    }
+    return 0;
+}

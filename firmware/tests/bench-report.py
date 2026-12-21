@@ -9,7 +9,9 @@ from run import BUILD, FW, MODES
 
 
 def read_report():
-    manifest = FW / "candidate.sha256"
+    manifest = FW / "preview.sha256"
+    if not manifest.exists():
+        manifest = FW / "candidate.sha256"
     if not manifest.exists():
         manifest = FW / "release.sha256"
     sha, name = manifest.read_text().split()
@@ -22,7 +24,7 @@ def read_report():
             or hashlib.sha256(image.read_bytes()).hexdigest() != sha):
         raise SystemExit("The benchmark, manifest and local firmware must match. Run make emulator.")
     expected = {f"{clock}-{mode}" for clock in (60, 100) for mode in MODES}
-    required = expected | {"lcd", "60-profile", "100-profile", "compare", "matrix", "migration"}
+    required = expected | {"lcd", "modes", "60-profile", "100-profile", "compare", "matrix", "migration"}
     if (data["failed"] or set(data["timing"]) != expected or not required <= data["exitCodes"].keys()
             or any(data["exitCodes"].values()) or any(v["late"] for v in data["timing"].values())):
         raise SystemExit("Incomplete or failed benchmark. Inspect build/bench before publishing.")

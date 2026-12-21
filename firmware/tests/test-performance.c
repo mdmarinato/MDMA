@@ -16,17 +16,23 @@ static void performance(void)
 {
     panel_defaults();groove_publish();
     page=PAGE_HOME;panel_set_layers(3);drum_mutes=21;
-    press(BTN_REC);fm1_ms+=599;release(BTN_REC);assert(prisma);
-    press(BTN_REC);fm1_ms+=600;panel_buttons(0,0);release(BTN_REC);assert(!prisma && page==PAGE_HOME && groove_enabled==3 && drum_mutes==21);
-    press(BTN_REC);fm1_ms+=650;release(BTN_REC);assert(prisma && groove_enabled==3);
+    for(unsigned elapsed=599;elapsed<=650;elapsed+=1+(elapsed==600?49:0)){
+        press(BTN_REC);fm1_ms+=elapsed;panel_buttons(0,0);release(BTN_REC);
+        assert(panel_skin==SKIN_PRISMA && page==PAGE_HOME && !take_active);
+    }
+    const unsigned ordered[]={SKIN_CLASSIC,SKIN_FRACTAL,SKIN_PRISMA};
+    for(unsigned i=0;i<sizeof ordered/sizeof *ordered;i++){
+        page=PAGE_GLO;global_row=GLO_SKIN;enc[ENC_ALGORITHM]=-1;panel_scan_knobs();page=PAGE_HOME;
+        assert(panel_skin==ordered[i] && groove_enabled==3 && drum_mutes==21);
+    }
     press(BTN_HOME);press(BTN_HOME);press(BTN_REC);
     assert(page==PAGE_MIX_TOOLS && mix_tool==MIX_STORE_A);
-    press(BTN_SEL);assert(snapshots[0].ready);
+    press(BTN_OCT_UP);assert(snapshots[0].ready);
     panel_mix[0][2][0]=85;drum_mutes=47;panel_set_layers(5);
-    enc[ENC_SELECT]=2;panel_scan_knobs();press(BTN_SEL);
-    enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_SEL);
+    enc[ENC_SELECT]=2;panel_scan_knobs();press(BTN_OCT_UP);
+    enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);
     assert(drum_mutes==21 && groove_enabled==3 && panel_mix[0][2][0]==102);
-    enc[ENC_SELECT]=2;panel_scan_knobs();press(BTN_SEL);
+    enc[ENC_SELECT]=2;panel_scan_knobs();press(BTN_OCT_UP);
     assert(drum_mutes==47 && groove_enabled==5 && panel_mix[0][2][0]==85);
     press(BTN_REC);assert(page==PAGE_MIX);
     press(BTN_ARP);assert(page==PAGE_PERF && arp_on);
@@ -135,7 +141,7 @@ static void display_gestures(void)
     ++fm1_ms;panel_render();assert(help_visible);
     release(BTN_GLO);panel_render();assert(!help_visible && page==PAGE_HOME);
     press(BTN_EDIT);fm1_ms+=500;panel_buttons(0,0);panel_render();
-    assert(live_ready && !help_visible);
+    assert(!live_ready && !help_visible);
     unsigned original=layer_origin[active_city][selected_layer];
     enc[ENC_PRESETS]=1;panel_scan_knobs();panel_render();
     assert(!help_visible && layer_origin[active_city][selected_layer]!=original);
@@ -155,10 +161,10 @@ static void display_gestures(void)
     press(BTN_OCT_DOWN);assert(!global_confirmation);
     press(BTN_ARP);panel_key(1);assert(panel_scene()==0);
     panel_key(8);assert(panel_scene()==3);
-    page=PAGE_MIX;press(BTN_REC);press(BTN_SEL);
+    page=PAGE_MIX;press(BTN_REC);press(BTN_OCT_UP);
     assert(panel_event && !strcmp(panel_event,"MIX A STORED"));
     fm1_ms+=1900;panel_render();assert(!panel_event);
-    press(BTN_SEL);assert(panel_event);
+    press(BTN_OCT_UP);assert(panel_event);
     press(BTN_HOME);panel_render();assert(!panel_event);
     fm1_ms=UINT32_MAX-400u;
     panel_set_notice("CITY SAVED");panel_save_complete();
@@ -213,8 +219,8 @@ static void navigation(void)
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(perf_focus==PERF_FILL);
     fm1_ms+=2700;panel_render();assert(perf_focus==PERF_PLAY);
     press(BTN_SEL);assert(!arp_on && !learn_armed);
-    press(BTN_GLO);release(BTN_GLO);global_row=GLO_MIDI;press(BTN_SEL);assert(page==PAGE_MIDI);
-    press(BTN_SEL);fm1_ms+=4000;panel_render();assert(learn_armed);
+    press(BTN_GLO);release(BTN_GLO);global_row=GLO_MIDI;press(BTN_OCT_UP);assert(page==PAGE_MIDI);
+    press(BTN_OCT_UP);fm1_ms+=4000;panel_render();assert(learn_armed);
     learned_cc[learn_target]=12;press(BTN_ENV);assert(!learn_armed && !learned_cc[learn_target]);
     press(BTN_HOME);arp_poll();panel_key(25);
     assert(qa_ready_mask==3 && groove_enabled==3 && !mix_break);
@@ -266,11 +272,11 @@ static void live_mix(void)
     for(unsigned view=0;view<3;view++){
         page=views[view];knob_bank=view;
         assert(project_encode(before));
-        press(BTN_EDIT);
+        press(BTN_FX);
         fm1_ms+=500;panel_buttons(0,0);panel_render();assert(live_ready && !help_visible);
         for(unsigned k=0;k<4;k++)enc[ENC_KNOB1+k]=5*(int)(k+1);
         panel_scan_knobs();panel_render();
-        assert(gesture_active && !help_visible && edit_used);
+        assert(gesture_active && !help_visible && fx_used);
         for(unsigned k=0;k<4;k++)assert(live_gesture[k]==20*(int)(k+1));
         for(unsigned l=0;l<6;l++){
             assert((mix_controls[l]>>16&127)==(l<2?69:74));
@@ -280,56 +286,73 @@ static void live_mix(void)
             assert((mix_controls[l]&127)==102 && (mix_controls[l]>>8&127)==64);
         }
         assert(project_encode(after) && !memcmp(before,after,sizeof before));
-        release(BTN_EDIT);
-        assert(!gesture_active && !edit_held && page==views[view] && knob_bank==view);
+        release(BTN_FX);
+        assert(!gesture_active && !fx_held && page==views[view] && knob_bank==view);
         for(unsigned l=0;l<6;l++){
             assert(mix_controls[l]==pack_controls(panel_mix[0][l]));
             assert(fx_controls[l]==pack_controls(panel_fx[0][l]));
         }
     }
+    /* A recorded FX scene still gets the temporary offsets. */
+    page=PAGE_HOME;
+    unsigned slot=fx_scene();
+    scene_fx[0][slot][2]=0x80000006u;
+    press(BTN_FX);enc[ENC_KNOB2]=10;panel_scan_knobs();
+    slew_ready=false;mixer_slew();
+    assert((heard_fx[2]&127)==6 && (heard_fx[2]>>8&127)==20);
+    release(BTN_FX);
+    slew_ready=false;mixer_slew();assert(heard_fx[2]==6 && scene_fx[0][slot][2]==0x80000006u);
+    scene_fx[0][slot][2]=0;
     /* MIDI changes during a gesture become the new resting mix. */
     page=PAGE_HOME;
-    press(BTN_EDIT);
+    press(BTN_FX);
     enc[ENC_KNOB1]=INT32_MIN;enc[ENC_KNOB2]=INT32_MAX;panel_scan_knobs();
     panel_mix[0][3][MIX_FLT]=37;panel_fx[0][3][FX_DLY]=110;
     panel_publish_layer(3);
     assert((mix_controls[3]>>16&127)==0 && (fx_controls[3]>>8&127)==127);
-    release(BTN_EDIT);
+    release(BTN_FX);
     assert((mix_controls[3]>>16&127)==37 && (fx_controls[3]>>8&127)==110);
-    /* Neither changing layers nor ending a gesture may redirect an edit. */
-    press(BTN_EDIT);enc[ENC_SELECT]=1;panel_scan_knobs();
-    assert(selected_layer==4 && !gesture_active);
-    enc[ENC_KNOB1]=6;panel_scan_knobs();assert(gesture_active);
+    /* Holding EDIT no longer applies performance offsets or writes to the mix. */
+    assert(project_encode(before));
+    press(BTN_EDIT);fm1_ms+=500;panel_buttons(0,0);
+    enc[ENC_KNOB1]=9;panel_scan_knobs();
+    assert(!live_ready && !gesture_active);release(BTN_EDIT);
+    assert(project_encode(after) && !memcmp(before,after,sizeof before));
+    /* SELECT before turning the live knobs still opens the explicit bank shortcut. */
+    press(BTN_FX);enc[ENC_SELECT]=1;panel_scan_knobs();
+    assert(fx_picker && !gesture_active);
+    release(BTN_FX);assert(!fx_picker);
+    press(BTN_FX);enc[ENC_KNOB1]=6;panel_scan_knobs();assert(gesture_active);
     press(BTN_HOME);assert(!gesture_active && page==PAGE_STAGE);
     enc[ENC_KNOB1]=8;panel_scan_knobs();assert(!gesture_active);
-    release(BTN_EDIT);assert(page==PAGE_STAGE);
-    press(BTN_EDIT);enc[ENC_KNOB4]=5;panel_scan_knobs();
+    release(BTN_FX);assert(page==PAGE_STAGE);
+    press(BTN_FX);enc[ENC_KNOB4]=5;panel_scan_knobs();
     queued_city=1;++city_switch_serial;panel_city_poll();
     assert(active_city==1 && !gesture_active && fx_controls[3]==pack_controls(panel_fx[1][3]));
-    release(BTN_EDIT);
-    press(BTN_EDIT);enc[ENC_KNOB3]=8;panel_scan_knobs();press(BTN_PLAY);
-    assert(!gesture_active);release(BTN_EDIT);
-    press(BTN_EDIT);enc[ENC_KNOB2]=8;panel_scan_knobs();assert(gesture_active);
-    qa_save_pending=true;arp_poll();assert(!gesture_active && !edit_held);
+    release(BTN_FX);
+    press(BTN_FX);enc[ENC_KNOB3]=8;panel_scan_knobs();press(BTN_PLAY);
+    assert(!gesture_active);release(BTN_FX);
+    press(BTN_FX);enc[ENC_KNOB2]=8;panel_scan_knobs();assert(gesture_active);
+    qa_save_pending=true;arp_poll();assert(!gesture_active && !fx_held);
     qa_save_pending=false;
     /* Hardware polls the encoder queue before consuming button edges. */
     page=PAGE_HOME;
     assert(project_encode(before));
-    panel_begin_edit();enc[ENC_KNOB1]=1;panel_scan_knobs();press(BTN_EDIT);
-    assert(gesture_active && edit_used && live_gesture[0]==4);
+    panel_begin_fx();enc[ENC_KNOB1]=1;panel_scan_knobs();press(BTN_FX);
+    assert(gesture_active && fx_used && live_gesture[0]==4);
     fm1_ms+=100;panel_render();
     enc[ENC_KNOB3]=2;panel_scan_knobs();assert(card_updates==(1u<<2));
-    panel_buttons(1u<<BTN_SAVE,1u<<BTN_EDIT);
-    assert(page==PAGE_SAVE && !gesture_active && !edit_held);
+    panel_buttons(1u<<BTN_SAVE,1u<<BTN_FX);
+    assert(page==PAGE_SAVE && !gesture_active && !fx_held);
     assert(project_encode(after) && !memcmp(before,after,sizeof before));
     press(BTN_SAVE);assert(page==PAGE_HOME);
     qa_source=1;qa_running=1;
-    press(BTN_EDIT);enc[ENC_KNOB2]=8;panel_scan_knobs();assert(gesture_active);
+    press(BTN_FX);enc[ENC_KNOB2]=8;panel_scan_knobs();assert(gesture_active);
     qa_running=0;arp_poll();assert(!gesture_active);
-    release(BTN_EDIT);qa_source=0;
+    release(BTN_FX);qa_source=0;
     safe_boot=true;
-    press(BTN_EDIT);enc[ENC_KNOB2]=4;panel_scan_knobs();assert(!gesture_active);
-    release(BTN_EDIT);safe_boot=false;
+    press(BTN_FX);enc[ENC_KNOB2]=4;panel_scan_knobs();assert(!gesture_active);
+    release(BTN_FX);safe_boot=false;
     puts("Live TONE / ECHO / SPACE / DRIVE, clean save, MIDI refresh and cancellation passed");
 }
 
@@ -342,19 +365,41 @@ static void recording_and_shortcuts(void)
     memset(step_shapes,0,sizeof step_shapes);
     project_mode=live_expand=true;
     PatternClip clipboard=pattern_clip;
+    assert(record_monitor);
+    global_row=GLO_MONITOR;
+    panel_adjust_global(1);
+    assert(!record_monitor);
+    direct_keys=0;
+    const unsigned used=key_used,gate=key_gate[1],write=key_in,playing=groove_enabled;
+    take_toggle();panel_play_key(2,1,1,72);
+    assert(take.notes[3]==60 && !direct_keys && key_used==used && key_gate[1]==gate);
+    assert(groove_enabled==playing);
+    take_finish();assert(melody_value(0,1,0,3)==60);
+    undo_apply();assert(!melody_value(0,1,0,3));
+    selected_layer=0;
+    take_toggle();panel_play_key(2,0,1,72);
+    assert((take.hits[1]&8) && key_in==write && !direct_keys);
+    take_toggle();panel_play_key(2,0,1,72);
+    assert(!take_active && key_in==((write+1)&31) && direct_keys==2);
+    keys_audio();direct_keys=0;
+    panel_adjust_global(-1);assert(record_monitor);
+    selected_layer=1;history_at=history_len=0;
+    take_toggle();panel_play_key(2,1,1,72);
+    assert(take.notes[3]==60 && key_gate[1] && direct_keys==2);
+    key_release(2);direct_keys=0;take_toggle();
     press(BTN_REC);release(BTN_REC);assert(take_active);
     take_note(4,72);take_note(5,74);
     assert(take.notes[3]==62 && !melody_value(0,1,0,3));
-    press(BTN_REC);release(BTN_REC);
+    press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
     assert(!take_active && !history_at && !melody_value(0,1,0,3));
     press(BTN_REC);release(BTN_REC);take_note(5,74);
-    panel_drum_position=7;take_note(3,71);press(BTN_SEL);
+    panel_drum_position=7;take_note(3,71);press(BTN_OCT_UP);
     assert(!take_active && history_at==1 && melody_value(0,1,0,3)==62 && melody_value(0,1,0,7)==59);
     undo_apply();assert(!melody_value(0,1,0,3) && !melody_value(0,1,0,7));
     history_apply(true);assert(melody_value(0,1,0,3)==62);
     assert(!memcmp(&clipboard,&pattern_clip,sizeof clipboard));
     press(BTN_REC);release(BTN_REC);take_note(4,68);
-    queued_city=1;press(BTN_SEL);
+    queued_city=1;press(BTN_OCT_UP);
     assert(!take_active && page==PAGE_HOME && melody_value(0,1,0,7)==59);
     queued_city=CITY_COUNT;
     selected_layer=0;
@@ -363,7 +408,7 @@ static void recording_and_shortcuts(void)
     unsigned step=0;
     while(step<16 && (drums.hits[0]&(1u<<step)))step++;
     assert(step<16);panel_drum_position=step;
-    press(BTN_REC);release(BTN_REC);take_note(6,0);take_note(5,0);press(BTN_SEL);
+    press(BTN_REC);release(BTN_REC);take_note(6,0);take_note(5,0);press(BTN_OCT_UP);
     PatternClip saved;
     read_pattern(&saved,0,false);
     assert(saved.hits[0]==(drums.hits[0]|(1u<<step)) && (saved.hits[5]&(1u<<step)));
@@ -374,7 +419,7 @@ static void recording_and_shortcuts(void)
     for(unsigned i=0;i<LIVE_CAP;i++)assert(shape_set(step_key(0,0,i/16,i%16),0,1));
     StepShape before[LIVE_CAP];memcpy(before,step_shapes,sizeof before);
     unsigned at=history_at;
-    press(BTN_REC);release(BTN_REC);take_note(4,72);press(BTN_SEL);
+    press(BTN_REC);release(BTN_REC);take_note(4,72);press(BTN_OCT_UP);
     assert(!take_active && history_at==at && !memcmp(before,step_shapes,sizeof before));
     assert(!strcmp(panel_event,"FULL / CLEAR STEP EDITS FIRST"));
     selected_layer=4;press(BTN_REC);release(BTN_REC);assert(!take_active);
@@ -418,8 +463,8 @@ int main(void)
     }
     int32_t v[]={60000,-30000};stereo_peak(v);
     assert(v[0]<=32767 && v[0]>26214 && abs(v[0]+2*v[1])<=1);
-    for(unsigned skin=0;skin<2;skin++){
-        prisma=skin;
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
         display_gestures();
         for(page=PAGE_HOME;page<=PAGE_MIDI;page++){
             fm1_ms+=50;panel_dirty=true;panel_render();assert(!panel_dirty);
@@ -428,7 +473,7 @@ int main(void)
             release(BTN_GLO);panel_render();assert(!help_visible && page==before);
         }
     }
-    puts("Linked stereo knee and all pages on both skins passed");
+    puts("Linked stereo knee and all pages on all three skins passed");
     live_mix();
     recording_and_shortcuts();
     return 0;
