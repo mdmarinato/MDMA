@@ -72,6 +72,41 @@ void plat_wifi_forget(int i){assert(i==0);saved=0;}
 void plat_wifi_on(int on){assert(!on);radio=NET_OFF;}
 static void accept(void){assert(network_buttons(1u<<BTN_OCT_UP));}
 static bool back(void){return network_buttons(1u<<BTN_OCT_DOWN);}
+/* Compare the physical ring against a linear stream. Vary packet alignment,
+ * cross both counter and slot boundaries and verify every interpolated frame. */
+static void test_stereo_stream(void)
+{
+    static Frame source[2048*32];
+    uint8_t wire[8193];
+    uint32_t pos=0, frac=0;
+    read_at=write_at=UINT32_MAX-3200;
+    for(unsigned k=0;k<32;k++){
+        for(unsigned j=0;j<2048;j++){
+            unsigned i=k*2048+j;
+            source[i]=(Frame){(int16_t)(i*701u),(int16_t)(i*131u+123u)};
+        }
+        memcpy(wire+1,source+2048*k,8192);
+        hub_audio(wire+1,8192);
+        if(k<2)continue;
+        for(unsigned q=0;q<8;q++){
+            int32_t out[512]={0};
+            int correction=((int)((k+1)*2048-pos)-4096)/4;
+            if(correction>256)correction=256;
+            if(correction< -256)correction= -256;
+            mdma_network_mix(out,256,4096);
+            for(unsigned j=0;j<256;j++){
+                Frame a=source[pos],b=source[pos+1];
+                int f=frac>>2;
+                assert(out[2*j]==a.l+((b.l-a.l)*f>>14));
+                assert(out[2*j+1]==a.r+((b.r-a.r)*f>>14));
+                frac+=65510+correction;
+                pos+=frac>>16;
+                frac&=65535;
+            }
+        }
+    }
+    hub_audio(0,0);
+}
 int main(void)
 {
     network_enter();
@@ -173,6 +208,7 @@ int main(void)
     }
     assert(played>14500);
     hub_audio(0,0);assert(!primed && !listening && write_at==read_at);
+    test_stereo_stream();
     network_enter();network_turn(5);accept();assert(net.screen==NET_ACTION);
     network_turn(2);accept();assert(net.screen==NET_FORGET);
     assert(back() && saved && net.screen==NET_ACTION);
