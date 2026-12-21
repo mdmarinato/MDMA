@@ -12,6 +12,10 @@ static volatile unsigned primed;
 static uint32_t phase, source_ip, last_packet;
 static volatile unsigned listening;
 
+#define MDMA_CREATIVE_IMPLEMENTATION
+#include "mdma_creative.h"
+#undef MDMA_CREATIVE_IMPLEMENTATION
+
 static void audio_write(const uint8_t *p,uint32_t n)
 {
     uint32_t w=write_at;
@@ -42,6 +46,8 @@ static void listen_set(int enabled)
 {
     if (listening==1) plat_net_udp_close(AUDIO_PORT);
     uint32_t mask=plat_lock();
+    if(clip_mode==CREATIVE_CAPTURE)clip_mode=CREATIVE_LIVE;
+    clip.tone[0]=clip.tone[1]=0;
     read_at=write_at;
     phase=primed=source_ip=listening=0;
     plat_unlock(mask);
@@ -62,13 +68,18 @@ void hub_audio(const uint8_t *data,uint32_t size)
 
 void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
 {
-    if(!listening)return;
+    const int playing=clip_mode==CREATIVE_LOOP || clip_mode==CREATIVE_GRAIN;
+    if(!listening && !playing)return;
+    const int tone=clip_control[CREATIVE_TONE]+1;
+    int wet=clip_control[CREATIVE_MIX];
+    if(wet==127)wet=128;
+    const int effects=clip_mode!=CREATIVE_LIVE || tone!=128;
     if(gain>4096)gain=4096;
     uint32_t r=read_at, fill=write_at-r;
     /* The browser sends one block every 46 ms. Keep a full block in
      * reserve to absorb Wi-Fi jitter and avoid restarting at every edge. */
     unsigned target=listening==2?2*START_FRAMES:START_FRAMES;
-    if (!primed && fill>=target) primed=1;
+    if (listening && !primed && fill>=target) primed=1;
     /* The DAC clock and sender drift independently. Slowly steer the read
      * rate around 44.1 kHz, without duplicating or skipping whole packets. */
     int correction=((int)fill-(int)target)/4;
@@ -76,21 +87,25 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     if (correction< -256) correction= -256;
     uint32_t step=65510+correction;
     for (uint32_t i=0; i<n; ++i) {
+        int l=0,right=0;
         if (!primed || fill<2) {
             phase=primed=0;
-            break;
+            if(clip_mode!=CREATIVE_LOOP && clip_mode!=CREATIVE_GRAIN)break;
+        }else{
+            Frame a=samples[r & (FRAMES-1)], b=samples[(r+1) & (FRAMES-1)];
+            int f=(int)(phase>>2);
+            l=a.l+((b.l-a.l)*f>>14);
+            right=a.r+((b.r-a.r)*f>>14);
+            phase+=step;
+            r+=phase>>16;
+            fill-=phase>>16;
+            phase&=65535;
         }
-        Frame a=samples[r & (FRAMES-1)], b=samples[(r+1) & (FRAMES-1)];
-        int f=(int)(phase>>2);
-        int l=a.l+((b.l-a.l)*f>>14), right=a.r+((b.r-a.r)*f>>14);
+        if(effects)clip_process(clip_mode,&l,&right,wet,tone);
         l=lr[2*i]+((l*(int)gain)>>12);
         right=lr[2*i+1]+((right*(int)gain)>>12);
         lr[2*i]=l>32767?32767:l< -32768?-32768:l;
         lr[2*i+1]=right>32767?32767:right< -32768?-32768:right;
-        phase+=step;
-        r+=phase>>16;
-        fill-=phase>>16;
-        phase&=65535;
     }
     read_at=r;
 }

@@ -12,7 +12,7 @@ assert(dist && path,'Usage: node test-modes.mjs EMULATOR FIRMWARE.fwsc [SCREENSH
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 const binary=readFileSync(path);
 const wasm=await WebAssembly.compile(readFileSync(resolve(dist,'fm1_web.wasm')));
-const pages=['Bluetooth','Wi-Fi','Radio','USB audio','Mixer','FX','EQ','Dynamics','MIDI','Meters'];
+const pages=['Bluetooth','Wi-Fi','Radio','USB audio','Mixer','FX','EQ','Dynamics','MIDI','Meters','Sampler','Scenes'];
 const screens=new Set();
 
 for (const [row,name] of pages.entries()) {

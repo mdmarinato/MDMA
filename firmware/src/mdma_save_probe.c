@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "mdma_creative.h"
 #define MDMA_STORAGE_UNITY
 #include "storage.c"
 
@@ -715,7 +716,7 @@ static void groove_autosave(void)
      * the station is filling the stereo ring. Start a fresh quiet period. */
 #if MDMA_NETWORK
     extern int mdma_network_audio(void);
-    bool streaming=mdma_network_audio()!=0;
+    bool streaming=mdma_network_audio()!=0 || creative_state()!=CREATIVE_LIVE;
 #else
     bool streaming=false;
 #endif

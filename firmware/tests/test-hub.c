@@ -10,11 +10,19 @@
 enum { LOCAL=0xc0000201u, REMOTE=0xc0000202u };
 static uint32_t now,start,end,blocks;
 static struct {uint8_t bytes[544];unsigned size;} wire[128];
-static char response[12000];
+static char response[14500];
 static unsigned received,ready;
 static struct tcp_pcb *browser;
 uint32_t plat_ms(void){return now;}
 void mdma_radio_random(uint8_t *p,uint8_t n){memset(p,27,n);}
+static unsigned snapshots;
+int hub_snapshot(uint8_t *dst,unsigned capacity)
+{
+    assert(capacity>=4076);
+    for(unsigned i=0;i<4076;i++)dst[i]=(uint8_t)i;
+    ++snapshots;
+    return 4076;
+}
 void hub_audio(const uint8_t *data,uint32_t n)
 {
     if(!n)return;
@@ -97,6 +105,24 @@ int main(void)
     assert(!received);
     request(buf+7,n-7);
     assert(hub_connected() && !strcmp(hub_title(),"Test") && strstr(response,"200 OK"));
+    n=snprintf(buf,sizeof buf,"POST /snapshot HTTP/1.1\r\nX-MDMA: %s\r\n\r\n",hub_code());
+    request(buf,n);
+    assert(!snapshots && strstr(response,"409") && !browser);
+    hub_command(HUB_BACKUP);
+    const char *wrong="POST /snapshot HTTP/1.1\r\nX-MDMA: 000000\r\n\r\n";
+    request(wrong,strlen(wrong));
+    assert(!snapshots && strstr(response,"403") && !browser);
+    request(buf,n);
+    assert(snapshots==1 && !browser && strstr(response,"200 OK"));
+    char *body=strstr(response,"\r\n\r\n")+4;
+    assert(received==(unsigned)(body-response)+4076);
+    for(unsigned i=0;i<4076;i++)assert((uint8_t)body[i]==(uint8_t)i);
+    request(buf,n);
+    assert(snapshots==1 && strstr(response,"409"));
+    hub_command(HUB_BACKUP);
+    now+=30001;
+    request(buf,n);
+    assert(snapshots==1 && strstr(response,"409"));
     unsigned visible=hub_revision();
     hub_command(HUB_FIP);
     assert(hub_revision()!=visible);

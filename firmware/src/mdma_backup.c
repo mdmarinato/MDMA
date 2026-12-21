@@ -1,3 +1,14 @@
+/* A one-shot export of the live USB format into the authenticated
+ * client's own buffer. Do not borrow the USB transfer or read flash. */
+int hub_snapshot(uint8_t *dst,unsigned capacity)
+{
+    if(capacity<GROOVE_RECORD+4 || safe_boot || qa_save_pending ||
+       mdma_store_pending(&groove_store) || !project_encode(dst))return 0;
+    uint32_t crc=mdma_crc32(dst,GROOVE_RECORD);
+    for(unsigned i=0;i<4;i++)dst[GROOVE_RECORD+i]=(uint8_t)(crc>>(8*i));
+    return GROOVE_RECORD+4;
+}
+
 /* USB MIDI System Exclusive, noncommercial ID. Transfers are staged in RAM. */
 static int mdma_backup_service(void)
 {

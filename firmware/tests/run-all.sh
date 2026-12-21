@@ -27,6 +27,7 @@ run_sanitized capture
 run_sanitized bluetooth
 run_sanitized wifi
 run_sanitized network-native
+run_sanitized creative
 "$package/tests/run-hub.sh"
 cc -O2 -std=gnu11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-response.c" -lm -o "$tmp/response"
 "$tmp/response"

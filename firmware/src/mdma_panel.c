@@ -1,5 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "mdma_modes.h"
+#include "mdma_creative.h"
+static unsigned sample_choice,scene_choice;
+static bool clear_armed;
+static const unsigned sample_actions[]={CREATIVE_CAPTURE,CREATIVE_LOOP,CREATIVE_GRAIN,CREATIVE_LIVE,CREATIVE_CLEAR};
+enum { SAMPLE_ACTIONS=sizeof sample_actions/sizeof sample_actions[0] };
 enum { PAGE_HOME, PAGE_FX, PAGE_EDIT, PAGE_SEQ, PAGE_GLO, PAGE_SAVE, PAGE_SCL, PAGE_STAGE, PAGE_MIX, PAGE_PERF, PAGE_LAB, PAGE_MIX_TOOLS, PAGE_MIDI, PAGE_ADVANCED };
 enum { LAB_MATRIX, LAB_ENV, LAB_TUNE, LAB_GROUPS, LAB_SCOPE, LAB_STUDIO, LAB_LIVE, LAB_COUNT, LAB_SYSTEM=LAB_COUNT };
 static unsigned lab_tab,lab_slot,lab_pitch,lab_scene;
@@ -402,7 +407,11 @@ static void panel_scan_knobs(void)
     }
     if(page==PAGE_ADVANCED && advanced_detail){
         if(select){
-            if(advanced_row==ADV_WIFI)network_turn(select);
+            if(advanced_row==ADV_SAMPLER){
+                sample_choice=panel_cycle(sample_choice,select,SAMPLE_ACTIONS);
+                clear_armed=false;
+            }else if(advanced_row==ADV_SCENES)scene_choice=panel_cycle(scene_choice,select,FLOW_COUNT);
+            else if(advanced_row==ADV_WIFI)network_turn(select);
             else if(advanced_row==ADV_RADIO){
                 if(hub_active())radio_choice=panel_cycle(radio_choice,select,HUB_COUNT);
             }
@@ -418,7 +427,12 @@ static void panel_scan_knobs(void)
             if(reader.active && advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
                 reader.knob=k+1;
 #endif
-            if(advanced_row==ADV_USB && !k)
+            if(advanced_row==ADV_SAMPLER){
+                clear_armed=false;
+                creative_set(k,groove_adjust(creative_get(k),delta,0,127));
+            }else if(advanced_row==ADV_SCENES)
+                flow_controls[k]=groove_adjust(flow_controls[k],delta,flow_low[k],flow_high[k]);
+            else if(advanced_row==ADV_USB && !k)
                 mdma_usb_level=groove_adjust(mdma_usb_level,delta,0,100);
             else if(advanced_row==ADV_USB && k==1)
                 capture_source=panel_cycle(capture_source,delta,CAP_COUNT);
@@ -714,6 +728,9 @@ static void panel_advanced_buttons(uint32_t b)
     }else if(wifi){
         if(!network_buttons(b)){network_close();advanced_detail=false;}
     }else if(b==(1u<<BTN_OCT_DOWN)){
+        if(advanced_detail && advanced_row==ADV_SAMPLER && clear_armed){
+            clear_armed=false;panel_show();return;
+        }
         if(!advanced_detail)page=PAGE_GLO;
         advanced_detail=false;
     }else if(b==(1u<<BTN_OCT_UP)){
@@ -724,6 +741,19 @@ static void panel_advanced_buttons(uint32_t b)
             }else{
                 advanced_detail=true;
                 if(advanced_row==ADV_WIFI)network_enter();
+                if(advanced_row==ADV_SCENES)scene_choice=flow_mode;
+                if(advanced_row==ADV_SAMPLER){sample_choice=0;clear_armed=false;}
+            }
+        }else if(advanced_row==ADV_SCENES){
+            flow_mode=scene_choice;
+            ++flow_restart;
+        }else if(advanced_row==ADV_SAMPLER){
+            unsigned action=sample_actions[sample_choice];
+            if((action==CREATIVE_CLEAR || (action==CREATIVE_CAPTURE && creative_ready())) && !clear_armed)
+                clear_armed=true;
+            else{
+                clear_armed=false;
+                if(!creative_action(action))panel_feedback(action==CREATIVE_CAPTURE?"PLAY RADIO FIRST":"CAPTURE AUDIO FIRST");
             }
         }else if(advanced_row==ADV_RADIO){
             if(hub_active())hub_command(radio_choice);

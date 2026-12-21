@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Exercise the actual compressed FM-1 page offline with a local fixture."""
 import gzip
+import json
+import base64
+import zlib
 from io import BytesIO
 import os
 from pathlib import Path
@@ -26,10 +29,17 @@ def stereo_wav():
     return data.getvalue()
 
 
+project = b"MGR7" + bytes(4068)
+checksum = zlib.crc32(project)
+
+
 def serve(route):
     req = route.request
     if req.url == origin:
         route.fulfill(content_type="text/html", body=html)
+    elif req.url == origin + "snapshot":
+        assert req.method == "POST" and req.headers.get("x-mdma") == "123456"
+        route.fulfill(content_type="application/octet-stream", body=project + checksum.to_bytes(4, "little"))
     elif req.url.startswith("https://de1.api.radio-browser.info/"):
         route.fulfill(json=[{"name": "Flashback", "url_resolved": url} for url in
                             ("https://one.test/", "https://two.test/", "https://one.test/", "http://bad.test/")])
@@ -80,6 +90,16 @@ with sync_playwright() as playwright:
                 assert tip.count() == 0
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert len(seen) == 8
+        with page.expect_download() as backup:
+            page.click("#snapshot")
+        assert backup.value.suggested_filename == "MDMA-cities.json"
+        assert json.loads(backup.value.path().read_text()) == {
+            "format": "mdma-native-mgr7", "bytes": 4072, "crc32": checksum,
+            "data": base64.b64encode(project).decode("ascii")}
+        assert page.evaluate("""() => {
+          try {cityFile(new ArrayBuffer(4076))} catch {return true}
+          return false
+        }""")
         page.focus("#stations")
         page.keyboard.press("Shift+Tab")
         assert page.locator("[role=tooltip]:visible").count() == 1
@@ -93,7 +113,44 @@ with sync_playwright() as playwright:
             page.get_by_text("2 results.", exact=False).wait_for()
             labels = page.locator("#stations option").all_text_contents()
             assert labels[3:] == ["Flashback", "Flashback · 2"], labels
+        page.select_option("#stations", label="Flashback · 2")
+        page.click("#favorite")
+        assert page.locator("#favorite").inner_text() == "★ Remove"
+        page.reload()
+        page.fill("#code", "123456")
+        page.click("#pair button")
+        page.select_option("#favorites", label="Flashback · 2")
+        assert page.locator("#stations").input_value() == "https://two.test/"
+        assert page.locator("#stations option").all_text_contents()[:3] == ["Nightride", "FIP", "FIP Electro"]
+        page.click("#favorite")
+        assert page.locator("#favorites").is_disabled()
         page.select_option("#stations", label="FIP Electro")
+        page.click("#play")
+        page.get_by_text("Retrying in 1s", exact=False).wait_for()
+        page.click("#stop")
+        page.wait_for_timeout(1150)
+        assert page.locator("#status").inner_text() == "Stopped."
+        if not mobile:
+            attempts = []
+            page.on("request", lambda req: attempts.append(req.url) if "fipelectro-midfi" in req.url else None)
+            page.click("#play")
+            page.get_by_text("Source unavailable. Try another station or a local file.", exact=True).wait_for(timeout=12000)
+            assert len(attempts) == 4, attempts
+
+            # Recover from one failed request with no user action or new pairing.
+            responses = [b"unavailable", stereo_wav()]
+            def recover(route):
+                route.fulfill(content_type="audio/wav", headers={"Access-Control-Allow-Origin": "*"},
+                              body=responses.pop(0))
+            page.route("https://one.test/", recover)
+            page.fill("#query", "Flashback")
+            page.click("#search button")
+            page.select_option("#stations", label="Flashback")
+            with page.expect_request(lambda r: r.url == origin + "pcm" and any(r.post_data_buffer)):
+                page.click("#play")
+            assert not responses
+            page.click("#stop")
+            page.select_option("#stations", label="FIP Electro")
         page.click("#play")
         page.get_by_text("Source unavailable", exact=False).wait_for()
         page.set_input_files("#file", {"name": "stereo.wav", "mimeType": "audio/wav", "buffer": stereo_wav()})
@@ -109,4 +166,4 @@ with sync_playwright() as playwright:
         assert page.locator("#library").is_visible() and not errors, errors
         page.close()
     chrome.close()
-print("Radio pairing, help, search, unavailable stream, stereo PCM, stop and responsive layout passed.")
+print("Radio pairing, help, search, favorites, bounded retry, unavailable stream, stereo PCM, stop and responsive layout passed.")

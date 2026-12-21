@@ -18,7 +18,7 @@ uint32_t hub_random(void)
 }
 
 enum { HEADER_MAX=1536, BLOCK=8192, TITLE_MAX=28, CLIENTS=2 };
-enum { READING, PAGE, POLL, TITLE, PCM, STOP, INVALID };
+enum { READING, PAGE, POLL, TITLE, PCM, STOP, SNAPSHOT, INVALID };
 typedef struct {
     struct tcp_pcb *pcb;
     uint32_t seen;
@@ -30,6 +30,8 @@ static Client clients[CLIENTS] __attribute__((section(".pool")));
 static struct tcp_pcb *listener;
 static struct netif station;
 static uint32_t address,owner,last_ms,tick,denied_at;
+static unsigned permit;
+static uint32_t granted;
 static unsigned initialized,denied,command,serial;
 static char pin[7],title[TITLE_MAX+1];
 /* A login, station change or close changes the display. Streaming
@@ -57,6 +59,11 @@ void hub_command(unsigned choice)
 {
     if(!listener || choice>=HUB_COUNT)return;
     ++revision;
+    permit=choice==HUB_BACKUP && owner;
+    if(choice==HUB_BACKUP){
+        granted=plat_ms();
+        return;
+    }
     command=choice;
     serial=(serial+1)&255;
     hub_audio(0,0);
@@ -99,6 +106,7 @@ static unsigned parse(Client *c,uint32_t ip)
             if(equal(line,"POST /title HTTP/1.1"))kind=TITLE;
             if(equal(line,"POST /pcm HTTP/1.1"))kind=PCM;
             if(equal(line,"POST /stop HTTP/1.1"))kind=STOP;
+            if(equal(line,"POST /snapshot HTTP/1.1"))kind=SNAPSHOT;
         }else if((p=field(line,"content-length:"))){
             if(has_length++ || !*p)return INVALID;
             for(;*p;p++){
@@ -161,6 +169,19 @@ static err_t reply(Client *c)
     if(!owner || c->route==TITLE || c->route==STOP)++revision;
     owner=ip;
     last_ms=plat_ms();
+    if(c->route==SNAPSHOT){
+        static const char blocked[]="HTTP/1.1 409 Conflict\r\nContent-Length: 0\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+        static const char header[]="HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 4076\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+        unsigned allowed=permit && last_ms-granted<30000u;
+        permit=0;
+        if(!allowed || hub_snapshot(c->body,sizeof c->body)!=4076)
+            return finish(c,tcp_write(pcb,blocked,sizeof blocked-1,0)!=ERR_OK);
+        /* tcp_write must own a copy before the client slot can be reused. */
+        int failed=tcp_write(pcb,header,sizeof header-1,TCP_WRITE_FLAG_MORE)!=ERR_OK ||
+                   tcp_write(pcb,c->body,4076,TCP_WRITE_FLAG_COPY)!=ERR_OK;
+        memset(c->body,0,4076);
+        return finish(c,failed);
+    }
     if(c->route==TITLE){
         for(unsigned i=0;i<c->needed;i++){
             unsigned b=c->body[i];
@@ -283,7 +304,7 @@ void hub_close(void)
     memset(clients,0,sizeof clients);
     memset(pin,0,sizeof pin);
     title[0]=0;
-    owner=address=0;
+    owner=address=permit=0;
 }
 int hub_open(uint32_t ip)
 {
@@ -325,7 +346,7 @@ void hub_poll(uint32_t ip)
     if(owner && now-last_ms>6000u){
         hub_audio(0,0);
         ++revision;
-        owner=0;
+        owner=permit=0;
         title[0]=0;
     }
 }

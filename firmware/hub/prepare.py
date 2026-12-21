@@ -53,7 +53,7 @@ def page_response():
                 b"Content-Encoding: gzip\r\nCache-Control: no-store\r\n"
                 b"Referrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n"
                 b"Connection: close\r\nContent-Length: %d\r\n\r\n" % len(payload)) + payload
-    if len(response) > 24 * 480:
+    if len(response) > 30 * 480:
         raise ValueError("Hub page exceeds one TCP send window")
     return response
 

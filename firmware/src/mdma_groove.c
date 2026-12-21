@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include "mdma_scenes.h"
 /* SPDX-License-Identifier: GPL-3.0-only */
 typedef struct {
     uint16_t hit[6];
@@ -51,6 +52,7 @@ static uint8_t layer_variation[CITY_COUNT][LAYER_COUNT];
 static void select_scene(unsigned city,unsigned scene)
 {
     groove_edits[city].scene=scene;
+    if(flow_mode)++flow_restart;
 }
 static uint8_t layer_origin[CITY_COUNT][LAYER_COUNT] = {
     {0,0,0,0,0,0}, {1,1,1,1,1,1}, {2,2,2,2,2,2}
@@ -384,6 +386,12 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 }
                 pattern_city = playing_city;
                 if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
+                static SceneFlow flow;
+                if((enabled || external)
+#ifdef MDMA_PANEL_LCD
+                   && !audition
+#endif
+                )current_scene=flow_next(&flow,groove_bar,pattern_city,current_scene);
                 const unsigned group=scene_mutes[current_scene];
                 if((group&64u)
 #ifdef MDMA_PANEL_LCD

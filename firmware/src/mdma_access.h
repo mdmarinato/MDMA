@@ -68,7 +68,7 @@ static void reader_private_summary(void)
         reader_word(mdma_bt_status());
         reader_word("Octave plus enable or pair. Envelope disables.");
     }else if(advanced_row==ADV_RADIO){
-        static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio"};
+        static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio","Allow one backup for thirty seconds"};
         reader_word("Radio");
         reader_word(!hub_active()?"Octave plus start or open Wi-Fi":
                     hub_connected()?"Browser connected":"Waiting for browser. Code hidden.");
@@ -124,7 +124,7 @@ static void reader_begin(const char *title)
     if(page==PAGE_SEQ && !help_visible)reader_word("Sequencer");
     else reader_word(title);
     if(page==PAGE_ADVANCED && advanced_detail && !help_visible)
-        reader_word(advanced_row==ADV_DYNAMICS?"Master":advanced_row==ADV_USB?"":layer_label[selected_layer]);
+        reader_word(advanced_row==ADV_DYNAMICS?"Master":advanced_row==ADV_USB || advanced_row>=ADV_SAMPLER?"":layer_label[selected_layer]);
     if(page==PAGE_LAB && lab_tab==LAB_TUNE && !help_visible){
         reader_word("Selected pitch");reader_number(lab_pitch+1);
         reader_number(cents[lab_pitch]);reader_word("cents");

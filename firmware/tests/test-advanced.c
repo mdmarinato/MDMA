@@ -124,6 +124,18 @@ static void switching(void)
             enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
             assert(queued_city==CITY_COUNT);
         }
+        if(i==ADV_SAMPLER){
+            enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);
+            assert(clear_armed);review();press(BTN_OCT_DOWN);assert(!clear_armed && advanced_detail);
+            enc[ENC_KNOB1]=-1;panel_scan_knobs();assert(creative_get(0)==95);
+            enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);assert(panel_event);review();
+        }
+        if(i==ADV_SCENES){
+            enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_SEL);assert(flow_mode==FLOW_OFF);
+            press(BTN_OCT_UP);assert(flow_mode==FLOW_WALK);review();
+            enc[ENC_KNOB1]=-30;panel_scan_knobs();assert(flow_controls[0]==1);
+            enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);assert(flow_mode==FLOW_OFF);
+        }
         if(i==ADV_USB){
             enc[ENC_KNOB1+1]=1;panel_scan_knobs();assert(capture_source==CAP_SYNTH);
             enc[ENC_KNOB1+1]=-1;panel_scan_knobs();assert(capture_source==CAP_MIX);
@@ -179,6 +191,37 @@ static void glo_shortcut(void)
     press(BTN_GLO);release(BTN_GLO);assert(page==PAGE_HOME);
 }
 
+static void test_scene_clock(void)
+{
+    SceneFlow f={0};
+    unsigned trace[64];
+    flow_mode=FLOW_RANDOM;
+    for(unsigned run=0;run<2;run++)for(unsigned bar=0;bar<64;bar++){
+        unsigned scene=flow_next(&f,bar,2,3);
+        assert(scene<4);
+        if(!run)trace[bar]=scene;
+        else assert(scene==trace[bar]);
+    }
+    flow_controls[1]=0;
+    for(unsigned bar=0;bar<64;bar++)assert(flow_next(&f,bar,2,1)==1);
+    flow_controls[1]=100;flow_controls[2]=2;
+    flow_mode=FLOW_WALK;
+    active_city=playing_city=0;queued_city=CITY_COUNT;
+    select_scene(0,0);groove_publish();
+    groove_enabled=GROOVE_DRUMS;qa_running=1;
+    for(unsigned source=1;source<=2;source++){
+        qa_source=source;
+        ++qa_start_serial;
+        for(unsigned tick=1;tick<=64;tick++){
+            int32_t buffer[512]={0};
+            qa_ticks=tick;groove_audio(buffer,256,false);
+            assert(live_scene==(((tick-1)/16)%2));
+            assert(!groove_edits[0].scene);
+        }
+    }
+    flow_mode=FLOW_OFF;
+}
+
 int main(void)
 {
     panel_defaults();groove_publish();
@@ -188,6 +231,7 @@ int main(void)
     }
     selected_layer=1;
     switching();
+    test_scene_clock();
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;
 }

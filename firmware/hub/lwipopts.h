@@ -36,7 +36,7 @@
  * header. Keep SYN options and the standard TCP/IP headers within it. */
 #define TCP_MSS 480
 #define TCP_WND (20*TCP_MSS)
-#define TCP_SND_BUF (24*TCP_MSS)
+#define TCP_SND_BUF (30*TCP_MSS)
 #define TCP_SND_QUEUELEN 96
 #define TCP_OVERSIZE 0
 #define TCP_QUEUE_OOSEQ 1

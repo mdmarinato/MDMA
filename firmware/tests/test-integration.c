@@ -388,6 +388,10 @@ int main(void){
     studio[DUCK_DEPTH]=97;studio[PHRASE_MODE]=2;studio[PLUCK_REPLY]=75;
     studio[BASS_CYCLE]=1;studio[BASS_GLIDE]=72;studio[BASS_BODY]=82;studio[LEAD_TRIANGLE]=88;
     assert(project_encode(current) && project_load(current,GROOVE_RECORD,false));
+    uint8_t web[GROOVE_RECORD+4];
+    assert(!hub_snapshot(web,GROOVE_RECORD));
+    assert(hub_snapshot(web,sizeof web)==sizeof web && !memcmp(current,web,GROOVE_RECORD));
+    assert(get32(web+GROOVE_RECORD)==mdma_crc32(current,GROOVE_RECORD));
     assert(request_city_write(2,current,sizeof current));service();
     memcpy(original_flash,flash,sizeof flash);
     backup_command(1,0,0,0);assert(!answer[7]);memcpy(crc,answer+12,5);

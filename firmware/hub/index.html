@@ -3,12 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>MDMA · FM-1 Radio</title>
+<title>MDMA Hub · FM-1 Radio</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--ink:#40fca8;--dim:#b8bfc0;--row:#171d1d;--line:#37403e;--radius:9px;--mono:ui-monospace,"Courier New",monospace}
-body{margin:0;background:#050505;color:#faf8ff;font:16px/1.45 system-ui}
+:root{color-scheme:dark;--ink:#61eeaa;--dim:#bdc8c1;--row:#11221b;--line:#32493d;--radius:9px;--mono:ui-monospace,"Courier New",monospace}
+body{margin:0;background:#050706;color:#f8f7ef;font:16px/1.45 system-ui}
 main{width:min(100%,560px);margin:auto;padding:clamp(16px,5vh,54px) 16px 24px}
 header,.bar,.row,form,.strip{display:flex;align-items:center;gap:10px}
 header,.bar,.strip{justify-content:space-between}
@@ -26,7 +26,7 @@ header strong{display:block;color:var(--ink);font:900 clamp(26px,6vw,40px)/1 var
 small,label,header span,.strip,.bar,footer{font:700 12px/1.5 var(--mono);letter-spacing:.06em}
 header span,.bar,label,a{color:var(--ink)}
 header span{display:block;margin-top:6px;color:var(--dim)}
-section{padding:18px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;background:#0c0d0d}
+section{padding:18px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;background:#0c100e}
 .strip{padding:10px 2px;border-block:1px solid var(--line);color:var(--dim);margin-bottom:14px}
 #link{color:var(--ink)}
 #link:before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;margin-right:8px}
@@ -48,6 +48,7 @@ meter::-webkit-meter-bar{background:var(--row);border:none;height:10px}
 meter::-webkit-meter-optimum-value{background:var(--ink)}
 meter::-moz-meter-bar{background:var(--ink)}
 select,#file{display:block;width:100%;margin:6px 0 10px}
+#favorites{min-width:0;flex:2}
 #results{margin:12px 0}
 #file{padding:0 8px 0 0;line-height:44px;margin-bottom:0;font-size:13px}
 ::file-selector-button{margin-right:10px;color:var(--ink);background:#090909;border:none}
@@ -65,13 +66,18 @@ body.live main{padding-top:12px}
 .tip{padding:0;min-height:26px;width:26px;border-radius:50%;color:var(--ink);font:700 15px var(--mono)}
 .tip[aria-expanded=true]{background:var(--ink);color:black}
 [role=tooltip]{position:fixed;z-index:2;width:min(300px,100vw - 24px);max-height:45vh;overflow:auto;padding:12px 14px;border:1px solid var(--ink);border-radius:var(--radius);background:#101414;color:white;font:14px/1.45 system-ui;letter-spacing:0;box-shadow:0 4px 16px #0009}
+#transfer p{margin-block:8px;font-size:14px}
+#transfer b{color:var(--ink)}
+#transfer button{width:100%}
+#transfer button:disabled{opacity:.6}
+#result:empty{display:none}
 [hidden]{display:none}
 </style>
 <main>
 <header>
 <img src="data:image/png;base64,MDMA_SPLASH" alt="MDMA Firmware" width="240" height="180">
 <small><b>by mdmarinato</b>MAKE MUSIC. NOT PROJECTS.</small>
-<div><strong>FM-1 RADIO</strong><span id="skin">LOCAL NETWORK</span></div>
+<div><strong>MDMA HUB</strong><span id="skin">LOCAL NETWORK</span></div>
 </header>
 <div class="strip"><div class="topic"><span id="link">RADIO LOGIN</span><span data-tip="Connection">Radio and Wi-Fi → Radio Login share one session on your private network. UDP is a separate input for an audio sender such as FFmpeg.</span></div><span>44.1 kHz · STEREO</span></div>
 <section>
@@ -97,11 +103,19 @@ body.live main{padding-top:12px}
 <option value="https://icecast.radiofrance.fr/fip-midfi.mp3">FIP</option>
 <option value="https://icecast.radiofrance.fr/fipelectro-midfi.mp3">FIP Electro</option>
 </select>
+<div class="row"><select id="favorites" aria-label="Favorites"></select><button id="favorite" type="button">☆ Save</button></div>
 <div class="topic"><label for="query">STATION SEARCH</label><span data-tip="Find stations">Find sends the station name to Radio Browser. Results appear in Radio Stations. Some providers block playback from other sites.</span></div>
 <form id="search"><input id="query" aria-label="Station name" placeholder="Search stations" required maxlength="64"><button>Find</button></form>
 <p id="results" role="status"></p>
 <div class="topic"><label for="file">LOCAL AUDIO FILE</label><span data-tip="Local file">Choose an audio file on this device and press Play. A file works without internet on the same Wi-Fi. Select a station to switch back.</span></div>
 <input type="file" id="file" accept="audio/*">
+</section>
+<section id="transfer" hidden>
+<small>WI-FI BACKUP · CITY DESIGNER</small>
+<p>Export the current cities, including unsaved edits. Use a trusted network. This connection is unencrypted.</p>
+<p>Stop Radio. On the FM-1, turn <b>SELECT</b> to <b>ALLOW BACKUP</b> and press <b>OCT+</b>. Download once within 30 seconds.</p>
+<button type="button" id="snapshot">↓ Download cities · JSON</button>
+<p id="result" role="status"></p>
 </section>
 <footer>Keep this tab open and start at low volume.<br>Press ENV on the login or Radio screen to disconnect.
 <nav aria-label="Sources and project">
@@ -148,7 +162,42 @@ document.querySelectorAll('[data-tip]').forEach((tip,i)=>{
 document.addEventListener('pointerdown',e=>{if(activeTip&&e.target!==activeTip&&e.target!==activeTip.nextElementSibling)dismiss()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
 addEventListener('scroll',dismiss);addEventListener('resize',dismiss);
-let theme='',waiting,opening;
+const saved=$('favorites'),star=$('favorite'),key='mdma.stations.v1';
+let favorites=[];
+try{
+  const stored=JSON.parse(localStorage.getItem(key));
+  if(Array.isArray(stored))for(const row of stored.slice(0,16)){
+    if(!Array.isArray(row))continue;
+    const [url,name]=row;
+    if(typeof url!=='string'||url.length>1024||!/^https:\/\//i.test(url)||
+       typeof name!=='string'||!name||name.length>70)continue;
+    favorites.push([url,name]);
+    if(!Array.from(list.options).some(o=>o.value===url))list.add(new Option(name,url));
+  }
+}catch{}
+function refreshStar(){
+  star.textContent=favorites.some(row=>row[0]===list.value)?'★ Remove':'☆ Save';
+  star.disabled=!!file.files.length;
+  saved.replaceChildren(new Option('Favorites ('+favorites.length+')',''));
+  for(const [url,name] of favorites)saved.add(new Option(name,url));
+  saved.disabled=!favorites.length;
+}
+star.onclick=()=>{
+  const url=list.value, results=$('results');
+  const index=favorites.findIndex(row=>row[0]===url);
+  if(index>=0)favorites.splice(index,1);
+  else if(favorites.length===16||url.length>1024){
+    results.textContent='Limit 16 stations and 1024 characters per URL.';return;
+  }else favorites.push([url,selected()]);
+  refreshStar();
+  try{
+    localStorage.setItem(key,JSON.stringify(favorites));
+    results.textContent='Favorites updated in this browser.';
+  }catch{results.textContent='Storage blocked. Favorites are available in this tab only.'}
+};
+saved.onchange=()=>{if(saved.value){list.value=saved.value;list.onchange()}};
+refreshStar();
+let theme='',waiting,opening,retry;
 function applyTheme(state){
   if(theme===state)return;
   theme=state;
@@ -161,8 +210,8 @@ function applyTheme(state){
 }
 let code='',generation=0,serial='',busy=false,paired=false,ctx,node,player,local='',lastPoll=0;
 function halt(){
-  generation++;waiting=null;clearTimeout(opening);
-  if(player){player.onerror=player.onended=null;player.pause();player.removeAttribute('src');player.load();player=null}
+  generation++;waiting=null;clearTimeout(opening);clearTimeout(retry);retry=null;
+  if(player){player.onwaiting=player.onplaying=player.onerror=player.onended=null;player.pause();player.removeAttribute('src');player.load();player=null}
   if(node){node.disconnect();node.onaudioprocess=null;node=null}
   if(local){URL.revokeObjectURL(local);local=''}
   $('level').value=0;
@@ -172,7 +221,7 @@ function selected(){
 }
 function fail(msg){
   dismiss();halt();paired=false;serial='';code='';
-  $('login').hidden=false;$('transport').hidden=$('library').hidden=true;
+  $('login').hidden=false;$('transport').hidden=$('library').hidden=$('transfer').hidden=true;
   document.body.classList.remove('live');
   $('link').className='error';$('code').value='';$('code').focus();
   $('link').textContent='OFFLINE';$('title').textContent='Reconnect';say(msg);
@@ -197,7 +246,7 @@ async function send(route,data){
     lastPoll=Date.now();applyTheme(state.slice(3));
     if(!paired){
       dismiss();document.body.classList.add('live');paired=true;$('code').value='';$('login').hidden=true;
-      $('transport').hidden=$('library').hidden=false;
+      $('transport').hidden=$('library').hidden=$('transfer').hidden=false;
       $('link').textContent='CONNECTED TO FM-1';$('link').className='on';
       $('title').textContent=selected();say('Select a source, then press Play.');$('play').focus();
     }
@@ -205,9 +254,9 @@ async function send(route,data){
       serial=state.slice(0,2);
       const choice=Number(state[2]);
       if(choice===4){halt();say('Stopped on FM-1.')}
-      else if(!choice&&node){stop('Choose a source in this browser.')}
+      else if(!choice&&(node||retry)){stop('Choose a source in this browser.')}
       else if(choice){
-        file.value='';list.selectedIndex=choice-1;$('title').textContent=selected();
+        file.value='';list.selectedIndex=choice-1;refreshStar();$('title').textContent=selected();
         if(ctx)queueMicrotask(play);
         else say('Selected on FM-1. Press Play to enable audio.');
       }
@@ -225,11 +274,23 @@ setInterval(()=>{if(paired&&Date.now()-lastPoll>650)send('poll')},400);
 function stop(msg){
   halt();say(msg);send('stop');
 }
-async function play(){
+async function play(attempt=0){
   halt();
   const token=generation;
   const name=selected();
   const problem='Source unavailable. Try another station or a local file.';
+  const station=!file.files.length;
+  function lost(){
+    if(token!==generation)return;
+    if(!station||attempt>=3){stop(problem);return}
+    const delay=1<<attempt;
+    stop('Source unavailable. Retrying in '+delay+'s ('+(attempt+1)+'/3).');
+    retry=setTimeout(()=>{if(paired)play(attempt+1)},delay*1000);
+  }
+  function watch(){
+    clearTimeout(opening);
+    opening=setTimeout(lost,15000);
+  }
   $('title').textContent=name;say('Opening source…');
   try{
     ctx ||= new AudioContext({sampleRate:44100});
@@ -239,14 +300,18 @@ async function play(){
     player=new Audio();
     player.crossOrigin='anonymous';
     player.src=file.files[0]?(local=URL.createObjectURL(file.files[0])):list.value;
-    player.onended=()=>stop('Finished.');
-    player.onerror=()=>{if(token===generation)stop(problem)};
+    player.onended=station?lost:()=>stop('Finished.');
+    player.onerror=lost;
+    if(station){
+      player.onwaiting=watch;
+      player.onplaying=()=>clearTimeout(opening);
+    }
     const src=ctx.createMediaElementSource(player);
     // AudioWorklet requires a secure origin. The FM-1 serves local HTTP.
     node=ctx.createScriptProcessor(2048,2,2);
     node.connect(ctx.destination);
     src.connect(node);
-    opening=setTimeout(()=>{if(token===generation)stop(problem)},15000);
+    watch();
     await player.play();
     if(token!==generation)return;
     clearTimeout(opening);
@@ -269,11 +334,11 @@ async function play(){
       if(busy)waiting=pcm.buffer;
       else send('pcm',pcm.buffer);
     };
-  }catch(e){if(token===generation)stop(problem)}
+  }catch(e){if(e.name==="NotAllowedError"&&token===generation)stop("Press Play to enable audio.");else lost()}
 }
-$('play').onclick=play;$('stop').onclick=()=>stop('Stopped.');
-list.onchange=()=>{file.value='';stop('Press Play to start.');$('title').textContent=selected()};
-file.onchange=()=>{stop('Press Play to start.');$('title').textContent=selected()};
+$('play').onclick=()=>play();$('stop').onclick=()=>stop('Stopped.');
+list.onchange=()=>{file.value='';refreshStar();stop('Press Play to start.');$('title').textContent=selected()};
+file.onchange=()=>{refreshStar();stop('Press Play to start.');$('title').textContent=selected()};
 $('search').onsubmit=async e=>{
   e.preventDefault();
   const status=$('results');
@@ -297,6 +362,37 @@ $('search').onsubmit=async e=>{
     }
     status.textContent=urls.size?urls.size+(urls.size===1?' result':' results')+'. Choose from Stations. Some streams block browser playback.':'No supported HTTPS streams found.';
   }catch{status.textContent='Directory unavailable. Presets and local files still work.'}
+};
+// City Designer uses the same MGR6/MGR7 payload and CRC over USB.
+function cityFile(buffer){
+  if(buffer.byteLength!==4076)throw Error('Incomplete backup.');
+  const b=new Uint8Array(buffer,0,4072);
+  const magic=String.fromCharCode(...b.slice(0,4));
+  let crc=-1;
+  for(const v of b){crc^=v;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+  crc=(~crc)>>>0;
+  if(!/^MGR[67]$/.test(magic)||new DataView(buffer).getUint32(4072,true)!==crc)
+    throw Error('Backup check failed.');
+  return JSON.stringify({format:'mdma-native-'+magic.toLowerCase(),bytes:b.length,crc32:crc,
+    data:btoa(String.fromCharCode(...b))});
+}
+$('snapshot').onclick=async function(){
+  const result=$('result');
+  if(!paired||node||player||retry){result.textContent='Stop Radio before exporting.';return}
+  this.disabled=true;result.textContent='Reading cities…';
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),4000);
+  try{
+    const r=await fetch('/snapshot',{method:'POST',headers:{'X-MDMA':code},signal:ctl.signal});
+    if(!r.ok)throw Error('Wait for saves to finish and allow backup again on the FM-1.');
+    const json=cityFile(await r.arrayBuffer());
+    if(!paired)return;
+    const a=document.createElement('a');
+    const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    a.href=url;a.download='MDMA-cities.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    result.textContent='Checksum verified. Open the JSON in City Designer. Restore over USB MIDI.';
+  }catch(e){result.textContent=e.name==='Error'?e.message:'Connection lost. Try again.'}
+  finally{clearTimeout(timer);this.disabled=false}
 };
 </script>
 </html>

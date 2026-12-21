@@ -115,7 +115,20 @@ static void panel_help(void)
         break;
     case PAGE_ADVANCED:
         title="ADVANCED";
-        TIP("SELECT KNOB","CHOOSE SECTION");
+        if(advanced_detail && advanced_row>=ADV_SAMPLER){
+            bool scenes=advanced_row==ADV_SCENES;
+            TIP("SELECT",scenes?"OFF / WALK / RANDOM":"CHOOSE ACTION");
+            TIP("OCT+","APPLY");
+            TIP("OCT-","CANCEL OR BACK");
+            TIP("KNOB1",scenes?"BARS PER CHANGE":"CLIP MIX");
+            TIP("KNOB2",scenes?"CHANGE CHANCE":"GRAIN POSITION");
+            TIP("KNOB3",scenes?"SCENE RANGE":"GRAIN SIZE");
+            TIP("KNOB4",scenes?"REPEATABLE SEED":"TONE");
+            if(scenes){TIP("SYNC","FOLLOWS GLO CLOCK");}
+            else{TIP("CAPTURE","PLAY RADIO FIRST");TIP("LIVE","KEEP CLIP IN RAM");}
+            break;
+        }
+        TIP("SELECT","CHOOSE SECTION");
         TIP("OCT+","OPEN SECTION");
         TIP("OCT-","CANCEL OR GO BACK");
         TIP("ALGORITHM","CHANGE CITY");
@@ -135,6 +148,10 @@ static void panel_help(void)
             TIP("KNOB 1","USB PLAYBACK LEVEL");
             TIP("KNOB 2","USB RECORD SOURCE");
             TIP("RADIO","BLUETOOTH OR WI-FI");
+        }else if(advanced_row==ADV_SAMPLER){
+            TIP("CAPTURE","RADIO TO LOOP / GRAIN");
+        }else if(advanced_row==ADV_SCENES){
+            TIP("SCENES","GENERATE ON THE BAR");
         }else if(advanced_row==ADV_MIDI){
             TIP("OCT+","LEARN MIDI CONTROL");
         }else{

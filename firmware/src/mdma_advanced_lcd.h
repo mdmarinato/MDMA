@@ -21,7 +21,7 @@ static void advanced_strip(unsigned k,const char *name,int value,int low,int hig
 static void panel_radio(uint16_t ink)
 {
     static const char *const choices[HUB_COUNT]={
-        "BROWSER","NIGHTRIDE","FIP","FIP ELECTRO","STOP AUDIO"
+        "BROWSER","NIGHTRIDE","FIP","FIP ELECTRO","STOP AUDIO","ALLOW BACKUP"
     };
     panel_header("RADIO",ink);
     if(!hub_active()){
@@ -46,8 +46,40 @@ static void panel_radio(uint16_t ink)
     panel_text(120,145,1,C_WHITE,ALIGN_CENTER,hub_title());
     panel_row(157,25,true,ink);
     panel_text(120,173,1,ink,ALIGN_CENTER,choices[radio_choice]);
-    panel_text(120,201,1,PANEL_OFF,ALIGN_CENTER,"SELECT STATION    OCT+ CHOOSE");
+    panel_text(120,201,1,PANEL_OFF,ALIGN_CENTER,radio_choice==HUB_BACKUP?"OCT+ ALLOW ONCE FOR 30S":"SELECT STATION    OCT+ CHOOSE");
     panel_hint("ENV CLOSE RADIO    OCT- BACK",PANEL_OFF);
+}
+
+static const char *const flow_names[]={"OFF","WALK","RANDOM"};
+static const char *const sample_names[]={"LIVE","CAPTURE","LOOP","GRAIN","CLEAR"};
+static void panel_creative(uint16_t ink,bool scenes)
+{
+    static const char *const fx[]={"MIX","POSITION","SIZE","TONE"};
+    static const char *const gen[]={"BARS","CHANCE %","SCENES","SEED"};
+    unsigned current=scenes?flow_mode:creative_state();
+    panel_header(scenes?"SCENES":"SAMPLER",ink);
+    panel_row(43,30,true,ink);
+    panel_text(15,62,1,C_WHITE,ALIGN_LEFT,"SELECT");
+    panel_text(222,62,1,ink,ALIGN_RIGHT,scenes?flow_names[scene_choice]:sample_names[sample_actions[sample_choice]]);
+    panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,scenes?(qa_source==1?"USB CLOCK":qa_source?"TRS CLOCK":"INTERNAL"):creative_ready()?"CLIP READY":"RADIO / UDP");
+    panel_text(222,89,1,ink,ALIGN_RIGHT,scenes?flow_names[current]:sample_names[current]);
+    for(unsigned k=0;k<4;k++){
+        int y=98+28*k;
+        unsigned value=scenes?flow_controls[k]:creative_get(k);
+        unsigned lo=scenes?flow_low[k]:0,hi=scenes?flow_high[k]:127;
+        char number[12];
+        panel_uint(number,value);
+        reader_focus(k,true);
+        panel_row(y,24,false,ink);
+        panel_text(14,y+12,1,C_WHITE,ALIGN_LEFT,scenes?gen[k]:fx[k]);
+        panel_text(225,y+12,1,ink,ALIGN_RIGHT,number);
+        reader_focus(k,false);
+        cv_rect(15,y+17,208,3,PANEL_DIM);
+        int width=208*(value-lo)/(hi-lo);
+        if(width)cv_rect(15,y+17,width,3,ink);
+    }
+    panel_hint(!scenes && clear_armed?"OCT+ CONFIRM   OCT- CANCEL":
+               panel_event?panel_event:"OCT+ APPLY   KNOB1-KNOB4   OCT- BACK",PANEL_OFF);
 }
 
 static void panel_advanced(void)
@@ -55,13 +87,14 @@ static void panel_advanced(void)
     static const char *const names[ADV_COUNT]={
         [ADV_BT]="BLUETOOTH",[ADV_WIFI]="WI-FI",[ADV_RADIO]="RADIO",[ADV_USB]="USB AUDIO",
         [ADV_MIXER]="MIXER",[ADV_FX]="FX",[ADV_EQ]="EQ",
-        [ADV_DYNAMICS]="DYNAMICS",[ADV_MIDI]="MIDI",[ADV_VISUAL]="METERS"
+        [ADV_DYNAMICS]="DYNAMICS",[ADV_MIDI]="MIDI",[ADV_VISUAL]="METERS",
+        [ADV_SAMPLER]="SAMPLER",[ADV_SCENES]="SCENES"
     };
     const uint16_t ink=panel_city_colour(active_city);
     if(!advanced_detail){
         panel_header("ADVANCED",ink);
         static const char *const titles[ADV_COUNT]={
-            [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE"
+            [ADV_BT]="CONNECTIONS",[ADV_MIXER]="SOUND",[ADV_MIDI]="PERFORMANCE",[ADV_SAMPLER]="CREATIVE TOOLS"
         };
         /* SELECT changes a shared strip. Meters also show the synth bus. */
         char layer[16]="LAYER ",meters[16]={0};
@@ -74,11 +107,15 @@ static void panel_advanced(void)
             [ADV_BT]=mdma_bt_status(),[ADV_WIFI]=net.state==NET_CONNECTED?"CONNECTED":net.active?"ON":"OFF",
             [ADV_RADIO]=hub_active()?hub_connected()?"LINKED":"OPEN":"OFF",
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
-            [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters
+            [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters,
+            [ADV_SAMPLER]=sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode]
         };
         panel_settings(names,values,titles,advanced_row,ADV_COUNT,ink,false);
         panel_hint("ALGORITHM CITY   OCT+ OPEN  OCT- BACK",PANEL_OFF);
         return;
+    }
+    if(advanced_row==ADV_SAMPLER || advanced_row==ADV_SCENES){
+        panel_creative(ink,advanced_row==ADV_SCENES);return;
     }
     if(advanced_row==ADV_WIFI){network_draw();return;}
     if(advanced_row==ADV_RADIO){panel_radio(ink);return;}

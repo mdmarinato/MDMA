@@ -105,7 +105,11 @@ static void network_refresh(void)
 static void network_poll(void)
 {
     if(safe_boot || (!net.active && net.state==NET_OFF && net.save<=0))return;
-    int save=mdma_network_service(quiet() && !take_active);
+    int idle=quiet() && !take_active;
+#ifdef MDMA_TARGET
+    idle=idle && creative_state()==CREATIVE_LIVE;
+#endif
+    int save=mdma_network_service(idle);
     int state=plat_wifi_state(),audio=mdma_network_audio();
     uint32_t ip=state==NET_CONNECTED?plat_wifi_addr():0;
     bool refresh=false;
