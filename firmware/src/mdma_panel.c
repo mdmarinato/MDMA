@@ -930,7 +930,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(page==PAGE_HOME)b&=~((1u<<BTN_SEL)|(1u<<BTN_REC)|(1u<<BTN_OCT_UP)|(1u<<BTN_OCT_DOWN));
     }
     const uint32_t edit_key=1u<<BTN_EDIT,fx_key=1u<<BTN_FX,glo_key=1u<<BTN_GLO;
-    if((b&~glo_key) || panel_modal() || page!=PAGE_GLO ||
+    if((b&~glo_key) || panel_modal() || (page!=PAGE_GLO && page!=PAGE_HOME) ||
        (!glo_held && fm1_ms-glo_release_at>GLO_DOUBLE_MS))glo_tapped=false;
     /* GLO is resolved on release. Holding help never enters Global or
      * edits the underlying bank, even when a knob is turned. */
@@ -1246,8 +1246,8 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         seq_held = false;
     }
     if (b & (1u << BTN_GLO)) {
+        glo_tapped=!panel_modal();
         page = page == PAGE_GLO ? PAGE_HOME : PAGE_GLO;
-        glo_tapped=page==PAGE_GLO;
         glo_release_at=fm1_ms;
         global_confirmation = 0;
         panel_show();
