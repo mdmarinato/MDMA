@@ -2,7 +2,7 @@
 
 ## Current preview · partial qualification
 
-The [preview manifest](../firmware/preview.sha256) records SHA-256 `b6b19129c546c60b3ad1f4f75f510c3211ecb2ce4d65d4bc63acf383b6450ced`. Rebuild the PR head and compare the binary before attributing any measurements to it. The [metadata check](https://github.com/mdmarinato/MDMA/actions/runs/50814738152/job/156821668530) exposed a stale qualification record.
+The [preview manifest](../firmware/preview.sha256) records SHA-256 `9172600f90b1bfaeed0a85fae05c452f0460023fec680f7f2068acd4758619a9`. The [first build](https://github.com/mdmarinato/MDMA/actions/runs/50815629527) produced 612,252 bytes at `f577207` and differed from the previous manifest. Require a second matching build before panel testing. The [metadata check](https://github.com/mdmarinato/MDMA/actions/runs/50814738152/job/156821668530) exposed a stale qualification record.
 
 Follow the [user audit](ux/Protocolo-UX.md) on a disposable project. Two findings have source changes at `96fa87f` and await emulator retest.
 
