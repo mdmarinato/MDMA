@@ -19,11 +19,23 @@ static void fm1_usb_set_ep4_rx(void *p) { FM1_USB_EP4_RADR = (uint32_t)(uintptr_
 #include "input-bank.h"
 static InputLoop usb_take;
 static Input sources[SOURCES];
+static unsigned callbacks;
+int usb_test_taking(void) { return usb_take.tap.armed || mdma_usb_taking(); }
+#define mdma_usb_taking usb_test_taking
 void mdma_usb_input_frame(uint32_t epoch, unsigned valid, int16_t l, int16_t r)
 {
-    bank_frame(valid,l,r);
+    ++callbacks;
+    if (capture_pending && !input_epoch_set) { input_epoch = epoch; input_epoch_set = 1; }
+    bank_frame(valid && epoch == input_epoch,l,r);
     sources[USB_IN] = (Input){{{l, r}}, epoch, valid};
     input_record(&usb_take, sources);
+}
+#else
+int mdma_usb_taking(void) { return 0; }
+void mdma_usb_input_frame(uint32_t epoch, unsigned valid, int16_t l, int16_t r)
+{
+    (void)epoch; (void)valid; (void)l; (void)r;
+    assert(0 && "idle USB monitor entered sampler");
 }
 #endif
 #include "../src/mdma_usb.h"
@@ -94,6 +106,7 @@ static void test_usb_take(void)
     mdma_usb_level = 0;
     mdma_usb_stream(1);
     mdma_usb_mix(bus, 256, 4096);
+    assert(!callbacks);
     sources[USB_IN] = (Input){.valid = true, .epoch = mdma_usb_epoch};
     assert(input_arm(&usb_take, USB_IN, sources, 256));
     /* 538 frames gives a unit interpolation step. Start with digital silence. */
@@ -110,14 +123,20 @@ static void test_usb_take(void)
     }
     mdma_usb_mix(bus, 256, 0);
     assert(usb_take.length == 256);
-    for (int reason = 0; reason < 4; ++reason) {
-        assert(input_arm(&usb_take, USB_IN, sources, 512));
+    for (int reason = 0; reason < 5; ++reason) {
+        if (reason) {
+            sources[USB_IN] = (Input){.valid = true, .epoch = mdma_usb_epoch};
+            for (int i = 0; i < 12; ++i) packet(180);
+        }
+        assert(input_arm(&usb_take, USB_IN, sources, 768));
         mdma_usb_mix(bus, 256, 4096);
         assert(usb_take.written == 256);
         if (reason == 0) usb.suspended = 1;
         if (reason == 1) { mdma_usb_stream(0); mdma_usb_stream(1); }
         if (reason == 2) usb.up = 0;
-        /* Fourth case exhausts the FIFO without losing the USB session. */
+        if (reason == 3) mdma_usb_stream(0);
+        /* Last case exhausts the FIFO without losing the USB session. */
+        if (reason == 4) mdma_usb_mix(bus, 256, 4096);
         mdma_usb_mix(bus, 256, 4096);
         assert(!usb_take.tap.armed && !sources[USB_IN].valid);
         for (int i = 0; i < 256; ++i) {
@@ -126,13 +145,18 @@ static void test_usb_take(void)
         }
         usb.suspended = 0;
         usb.up = 1;
+        if (!mdma_usb_alt) mdma_usb_stream(1);
+        unsigned before = callbacks;
         for (int i = 0; i < 12; ++i) packet(180);
         mdma_usb_mix(bus, 256, 4096);
-        assert(sources[USB_IN].valid && !usb_take.tap.armed);
+        assert(callbacks == before && !usb_take.tap.armed);
+        assert(mdma_usb_read == mdma_usb_write);
     }
     for (unsigned i = 0; i < 512; ++i) assert(bus[i] == 40000);
     /* A fresh take can be armed with the monitor and master attenuated. */
     mdma_usb_level = 50;
+    sources[USB_IN] = (Input){.valid = true, .epoch = mdma_usb_epoch};
+    for (int i = 0; i < 12; ++i) packet(180);
     assert(input_arm(&usb_take, USB_IN, sources, 256));
     memset(bus, 0, sizeof bus);
     mdma_usb_mix(bus, 256, 2048);
@@ -194,6 +218,7 @@ int main(void)
     mdma_usb_stream(0);mdma_usb_stream(1);
     mdma_usb_mix(out,256,4096);
     mdma_usb_level=0;
+    creative_input_set(2);
     test_receiver_bank(feed_bank);
 #endif
     return 0;

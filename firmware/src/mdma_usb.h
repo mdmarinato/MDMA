@@ -46,26 +46,23 @@ static void mdma_usb_receive(void)
     sie_wr(S_RXCSR2, csr >> 8);
 }
 
-#ifdef MDMA_USB_INPUT_LABS
-/* Single mixer-clock consumer supplied by the experiment. A zero valid flag
- * invalidates an armed take. Startup buffering has no frames to publish. */
+/* The sampler shares the monitor's read head. Only publish snapshots during
+ * USB capture. Startup buffering generates no frames, loss cancels the take. */
+extern int mdma_usb_taking(void);
 extern void mdma_usb_input_frame(uint32_t epoch, unsigned valid, int16_t l, int16_t r);
-#endif
 
-/* Monitor only, after the recording tap to avoid feeding a DAW back into
- * itself. Keep roughly two blocks buffered. A fractional read head tracks
+/* Run after the host send to avoid feeding a DAW back into itself. The
+ * sampler sees stereo before monitor gain. A fractional read head tracks
  * the difference between the USB host clock and the FM-1's I2S crystal. */
 static void mdma_usb_mix(int32_t *out, uint32_t n, int32_t master)
 {
     static uint32_t epoch, phase, running;
     uint32_t id = mdma_usb_epoch, w = mdma_usb_write, r = mdma_usb_read;
     unsigned level = mdma_usb_level;
-#ifdef MDMA_USB_INPUT_LABS
-    if (id != epoch || !mdma_usb_alt || !usb.config || !usb.up || usb.suspended) {
-        mdma_usb_input_frame(id, 0, 0, 0);
-#else
-    if (id != epoch || !mdma_usb_alt || !level || usb.suspended) {
-#endif
+    int taking = mdma_usb_taking();
+    if ((!level && !taking) || id != epoch || !mdma_usb_alt ||
+        !usb.config || !usb.up || usb.suspended) {
+        if (taking) mdma_usb_input_frame(id, 0, 0, 0);
         epoch = id;
         phase = running = 0;
         mdma_usb_read = w;
@@ -74,9 +71,7 @@ static void mdma_usb_mix(int32_t *out, uint32_t n, int32_t master)
     uint32_t fill = w - r;
     if (!running && fill < 512) return;
     if (fill < n + 4) {
-#ifdef MDMA_USB_INPUT_LABS
-        mdma_usb_input_frame(id, 0, 0, 0);
-#endif
+        if (taking) mdma_usb_input_frame(id, 0, 0, 0);
         phase = running = 0;
         mdma_usb_read = w;
         return;
@@ -89,23 +84,15 @@ static void mdma_usb_mix(int32_t *out, uint32_t n, int32_t master)
         uint32_t a = mdma_usb_ring[(r + (phase >> 16)) & 1023];
         uint32_t b = mdma_usb_ring[(r + (phase >> 16) + 1) & 1023];
         int32_t f = (phase >> 4) & 4095;
-#ifdef MDMA_USB_INPUT_LABS
         int16_t pcm[2];
-#endif
         for (unsigned ch = 0; ch < 2; ++ch) {
             int32_t x = (int16_t)(a >> (16 * ch)), y = (int16_t)(b >> (16 * ch));
-#ifdef MDMA_USB_INPUT_LABS
             pcm[ch] = x + (((y - x) * f) >> 12);
             if (!level) continue;
             int32_t v = *out + ((pcm[ch] * gain) >> 12);
-#else
-            int32_t v = *out + (((x + (((y - x) * f) >> 12)) * gain) >> 12);
-#endif
             *out++ = v < -32767 ? -32767 : v > 32767 ? 32767 : v;
         }
-#ifdef MDMA_USB_INPUT_LABS
-        mdma_usb_input_frame(id, 1, pcm[0], pcm[1]);
-#endif
+        if (taking) mdma_usb_input_frame(id, 1, pcm[0], pcm[1]);
         phase += step;
     }
     RING_PUBLISH();
