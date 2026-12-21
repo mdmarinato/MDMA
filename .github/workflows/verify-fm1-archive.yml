@@ -1,0 +1,19 @@
+name: Verify archived FM-1 candidate
+on:
+  pull_request:
+    branches: [release/0.9.9]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.number == 38
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify original public firmware before archiving
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50821903270 -R mdmarinato/MDMA -n fm1-preview-a450e4347016c5a774652e67c272bc0aeb735e8f
+          echo '1a079c9d5929ecb9df70e1909391f2b564e16dc2f9eccbb1110ac59a3d3b9aae  mdma-0.9.9.fwsc' | sha256sum -c -
+          base64 -w 4096 mdma-0.9.9.fwsc | sed 's/^/FWSC=/'
