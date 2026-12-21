@@ -2,16 +2,7 @@
 
 ## Current preview · partial qualification
 
-The [preview manifest](../firmware/preview.sha256) records SHA-256 `df99e1cf64a8620e24b9927500a96e5b7a5e116989ccbf64902e461db79272da`. The [Help rebuild](https://github.com/mdmarinato/MDMA/actions/runs/50818675153) passed the direct migration checks. The [matching rebuild](https://github.com/mdmarinato/MDMA/actions/runs/50819189156) passed 23/23 emulator jobs and the panel suite. Across 63,423 timed blocks there were zero late blocks. Minimum margins were 16.55% at 60 MHz and 37.12% at 100 MHz. The [metadata check](https://github.com/mdmarinato/MDMA/actions/runs/50814738152/job/156821668530) exposed a stale qualification record.
-
-Follow the [user audit](ux/Protocolo-UX.md) on a disposable project. Two findings have source changes at `96fa87f` and partial emulator coverage. Frames 078–080 preserve Learn on Volume across Help and SELECT. Frames 059–061 return to the network name form.
-
-| ID | Setup and action | Pass condition |
-| --- | --- | --- |
-| MIDI-01 | Arm Learn, hold GLO until Help appears, turn SELECT, release GLO, send a test CC | Same target stays armed through Help and accepts the CC afterward |
-| WIFI-01 | Enter a network name, open Help, release, continue to password, repeat and cancel | Each form describes its own DONE action, preserves input through Help and exposes no credentials in evidence |
-
-Repeat both with transport running and stopped. Record image digest, skin, first mistaken gesture, expected action, observed result and evidence per ID. Reopen any failed ID and retest adjacent flows after each change. Hardware sign-off remains pending.
+The [manifest](../firmware/preview.sha256) identifies `1a079c9d5929ecb9df70e1909391f2b564e16dc2f9eccbb1110ac59a3d3b9aae`. Reproduce with the PR #38 FM-1 preview build. Check the matching run and its evidence before using measurements. See the [audit log](ux/Auditoria-099.md) and [device checklist](hardware.md). Hardware validation is pending.
 
 ## Historical results for the previous image only
 
