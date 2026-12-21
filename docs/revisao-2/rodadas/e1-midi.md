@@ -9,3 +9,5 @@ Base da contraprova: `53591f6690e1f04127d9739cadcab09fb9e2a467b6dfaff0a0af5ad5d9
 - **Pendente:** USB, TRS e BLE com nota sustentada e desligamento/reconexão; preparar duas origens com notas iguais, perder somente uma sem Note Off e verificar a outra, foco, clocks concorrentes, MIDI Learn, ausência de REC e retorno voluntário. Distinguir desconexão física, CC120/123 e STOP. O caminho BLE já produz Note Off no reset; a auditoria não encontrou equivalente para USB MIDI. Não inferir soltura por silêncio em TRS.
 
 Sem flash, publicação ou mudança no manifesto público.
+
+Reteste focado posterior (soltura CC123 com isolamento de canal) aprovado em `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`. Ver [reinício do Rádio](e1-radio.md#reinício-com-blocos-antigos).

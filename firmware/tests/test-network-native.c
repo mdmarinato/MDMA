@@ -162,6 +162,9 @@ int main(void)
         assert(pair[0]==32767 && pair[1]==-32768);
     }
     assert(primed && write_at-read_at==1);
+    /* A new browser title resets HTTP, never an active UDP tail. */
+    hub_audio(0,0);
+    assert(listening==1 && source_ip==1 && primed && write_at-read_at==1);
     uint8_t silence[512]={0};
     receive_audio(NULL,1,1,silence,4,0);
     int f=phase>>2;
@@ -195,6 +198,23 @@ int main(void)
     mdma_network_mix(audio,1,2048);
     assert(primed && write_at-read_at==4096);
     hub_audio(0,0);assert(!listening && write_at==read_at);
+    /* Verify the TITLE reset at the actual mixer, over nonzero local PCM.
+     * The TCP test owns the TITLE/authentication-to-reset ordering. */
+    memset(block,0x11,sizeof block);
+    hub_audio(block,sizeof block);hub_audio(block,sizeof block);
+    int32_t mix_before[512]={0};
+    mdma_network_mix(mix_before,256,4096);
+    assert(mix_before[0]==0x1111 && write_at!=read_at);
+    hub_audio(0,0);
+    int32_t bed[2]={123,-123};
+    memset(block,0x22,sizeof block);
+    hub_audio(block,sizeof block);
+    mdma_network_mix(bed,1,4096);
+    assert(!primed && bed[0]==123 && bed[1]==-123);
+    hub_audio(block,sizeof block);
+    mdma_network_mix(bed,1,4096);
+    assert(primed && bed[0]==123+0x2222 && bed[1]==-123+0x2222);
+    hub_audio(0,0);
     /* Starve a primed stream, then restart without an explicit stop.
      * Preserve a one-frame startup packet but discard the old interpolation tail. */
     memset(block,0x33,sizeof block);

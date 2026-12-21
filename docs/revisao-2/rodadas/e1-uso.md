@@ -15,3 +15,5 @@ Exploração independente e sem manual sobre `53591f6690e1f04127d9739cadcab09fb9
 **Reteste.** `make quick TESTS="access project performance"`: o teste Reader falhou sem o aviso e passou após a correção. Asserções nas três skins com áudio simulado ativo e parado. `MDMA_BACKUP_DURING_PLAY_SMOKE=1 node --single-threaded firmware/tests/test-lcd.mjs "$EMU_DIR" build/mdma-0.9.9-rc2.fwsc`: reteste independente confirmou que o aviso é legível, OCT− não escreve nem para, e confirmação para PLAY e grava backup MGR7 no slot correto. A rota vizinha de SAVE principal com Vocal confirma os dois avisos juntos e sem sobreposição.
 
 **Próxima rodada.** Testar descoberta de GLO e repetir por outra rota nos grupos ainda não cobertos da [matriz](../matriz-ux.md). Rodar fala real e privacidade no aparelho em T10. Não declarar encerramento de primeiro uso por este recorte.
+
+Reteste focado posterior (backup durante reprodução) aprovado em `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`. Ver [reinício do Rádio](e1-radio.md#reinício-com-blocos-antigos).

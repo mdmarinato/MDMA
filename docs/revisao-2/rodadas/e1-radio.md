@@ -13,4 +13,15 @@ Agora o player aguarda a resposta de título e instala o callback antes de inici
 - **HOST, passou:** `make quick TESTS="radio-player network-native creative access"`, 4/4. O agente independente repetiu o novo teste na candidata, conferiu o manifesto e não encontrou outro defeito demonstrado no primeiro bloco ou cancelamento.
 - **Chromium local, passou:** `CHROMIUM=/caminho/chrome-headless-shell python3 firmware/tests/browser-radio.py`, com HTTP simulado. Pareamento, OCT+ do painel simulado, falha e retry, WAV, PCM estéreo, pausa, retomada e Stop em desktop e viewport móvel. Não equivale à política de reprodução do Safari ou à rede/dispositivo reais.
 - **EMU, passou:** E1-SAVE (Vocal, cancelar/confirmar), E7-CLOCK (pulsos TRS, perda/retorno), 1.540.096 frames estéreo exatos contra a base em play/six a 60 e 100 MHz. Regiões de memória inalteradas.
-- **Aberto:** repetir a troca imediata de arquivo com PCM antigo ainda pendente no receptor; verificar primeiro bloco após esvaziamento sobre um groove não silencioso. O teste VM não prova o que o receptor físico entrega após reinício manual. Teste de RF e a captura em aparelho ficam em E1-FISICO/T09.
+- Na etapa seguinte, a [contraprova de reinício](#reinício-com-blocos-antigos) cobre a fila antiga no host. Ainda não comprova entrega no aparelho.
+
+## Reinício com blocos antigos
+
+Imagem atual `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`. Em reinício do mesmo WAV, o navegador descarta callbacks da geração antiga, mas a base conservava 3.841 quadros antigos no receptor. Em prova independente, o primeiro quadro após o novo título ainda continha o tom antigo (+11000/−11000 sobre um groove independente de +123/−123).
+
+Cada `TITLE` autenticado inicia agora uma sessão HTTP limpa, inclusive para o mesmo título. Reutiliza o reset existente do stream HTTP, sem derrubar UDP. Não adiciona pedido extra e ocorre antes do ACK que libera o primeiro bloco novo. O controle remoto de pausa/retomada continua separado.
+
+- A/B independente com a pilha TCP: título incorreto retorna 403 sem reset; título idêntico válido faz exatamente um reset antes de aceitar o novo bloco. A base falhou na asserção de reset. Pause/Resume e limites de TCP foram preservados.
+- `make quick TESTS="network-native creative radio-player"`: 3/3. No mixer real, a faixa local não muda enquanto o primeiro bloco novo prepara a fila. Na saída seguinte aparecem só o sample novo e o groove. O reset preserva a cauda de UDP e a interpolação de fronteira. Os testes existentes cruzam fila cheia, wraparound, silêncio e reconexão.
+- Emulação da imagem: 1.540.096 frames estéreo play/six idênticos à revisão de primeiro uso em 60/100 MHz; retestes focados SAVE, backup, CC123 e clock aprovados. Aplicação 500.432 B (+8); regiões RAM e pool iguais.
+- RF, cliques reais, latência e saída física após reiniciar o WAV ainda pendentes na [bancada agrupada](../bancada-unica.md).
