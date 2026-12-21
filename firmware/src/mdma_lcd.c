@@ -252,7 +252,7 @@ static bool panel_global_heading(void)
 
 static void panel_header(const char *title, uint16_t colour)
 {
-    reader_begin(title);
+    if(!cv_oy)reader_begin(title);
     /* Keep full names in Reader and the menus. Only shorten the LCD heading. */
     if(page==PAGE_ADVANCED && !advanced_fx_menu && !advanced_detail)title="ADV";
     if(page==PAGE_LAB && lab_tab==LAB_ENV && (!tool_menu || help_visible))title="ENV";
@@ -1220,6 +1220,54 @@ static void draw_bank_picker(void)
     panel_hint("TURN SELECT   RELEASE FX TO USE",C_WHITE);
 }
 
+static void panel_draw_page(bool header_only)
+{
+    switch (page) {
+    case PAGE_HOME: case PAGE_FX: panel_home(); break;
+    case PAGE_STAGE: panel_stage(); break;
+    case PAGE_MIX: panel_mix_page(); break;
+    case PAGE_SEQ: panel_seq(); break;
+    case PAGE_VOCAL_SEQ: panel_vocal_sequence(); break;
+    case PAGE_EDIT: panel_edit(); break;
+    case PAGE_PERF: panel_performance(header_only); break;
+    case PAGE_GLO: panel_global(); break;
+    case PAGE_ADVANCED: panel_advanced(); break;
+    case PAGE_SAVE: panel_save(); break;
+    case PAGE_SCL: panel_scl(); break;
+    case PAGE_LAB: panel_lab(); break;
+    case PAGE_MIX_TOOLS: case PAGE_MIDI: panel_tools(); break;
+    }
+}
+
+/* Render in native RGB565. cv_begin waits for DMA before reusing memory.
+ * The second pass clips against the same logical 240x240 coordinates. */
+static void panel_draw_bands(unsigned rows,bool overlay)
+{
+    for(unsigned y=0;y<rows;){
+        cv_begin(240,rows-y,PANEL_BG);
+        cv_oy=-(int)y;
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+        if(!overlay && wallpaper_style==WALL_CUSTOM && wallpaper_page()){
+            const uint8_t *image=hub_background();
+            if(image)background_draw(cv_px,cv_h,image+(y/4)*BG_SIDE);
+        }
+#endif
+        if(overlay){
+            if(fx_picker)draw_bank_picker();else panel_help();
+        }else{
+            if(panel_skin==SKIN_CLASSIC)panel_box(0,0,240,240,panel_city_colour(active_city));
+            panel_draw_page(rows<240);
+        }
+        cv_oy=0;
+        if(!y)reader_finish();
+        if(!overlay)wallpaper_polarity();
+        mirror_region(0,y,240,cv_h,cv_px);
+        for(unsigned row=0;row<cv_h;row+=40)
+            lcd_blit(0,y+row,240,cv_h-row<40?cv_h-row:40,cv_px+240*row);
+        y+=cv_h;
+    }
+}
+
 static void panel_render(void)
 {
     static unsigned last_fill, last_bpm, last_master, last_transport;
@@ -1232,11 +1280,7 @@ static void panel_render(void)
         if((visible_beat<16)!=panel_running())panel_dirty=true;
         if(!panel_dirty){panel_step_update();return;}
         if(panel_dirty){
-            cv_begin(240,240,PANEL_BG);
-            if(fx_picker)draw_bank_picker();else panel_help();
-            reader_finish();
-            mirror_region(0,0,240,240,cv_px);
-            for(unsigned row=0;row<240;row+=40)lcd_blit(0,row,240,40,cv_px+240u*row);
+            panel_draw_bands(240,true);
             panel_dirty=false;
         }
         return;
@@ -1335,31 +1379,5 @@ static void panel_render(void)
         visible_beat=panel_beat();
     }
 
-    const unsigned rows = header_only ? 38u : 240u;
-    cv_begin(240, rows, PANEL_BG);
-#if defined(MDMA_TARGET) && MDMA_NETWORK
-    if(wallpaper_style==WALL_CUSTOM && wallpaper_page())
-        background_draw(cv_px,rows,hub_background());
-#endif
-    if(panel_skin==SKIN_CLASSIC)panel_box(0, 0, 240, 240, panel_city_colour(active_city));
-    switch (page) {
-    case PAGE_HOME: case PAGE_FX: panel_home(); break;
-    case PAGE_STAGE: panel_stage(); break;
-    case PAGE_MIX: panel_mix_page(); break;
-    case PAGE_SEQ: panel_seq(); break;
-    case PAGE_VOCAL_SEQ: panel_vocal_sequence(); break;
-    case PAGE_EDIT: panel_edit(); break;
-    case PAGE_PERF: panel_performance(header_only); break;
-    case PAGE_GLO: panel_global(); break;
-    case PAGE_ADVANCED: panel_advanced(); break;
-    case PAGE_SAVE: panel_save(); break;
-    case PAGE_SCL: panel_scl(); break;
-    case PAGE_LAB: panel_lab(); break;
-    case PAGE_MIX_TOOLS: case PAGE_MIDI: panel_tools(); break;
-    }
-    reader_finish();
-    wallpaper_polarity();
-    mirror_region(0,0,240,rows,cv_px);
-    for (unsigned row = 0; row < rows; row += 40u)
-        lcd_blit(0, row, 240, rows - row < 40u ? rows - row : 40u, cv_px + 240u * row);
+    panel_draw_bands(header_only?38u:240u,false);
 }

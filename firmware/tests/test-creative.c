@@ -99,8 +99,8 @@ static void test_radio_bar(void)
     creative_set(CREATIVE_MIX,127);creative_set(CREATIVE_TONE,127);
     render();
     assert(creative_capture_bar(240,1));
-    render();assert(creative_bar_waiting() && !bar.progress);
-    creative_step(31,0,0,0,0,0);render();assert(!creative_bar_waiting() && bar.progress==225);
+    render();assert(creative_bar_waiting() && !capture_progress);
+    creative_step(31,0,0,0,0,0);render();assert(!creative_bar_waiting() && capture_progress==225);
     for(unsigned i=0;i<175 && !creative_ready();i++){
         if((i&7u)==0)hub_audio(block,sizeof block);
         render();
@@ -116,6 +116,45 @@ static void test_radio_bar(void)
     render();assert(!mix[511]);
     assert(creative_action(CREATIVE_LOOP));render();assert(mix[511]==audible);
     assert(creative_action(CREATIVE_CLEAR) && !creative_ready());
+}
+
+static void test_loop_banks(void)
+{
+    /* v0.9.9 periods, including both sides of the 130 BPM rate change. */
+    static const unsigned cases[][3]={{60,176400,9},{120,88200,5},{130,81415,4},{240,44100,4}};
+    uint8_t expected[BAR_CAPACITY];
+    listening=primed=1;
+    for(unsigned k=0;k<sizeof cases/sizeof *cases;k++){
+        unsigned frames=cases[k][1],period=cases[k][2],count=0;
+        assert(creative_capture_bar(cases[k][0],0));
+        for(unsigned i=0;i<frames;i+=period){
+            unsigned n=frames-i<period?frames-i:period;
+            int sum=0;
+            for(unsigned j=i;j<i+n;j++){
+                int l=(int)((j*997u)&65535u)-32768,r=(int)((j*227u)&65535u)-32768;
+                sum+=l+r;
+                clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+            }
+            /* Compute the companding segment independently by threshold. */
+            int x=sum/(2*(int)n);
+            unsigned v=(x<0?-x:x)+132,e=0;
+            if(v>32767)v=32767;
+            while(v>=(256u<<e))++e;
+            expected[count++]=(x<0?128:0)+16*e+((v/(8u<<e))%16);
+        }
+        assert(creative_ready() && bar.frames==frames && bar.count==count);
+        assert(!memcmp(clip_bar_pcm,expected,count));
+        int l=0,r=0;
+        clip_process(CREATIVE_LOOP,&l,&r,128,128);
+        const unsigned revision=creative_wave_revision();
+        assert(creative_capture_bar(120,0));
+        for(unsigned i=0;i<44100;i++)clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+        if(k&1)capture_source_lost();
+        else assert(creative_action(CREATIVE_CANCEL));
+        assert(creative_ready() && creative_state()==CREATIVE_LOOP);
+        assert(creative_wave_revision()==revision && bar.frames==frames && bar.offset==1);
+        assert(bar.count==count && !memcmp(clip_bar_pcm,expected,count));
+    }
 }
 
 static void test_bar_capture(void)
@@ -157,16 +196,19 @@ static void test_bar_capture(void)
     assert(creative_ready() && !creative_bar());
     for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==15000);
     const unsigned take=creative_wave_revision();
-    /* Abort one frame before the first write, including the longest period. */
+    /* Abort one frame before completion, including the longest period. */
     for(unsigned loop=0;loop<=1;loop++){
         for(unsigned loss=0;loss<=1;loss++){
             sample_pattern.mode=SAMPLE_USER;
             sample_pattern.solo=1;
             assert(loop?creative_capture_bar(60,0):creative_action(CREATIVE_CAPTURE));
-            for(unsigned j=1;j<(loop?9u:4u);j++){
+            for(unsigned j=1;j<(loop?176400u:4u*CLIP_LEN);j++){
                 int l=-14000,r=-6000;
                 clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
             }
+            event.at=0;
+            creative_step(3,1,0,0,0,0);
+            assert(!event.at);
             if(loss)capture_source_lost();
             else assert(creative_action(CREATIVE_CANCEL));
             assert(creative_ready() && creative_state()==CREATIVE_LOOP && !creative_bar());
@@ -271,4 +313,5 @@ int main(void)
     puts("Radio sampler, loop, Lorenz grains, trim, slices, user/derived gates, UDP cancellation and clearing passed");
     test_radio_bar();
     test_bar_capture();
+    test_loop_banks();
 }

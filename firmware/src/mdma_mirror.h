@@ -120,16 +120,20 @@ static void mirror_region(unsigned x,unsigned y,unsigned w,unsigned h,const uint
     if(!mirror.active || mirror.hidden || !w || !h || x>=240 || y>=240 ||
        w>240-x || h>240-y)return;
     const bool full=x==0 && y==0 && w==240 && h==240;
-    if(full)mirror.redraw=false;
-    if(!full){
+    /* A full repaint may arrive in two bands. Retain the first band's
+     * backpressure flag and use absolute tile coordinates in both. */
+    const bool tiled=full || (x==0 && w==240 &&
+        ((y==0 && h==160) || (y==160 && h==80)));
+    if(tiled && !y)mirror.redraw=false;
+    if(!tiled){
         for(unsigned j=y/16;j<=(y+h-1)/16;j++)
             for(unsigned i=x/16;i<=(x+w-1)/16;i++)mirror.valid[j*15+i]=0;
     }
     for(unsigned j=0;j<h;j+=16)for(unsigned i=0;i<w;i+=16){
         const uint16_t *src=pixels+j*w+i;
-        unsigned at=(j/16)*15+i/16;
+        unsigned at=((y+j)/16)*15+i/16;
         uint32_t stamp=0;
-        if(full){
+        if(tiled){
             for(unsigned row=0;row<16;row++)for(unsigned col=0;col<16;col++)
                 stamp=(stamp^src[row*w+col])*16777619u;
             if(mirror.valid[at] && mirror.stamp[at]==stamp)continue;
@@ -142,7 +146,7 @@ static void mirror_region(unsigned x,unsigned y,unsigned w,unsigned h,const uint
             mirror.redraw=true;
             return;
         }
-        if(full){mirror.valid[at]=1;mirror.stamp[at]=stamp;}
+        if(tiled){mirror.valid[at]=1;mirror.stamp[at]=stamp;}
     }
 }
 

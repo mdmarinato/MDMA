@@ -59,12 +59,8 @@ static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *
 
 static void capture_source_lost(void)
 {
-    if(!capture_pending && clip_mode!=CREATIVE_CAPTURE)return;
+    if(!capture_pending)return;
     capture_lost=1;
-    if(!capture_pending){
-        clip_mode=CREATIVE_LIVE;
-        bar.frames=bar.follow=0;
-    }
     capture_pending=bar_armed=bar_start=0;
 }
 
@@ -95,18 +91,18 @@ void hub_audio(const uint8_t *data,uint32_t size)
 
 void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
 {
-    const int playing=creative_playing(creative_state());
+    int playing=creative_playing(creative_state());
     unsigned at=event.at;
     event.at=0;
     const unsigned armed_at=bar_start;
     bar_start=0;
-    unsigned sequence=bar.frames || chop_active?0:sample_pattern.mode;
+    unsigned sequence=capture_pending || bar.frames || chop_active?0:sample_pattern.mode;
     if(playing && !bar.frames){
         if(clip.sequenced!=sequence)clip.gate=0;
         clip_region(sequence);
     }
 #ifdef MDMA_CLIP_INSERT
-    const int process=mdma_clip_post_begin(playing);
+    int process=mdma_clip_post_begin(playing);
 #endif
     if(!listening && !playing)return;
     const int tone=clip_control[CREATIVE_TONE]+1;
@@ -154,7 +150,7 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         }
         if(armed_at==i+1){
             if(bar_armed)bar_armed=0;
-            else if(clip_mode==CREATIVE_LOOP && bar.frames &&
+            else if(!capture_pending && clip_mode==CREATIVE_LOOP && bar.frames &&
                     (bar.offset<64 || bar.frames-bar.offset<=64))
                 bar_rewind();
         }
@@ -177,6 +173,13 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
             right=right*heard_gain>>12;
         }
         if(creative_playing(mode)){
+            /* The take can complete inside a block. Apply its inserts from sample one. */
+            if(!playing){
+                playing=1;
+#ifdef MDMA_CLIP_INSERT
+                process=mdma_clip_post_begin(1);
+#endif
+            }
             int clip_l=0,clip_r=0;
             clip_process(mode,&clip_l,&clip_r,wet,tone);
 #ifdef MDMA_CLIP_INSERT

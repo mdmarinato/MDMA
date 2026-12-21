@@ -46,7 +46,7 @@ def measure(compiler, build):
     groups = {
         "LCD canvas": ["cv_px"],
         "Delay and room": ["delay_line", "room_lines", "fdn_line", "delivery.ring"],
-        "Audio buffers": ["clip_store", "abuf", "ua_ring", "mdma_usb_ring", "btr_pcm", "samples"],
+        "Audio buffers": ["clip_store", "clip_second", "abuf", "ua_ring", "mdma_usb_ring", "btr_pcm", "samples"],
         "DMA": ["mdma_usb_dma", "wifi_rxb", "wifi_txb"],
         "Voice pools": ["drum_pool", "plucks", "sparks_pool"],
         "Storage": ["groove_store", "storage_wire", "stored_rows", "project_work",

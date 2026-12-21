@@ -12,7 +12,9 @@ static void access_drain(void);
 #define MDMA_TARGET
 #include "mdma_capture.h"
 #include "mdma_bluetooth_tx.h"
-#define CV_MAX (240u * 240u)
+/* Two RGB565 bands aligned to both 40-row DMA and 16-row mirror tiles. */
+#define MDMA_BAND_ROWS 160u
+#define CV_MAX (240u * MDMA_BAND_ROWS)
 #endif
 #include "platform.c"
 #include "mdma_ble.h"
