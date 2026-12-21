@@ -2,9 +2,9 @@
 
 ## Current preview · partial qualification
 
-The [preview manifest](../firmware/preview.sha256) records SHA-256 `df99e1cf64a8620e24b9927500a96e5b7a5e116989ccbf64902e461db79272da`. The [Help rebuild](https://github.com/mdmarinato/MDMA/actions/runs/50818675153) passed the direct migration checks. Verify this new digest before panel testing. The [metadata check](https://github.com/mdmarinato/MDMA/actions/runs/50814738152/job/156821668530) exposed a stale qualification record.
+The [preview manifest](../firmware/preview.sha256) records SHA-256 `df99e1cf64a8620e24b9927500a96e5b7a5e116989ccbf64902e461db79272da`. The [Help rebuild](https://github.com/mdmarinato/MDMA/actions/runs/50818675153) passed the direct migration checks. The [matching rebuild](https://github.com/mdmarinato/MDMA/actions/runs/50819189156) passed 23/23 emulator jobs and the panel suite. Across 63,423 timed blocks there were zero late blocks. Minimum margins were 16.55% at 60 MHz and 37.12% at 100 MHz. The [metadata check](https://github.com/mdmarinato/MDMA/actions/runs/50814738152/job/156821668530) exposed a stale qualification record.
 
-Follow the [user audit](ux/Protocolo-UX.md) on a disposable project. Two findings have source changes at `96fa87f` and await emulator retest.
+Follow the [user audit](ux/Protocolo-UX.md) on a disposable project. Two findings have source changes at `96fa87f` and partial emulator coverage. Frames 078–080 preserve Learn on Volume across Help and SELECT. Frames 059–061 return to the network name form.
 
 | ID | Setup and action | Pass condition |
 | --- | --- | --- |

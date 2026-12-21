@@ -71,6 +71,21 @@ jobs:
           }
           boot();level(4);tap(2);tap(2);shot();
           for(let k=0;k<7;k++){shot();tap(1);shot();help();tap(0);turn(0,1)}
+          boot();level(4);turn(0,-1);tap(12);level(2);
+          tap(11);shot();tap(11);shot();tap(13);shot();
+          for(let k=0;k<4;k++)tap(14);
+          tap(1);shot();tap(11);shot();tap(11);tap(13);tap(18);tap(0);shot();
+          tap(11);shot();tap(13);shot();tap(13);shot();
+          boot();level(4);tap(7);tap(7);turn(0,1);tap(1);turn(0,1);tap(1);
+          tap(1);shot();turn(0,-2);shot();tap(1);shot();help();tap(0);shot();
+          for(const playing of [false,true]){
+            boot();level(4);if(playing)tap(12);
+            tap(7);tap(7);turn(0,5);tap(1);tap(1);shot();help();
+            for(const byte of [0xb0,23,64])x.fm1_midi(byte);
+            level(.4);shot();
+          }
+          boot();level(4);tap(12);tap(7);tap(7);turn(0,1);tap(1);turn(0,1);tap(1);
+          tap(1);shot();help();turn(0,-2);tap(1);shot();help();tap(0);shot();
           JS
           node firmware/tests/session.mjs "$EMU_DIR" build/mdma-0.9.9.fwsc build/user
           python3 - <<'PY'
