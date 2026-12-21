@@ -14,6 +14,16 @@ static void sie_wr(unsigned r, unsigned v) { regs[r] = v; }
 static unsigned sie_rd(unsigned r) { return regs[r]; }
 static void fm1_usb_rx_sync(void) {}
 static void fm1_usb_set_ep4_rx(void *p) { FM1_USB_EP4_RADR = (uint32_t)(uintptr_t)p; }
+#ifdef MDMA_USB_INPUT_LABS
+#include "input.h"
+static InputLoop usb_take;
+static Input sources[SOURCES];
+void mdma_usb_input_frame(uint32_t epoch, unsigned valid, int16_t l, int16_t r)
+{
+    sources[USB_IN] = (Input){{{l, r}}, epoch, valid};
+    input_record(&usb_take, sources);
+}
+#endif
 #include "../src/mdma_usb.h"
 
 static void packet(unsigned bytes)
@@ -60,6 +70,66 @@ static void interrupt_playback(int suspend)
     }
 }
 
+#ifdef MDMA_USB_INPUT_LABS
+static void test_usb_take(void)
+{
+    int32_t bus[512];
+    for (unsigned i = 0; i < 512; ++i) bus[i] = 40000;
+    mdma_usb_level = 0;
+    mdma_usb_stream(1);
+    mdma_usb_mix(bus, 256, 4096);
+    sources[USB_IN] = (Input){.valid = true, .epoch = mdma_usb_epoch};
+    assert(input_arm(&usb_take, USB_IN, sources, 256));
+    /* 538 frames gives a unit interpolation step. Start with digital silence. */
+    for (int packet_no = 0; packet_no < 12; ++packet_no) {
+        for (int i = 0; i < 45; ++i) {
+            int v = packet_no * 45 + i;
+            mdma_usb_dma[i] = (uint32_t)(uint16_t)(-v) << 16 | (uint16_t)v;
+        }
+        packet(packet_no == 11 ? 172 : 180);
+        if (packet_no == 10) {
+            mdma_usb_mix(bus, 256, 4096);
+            assert(usb_take.tap.armed && !usb_take.written);
+        }
+    }
+    mdma_usb_mix(bus, 256, 0);
+    assert(usb_take.length == 256);
+    for (int reason = 0; reason < 4; ++reason) {
+        assert(input_arm(&usb_take, USB_IN, sources, 512));
+        mdma_usb_mix(bus, 256, 4096);
+        assert(usb_take.written == 256);
+        if (reason == 0) usb.suspended = 1;
+        if (reason == 1) { mdma_usb_stream(0); mdma_usb_stream(1); }
+        if (reason == 2) usb.up = 0;
+        /* Fourth case exhausts the FIFO without losing the USB session. */
+        mdma_usb_mix(bus, 256, 4096);
+        assert(!usb_take.tap.armed && !sources[USB_IN].valid);
+        for (int i = 0; i < 256; ++i) {
+            Stereo frame = input_replay(&usb_take);
+            assert(frame.ch[0] == i && frame.ch[1] == -i);
+        }
+        usb.suspended = 0;
+        usb.up = 1;
+        for (int i = 0; i < 12; ++i) packet(180);
+        mdma_usb_mix(bus, 256, 4096);
+        assert(sources[USB_IN].valid && !usb_take.tap.armed);
+    }
+    for (unsigned i = 0; i < 512; ++i) assert(bus[i] == 40000);
+    /* A fresh take can be armed with the monitor and master attenuated. */
+    mdma_usb_level = 50;
+    assert(input_arm(&usb_take, USB_IN, sources, 256));
+    memset(bus, 0, sizeof bus);
+    mdma_usb_mix(bus, 256, 2048);
+    assert(!usb_take.tap.armed);
+    for (int i = 0; i < 256; ++i) {
+        Stereo frame = input_replay(&usb_take);
+        assert(frame.ch[0] >= 495 && frame.ch[0] <= 539);
+        assert(bus[2*i] == (frame.ch[0] >> 2));
+        assert(bus[2*i+1] == (frame.ch[1] >> 2));
+    }
+}
+#endif
+
 int main(void)
 {
     int32_t out[512] = {0};
@@ -102,5 +172,9 @@ int main(void)
             if (i > 20) assert(out[0] == 4096 && out[511] == -4096);
         }
     }
+#ifdef MDMA_USB_INPUT_LABS
+    (void)deck_process;
+    test_usb_take();
+#endif
     return 0;
 }
