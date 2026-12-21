@@ -127,7 +127,7 @@ static void reader_begin(const char *title)
     if(page==PAGE_SEQ && !help_visible)reader_word("Sequencer");
     else reader_word(title);
     if(page==PAGE_ADVANCED && advanced_detail && !help_visible)
-        reader_word(advanced_row==ADV_DYNAMICS?"Master":advanced_row==ADV_USB || advanced_row>=ADV_SAMPLER?"":layer_label[selected_layer]);
+        reader_word(advanced_row==ADV_DYNAMICS?"Master":advanced_row==ADV_USB || advanced_row>=ADV_SAMPLER?"":router_name());
     if(page==PAGE_LAB && lab_tab==LAB_TUNE && !help_visible){
         reader_word("Selected pitch");reader_number(lab_pitch+1);
         reader_number(cents[lab_pitch]);reader_word("cents");
@@ -138,6 +138,7 @@ static void reader_begin(const char *title)
         if(vocal_typing){
             reader_word("City draft");
             reader_word(vocal_len?vocal_draft:"Empty");
+            if(panel_event)reader_word(panel_event);
             reader_word("Selected");
         }else{
             reader_word("Vocal");

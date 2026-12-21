@@ -67,7 +67,7 @@ static void check_palettes(void)
     panel_skin=SKIN_PRISMA;
     city_recipe[3]=0;page=PAGE_GLO;global_row=GLO_PALETTE;
     enc[ENC_ALGORITHM]=2;panel_scan_knobs();
-    assert(city_palette(0)==&palettes[1] && city_palette(2)==&palettes[2]);
+    assert(city_palette(0)==&palettes[1] && city_palette(2)==&palettes[1]);
     groove_encode(after);assert(!memcmp(before,after,sizeof after));
     enc[ENC_ALGORITHM]=-2;panel_scan_knobs();
     assert(city_palette(0)==&palettes[0]);

@@ -309,16 +309,18 @@ static void app_idle(void)
 
 static void display_save_poll(void)
 {
-    unsigned value=display_options();
-    if(safe_boot || display_error || value==display_saved || fm1_ms-display_changed<1000u ||
+    if(safe_boot || !preferences_dirty(fm1_ms) ||
        net.active || net.save>0 || hub_active() || mdma_bt_busy() || mdma_ble_enabled() ||
        mdma_source_busy() || qa_save_pending || mdma_store_pending(&groove_store) ||
        !quiet() || !groove_save_ready || qa_running || take_active || fm1_in.notes ||
        fm1_in.buttons || creative_state()!=CREATIVE_LIVE || mdma_usb_alt)return;
-    if(mdma_startup_save(value)){
-        display_load(display_saved);
+    if(mdma_startup_save(display_seen,&preferences_seen)){
         display_error=true;
-    }else display_saved=value;
+    }else{
+        display_saved=display_seen;
+        preferences_saved=preferences_seen;
+        preferences_pending=false;
+    }
     panel_show();
 }
 #endif
@@ -380,7 +382,15 @@ static void app_main(void)
     const uint32_t splash_at=fm1_ms;
     bool splash=!safe_boot && groove_save_ready;
     vocal_compile(vocal_text);
-    display_load(safe_boot?512:mdma_startup_load());
+    /* On the first boot of an older project, inherit the active city's
+     * performance options without rewriting the project or its backups. */
+    GlobalPreferences defaults=preferences_current();
+    defaults.swing=city_swing[active_city];
+    defaults.release=tempo_manual[active_city];
+    defaults.bass=city_bass_alien[active_city];
+    defaults.lead=city_lead_alien[active_city];
+    int saved_display=safe_boot?512:mdma_startup_load(&defaults);
+    preferences_restore(&defaults,saved_display);
     if(splash && !silent_startup && !display_error && !fm1_in.buttons && !fm1_in.notes)
         vocal_send(SAY_BOOT,12);
 #else
@@ -490,7 +500,7 @@ static void app_main(void)
                     unsigned degree = 0;
                     for (unsigned key = 0; key < k; ++key) degree += !black(KEY0 + key);
                     note = 24u + lead_scale_degree(degree, harmonic_controls);
-                    if(qa_save_pending || page==PAGE_SAVE) continue;
+                    if(qa_save_pending) continue;
                     const unsigned layer=page==PAGE_SEQ?seq_layer:selected_layer;
                     panel_play_key(k,layer,degree,note);
                     held[k]=(uint8_t)note;

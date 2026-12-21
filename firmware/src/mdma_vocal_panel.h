@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 static bool vocal_focus,vocal_typing;
 static unsigned vocal_pick,vocal_len;
-static char vocal_draft[VOCAL_CHARS+1];
+static char vocal_draft[VOCAL_CHARS+1],vocal_clipboard[VOCAL_CHARS+1];
 static const char vocal_letters[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ -.";
 enum { VOCAL_DONE=sizeof vocal_letters-1,VOCAL_DELETE };
 static const char *const vocal_modes[]={"ONCE","LOOP","BEAT"};
@@ -30,6 +30,16 @@ static void vocal_input(uint32_t b)
     }else if(b&((1u<<BTN_OCT_DOWN)|(1u<<BTN_HOME))){
         sessions[active_city].editing=0;
         vocal_typing=false;
+    }else if(b==(1u<<BTN_FX)){
+        memcpy(vocal_clipboard,vocal_draft,sizeof vocal_clipboard);
+        panel_feedback(vocal_len?"PHRASE COPIED":"CLIPBOARD CLEARED");
+    }else if(b==(1u<<BTN_SEQ)){
+        if(!vocal_clipboard[0])panel_feedback("COPY A PHRASE FIRST");
+        else{
+            memcpy(vocal_draft,vocal_clipboard,sizeof vocal_draft);
+            vocal_len=0;while(vocal_draft[vocal_len])++vocal_len;
+            panel_feedback("PASTED   SEL APPLY   OCT- CANCEL");
+        }
     }else if(b==(1u<<BTN_REC)){
         vocal_len=0;vocal_draft[0]=0;
     }else if(b==(1u<<BTN_SEL) || (b==(1u<<BTN_OCT_UP) && vocal_pick==VOCAL_DONE)){

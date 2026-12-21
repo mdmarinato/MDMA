@@ -1,6 +1,10 @@
 #include <stdbool.h>
 #include "mdma_scenes.h"
 #ifdef MDMA_PANEL_LCD
+#define MDMA_VOCAL_INSERT
+static int post_begin(unsigned);
+static void post_frame(unsigned,int *,int *);
+static int vocal_post_tail(void);
 #include "mdma_vocal.h"
 #endif
 #if defined(MDMA_TARGET) && MDMA_NETWORK
@@ -70,6 +74,15 @@ static volatile uint32_t city_lead_home[CITY_COUNT], city_lead_borrowed[CITY_COU
 static volatile uint32_t city_ghost_time_q12[CITY_COUNT], lead_recall_serial;
 static volatile int32_t city_ghost_offset[CITY_COUNT];
 static uint8_t city_tonic[CITY_COUNT], city_major[CITY_COUNT], city_swing[CITY_COUNT] = {10, 14, 12};
+/* Global performance controls override the live engine only. Legacy
+ * city values stay round-trippable in projects and older firmware. */
+#ifdef MDMA_PANEL_LCD
+static volatile uint8_t global_swing=10,global_bass,global_lead;
+static uint8_t global_release;
+#define LIVE_SETTING(global,legacy) (global)
+#else
+#define LIVE_SETTING(global,legacy) (legacy)
+#endif
 static volatile unsigned queued_city = CITY_COUNT, playing_city;
 static volatile uint32_t city_switch_serial;
 static volatile bool mix_break;
@@ -109,7 +122,7 @@ static void groove_publish(void)
     layer_patterns = patterns;
     layer_origins_command = origins;
     harmonic_controls = city_tonic[active_city] | (uint32_t)city_major[active_city] << 4 |
-                        (uint32_t)city_swing[active_city] << 8;
+                        (uint32_t)LIVE_SETTING(global_swing,city_swing[active_city]) << 8;
     groove_command = e->bpm | (uint32_t)e->scene << 8 | (uint32_t)e->variation << 10 |
                      (uint32_t)e->drum << 13 | (uint32_t)e->bass << 20;
 }
@@ -144,6 +157,15 @@ static unsigned groove_pitch(unsigned semitone)
 #include "mdma_timbres.h"
 static unsigned voice_bank[6];
 #include "mdma_qa.c"
+#ifdef MDMA_PANEL_LCD
+#include "mdma_session_fx.h"
+static int vocal_post_tail(void)
+{
+    if(post_state[POST_VOCAL].tail)return 1;
+    if(post_peak[POST_VOCAL])post_peak[POST_VOCAL]=post_peak[POST_VOCAL]*15u/16;
+    return 0;
+}
+#endif
 #include "mdma_scope.c"
 #include "mdma_lead.c"
 #include "mdma_voice.c"
@@ -203,7 +225,7 @@ static void groove_lead_controls(unsigned city, unsigned origin)
     bool grid=city_ghost_grid[city] && !(lead_edits&(1u<<(24+LEAD_EDIT_RATE)));
     if(grid!=ghost_grid)ghost_sync_slot=~0u;
     ghost_grid=grid;
-    lead_alien = city_lead_alien[city] != 0;
+    lead_alien = LIVE_SETTING(global_lead,city_lead_alien[city]) != 0;
 }
 
 
@@ -304,7 +326,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     const unsigned next = (cfg >> 8) & 31u;
     unsigned lead_city = pattern_origin(enabled && (groove_step || groove_remaining) ? origins : layer_origins_command, 3);
     unsigned lead_profile = lead_city < FACTORY_COUNT ? lead_city : 0;
-    bool bass_alien_active = city_bass_alien[playing_city] != 0;
+    bool bass_alien_active = LIVE_SETTING(global_bass,city_bass_alien[playing_city]) != 0;
     groove_lead_controls(playing_city, lead_city);
     keys_audio();
     unsigned held=enabled&GROOVE_AMB;
@@ -430,7 +452,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             }
             lead_city = pattern_origin(origins, 3);
             lead_profile = lead_city < FACTORY_COUNT ? lead_city : 0;
-            bass_alien_active = city_bass_alien[pattern_city] != 0;
+            bass_alien_active = LIVE_SETTING(global_bass,city_bass_alien[pattern_city]) != 0;
             groove_lead_controls(pattern_city, lead_city);
             grouped=group_allowed && !(lead_edits & (1u<<(24+LEAD_EDIT_GLIDE)));
             for(unsigned l=0;l<6;++l)voice_bank[l]=city_pattern_bank(pattern_origin(origins,l));

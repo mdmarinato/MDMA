@@ -1,0 +1,352 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>MDMA Live · FM-1 capture</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--ink:#55ffc0;--muted:#abc4bb;--line:#32453e;--mono:ui-monospace,"Courier New",monospace}
+*{box-sizing:border-box}
+body{background:#080e0d;color:#f5fffb;font:16px/1.45 system-ui;margin:0}
+main{max-width:1060px;padding:24px;margin:auto}
+header,.bar,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding-bottom:17px;border-bottom:1px solid var(--line);margin-bottom:20px}
+h1,h2,button,select,label,a,.bar,output{font:700 14px/1.4 var(--mono)}
+h1{font-size:clamp(26px,5vw,36px);letter-spacing:-.06em;margin:0}
+h1 span,h2,a,output{color:var(--ink)}
+h2{letter-spacing:.06em;font-size:15px;margin:0 0 12px}
+p{margin:8px 0;color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:1.32fr 1fr;gap:20px}
+section,article{min-width:0}
+article{background:#0f1917;padding:16px;border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.bar{min-height:34px;color:var(--muted);font-size:13px}
+canvas{width:100%;height:auto;display:block;background:#000;image-rendering:pixelated}
+canvas:fullscreen{object-fit:contain}
+#monitor{position:relative;margin:8px 0;border:1px solid var(--line)}
+#empty{position:absolute;inset:0;display:grid;place-content:center;padding:20px;text-align:center;background:radial-gradient(ellipse,#112b24,#050a09);font:700 16px var(--mono)}
+#empty b{font-size:54px;color:var(--ink);letter-spacing:-.1em}
+button,select{padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:#192923;color:inherit;min-height:44px;min-width:0;cursor:pointer}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+button:enabled:hover,select:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid #ffe166;outline-offset:3px}
+label{display:block;margin:10px 0 0}
+select{display:block;width:100%;margin-top:4px}
+.buttons{margin:12px 0 0}
+.buttons>*{flex:1}
+.primary{background:var(--ink);color:#071410}
+#record.live{background:#ff857f;color:#200}
+#downloads a{display:block;border:1px solid;padding:10px;text-align:center;border-radius:6px}
+#feed{padding:0;margin:10px 0 0;list-style:none;overflow-wrap:anywhere;font:13px/1.55 var(--mono)}
+#feed li{border-top:1px solid var(--line);padding:6px 0}
+#feed time{color:var(--ink);margin-right:8px}
+#status{color:#effff6;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:760px){main{padding:14px}.grid{grid-template-columns:1fr;gap:8px}section{max-width:550px;margin:auto;width:100%}#feed{display:none}}
+</style>
+<main>
+<header>
+  <h1>MDMA <span>LIVE</span></h1>
+  <a href="https://github.com/mdmarinato/MDMA/blob/main/docs/live.md" target="_blank" rel="noopener">Capture guide</a>
+</header>
+<div class="grid">
+<section aria-label="Screen preview">
+  <div class="bar"><span id="signal">FM-1 / OFFLINE</span><output id="time">00:00.000</output></div>
+  <div id="monitor">
+    <canvas width="720" height="720" id="display" aria-label="FM-1 screen mirror"></canvas>
+    <div id="empty"><b>FM-1</b>Connect over USB MIDI</div>
+  </div>
+  <div class="bar"><span id="count">0 events</span><button id="full" disabled>Full screen</button></div>
+  <ul id="feed" aria-label="Recent performance events"></ul>
+</section>
+<section aria-label="Capture controls">
+  <article>
+    <h2>01 / USB MIDI</h2>
+    <p>Use Chrome or Edge. Allow MIDI and SysEx on this page, then select the FM-1 for both ports.</p>
+    <div class="buttons"><button id="ports">Find ports</button><button class="primary" id="connect" disabled>Connect</button></div>
+    <div id="devices" hidden>
+      <label>Input<select id="input"></select></label>
+      <label>Output<select id="output"></select></label>
+    </div>
+    <p id="status" role="status">Plug in a USB data cable. Close other display clients.</p>
+  </article>
+  <article>
+    <h2>02 / RECORD</h2>
+    <label>Audio source<select id="audio"><option value="">Video only</option></select></label>
+    <div class="buttons"><button id="sources">List audio inputs</button></div>
+    <p>For sound, allow audio access and choose the FM-1 input. Check USB Record on the instrument. Keep this tab visible.</p>
+    <div class="buttons"><button class="primary" id="record" disabled>Record</button><button id="mark" disabled>Add marker</button></div>
+    <p id="take" role="status">Capture the screen, incoming MIDI and Reader text. Press M to mark a moment during a take.</p>
+    <div id="downloads" class="buttons" hidden></div>
+  </article>
+  <p>Recordings stay in this tab until downloaded. Screen and Reader data can include project names and Vocal text. Review files before sharing.</p>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('display'),ctx=canvas.getContext('2d',{alpha:false});
+const lcd=document.createElement('canvas');
+lcd.width=lcd.height=240;
+const pixels=lcd.getContext('2d',{alpha:false});
+ctx.imageSmoothingEnabled=false;
+const paint=()=>ctx.drawImage(lcd,0,0,720,720);
+const pair=(d,i)=>d[i]+128*d[i+1];
+
+// Big Screen v2 resets the RGB565 palette for each independent rectangle.
+function rectangle(d){
+  if(d.length<15 || d.length>156)return false;
+  const x=pair(d,5),y=pair(d,7),w=pair(d,9),h=pair(d,11);
+  if(!w||!h||x+w>240||y+h>240)return false;
+  const img=pixels.createImageData(w,h),cache=new Uint16Array(64);
+  let at=0,c=0;
+  for(let i=13;i<d.length-1;){
+    const b=d[i++];
+    let n=1;
+    if(b<64)c=cache[b];
+    else if(b<96)n=b-63;
+    else if(b<112){
+      if(i>=d.length-1)return false;
+      n=33+(b-96)*128+d[i++];
+    }else{
+      if(b>=116||i+1>=d.length-1)return false;
+      c=(b-112)*16384+d[i++]*128+d[i++];
+      cache[((c>>11)*3+((c>>5)&63)*5+(c&31)*7)&63]=c;
+    }
+    if(at+4*n>img.data.length)return false;
+    const r=c>>11,g=(c>>5)&63,blue=c&31;
+    while(n--){
+      img.data[at++]=(r<<3)|(r>>2);
+      img.data[at++]=(g<<2)|(g>>4);
+      img.data[at++]=(blue<<3)|(blue>>2);
+      img.data[at++]=255;
+    }
+  }
+  if(at!==img.data.length)return false;
+  pixels.putImageData(img,x,y);
+  return true;
+}
+let midi,input,output,heartbeat,lastReply=0,ready=false,full=true;
+let recorder,stream,busy=false,start=0,events=[],urls=[],markers=0,frameTimer;
+const recording=()=>recorder?.state==='recording';
+const time=ms=>[Math.floor(ms/60000),Math.floor(ms/1000)%60].map(x=>String(x).padStart(2,'0')).join(':')+'.'+String(ms%1000).padStart(3,'0');
+const elapsed=()=>Math.max(0,Math.round(performance.now()-start));
+function event(type,detail='',channel='',a='',b=''){
+  const ms=recording()?elapsed():0;
+  if(recording()){
+    events.push({ms,type,channel,a,b,detail});
+    $('count').textContent=events.length+' events';
+  }
+  if(type==='clock'||type==='frame')return;
+  const item=document.createElement('li'),stamp=document.createElement('time');
+  stamp.textContent=recording()?time(ms):'LIVE';
+  item.append(stamp,type+' '+detail+(channel?' · ch '+channel+' · '+a+' '+b:''));
+  $('feed').prepend(item);
+  if($('feed').children.length>5)$('feed').lastChild.remove();
+}
+function controls(){
+  $('ports').disabled=!!input||busy;
+  $('input').disabled=$('output').disabled=!!input||busy;
+  $('connect').textContent=input?'Disconnect':'Connect';
+  $('connect').disabled=busy||(!input&&(!$('input').value||!$('output').value));
+  $('record').disabled=busy||(!ready&&!recording());
+  $('record').textContent=recording()?'Stop and save':'Record';
+  $('record').classList.toggle('live',recording());
+  $('audio').disabled=$('sources').disabled=busy||recording();
+  $('mark').disabled=!recording();
+  $('full').disabled=!ready;
+}
+function receive({data:d}){
+  if(!input||!d.length)return;
+  if(d[0]!==240){
+    const name=({248:'clock',250:'start',251:'continue',252:'stop'})[d[0]];
+    if(name)event(name);
+    else if(d[0]>=128&&d[0]<240){
+      const kind=['note off','note on','key pressure','CC','program','pressure','bend'][(d[0]>>4)-8];
+      event(kind==='note on'&&!d[2]?'note off':kind,'',(d[0]&15)+1,d[1],d[2]??'');
+    }
+    return;
+  }
+  if(d[1]!==125||d.at(-1)!==247||d.length<6)return;
+  if(d[2]===83&&d[3]===82&&d[4]===16&&d.length>7&&d.length<=156){
+    event(d[5]?'reader':'reader continued',String.fromCharCode(...d.slice(6,-1)));
+    return;
+  }
+  if(d[2]!==66||d[3]!==83)return;
+  if(d[4]===1&&d.length===12&&d[5]===2&&pair(d,6)===240&&pair(d,8)===240){
+    lastReply=performance.now();
+  }else if(d[4]===2){
+    if(!rectangle(d))full=true;
+  }else if(d[4]===3&&d.length===6){
+    lastReply=performance.now();
+    paint();
+    if(!ready){
+      ready=true;
+      $('empty').hidden=true;
+      $('signal').textContent='FM-1 / USB MIDI';
+      $('status').textContent='Connected. The display is live.';
+      controls();
+    }
+    if(recording())event('frame');
+  }
+}
+function disconnect(reason){
+  clearInterval(heartbeat);
+  if(recording())stop();
+  if(input){
+    input.onmidimessage=null;
+    try{output.send([240,125,83,82,2,247]);}catch{}
+  }
+  input=output=null;
+  ready=false;
+  pixels.clearRect(0,0,240,240);paint();
+  $('empty').hidden=false;
+  $('signal').textContent='FM-1 / OFFLINE';
+  $('status').textContent=reason;
+  controls();
+}
+function poll(){
+  if(performance.now()-lastReply>5500)return disconnect('No reply. Check the ports and FM-1 firmware, then reconnect.');
+  try{
+    const reset=full||performance.now()-lastReply>2400;
+    full=false;
+    output.send([240,125,66,83,0,2,reset?1:0,247]);
+    output.send([240,125,83,82,1,1,247]);
+  }catch(e){disconnect(e.message);}
+}
+function list(){
+  if(input && (input.state==='disconnected'||output.state==='disconnected'))disconnect('USB removed. Reconnect the FM-1.');
+  for(const id of ['input','output']){
+    const select=$(id),old=select.value;
+    const ports=[...midi[id+'s'].values()].filter(p=>p.state!=='disconnected');
+    select.replaceChildren(...ports.map(p=>new Option(p.name,p.id,false,old?p.id===old:/FM.?1|MDMA/i.test(p.name))));
+  }
+  controls();
+}
+$('ports').onclick=async()=>{
+  try{
+    if(!navigator.requestMIDIAccess)throw Error('Web MIDI needs Chrome or Edge on HTTPS, localhost or a trusted local file.');
+    midi=await navigator.requestMIDIAccess({sysex:true});
+    midi.onstatechange=list;
+    list();
+    $('devices').hidden=false;
+    $('status').textContent='Choose the FM-1 ports, then connect.';
+  }catch(e){$('status').textContent=e.message;}
+};
+$('connect').onclick=()=>{
+  if(input)return disconnect('Disconnected.');
+  input=midi.inputs.get($('input').value);
+  output=midi.outputs.get($('output').value);
+  if(!input||!output)return disconnect('Select both FM-1 ports.');
+  input.onmidimessage=receive;
+  full=true;lastReply=performance.now();
+  heartbeat=setInterval(poll,1000);
+  poll();controls();
+};
+$('sources').onclick=async()=>{
+  let source;
+  try{
+    source=await navigator.mediaDevices.getUserMedia({audio:true});
+    const ports=await navigator.mediaDevices.enumerateDevices();
+    const options=ports.filter(p=>p.kind==='audioinput'&&p.deviceId).map(p=>new Option(p.label||'Audio input',p.deviceId));
+    $('audio').replaceChildren(new Option('Video only',''),...options);
+    $('take').textContent='Choose a recording source. Video only is still selected.';
+  }catch(e){$('take').textContent=e.message+' Video only is available.';}
+  finally{source?.getTracks().forEach(t=>t.stop());}
+};
+
+function download(label,blob,filename){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  urls.push(link.href);
+  link.download=filename;
+  link.textContent=label;
+  $('downloads').append(link);
+}
+function csvCell(value){
+  const s=String(value);
+  return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';
+}
+function closeStream(){
+  clearInterval(frameTimer);
+  stream?.getTracks().forEach(t=>t.stop());
+  stream=null;
+}
+function stop(){
+  if(!recording())return;
+  event('end');
+  $('time').textContent=time(elapsed());
+  busy=true;
+  recorder.stop();
+  closeStream();
+  controls();
+}
+async function record(){
+  if(recording())return stop();
+  if(!ready||busy)return;
+  if(urls.length&&!confirm('Start a new take? Download the previous files first.'))return;
+  busy=true;controls();
+  const deviceId=$('audio').value;
+  try{
+    if(!window.MediaRecorder||!canvas.captureStream)throw Error('Recording is unavailable in this browser.');
+    const mimeType=deviceId?'video/webm;codecs=vp8,opus':'video/webm;codecs=vp8';
+    if(!MediaRecorder.isTypeSupported(mimeType))throw Error('This browser needs WebM with VP8 support.');
+    stream=canvas.captureStream(30);
+    if(deviceId){
+      const audio=await navigator.mediaDevices.getUserMedia({audio:{
+        deviceId:{exact:deviceId},channelCount:{ideal:2},echoCancellation:false,noiseSuppression:false,autoGainControl:false
+      }});
+      const track=audio.getAudioTracks()[0];
+      stream.addTrack(track);
+      track.onended=stop;
+    }
+    if(!ready)throw Error('Connect the FM-1 first.');
+    const chunks=[];
+    const name='MDMA-'+new Date().toISOString().replace(/[:.]/g,'-');
+    recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:5000000,audioBitsPerSecond:192000});
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+    recorder.onerror=()=>{$('take').textContent='Recording interrupted. Check the exported files.';};
+    recorder.onstop=()=>{
+      closeStream();
+      const video=new Blob(chunks,{type:'video/webm'});
+      if(video.size)download('WebM',video,name+'.webm');
+      download('JSON',new Blob([JSON.stringify({version:1,timebase:'ms',audio:!!deviceId,events})],{type:'application/json'}),name+'.json');
+      const keys=['ms','type','channel','a','b','detail'];
+      const csv=[keys.join(','),...events.map(e=>keys.map(k=>csvCell(e[k])).join(','))].join('\r\n');
+      download('CSV',new Blob([csv],{type:'text/csv'}),name+'.csv');
+      $('downloads').hidden=false;
+      $('take').textContent=video.size?'Download each file before closing this tab.':'Video failed. Download the event logs.';
+      recorder=null;busy=false;controls();
+    };
+    recorder.start(1000);
+    urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
+    $('downloads').replaceChildren();$('downloads').hidden=true;
+    $('feed').replaceChildren();
+    start=performance.now();events=[];markers=0;
+    event('begin');
+    paint();
+    frameTimer=setInterval(()=>{
+      paint();
+      $('time').textContent=time(elapsed());
+    },1000/30);
+    $('take').textContent=deviceId?'Recording with audio. Watch your input levels.':'Recording video only.';
+    output.send([240,125,83,82,3,247]);
+  }catch(e){
+    closeStream();
+    $('take').textContent=e.message;
+  }finally{busy=false;controls();}
+}
+$('record').onclick=record;
+$('mark').onclick=()=>event('marker','Cue '+(++markers));
+$('full').onclick=()=>canvas.requestFullscreen?.();
+window.addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()==='m'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&recording())$('mark').click();
+});
+window.addEventListener('beforeunload',e=>{
+  if(recording()||busy){e.preventDefault();e.returnValue='';}
+});
+window.addEventListener('pagehide',()=>disconnect('Disconnected.'));
+</script>
+</html>

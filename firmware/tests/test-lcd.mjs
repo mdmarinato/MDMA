@@ -155,7 +155,8 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   tap(12);level(.3);
   changeSkin();capture('fractal-home');
   assert(mark().some(Boolean) && !mark().includes(0xffff),'Missing Fractal icon');
-  tap(7);turn(0,-1);capture('fractal-display');
+  const fractalHome=box(0,238);
+  tap(7);turn(0,-5);capture('fractal-display');
   const flashBefore=x.fm1_flash_revision();
   turn(1,1,.2);turn(0,-3,.2);turn(1,-2,.2);
   level(1.8);capture('display-saved');
@@ -168,14 +169,17 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   }
   boot();assert.equal(x.fm1_flash_restore(copy(snapshot),snapshot.length),0);
   assert.equal(level(3.6),0,'Silent Startup did not survive a reboot');
-  assert.deepEqual(box(0,238),initialHome,'Silent Startup did not return to LIST');
+  assert.deepEqual(box(0,238),fractalHome,'Stored skin or Silent Startup lost');
   level(57.3);capture('saver');
   const logo=box(0,238);
-  assert.notDeepEqual(logo,initialHome,'1-minute idle interval was lost');
+  assert.notDeepEqual(logo,fractalHome,'1-minute idle interval was lost');
   assert(logo.some(Boolean),'Screen saver drew no pixels');
   level(.4);assert.notDeepEqual(box(0,238),logo,'Logo did not move');
-  tap(7);capture('wake');assert.notDeepEqual(box(0,238),initialHome,'GLO lost during wake');
-  level(.5);tap(7);level(.3);assert.deepEqual(box(0,238),initialHome);
+  tap(7);capture('wake');assert.notDeepEqual(box(0,238),fractalHome,'GLO lost during wake');
+  turn(0,-4);tap(1);level(.2);
+  const preview=box(0,238);
+  level(.35);assert.notDeepEqual(box(0,238),preview,'Manual preview did not move');
+  tap(8);level(.3);assert.deepEqual(box(0,238),fractalHome);
   tap(12);level(.5);const step=area(138,18,41,4);
   level(.35);assert.notDeepEqual(area(138,18,41,4),step);
   tap(7);level(.25);const menuStep=area(138,18,41,4);
@@ -622,16 +626,16 @@ for (const skin of ['prisma', 'classic']) {
   const top=box(40,168);
   const rail=()=>area(235,40,3,168);
   const start=rail();
-  for(let row=0;row<19;row++){
+  for(let row=0;row<20;row++){
     if(row)turn(0,1,.18);
     assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
     assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
     // The first title always belongs to the visible group. The others
     // precede group boundaries, never a separate selectable row.
-    const first=Math.min(13,Math.max(0,row-2));
+    const first=Math.min(14,Math.max(0,row-2));
     let y=40;
     for(let i=first;i<first+6;i++){
-      if(i===first || [3,5,8,11,14].includes(i)){
+      if(i===first || [3,5,8,11,17].includes(i)){
         assert(area(10,y+3,95,9).some(Boolean),skin+' missing title above row '+i);
         y+=14;
       }
@@ -640,7 +644,7 @@ for (const skin of ['prisma', 'classic']) {
     }
     assert(y<=208 && !box(y,215-y).some(Boolean),skin+' settings extend past viewport');
     if(row===5)shot('scroll');
-    if(row===13){
+    if(row===19){
       const settings=box(40,168);
       tap(1);shot('advanced');
       const wireless=box(40,168);assert.notDeepEqual(wireless,settings);
@@ -648,7 +652,7 @@ for (const skin of ['prisma', 'classic']) {
       assert.notDeepEqual(box(40,168),wireless);
       tap(0);assert.deepEqual(box(40,168),settings);
     }
-    if(row===11){
+    if(row===17){
       const on=box(40,168);turn(1,1);shot('record-monitor');
       assert.notDeepEqual(box(40,168),on,'Record monitor did not change');
       turn(1,-1);assert.deepEqual(box(40,168),on);
@@ -856,8 +860,8 @@ if(captureDir)for(const skin of ['prisma','classic']){
   }
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
-  // RESET CITIES to MIDI LEARN, skipping RECORD MONITOR.
-  tap(7);turn(0,2);tap(1);tap(1);shot('learn');tap(4);shot('unassigned');tap(8);
+  // RESET CITIES to MIDI LEARN, skipping DISPLAY and RECORD MONITOR.
+  tap(7);turn(0,8);tap(1);tap(1);shot('learn');tap(4);shot('unassigned');tap(8);
   tap(10);turn(1,-2);shot('fill');tap(10);
   tap(8);tap(8);tap(13);tap(1);shot('snapshot');tap(8);
   tap(11);turn(5,-2);

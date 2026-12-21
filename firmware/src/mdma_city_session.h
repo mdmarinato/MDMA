@@ -4,6 +4,7 @@
 typedef struct {
     char phrase[VOCAL_CHARS+1],draft[VOCAL_CHARS+1];
     uint8_t controls[4],mode,pick,editing;
+    PostControls post[POST_COUNT];
     SamplePattern steps;
     uint8_t knobs[CREATIVE_KNOBS],last;
 } CitySession;
@@ -45,6 +46,8 @@ static void session_recall(unsigned city)
     for(unsigned i=0;i<CREATIVE_KNOBS;i++)creative_set(i,used?s->knobs[i]:defaults[i]);
     sample_last=used?s->last:CREATIVE_LOOP;
     sample_pattern.mode=mode;
+    for(unsigned i=0;i<POST_COUNT;i++)post_controls[i]=used?s->post[i]:(PostControls)POST_DEFAULTS;
+    ++post_generation;
     clear_armed=false;
 }
 
@@ -60,6 +63,7 @@ static void session_change(unsigned city)
         s->pick=vocal_pick;
         s->editing=1;
     }
+    memcpy(s->post,post_controls,sizeof s->post);
     s->steps=sample_pattern;
     for(unsigned i=0;i<CREATIVE_KNOBS;i++)s->knobs[i]=creative_get(i);
     s->last=sample_last;

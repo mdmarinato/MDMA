@@ -67,7 +67,7 @@ for (const [row,name] of pages.entries()) {
   const home=screen(), before=saves();
   let sampleSteps;
   // Both entry paths must land on the same Advanced list.
-  if(row%2){tap(7);x.fm1_enc(0,-6);advance(135);tap(1)}
+  if(row%2){tap(7);x.fm1_enc(0,-1);advance(135);tap(1)}
   else{tap(7);tap(7)}
   x.fm1_enc(0,row);advance(135);
   if(captures){

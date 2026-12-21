@@ -35,8 +35,10 @@ checksum = zlib.crc32(project)
 
 def serve(route):
     req = route.request
-    state = "0002FFA9" if mobile else "0001FFA9"
-    if req.url == origin:
+    state = command + ("2FFA9" if mobile else "1FFA9")
+    if req.url == "https://stream.nightride.fm/nightride.mp3":
+        route.fulfill(content_type="audio/wav", headers={"Access-Control-Allow-Origin": "*"}, body=stereo_wav())
+    elif req.url == origin:
         route.fulfill(content_type="text/html", body=html)
     elif req.url == origin + "background":
         assert req.headers.get("x-mdma") == "123456"
@@ -59,6 +61,7 @@ def serve(route):
 with sync_playwright() as playwright:
     chrome = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
     for mobile in (False, True):
+        command = "000"
         page = chrome.new_page(viewport={"width": 320 if mobile else 750, "height": 720},
                                has_touch=mobile)
         page.set_default_timeout(4000)
@@ -78,7 +81,21 @@ with sync_playwright() as playwright:
                 page.wait_for_selector("#library")
                 assert page.locator("#skin").inner_text() == ("FRACTAL" if mobile else "PRISMA") + " / WI-FI"
                 assert page.locator("body").evaluate("el=>el.classList.contains('fractal')") == mobile
-                assert page.locator("header .prism").is_visible() == (not mobile)
+                assert not page.locator("header svg").count()
+                assert page.locator("header strong").evaluate("el=>getComputedStyle(el,'::before').content") == "none"
+                for tool in ("City Designer", "Live Visual"):
+                    link = page.get_by_role("link", name=tool, exact=True)
+                    assert link.is_visible()
+                    assert link.get_attribute("href") == (
+                        "https://github.com/mdmarinato/MDMA/releases/download/v0.9.6/"
+                        f"MDMA-{tool.replace(' ', '-')}-0.9.6.html")
+                # The device issues OCT+ on its next status poll before any browser Play.
+                with page.expect_request(lambda r: r.url == origin+"pcm" and any(r.post_data_buffer)):
+                    command = "011"
+                assert page.locator("#title").inner_text() == "Nightride"
+                command = "024"
+                page.get_by_text("Stopped on FM-1.", exact=True).wait_for()
+                command = "030"
             logo = page.locator("header img").bounding_box()
             credit = page.get_by_text("by mdmarinato", exact=True).bounding_box()
             assert credit["x"] >= logo["x"] + logo["width"]
@@ -198,4 +215,4 @@ with sync_playwright() as playwright:
         assert page.locator("#library").is_visible() and not errors, errors
         page.close()
     chrome.close()
-print("Radio pairing, help, search, favorites, bounded retry, unavailable stream, stereo PCM, stop and responsive layout passed.")
+print("Radio pairing, first OCT+ playback, remote stop, tool downloads, help, search, favorites, bounded retry, unavailable stream, stereo PCM, stop and responsive layout passed.")

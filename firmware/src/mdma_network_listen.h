@@ -90,6 +90,9 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         if(clip.sequenced!=sequence)clip.gate=0;
         clip_region(sequence);
     }
+#ifdef MDMA_CLIP_INSERT
+    const int process=mdma_clip_post_begin(playing);
+#endif
     if(!listening && !playing)return;
     const int tone=clip_control[CREATIVE_TONE]+1;
     int wet=clip_control[CREATIVE_MIX];
@@ -131,6 +134,9 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
             }
         }
         if(effects)clip_process(clip_mode,&l,&right,wet,tone);
+#ifdef MDMA_CLIP_INSERT
+        if(process)mdma_clip_post_frame(&l,&right);
+#endif
         l=lr[2*i]+((l*(int)gain)>>12);
         right=lr[2*i+1]+((right*(int)gain)>>12);
         lr[2*i]=l>32767?32767:l< -32768?-32768:l;

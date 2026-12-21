@@ -36,7 +36,15 @@ static bool saver_axis(int16_t *at,int8_t *dir,int speed,int max)
 
 static bool saver_poll(uint32_t now,bool busy)
 {
-    if(busy || !saver_on){
+    /* Wait until the key that launched a manual preview is released.
+     * Never disable the automatic timer as a side effect. */
+    static bool preview;
+    if(saver_requested && !busy){
+        saver_requested=false;
+        preview=true;
+    }
+    if(busy || (!saver_on && !preview)){
+        preview=false;
         if(saver.active)panel_show();
         saver.idle=now;
         saver.active=false;
@@ -44,7 +52,7 @@ static bool saver_poll(uint32_t now,bool busy)
     }
     int ox,oy;
     if(!saver.active){
-        if(now-saver.idle<60000u*idle_minutes[saver_time])return false;
+        if(!preview && now-saver.idle<60000u*idle_minutes[saver_time])return false;
         saver.active=true;
         saver.x=ox=(240-LOGO_W)/2;
         /* Launch on the same diagonal so a true corner is reachable

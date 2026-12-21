@@ -2,6 +2,7 @@
 #pragma once
 /* One compact value, with a version marker in the Advanced A/B header.
  * Unwritten media and invalid choices keep the spoken default. */
+static bool saver_requested;
 static bool silent_startup,display_error,saver_on=true;
 static uint8_t saver_time=2,saver_speed=1,saver_color=2;
 static uint16_t display_saved;

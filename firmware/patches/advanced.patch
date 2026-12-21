@@ -256,7 +256,7 @@ index 6e1ed89..052ce5c 100644
  #define ST_SECTOR 4096u
  #define ST_PAYLOAD_OFF 256u
  #define ST_PAYLOAD_MAX (ST_SECTOR - ST_PAYLOAD_OFF)
-@@ -111,9 +111,19 @@ static uint8_t st_buf[ST_BOUNCE] __attribute__((aligned(4)));
+@@ -111,12 +111,29 @@ static uint8_t st_buf[ST_BOUNCE] __attribute__((aligned(4)));
  static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4)));
  #endif
  
@@ -277,6 +277,16 @@ index 6e1ed89..052ce5c 100644
          return -1;
      if (h->magic != ST_MAGIC || h->type != obj || h->len > ST_PAYLOAD_MAX ||
          h->hcrc != st_crc32(h, sizeof *h - 4u))
+         return -1;
++#ifdef MDMA_GLOBAL_PREFS
++    if ((h->rsv[0] & ~511u) == MDMA_PREF_TAG) {
++        GlobalPreferences prefs;
++        if (mdma_record_read(st_sector(obj, copy) + MDMA_PREF_OFFSET, &prefs, sizeof prefs) ||
++            h->rsv[1] != st_crc32(&prefs, sizeof prefs)) return -1;
++    }
++#endif
+     return 0;
+ }
 @@ -127,7 +137,7 @@ static int st_body(uint32_t obj, uint32_t copy, const st_hdr_t *h)   /* the payl
      uint32_t off, n, c = 0xFFFFFFFFu, base = st_sector(obj, copy) + ST_PAYLOAD_OFF;
      for (off = 0; off < h->len; off += n) {
@@ -340,13 +350,19 @@ index 6e1ed89..052ce5c 100644
      for (off = 0; off < len; off += 256u) {
          uint32_t n = len - off > 256u ? 256u : len - off;
          if ((rc = st_prog(base + ST_PAYLOAD_OFF + off, st_buf + off, n)) != 0)
-@@ -427,7 +449,10 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
+@@ -427,7 +456,16 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
  #else
      h.crc = st_crc32(st_buf, len);
  #endif
      h.rsv[0] = h.rsv[1] = 0xFFFFFFFFu;
 +#ifdef MDMA_STARTUP_WORD
 +    h.rsv[0] = MDMA_STARTUP_WORD;
++#endif
++#ifdef MDMA_GLOBAL_PREFS
++    if ((h.rsv[0] & ~511u) == MDMA_PREF_TAG) {
++        h.rsv[1] = st_crc32(&MDMA_GLOBAL_PREFS, sizeof MDMA_GLOBAL_PREFS);
++        if ((rc = st_prog(base + MDMA_PREF_OFFSET, &MDMA_GLOBAL_PREFS, sizeof MDMA_GLOBAL_PREFS))) return rc;
++    }
 +#endif
      h.hcrc = st_crc32(&h, sizeof h - 4u);
      if ((rc = st_prog(base, &h, sizeof h)) != 0)       /* the commit record, last */

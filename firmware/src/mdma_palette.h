@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#pragma once
 /* Palette IDs follow city_pattern_bank(), never the movable save slots.
- * An override belongs to the current session, shared by all three skins. */
+ * The saved override applies across cities and all three skins. */
 typedef struct {
     const char *name;
     uint16_t accent,row;
@@ -32,11 +33,11 @@ static const CityPalette palettes[]={
 #undef PALETTE
 enum { PALETTE_COUNT=sizeof palettes/sizeof palettes[0] };
 _Static_assert(PALETTE_COUNT==FACTORY_COUNT+RECIPE_COUNT,"assign a palette to each city");
-static uint8_t palette_override[PALETTE_COUNT];
+static uint8_t palette_override;
 static const CityPalette *display_palette=palettes;
 static const CityPalette *city_palette(unsigned city)
 {
     const unsigned bank=city_pattern_bank(city);
-    const unsigned choice=palette_override[bank];
+    const unsigned choice=palette_override;
     return palettes+(choice?choice-1:bank);
 }

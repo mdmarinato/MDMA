@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 static void panel_reset_city(unsigned city)
 {
+    memset((void*)scene_fx[city],0,sizeof scene_fx[city]);
     memset(&sessions[city],0,sizeof sessions[city]);
     if(city==active_city)session_recall(city);
     const CityRecipe *recipe = city_get_recipe(city);
@@ -98,6 +99,9 @@ static void panel_delete_city(void)
     if(groove_decode(state,GROOVE_RECORD,true)){
         memcpy(step_shapes,state+SHAPE_START,sizeof step_shapes);
         for(unsigned i=removed;i<remaining;i++)sessions[i]=sessions[i+1];
+        for(unsigned i=removed;i<remaining;i++)
+            memcpy((void*)scene_fx[i],(const void*)scene_fx[i+1],sizeof scene_fx[i]);
+        memset((void*)scene_fx[remaining],0,sizeof scene_fx[remaining]);
         memset(&sessions[remaining],0,sizeof sessions[remaining]);
     }
 }
@@ -116,7 +120,9 @@ static void panel_factory_reset(void)
         /* Removed cities must leave no persistent or session-only step keys. */
         memset(step_shapes, 0, sizeof step_shapes);
         draft.ready = draft.preview = false;
+        memset((void*)scene_fx,0,sizeof scene_fx);
         memset(sessions,0,sizeof sessions);
+        memset(vocal_clipboard,0,sizeof vocal_clipboard);
         active_city = 0;
         city_count = FACTORY_COUNT;
         for (unsigned city = 0; city < FACTORY_COUNT; ++city) panel_reset_city(city);

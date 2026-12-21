@@ -196,7 +196,13 @@ static void vocal_render(int32_t *lr,unsigned n)
             vox.release=64;vox.kind=0;vox.word=0;vocal_active=0;vocal_at=0;
         }else vocal_start(cmd&3,(cmd>>2)&31);
     }
-    if(!vox.kind && !vox.release && !vocal_at && !vox.out && !vox.old)return;
+    int idle=!vox.kind && !vox.release && !vocal_at && !vox.out && !vox.old;
+#ifdef MDMA_VOCAL_INSERT
+    if(idle && !vocal_post_tail())return;
+    const int process=vox.kind!=SAY_BOOT && post_begin(1);
+#else
+    if(idle)return;
+#endif
     for(unsigned i=0;i<n;i++){
         if(vocal_at==i+1)vocal_word();
         if(vox.delay && vox.kind){--vox.delay;continue;}
@@ -207,8 +213,12 @@ static void vocal_render(int32_t *lr,unsigned n)
         }
         int y=vox.old+(((vox.out-vox.old)*(int)vox.sub)>>2);
         vox.sub=(vox.sub+1)&3u;
+        int pair[2]={y,y};
+#ifdef MDMA_VOCAL_INSERT
+        if(process)post_frame(1,pair,pair+1);
+#endif
         for(unsigned j=0;j<2;j++){
-            int v=lr[2*i+j]+y;
+            int v=lr[2*i+j]+pair[j];
             lr[2*i+j]=v>32767?32767:v< -32767?-32767:v;
         }
     }

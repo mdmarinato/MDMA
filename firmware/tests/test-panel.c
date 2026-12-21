@@ -261,8 +261,8 @@ int main(void){
     }
     knob_bank=BANK_MIX;
     global_row=GLO_SWING;
-    panel_adjust_global(50);assert(city_swing[active_city]==40);
-    panel_adjust_global(-50);assert(!city_swing[active_city]);
+    panel_adjust_global(50);assert(global_swing==40);
+    panel_adjust_global(-50);assert(!global_swing);
 
     /* In SAVE, ALGORITHM changes the scope on the main row and selects the action on the POINT row. */
     page=PAGE_SAVE;save_row=save_kind=save_action=0;save_current_city=false;

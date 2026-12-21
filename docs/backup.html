@@ -53,8 +53,12 @@ fieldset,section,.bank label,.bank>div,.row label{min-width:0;max-width:100%}#tr
 #tracks [data-playing=true]{border-left:3px solid #fff44a;padding-left:.7rem}
 #phraseInfo,#bassHelp{font-size:.93rem}#compare,#compareBass{color:#fff44a}
 #roll em{font-style:normal;font-weight:bold;color:#c08fff}
+#clipInfo,#clipMessage{overflow-wrap:anywhere;color:#fff59b}
+#clipControls{margin:.7rem 0}
+#tracks .archive{display:inline-block;padding:.6rem 1rem;background:#fff44a;color:#08060f;font-weight:bold;text-decoration:none;border-radius:6px}
+header svg{width:.94em;vertical-align:-.08em;margin-right:.2em}
 </style>
-<header><small>M-VAVE FM-1 &nbsp; / &nbsp; 0.9.6</small><h1><span>MDMA</span> City Designer</h1></header>
+<header><small>M-VAVE FM-1 &nbsp; / &nbsp; 0.9.6</small><h1><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-width="1.25"><path stroke="#fff" d="M0 8H7M6.5 2 1 14H12Z"/><path stroke="#fff44a" d="M7 7 16 4"/><path stroke="#ff7f8a" d="M7 8H16"/><path stroke="#bb9bff" d="M7 9 16 12"/></svg><span>MDMA</span> City Designer</h1></header>
 <main>
 <fieldset id="work">
 <div class="row">
@@ -133,7 +137,18 @@ fieldset,section,.bank label,.bank>div,.row label{min-width:0;max-width:100%}#tr
 </section>
 <section>
 <h2>Offline export</h2>
-<p>Fixed full-rate drums · 44.1 kHz stereo · 16-bit PCM. Stems share the same clock and performance. Each passes through the master effects separately.</p>
+<p>Import a local backing track to add it to the Mix or print it as a separate stem. The file starts on beat one and stays in this tab only. MIDI, comparisons, JSON and FM-1 transfers exclude it.</p>
+<div class="row">
+<label class="file">Import WAV<input id="wav" type="file" accept=".wav,audio/wav"></label>
+<small>Mono or stereo · up to 60 s</small>
+</div>
+<div id="clipInfo" role="status"></div><div id="clipMessage" role="alert"></div>
+<div class="row" id="clipControls" hidden>
+<label>WAV level (%)<input type="number" id="clipGain" value="50" min="0" max="100" required></label>
+<label>Playback<select id="clipMode"><option>Once</option><option>Loop</option></select></label>
+<button id="removeClip">Remove WAV</button>
+</div>
+<p>Fixed full-rate drums · 44.1 kHz stereo · 16-bit PCM. Stems share the same clock and performance. Each synth stem passes through the master effects separately. Choose all stems to download a ZIP.</p>
 <div class="row">
 <label>Bars<select id="bars"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select></label>
 <label>Source<select id="bounce"></select></label>
@@ -1027,8 +1042,108 @@ async function bounce(module,b,mask,bars,stride=1){
 }
 // Browser export controls
 const db=value=>value?(20*Math.log10(value/32768)).toFixed(1):'−∞';
-const outputs=['Mix',...layers,'All six stems'];
-choices('bounce',outputs);
+const outputs=['Mix',...layers,'All six stems','Backing'];
+choices('bounce',outputs.slice(0,8));
+// One browser-only backing track. Validate the uncompressed size before decoding.
+async function readBacking(file){
+  if(file.size>64*1024*1024)throw Error('Choose a WAV of up to 64 MiB.');
+  const buffer=await file.arrayBuffer(),view=new DataView(buffer);
+  const id=i=>view.getUint32(i),u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
+  const invalid=()=>{throw Error('Choose a mono or stereo PCM or float WAV file.')};
+  if(file.size<44||id(0)!==0x52494646||id(8)!==0x57415645||u32(4)+8!==file.size)invalid();
+  let block=0,rate=0,size=0;
+  for(let i=12;i+8<=file.size;){
+    const n=u32(i+4),chunk=id(i);i+=8;
+    if(i+n>file.size)invalid();
+    if(chunk===0x666d7420){
+      if(n<16||block)invalid();
+      const fmt=u16(i),channels=u16(i+2),bits=u16(i+14);
+      rate=u32(i+4);block=u16(i+12);
+      if(![1,2].includes(channels)||rate<8000||rate>192000||block!==channels*bits/8||
+         !(fmt===1&&[8,16,24,32].includes(bits)||fmt===3&&bits===32))invalid();
+    }
+    if(chunk===0x64617461){if(size)invalid();size=n}
+    i+=n+(n&1);
+  }
+  if(!size||!block||size%block)invalid();
+  if(size/block>60*rate)throw Error('Trim the WAV to 60 seconds or less.');
+  const audio=await new OfflineAudioContext(2,1,44100).decodeAudioData(buffer);
+  return {left:audio.getChannelData(0),right:audio.getChannelData(audio.numberOfChannels-1)};
+}
+
+// Mix into the actual firmware print, or isolate the file on the same clock.
+function addBacking(take,clip,isolated,gain,loop){
+  const pcm=take.pcm;
+  let ll=0,rr=0,lr=0,peak=0,clipped=0;
+  for(let i=0;i<take.frames;i++){
+    const j=loop?i%clip.left.length:i;
+    const a=(isolated?0:pcm[2*i])+Math.round((clip.left[j]||0)*gain*32768);
+    const b=(isolated?0:pcm[2*i+1])+Math.round((clip.right[j]||0)*gain*32768);
+    ll+=a*a;rr+=b*b;lr+=a*b;
+    peak=Math.max(peak,Math.abs(a),Math.abs(b));
+    if(a>32767||a< -32768||b>32767||b< -32768)clipped++;
+    pcm[2*i]=Math.max(-32768,Math.min(32767,a));
+    pcm[2*i+1]=Math.max(-32768,Math.min(32767,b));
+  }
+  Object.assign(take,{peak,clipped,rms:Math.sqrt((ll+rr)/pcm.length),phase:lr/Math.sqrt(ll*rr||1)});
+}
+
+// Store the same stereo files in a standard ZIP. Blob parts share the WAV data.
+function stemArchive(files){
+  const parts=[],directory=[];
+  let offset=0,length=0;
+  for(const {name,blob,crc} of files){
+    const filename=new TextEncoder().encode(name);
+    const entry=(central)=>{
+      const header=new DataView(new ArrayBuffer(central?46:30));
+      const u16=(i,x)=>header.setUint16(i,x,true),u32=(i,x)=>header.setUint32(i,x,true);
+      u32(0,central?0x02014b50:0x04034b50);
+      if(central){u16(4,20);u32(42,offset)}
+      const i=central?6:4;
+      u16(i,20);u16(i+2,0x800);u16(i+8,33);
+      u32(i+10,crc);u32(i+14,blob.size);u32(i+18,blob.size);u16(i+22,filename.length);
+      return header;
+    };
+    parts.push(entry(false),filename,blob);
+    directory.push(entry(true),filename);
+    offset+=30+filename.length+blob.size;length+=46+filename.length;
+  }
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,length,true);end.setUint32(16,offset,true);
+  return new Blob([...parts,...directory,end],{type:'application/zip'});
+}
+let backing;
+function clearPrints(){
+  el('tracks').querySelectorAll('audio').forEach(a=>a.pause());
+  el('tracks').replaceChildren();el('roll').hidden=true;
+  urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
+  el('report').textContent='';
+}
+function setBacking(clip,name){
+  backing=clip;
+  clearPrints();
+  el('clipControls').hidden=!clip;
+  el('clipInfo').textContent=clip?name+' · '+(clip.left.length/44100).toFixed(2)+' s':'';
+  const selected=+el('bounce').value;
+  choices('bounce',clip?[...outputs.slice(0,7),'All seven stems',outputs[8]]:outputs.slice(0,8));
+  el('bounce').value=clip||selected!==8?selected:0;
+}
+el('removeClip').onclick=()=>setBacking(null);
+el('wav').onchange=async event=>{
+  const file=event.target.files[0];
+  event.target.value='';
+  if(!file||busy)return;
+  busy=true;el('work').disabled=true;
+  el('clipMessage').textContent='Reading WAV…';
+  try{
+    setBacking(await readBacking(file),file.name);
+    el('clipMessage').textContent='';
+  }catch(error){el('clipMessage').textContent=error.message}
+  finally{busy=false;el('work').disabled=false;ports()}
+};
+
 // Draw gate lengths and velocities from the same take as the audio.
 function drawScore(take,bars,name){
   const {frames,events,ends}=take,notes=[];
@@ -1074,8 +1189,7 @@ async function exportAudio(midiOnly,compare=0){
   if(busy)return;
   busy=true;el('work').disabled=true;
   document.querySelectorAll('audio').forEach(a=>a.pause());
-  el('tracks').replaceChildren();el('roll').hidden=true;
-  urls.forEach(url=>URL.revokeObjectURL(url));urls=[];
+  clearPrints();
   const bars=compare?4:+el('bars').value,selected=+el('bounce').value;
   const report=msg=>el('report').textContent=msg;
   try{
@@ -1087,14 +1201,17 @@ async function exportAudio(midiOnly,compare=0){
       throw Error('This city uses Alien Bass. Choose another city or adjust the sound controls.');
     if(compare===phraseAt && !bytes[phraseAt])throw Error('Choose a Lead cycle first.');
     if(compare===phraseAt && row(bytes)[31])throw Error('This city uses Alien Lead. Choose another city to compare phrases.');
+    const includeClip=backing&&!compare&&!midiOnly&&[0,7,8].includes(selected);
+    if(includeClip&&!el('clipGain').checkValidity())throw Error('Set WAV level between 0 and 100%.');
     report('Preparing the instrument…');
     const module=await core();
     const label=compare==='both'?'Both':compare===bassAt?'Bass-Synth':'Phrase';
     const city=nameOf(bytes,bytes[4]);
     const pair=[],scenePair=compare==='scenes';
     const sceneA=+el('sceneA').value,sceneB=+el('sceneB').value;
+    const files=[];
     const jobs=scenePair?['A-'+scenes[sceneA],'B-'+scenes[sceneB]]:
-      compare?[label+'-off',label+'-on']:midiOnly?[0]:selected===7?[1,2,3,4,5,6]:[selected];
+      compare?[label+'-off',label+'-on']:midiOnly?[0]:selected===7?(backing?[1,2,3,4,5,6,8]:[1,2,3,4,5,6]):[selected];
     for(const job of jobs){
       const k=compare?0:job,name=compare?job:outputs[k];
       report('Rendering '+name+'…');
@@ -1105,7 +1222,8 @@ async function exportAudio(midiOnly,compare=0){
         if(compare==='both')source.fill(0,phraseAt,projectSize);
         else source.fill(0,compare,compare+4);
       }
-      const take=await bounce(module,source,k?1<<(k-1):63,bars);
+      const take=await bounce(module,source,k>0&&k<=6?1<<(k-1):63,bars);
+      if(includeClip&&(k===0||k===8))addBacking(take,backing,k===8,+el('clipGain').value/100,el('clipMode').selectedIndex);
       // Retain the event lists only. Each player must show its own score.
       const {frames,events,ends}=take;
       const context=city+' · '+scenes[row(source)[1]]+' · '+row(source)[0]+' BPM';
@@ -1113,10 +1231,12 @@ async function exportAudio(midiOnly,compare=0){
       const showScore=()=>drawScore({frames,events,ends},bars,context+bank);
       if(job===jobs.at(-1))showScore();
       const data=midiOnly?makeMidi(take.events,row(bytes)[0],take.frames,take.ends):makeWav(take.pcm);
-      const url=URL.createObjectURL(new Blob([data],{type:midiOnly?'audio/midi':'audio/wav'}));
+      const blob=new Blob([data],{type:midiOnly?'audio/midi':'audio/wav'});
+      const url=URL.createObjectURL(blob);
       urls.push(url);
       const line=document.createElement('div'),a=document.createElement('a');
       a.download='MDMA-'+nameOf(bytes,bytes[4])+'-'+name+'-'+bars+'bars.'+(midiOnly?'mid':'wav');
+      if(jobs.length>2)files.push({name:a.download,blob,crc:crc32(data)});
       a.href=url;a.textContent='Download '+a.download;line.append(a);
       if(!midiOnly){
         const audio=document.createElement('audio');audio.controls=true;audio.src=url;
@@ -1134,6 +1254,13 @@ async function exportAudio(midiOnly,compare=0){
         line.append(' · Peak '+db(take.peak)+' dBFS · RMS '+db(take.rms)+' dBFS · L/R '+take.phase.toFixed(2)+' · '+take.clipped+' clipped frames',audio);
       }
       el('tracks').append(line);
+    }
+    if(files.length){
+      const zip=document.createElement('a');
+      zip.href=URL.createObjectURL(stemArchive(files));urls.push(zip.href);
+      zip.download='MDMA-'+city+'-'+bars+'bars-stems.zip';zip.className='archive';
+      zip.textContent='Download '+files.length+' stems · ZIP';
+      el('tracks').prepend(zip);
     }
     let matched='';
     if(compare && el('match').checked){

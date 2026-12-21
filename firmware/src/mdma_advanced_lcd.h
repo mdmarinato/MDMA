@@ -98,7 +98,7 @@ static void panel_advanced(void)
         };
         /* SELECT changes a shared strip. Meters also show the synth bus. */
         char layer[16]="LAYER ",meters[16]={0};
-        const char *name=layer_label[selected_layer];
+        const char *name=router_name();
         unsigned n=panel_text_length(name);
         memcpy(layer+6,name,n+1);
         memcpy(meters,name,n);
@@ -164,10 +164,20 @@ static void panel_advanced(void)
         return;
     }
     bool layer=advanced_row!=ADV_DYNAMICS;
-    uint16_t accent=layer?layer_ink[selected_layer]:ink;
-    panel_context(layer?layer_label[selected_layer]:"MASTER",accent);
+    uint16_t accent=layer && !router_extra?layer_ink[selected_layer]:ink;
+    panel_context(layer?router_name():"MASTER",accent);
     for(unsigned k=0;k<4;k++)
         advanced_strip(k,router_label(advanced_row,k),router_value(advanced_row,k),
                        router_min(advanced_row,k),router_max(advanced_row,k),accent);
+    if(advanced_row==ADV_FX){
+        char hint[40];
+        const char *scene=scene_names[fx_scene()];
+        const char *suffix=scene_effects(router_layer())?"   AUTO   ENV CLEAR   OCT-":"   REC STORE FX   OCT- BACK";
+        unsigned n=panel_text_length(scene);
+        memcpy(hint,scene,n);
+        memcpy(hint+n,suffix,panel_text_length(suffix)+1);
+        panel_hint(hint,accent);
+        return;
+    }
     panel_hint(layer?"SELECT LAYER  ALGORITHM CITY  OCT-":"ALGORITHM CITY  KNOBS 1 TO 4  OCT-",PANEL_OFF);
 }

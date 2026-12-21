@@ -467,10 +467,13 @@ static void city_select(unsigned city, bool preserve_performance)
 /* Merges operate on expanded rows. Only the active city's sparse
  * records change. Global Studio settings belong to SAVE ALL. */
 static uint8_t stored_rows[PROJECT_BYTES] __attribute__((section(".pool")));
+/* Autosave and row loading are synchronous foreground jobs. The store
+ * copies a requested write into its own pending buffer before returning. */
+static uint8_t storage_wire[GROOVE_RECORD];
 static bool load_rows(unsigned kind,bool *extended)
 {
     uint32_t n;
-    static uint8_t wire[GROOVE_RECORD];
+    uint8_t *wire=storage_wire;
     if(kind){
         /* Match the boot scan. A newer CRC-valid but invalid project must
          * not hide a readable backup. A committed deletion still wins.
@@ -485,7 +488,7 @@ static bool load_rows(unsigned kind,bool *extended)
             uint32_t check;
             if(groove_slot(2*kind,wire,&check,&n)!=FLASH_OWNED || check!=a)return false;
         }
-    }else if(!mdma_store_load(&groove_store,kind,wire,sizeof wire,&n))return false;
+    }else if(!mdma_store_load(&groove_store,kind,wire,GROOVE_RECORD,&n))return false;
     if(n!=GROOVE_RECORD)return false;
     *extended=get32(wire)==PROJECT_MAGIC;
     if(*extended)return project_unpack(stored_rows,wire) && project_apply(stored_rows,false);
@@ -735,10 +738,10 @@ static void groove_autosave(void)
     if(now-autosave_quiet_at<AUTOSAVE_SILENCE_MS || !groove_save_ready || qa_save_pending ||
        mdma_store_pending(&groove_store) || (autosave_done_check && now-autosave_check<1000u))return;
     autosave_check=now;autosave_done_check=true;
-    static uint8_t work[GROOVE_RECORD];
+    uint8_t *work=storage_wire;
     uint32_t hash=autosave_fingerprint(work);
     if(hash==autosave_hash)return;
     if(!project_encode(work))return;
-    if(request_city_write(0,work,sizeof work)){background_save=true;}
+    if(request_city_write(0,work,GROOVE_RECORD)){background_save=true;}
 }
 #endif

@@ -34,6 +34,44 @@ int main(void)
     const int32_t silence[2]={0};
     router_measure(silence,1);
     assert(router_peak[0]==30720 && router_peak[1]==7680);
+    /* Neutral blocks preserve full-rate stereo, including after clearing FX. */
+    panel_meter_active=true;
+    for(unsigned id=0;id<POST_COUNT;id++){
+        router_extra=id+1;
+        assert(post_begin(id));
+        int l=12345,r=-6789;
+        post_frame(id,&l,&r);
+        assert(l==12345 && r==-6789 && post_peak[id]==12345);
+        router_turn(ADV_MIXER,1,63);post_begin(id);
+        post_frame(id,&l,&r);assert(!l && r==-6789);
+        for(unsigned k=0;k<4;k++){
+            router_turn(ADV_FX,k,95);
+            router_turn(ADV_EQ,k,k&1?5:-5);
+        }
+        router_turn(ADV_MIXER,2,-12);
+        assert(post_begin(id));
+        int tail=0;
+        for(int j=0;j<4800;j++){
+            l=r=j<24?21000:0;
+            post_frame(id,&l,&r);
+            assert(!l && r>=-32768 && r<=32767);
+            if(j>4050 && r)tail++;
+        }
+        assert(tail);
+        post_controls[id]=(PostControls)POST_DEFAULTS;
+        post_begin(id);l=456;r=-123;post_frame(id,&l,&r);
+        assert(l==456 && r==-123);
+        page=PAGE_ADVANCED;advanced_row=ADV_FX;advanced_detail=true;
+        groove_enabled=1;live_scene=0;
+        panel_advanced_buttons(1u<<BTN_REC);
+        router_turn(ADV_FX,1,86);
+        assert(router_value(ADV_FX,1)==86);
+        live_scene=1;assert(!router_value(ADV_FX,1));
+        live_scene=0;assert(router_value(ADV_FX,1)==86);
+        panel_advanced_buttons(1u<<BTN_ENV);
+        assert(!scene_effects(router_layer()));
+    }
+    puts("Session inserts, neutral PCM, meters, stereo pan, tails and automated FX passed");
     puts("Native mixer, EQ, FX, ducking and stereo meters passed");
     return 0;
 }

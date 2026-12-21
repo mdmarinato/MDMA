@@ -76,7 +76,8 @@ int mdma_network_program(uint32_t at,const void *src,uint32_t n)
     return fl_write(at,src,n);
 }
 #endif
-extern int mdma_startup_load(void),mdma_startup_save(int);
+#include "mdma_preferences.h"
+extern int mdma_startup_load(GlobalPreferences *),mdma_startup_save(int,const GlobalPreferences *);
 extern int mdma_radio_power_ready(void);
 extern int mdma_network_service(int),mdma_network_audio(void),mdma_network_listen(void);
 extern void mdma_network_start(void),mdma_network_disconnect(void);

@@ -50,7 +50,7 @@ enum { KNOB_BASE_Q8 = 256, KNOB_MAX_Q8 = 5 * 256, KNOB_FAST_START = 36, KNOB_FAS
 static unsigned knob_speed[4];
 static int32_t knob_frac[4];
 static unsigned knob_context=~0u;
-enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_SILENT, GLO_COUNT };
+enum { GLO_RELEASE, GLO_CLOCK, GLO_SWING, GLO_BASS, GLO_LEAD, GLO_SKIN, GLO_PALETTE, GLO_SYSTEM, GLO_CREATE, GLO_DELETE, GLO_RESET, GLO_SAVER, GLO_DELAY, GLO_SPEED, GLO_COLORS, GLO_SILENT, GLO_LAUNCH, GLO_MONITOR, GLO_MIDI, GLO_ADVANCED, GLO_COUNT };
 enum { GLO_DIALOG_NONE, GLO_DIALOG_LIMIT, GLO_DIALOG_FACTORY };
 static unsigned global_confirmation;
 static bool reset_all_cities;
@@ -221,6 +221,7 @@ static unsigned bt_devices(void)
 #include "mdma_sample_panel.h"
 static void panel_scan_city(void);
 #include "mdma_vocal_panel.h"
+#include "mdma_glo_settings.h"
 #include "mdma_lcd.c"
 
 static void reader_knob(unsigned k)
@@ -246,7 +247,7 @@ static unsigned panel_layer_turn(unsigned layer, int32_t turn)
 
 static void panel_select_layer(unsigned layer)
 {
-    sample_focus=vocal_focus=false;
+    sample_focus=vocal_focus=false;router_extra=0;
     if (layer != selected_layer) edit_row = 0;
     selected_layer = layer;
 }
@@ -260,9 +261,24 @@ static int panel_key(unsigned key)
         if(!vocal_typing)vocal_send(SAY_TEXT,key<25?key:24);
         return 1;
     }
+    if(page==PAGE_GLO && key==sample_keys[15]){
+        panel_all_layers();
+        panel_show();
+        return 1;
+    }
     if(page==PAGE_ADVANCED){
-        if(sample_editor() && sample_bank==SAMPLE_STEPS && !glo_held)
-            for(unsigned i=0;i<16;i++)if(sample_keys[i]==key)sample_toggle(i);
+        for(unsigned i=0;i<16;i++)if(sample_keys[i]==key){
+            if(sample_editor() && sample_bank==SAMPLE_STEPS){
+                if(!glo_held)sample_toggle(i);
+                return 1;
+            }
+            if(advanced_detail && router_extra==2 &&
+               (advanced_row==ADV_MIXER || advanced_row==ADV_FX || advanced_row==ADV_EQ)){
+                vocal_send(SAY_TEXT,key<25?key:24);
+                return 1;
+            }
+            return 0;
+        }
         return 1;
     }
     static const uint8_t raised[] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
@@ -313,15 +329,15 @@ static void panel_clock(int direction)
 static void panel_adjust_global(int32_t direction)
 {
     switch (global_row) {
-    case GLO_RELEASE: tempo_manual[active_city] ^= (unsigned)direction & 1u; break;
+    case GLO_RELEASE: global_release ^= (unsigned)direction & 1u; break;
     case GLO_SWING:
-        city_swing[active_city] = groove_adjust(city_swing[active_city], direction, 0, 40);
+        global_swing = groove_adjust(global_swing, direction, 0, 40);
         groove_publish();
         break;
-    case GLO_BASS: city_bass_alien[active_city] ^= (unsigned)direction & 1u; break;
-    case GLO_LEAD: city_lead_alien[active_city] ^= (unsigned)direction & 1u; break;
+    case GLO_BASS: global_bass ^= (unsigned)direction & 1u; break;
+    case GLO_LEAD: global_lead ^= (unsigned)direction & 1u; break;
     case GLO_PALETTE:{
-        uint8_t *choice=&palette_override[city_pattern_bank(active_city)];
+        uint8_t *choice=&palette_override;
         *choice=panel_cycle(*choice,direction,PALETTE_COUNT+1);
         break;
     }
@@ -345,6 +361,13 @@ static void panel_adjust_global(int32_t direction)
 
 static void panel_global_press(int32_t direction)
 {
+    if(global_row==GLO_LAUNCH){
+        if(direction>0){
+            if(safe_boot)panel_feedback("SAFE BOOT");
+            else saver_requested=true;
+        }
+        return;
+    }
     if(global_row==GLO_ADVANCED){
         if(direction>0){
             advanced_detail=false;
@@ -479,8 +502,14 @@ static void panel_scan_knobs(void)
                     bt_role=panel_cycle(bt_role,select,BT_ROLES);
                     bt_pick=0;
                 }else panel_feedback("ENV DISABLE FIRST");
-            }else if(advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS)
-                panel_select_layer(panel_layer_turn(selected_layer,select));
+            }else if(advanced_row!=ADV_USB && advanced_row!=ADV_DYNAMICS){
+                unsigned row=router_layer();
+                if(row<LAYER_COUNT)for(unsigned i=0;i<LAYER_COUNT;i++)
+                    if(layer_order[i]==selected_layer){row=i;break;}
+                row=panel_cycle(row,select,LAYER_COUNT+POST_COUNT);
+                if(row<LAYER_COUNT)panel_select_layer(layer_order[row]);
+                else router_extra=1+row-LAYER_COUNT;
+            }
             panel_show();
         }
         panel_scan_city();
@@ -812,6 +841,13 @@ static void panel_advanced_buttons(uint32_t b)
         if(wifi)network_close();
         advanced_detail=false;
         page=b&(1u<<BTN_HOME)?PAGE_HOME:PAGE_GLO;
+    }else if(advanced_detail && advanced_row==ADV_FX && (b==(1u<<BTN_REC) || b==(1u<<BTN_ENV))){
+        volatile uint32_t *slot=&scene_fx[active_city][fx_scene()][router_layer()];
+        if(b==(1u<<BTN_ENV))*slot=0;
+        else if(!*slot)*slot=0x80000000u|pack_controls((const uint8_t *)router_parameter(ADV_FX,0));
+    }else if(sample_editor() && b==(1u<<BTN_FX)){
+        clear_armed=false;
+        router_extra=1;advanced_row=ADV_FX;
     }else if(sample_editor() && b==(1u<<BTN_PLAY)){
         sample_play();
     }else if(sample_editor() && b==(1u<<BTN_SEQ)){
@@ -899,7 +935,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     /* GLO is resolved on release. Holding help never enters Global or
      * edits the underlying bank, even when a knob is turned. */
     if(b&glo_key){
-        if(tempo_direction && !tempo_manual[active_city]){
+        if(tempo_direction && !global_release){
             groove_edits[active_city].bpm=tempo_start;groove_publish();
         }
         tempo_direction=0;
@@ -937,10 +973,14 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             else vocal_send(vocal_active==SAY_TEXT?SAY_STOP:SAY_TEXT,12);
             panel_show();return false;
         }
-        if(b==fx_key || b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO)){
+        if(b==fx_key){
+            router_extra=2;advanced_row=ADV_FX;advanced_detail=true;page=PAGE_ADVANCED;
+            panel_show();return false;
+        }
+        if(b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO)){
             panel_feedback("EDIT TEXT   SEQ MODE");return false;
         }
-        vocal_focus=false;panel_show();
+        router_extra=2;vocal_focus=false;panel_show();
     }
     if(!sample_list())sample_focus=false;
     if(sample_list() && b){
@@ -958,7 +998,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         if(b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO)){
             panel_feedback("EDIT SOUND   FX LORENZ");return false;
         }
-        sample_focus=false;panel_show();
+        router_extra=1;sample_focus=false;panel_show();
     }
     if(b&edit_key)panel_begin_edit();
     if(fx_held && (b&~fx_key)){fx_held=fx_picker=false;panel_show();}
@@ -1297,7 +1337,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             int bpm = edit->bpm;
             if (released & (1u << button)) {
                 bpm = elapsed < 250u ? tempo_start + tempo_direction :
-                      tempo_manual[active_city] ? bpm : tempo_start;
+                      global_release ? bpm : tempo_start;
                 tempo_direction = 0;
             } else if (elapsed >= 250u) {
                 const int progress = elapsed >= 3250u ? 3000 : (int)elapsed - 250;

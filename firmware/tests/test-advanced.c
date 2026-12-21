@@ -413,6 +413,15 @@ int main(void)
     test_scene_clock();
     city_sessions();
     classic_header();
+    page=PAGE_HOME;vocal_focus=true;sample_focus=false;
+    press(BTN_EDIT);press(BTN_REC);press(BTN_OCT_UP);
+    press(BTN_FX);press(BTN_REC);press(BTN_SEQ);
+    assert(!strcmp(vocal_draft,"A"));press(BTN_SEL);
+    press(BTN_FX);assert(advanced_row==ADV_FX && router_extra==2);review();
+    enc[ENC_SELECT]=-1;panel_scan_knobs();assert(router_extra==1);review();
+    assert(panel_key(0)==0);
+    page=PAGE_GLO;panel_set_layers(3);assert(!panel_key(0));
+    assert(panel_key(26) && !qa_ready_mask);assert(panel_key(26) && qa_ready_mask==3);
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;
 }
