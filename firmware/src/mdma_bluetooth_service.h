@@ -3,6 +3,8 @@
 /* Included after the FM-1 receiver or the host radio fixture. */
 static volatile uint8_t bt_enabled;
 static uint32_t pairing_at;
+static unsigned bt_mix_gain;
+static unsigned bt_take_live;
 /* The receiver knows addresses, not phone names. Show only a short suffix.
  * Pairing keys and addresses never leave the receiver. */
 int mdma_bt_device(unsigned index,char id[5])
@@ -21,6 +23,7 @@ int mdma_bt_enable(int on)
 {
     if(!on){
         bt_enabled=0;
+        bt_mix_gain=0;
         if(own_bta_attached)plat_bt_receiver_on(0);
         return 0;
     }
@@ -75,56 +78,68 @@ void mdma_bt_poll(void)
        (mdma_bt_connected() || plat_ms()-pairing_at>=60000u))mdma_bt_pair(0);
 }
 
-#ifdef MDMA_BT_INPUT_LABS
-/* Mixer-clock observer. A gap terminates the current take. */
+/* This service is compiled by the receiver TU and its host fixture.
+ * These calls use the same IRQ and never advance the FIFO a second time. */
+extern int mdma_bt_taking(void);
+extern unsigned mdma_deck_b(void);
 extern void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r);
-#endif
 
-/* Single-core IRQ budget: interpolate stereo at the actual input clock,
- * with the receiver's occupancy servo. Half-scale leaves room for the synth. */
 void mdma_bt_mix(int32_t *out,uint32_t n)
 {
-#ifdef MDMA_BT_INPUT_LABS
-    if(!bt_enabled && n)mdma_bt_input_frame(0,0,0);
-#endif
-    if(!bt_enabled)return;
+    if(!n)return;
+    int taking=mdma_bt_taking();
+    if(!bt_enabled || !mdma_bt_connected()){
+        if(taking)mdma_bt_input_frame(0,0,0);
+        bt_take_live=bt_mix_gain=0;
+        if(bt_enabled){
+            btr_r=btr_w;
+            btr_phase=btr_primed=btr_servo=0;
+        }
+        return;
+    }
     uint32_t r=btr_r,w=btr_w;
     if(!btr_primed){
-#ifdef MDMA_BT_INPUT_LABS
-        if(w-r<BTR_TARGET && n)mdma_bt_input_frame(0,0,0);
-#endif
+        /* The receiver resets priming on a new session. Even a completely
+         * refilled queue must not splice that session into an active take. */
+        if(taking && (bt_take_live || w-r<BTR_TARGET)){
+            mdma_bt_input_frame(0,0,0);
+            taking=0;
+        }
+        bt_take_live=0;
         if(w-r<BTR_TARGET)return;
         btr_primed=1;
     }
+    bt_take_live=taking;
+    unsigned target=mdma_deck_b();
+    if(target>2048)target=2048;
+    unsigned gain=bt_mix_gain;
     int32_t err=((int32_t)(w-r)-(int32_t)BTR_TARGET)/16;
     if(err>66)err=66;
     if(err< -66)err=-66;
     btr_servo+=(err*256-btr_servo)/32;
     uint32_t step=(btr_rate==48000?71332:65536)+btr_servo/256;
     while(n--){
-        /* Discard only the orphan from this snapshot after a real underrun. */
-#ifdef MDMA_BT_INPUT_LABS
-        if(w-r<2)mdma_bt_input_frame(0,0,0);
-#endif
-        if(w-r<2){r=w;btr_primed=0;btr_phase=0;break;}
+        if(w-r<2){
+            if(taking)mdma_bt_input_frame(0,0,0);
+            bt_take_live=0;
+            r=w;btr_primed=0;btr_phase=0;break;
+        }
         const int16_t *a=btr_pcm[r&(BTR_RING-1)],*b=btr_pcm[(r+1)&(BTR_RING-1)];
         int32_t t=btr_phase>>1;
-#ifdef MDMA_BT_INPUT_LABS
-        int16_t pcm[2];
-        for(unsigned ch=0;ch<2;ch++){
-            int32_t value=a[ch]*(32768-t)+b[ch]*t;
-            pcm[ch]=(int16_t)(value>>15);
-            *out++ += value>>16;
-        }
-        mdma_bt_input_frame(1,pcm[0],pcm[1]);
-#else
-        for(unsigned ch=0;ch<2;ch++)
-            *out++ += (a[ch]*(32768-t)+b[ch]*t)>>16;
-#endif
+        int32_t l=(a[0]*(32768-t)+b[0]*t)>>15;
+        int32_t h=(a[1]*(32768-t)+b[1]*t)>>15;
+        if(taking)mdma_bt_input_frame(1,(int16_t)l,(int16_t)h);
+        /* Q12. A full throw takes 64 frames. At 2048 the two arithmetic
+         * shifts preserve the old half-scale interpolation exactly. */
+        if(gain!=target)
+            gain=gain+32<target?gain+32:target+32<gain?gain-32:target;
+        *out++ += (l*(int)gain)>>12;
+        *out++ += (h*(int)gain)>>12;
         btr_phase+=step;
         r+=btr_phase>>16;
         btr_phase&=65535;
     }
+    bt_mix_gain=gain;
     RING_PUBLISH();
     btr_r=r;
 }
