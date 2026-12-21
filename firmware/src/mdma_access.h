@@ -68,7 +68,7 @@ static void reader_private_summary(void)
         reader_word(mdma_bt_status());
         reader_word("Octave plus enable or pair. Envelope disables.");
     }else if(advanced_row==ADV_RADIO){
-        static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio","Allow one backup for thirty seconds"};
+        static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio","F I P Jazz","FIP Groove","Chillsynth","R M F F M","Datawave","Allow one backup for thirty seconds"};
         reader_word("Radio");
         reader_word(!hub_active()?"Octave plus start or open Wi-Fi":
                     hub_connected()?"Browser connected":"Waiting for browser. Code hidden.");

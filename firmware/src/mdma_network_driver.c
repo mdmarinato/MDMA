@@ -108,6 +108,7 @@ void mdma_network_idle(void)
 
 int mdma_network_service(int quiet)
 {
+    if(listening==1)listen_expire(plat_ms());
     wifi_poll();
     hub_poll(plat_wifi_state()==WIFI_CONNECTED?plat_wifi_addr():0);
     if(listening && plat_wifi_state()!=WIFI_CONNECTED)listen_set(0);
@@ -127,7 +128,11 @@ void mdma_network_disconnect(void)
     /* Leaving in WIFI_STARTING would skip the shared radio initialization. */
     if(plat_wifi_state()!=WIFI_STARTING)plat_wifi_leave();
 }
-int mdma_network_audio(void){return listening?(primed?2:1):0;}
+int mdma_network_audio(void){
+    if(!listening)return 0;
+    if((listening==1 && !source_ip) || plat_ms()-last_packet>=250u)return 1;
+    return primed?2:3;
+}
 int mdma_network_listen(void)
 {
     if(hub_active())return -1;

@@ -1,8 +1,11 @@
 # MDMA 0.9.5 · Creative Tools
 
-[Download RC1](downloads/v0.9.5-rc1/README.md) · [Firmware checksum](downloads/v0.9.5-rc1/SHA256SUMS) · [0.9.2 baseline](https://github.com/mdmarinato/MDMA/pull/35)
+[Test firmware](downloads/v0.9.5/README.md) · [Checksum](downloads/v0.9.5/SHA256SUMS) · [Baseline 0.9.2](downloads/v0.9.2/README.md)
 
-Continue on `dev/0.9.5`, based on `a0210ac`. Keep the 0.9.2 PR separate. Run `make resume`, `make quick` and `make verify`. The preview manifest selects 0.9.5-rc1. Do not overwrite the numbered firmware.
+Continue on `release/0.9.5`. The 0.9.2 baseline a0210ac contains PRs #29, #32, #33, #34 and #35. Creative Tools builds on it at 36fde47. Keep the published 0.8.5 unchanged until physical review.
+
+- Checkpoint 1 · 17 quick checks passed. Added bounded Prisma drawing, keyboard guards, stale UDP handling, pairing countdown, eight station presets and compact melody rows from the native prototype.
+- Next · Verify the Hub in Chromium. Evaluate Wi-Fi plus Classic, BLE MIDI and headphone transmission against fm1-base. Rebuild after driver changes. Verify on hardware before release.
 
 ## Scope and remaining checks
 

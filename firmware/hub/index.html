@@ -97,11 +97,16 @@ body.live main{padding-top:12px}
 </div>
 </section>
 <section id="library" hidden>
-<div class="topic"><label for="stations">RADIO STATIONS</label><span data-tip="Stations">Pick a station, then press Play. Changing it stops the previous source. The first three presets also work with SELECT and OCT+ on the Radio screen.</span></div>
+<div class="topic"><label for="stations">RADIO STATIONS</label><span data-tip="Stations">Pick a station, then press Play. Changing it stops the previous source. The first eight presets also work with SELECT and OCT+ on the Radio screen.</span></div>
 <select id="stations">
 <option value="https://stream.nightride.fm/nightride.mp3">Nightride</option>
 <option value="https://icecast.radiofrance.fr/fip-midfi.mp3">FIP</option>
 <option value="https://icecast.radiofrance.fr/fipelectro-midfi.mp3">FIP Electro</option>
+<option value="https://icecast.radiofrance.fr/fipjazz-midfi.mp3">FIP Jazz</option>
+<option value="https://icecast.radiofrance.fr/fipgroove-midfi.mp3">FIP Groove</option>
+<option value="https://stream.nightride.fm/chillsynth.mp3">Chillsynth</option>
+<option value="https://rs101-krk.rmfstream.pl/rmf_fm">RMF FM</option>
+<option value="https://stream.nightride.fm/datawave.mp3">Datawave</option>
 </select>
 <div class="row"><select id="favorites" aria-label="Favorites"></select><button id="favorite" type="button">☆ Save</button></div>
 <div class="topic"><label for="query">STATION SEARCH</label><span data-tip="Find stations">Find sends the station name to Radio Browser. Results appear in Radio Stations. Some providers block playback from other sites.</span></div>
@@ -242,7 +247,7 @@ async function send(route,data){
     const r=await fetch('/'+route,{method:'POST',body:data,headers:{'X-MDMA':code},signal:ctl.signal});
     if(!r.ok)throw Error('Check the code and disconnect any other browser.');
     const state=await r.text();
-    if(!/^[0-9A-F]{2}[0-4][01][0-9A-F]{4}$/.test(state))throw Error('Unexpected reply');
+    if(!/^[0-9A-F]{2}[0-9][01][0-9A-F]{4}$/.test(state))throw Error('Unexpected reply');
     lastPoll=Date.now();applyTheme(state.slice(3));
     if(!paired){
       dismiss();document.body.classList.add('live');paired=true;$('code').value='';$('login').hidden=true;
@@ -256,7 +261,7 @@ async function send(route,data){
       if(choice===4){halt();say('Stopped on FM-1.')}
       else if(!choice&&(node||retry)){stop('Choose a source in this browser.')}
       else if(choice){
-        file.value='';list.selectedIndex=choice-1;refreshStar();$('title').textContent=selected();
+        file.value='';list.selectedIndex=choice>4?choice-2:choice-1;refreshStar();$('title').textContent=selected();
         if(ctx)queueMicrotask(play);
         else say('Selected on FM-1. Press Play to enable audio.');
       }

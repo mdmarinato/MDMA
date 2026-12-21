@@ -188,6 +188,13 @@ def main():
             package = source / "build" / f"mdma-{version}.fwsc"
             actual = digest(package)
             memory = measure(compiler, source / "build")
+            # Keep matching symbols locally for physical crash reports.
+            symbols = OUT / "symbols" / actual
+            symbols.mkdir(parents=True, exist_ok=True)
+            for suffix in ("elf", "map", "dis"):
+                artifact = source / "build" / ("dinghy." + suffix)
+                if artifact.is_file():
+                    shutil.copyfile(artifact, symbols / artifact.name)
             if mode in ("verify", "emulator") and actual != expected:
                 raise SystemExit(f"Release mismatch. Expected {expected}, built {actual}.")
         if mode != "build":

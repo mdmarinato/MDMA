@@ -30,13 +30,14 @@ static int32_t fm1_enc_take(unsigned e){int32_t v=enc[e];enc[e]=0;return v;}
 static uint32_t fm1_ms;
 static volatile uint32_t mdma_audio_max_ticks;
 static uint16_t cv_px[240*240];
+static unsigned cv_w=240,cv_h=240; static int cv_oy;
 #define RGB(r,g,b) ((uint16_t)((((r)>>3)<<11)|(((g)>>2)<<5)|((b)>>3)))
 #define C_WHITE 0xffff
 #define C_BLACK 0
 static void cv_rect(int x,int y,int w,int h,uint16_t c){(void)x;(void)y;(void)w;(void)h;(void)c;}
 static void cv_pset(int x,int y,uint16_t c){(void)x;(void)y;(void)c;}
 static void cv_line(int a,int b,int c,int d,uint16_t e){(void)a;(void)b;(void)c;(void)d;(void)e;}
-static void cv_begin(int w,int h,uint16_t c){(void)w;(void)h;(void)c;}
+static void cv_begin(int w,int h,uint16_t c){cv_w=w;cv_h=h;(void)c;}
 static void cv_blit(int x,int y){(void)x;(void)y;}
 static void lcd_blit(int x,int y,int w,int h,uint16_t*p){(void)x;(void)y;(void)w;(void)h;(void)p;}
 static volatile int32_t master_q12=2048;static unsigned qa_clock_count;

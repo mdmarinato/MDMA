@@ -16,6 +16,18 @@ static volatile unsigned listening;
 #include "mdma_creative.h"
 #undef MDMA_CREATIVE_IMPLEMENTATION
 
+/* A stopped source must not replay a partial burst after a pause. */
+static void listen_expire(uint32_t now)
+{
+    if(source_ip && now-last_packet>=250u && (read_at!=write_at || primed || now-last_packet>=2000u)){
+        uint32_t mask=plat_lock();
+        read_at=write_at;
+        phase=primed=0;
+        plat_unlock(mask);
+        if(now-last_packet>=2000u)source_ip=0;
+    }
+}
+
 static void audio_write(const uint8_t *p,uint32_t n)
 {
     uint32_t w=write_at;
@@ -34,8 +46,9 @@ static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *
                           uint32_t n, int64_t stamp)
 {
     (void)ctx; (void)port; (void)stamp;
-    if (listening!=1 || !n || n>512 || (n&3u)) return;
+    if (listening!=1 || !ip || !p || !n || n>512 || (n&3u)) return;
     uint32_t now=plat_ms();
+    listen_expire(now);
     if (source_ip && source_ip!=ip && now-last_packet<2000) return;
     source_ip=ip;
     last_packet=now;
@@ -61,6 +74,7 @@ void hub_audio(const uint8_t *data,uint32_t size)
     if(!size){
         if(listening==2)listen_set(0);
     }else if(listening!=1 && size<=8192 && !(size&3)){
+        last_packet=plat_ms();
         listening=2;
         audio_write(data,size);
     }

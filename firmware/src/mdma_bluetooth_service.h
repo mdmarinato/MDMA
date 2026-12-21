@@ -45,6 +45,11 @@ void mdma_bt_pair(int on)
     if(on)pairing_at=plat_ms();
     plat_bt_receiver_pair(on);
 }
+unsigned mdma_bt_seconds(void)
+{
+    uint32_t elapsed=plat_ms()-pairing_at;
+    return mdma_bt_pairing() && elapsed<60000u?60u-elapsed/1000u:0;
+}
 int mdma_bt_connected(void){return plat_bt_receiver_connected();}
 int mdma_bt_pairing(void){return bt_enabled && !mdma_bt_connected() && plat_bt_receiver_pairing();}
 int mdma_bt_busy(void){return bt_enabled || brl.closing;}

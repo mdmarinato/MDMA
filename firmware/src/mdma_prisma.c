@@ -79,10 +79,22 @@ static void prisma_word(int x,int y,const char *text,int scale,uint16_t ink)
 }
 static void soft_rect(int x,int y,int w,int h,uint16_t colour)
 {
-    int a=h>=12?4:2;
-    cv_rect(x+a,y,w-2*a,1,colour);
-    cv_rect(x+a,y+h-1,w-2*a,1,colour);
-    cv_rect(x+a/2,y+1,w-a,1,colour);
-    cv_rect(x+a/2,y+h-2,w-a,1,colour);
-    cv_rect(x,y+2,w,h-4,colour);
+    /* Clip each span before taking a canvas address. Partial redraws
+     * also use this path with a small, non-square canvas. */
+    if(w<=0 || h<=0 || w>240 || h>240)return;
+    const int radius=h>=12?4:2;
+    for(int row=0;row<h;row++){
+        int edge=row<h-1-row?row:h-1-row;
+        int inset=edge==0?radius:edge==1?radius/2:0;
+        int left=x+inset,right=x+w-inset;
+        if(left<0)left=0;
+        if(right>(int)cv_w)right=(int)cv_w;
+        int py=y+row+cv_oy;
+        if(left>=right || (unsigned)py>=cv_h)continue;
+        unsigned first=(unsigned)py*cv_w+(unsigned)left;
+        unsigned n=(unsigned)(right-left);
+        if(first>=sizeof cv_px/sizeof *cv_px || n>sizeof cv_px/sizeof *cv_px-first)continue;
+        uint16_t pixel=(uint16_t)((colour>>8)|(colour<<8));
+        for(unsigned i=0;i<n;i++)cv_px[first+i]=pixel;
+    }
 }

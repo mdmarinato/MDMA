@@ -222,6 +222,40 @@ static void test_scene_clock(void)
     flow_mode=FLOW_OFF;
 }
 
+/* Replay the RC2 report with a connected station model and repeated
+ * full and partial redraws. Real DMA and interrupts require a device. */
+static void keyboard_and_midi(void)
+{
+    net.active=true;net.state=NET_CONNECTED;net.ip=0xc0000201u;
+    global_row=GLO_ADVANCED;
+    for(unsigned skin=0;skin<2;skin++){
+        prisma=skin;
+        for(unsigned run=0;run<8;run++){
+            page=PAGE_ADVANCED;advanced_row=ADV_WIFI;advanced_detail=false;
+            press(BTN_OCT_UP);
+            enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);
+            assert(net.screen==NET_NAME);
+            press(BTN_OCT_UP);
+            enc[ENC_SELECT]=-2;panel_scan_knobs();press(BTN_OCT_UP);
+            assert(net.screen==NET_PASS);
+            for(unsigned k=0;k<network_choices();k++){
+                enc[ENC_SELECT]=run%2?-1:1;panel_scan_knobs();
+                if(k<63 && net.key<NET_DONE)press(BTN_OCT_UP);
+                review();
+            }
+            press(BTN_OCT_DOWN);press(BTN_OCT_DOWN);
+            assert(!net.len && !advanced_detail);
+            advanced_row=ADV_MIDI;
+            press(BTN_OCT_UP);assert(page==PAGE_MIDI);review();
+            press(BTN_OCT_DOWN);assert(page==PAGE_ADVANCED);
+        }
+    }
+    cv_begin(240,38,0);
+    cv_px[240*38]=0x1234;
+    soft_rect(-2,31,228,22,0xffff);
+    assert(cv_px[240*38]==0x1234);
+}
+
 int main(void)
 {
     panel_defaults();groove_publish();
@@ -231,6 +265,7 @@ int main(void)
     }
     selected_layer=1;
     switching();
+    keyboard_and_midi();
     test_scene_clock();
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;

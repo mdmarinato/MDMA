@@ -8,7 +8,7 @@ static const char *network_status(void)
     if(net.save<0)return "SAVE FAILED";
     if(net.save>0)return "SAVE PENDING";
     if(hub_active())return hub_connected()?"RADIO CONNECTED":"RADIO LOGIN OPEN";
-    if(net.audio)return net.audio==2?"UDP PLAYING":"WAITING FOR UDP SENDER";
+    if(net.audio)return net.audio==2?"UDP PLAYING":net.audio==3?"BUFFERING":"WAITING FOR UDP SENDER";
 #if MDMA_NETWORK
     if(net.state==NET_FAILED || net.state==NET_ADDRESS){
         const char *why=plat_wifi_why();
@@ -45,13 +45,14 @@ static void network_draw(void)
     if(net.screen==NET_NAME || net.screen==NET_PASS){
         bool name=net.screen==NET_NAME;
         char text[31],length[4],c[2]={0};
-        unsigned n=net.len>30?30:net.len;
-        for(unsigned i=0;i<n;++i)text[i]=name?net.input[net.len-n+i]:'*';
+        unsigned len=net.len<sizeof net.input?net.len:0;
+        unsigned n=len>30?30:len;
+        for(unsigned i=0;i<n;++i)text[i]=name?net.input[len-n+i]:'*';
         text[n]=0;
         panel_text(120,76,1,C_WHITE,ALIGN_CENTER,name?"NETWORK NAME":net.ssid);
         panel_row(86,24,false,ink);
         panel_text(15,102,1,C_WHITE,ALIGN_LEFT,text);
-        panel_uint(length,net.len);
+        panel_uint(length,len);
         panel_text(222,102,1,ink,ALIGN_RIGHT,length);
         panel_row(119,37,true,ink);
         if(net.key<NET_DONE)c[0]=network_chars[net.key];

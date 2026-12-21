@@ -21,7 +21,7 @@ static void advanced_strip(unsigned k,const char *name,int value,int low,int hig
 static void panel_radio(uint16_t ink)
 {
     static const char *const choices[HUB_COUNT]={
-        "BROWSER","NIGHTRIDE","FIP","FIP ELECTRO","STOP AUDIO","ALLOW BACKUP"
+        "BROWSER","NIGHTRIDE","FIP","FIP ELECTRO","STOP AUDIO","FIP JAZZ","FIP GROOVE","CHILLSYNTH","RMF FM","DATAWAVE","ALLOW BACKUP"
     };
     panel_header("RADIO",ink);
     if(!hub_active()){
@@ -41,7 +41,7 @@ static void panel_radio(uint16_t ink)
     panel_text(120,80,1,C_WHITE,ALIGN_CENTER,url);
     panel_text(111,99,1,PANEL_OFF,ALIGN_RIGHT,"CODE");
     panel_text(120,99,1,C_WHITE,ALIGN_LEFT,hub_code());
-    panel_text(120,127,1,ink,ALIGN_CENTER,net.audio==2?"PLAYING":net.audio?"BUFFERING":
+    panel_text(120,127,1,ink,ALIGN_CENTER,net.audio==2?"PLAYING":net.audio==3?"BUFFERING":net.audio?"BUFFERING":
                hub_connected()?"PRESS PLAY IN BROWSER":"WAITING FOR BROWSER");
     panel_text(120,145,1,C_WHITE,ALIGN_CENTER,hub_title());
     panel_row(157,25,true,ink);
@@ -127,8 +127,10 @@ static void panel_advanced(void)
         panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,bt?"BLUETOOTH AUDIO":"USB AUDIO");
         panel_text(120,94,1,C_WHITE,ALIGN_CENTER,bt?mdma_bt_status():mdma_usb_status());
         if(bt){
-            panel_text(120,123,1,ink,ALIGN_CENTER,!mdma_bt_enabled()?"OCT+ ENABLE":
-                mdma_bt_connected()?"AUDIO LINK ACTIVE":mdma_bt_pairing()?"OCT+ STOP PAIRING":"OCT+ PAIR FOR 60 SECONDS");
+            char countdown[24]="PAIRING ";
+            if(mdma_bt_pairing())memcpy(panel_uint(countdown+8,mdma_bt_seconds()),"S  OCT+ STOP",13);
+            panel_text(120,123,1,ink,ALIGN_CENTER,mdma_bt_busy() && !mdma_bt_enabled()?"WAIT FOR RADIO":!mdma_bt_enabled()?"OCT+ ENABLE":
+                mdma_bt_connected()?"AUDIO LINK ACTIVE":mdma_bt_pairing()?countdown:"OCT+ PAIR FOR 60 SECONDS");
             panel_text(120,143,1,PANEL_OFF,ALIGN_CENTER,"PAIRED THIS SESSION");
             unsigned found=0;
             for(unsigned i=0;i<4;i++){

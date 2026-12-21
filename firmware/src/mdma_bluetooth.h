@@ -2,6 +2,7 @@
 #pragma once
 #include <stdint.h>
 #ifdef MDMA_RADIO
+unsigned mdma_bt_seconds(void);
 int mdma_bt_device(unsigned index,char id[5]);
 int mdma_bt_enable(int on);
 void mdma_bt_pair(int on);
@@ -13,6 +14,7 @@ const char *mdma_bt_status(void);
 void mdma_bt_poll(void);
 void mdma_bt_mix(int32_t *out, uint32_t n);
 #else
+static inline unsigned mdma_bt_seconds(void){return 0;}
 static inline int mdma_bt_device(unsigned i,char id[5]){(void)i;(void)id;return 0;}
 static inline int mdma_bt_enable(int on){return on?-1:0;}
 static inline void mdma_bt_pair(int on){(void)on;}

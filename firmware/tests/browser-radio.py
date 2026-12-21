@@ -100,11 +100,13 @@ with sync_playwright() as playwright:
           try {cityFile(new ArrayBuffer(4076))} catch {return true}
           return false
         }""")
+        page.locator("#stations").evaluate("el => el.scrollIntoView({block: 'center'})")
+        page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
         page.focus("#stations")
         page.keyboard.press("Shift+Tab")
         assert page.locator("[role=tooltip]:visible").count() == 1
         page.keyboard.press("Escape")
-        assert page.locator("#stations option").all_text_contents() == ["Nightride", "FIP", "FIP Electro"]
+        assert page.locator("#stations option").all_text_contents() == ["Nightride", "FIP", "FIP Electro", "FIP Jazz", "FIP Groove", "Chillsynth", "RMF FM", "Datawave"]
         assert "Full Radio" not in page.content()
         page.fill("#query", "Flashback")
         for _ in range(2):
@@ -112,7 +114,7 @@ with sync_playwright() as playwright:
                 page.click("#search button")
             page.get_by_text("2 results.", exact=False).wait_for()
             labels = page.locator("#stations option").all_text_contents()
-            assert labels[3:] == ["Flashback", "Flashback · 2"], labels
+            assert labels[8:] == ["Flashback", "Flashback · 2"], labels
         page.select_option("#stations", label="Flashback · 2")
         page.click("#favorite")
         assert page.locator("#favorite").inner_text() == "★ Remove"
@@ -121,7 +123,7 @@ with sync_playwright() as playwright:
         page.click("#pair button")
         page.select_option("#favorites", label="Flashback · 2")
         assert page.locator("#stations").input_value() == "https://two.test/"
-        assert page.locator("#stations option").all_text_contents()[:3] == ["Nightride", "FIP", "FIP Electro"]
+        assert page.locator("#stations option").all_text_contents()[:8] == ["Nightride", "FIP", "FIP Electro", "FIP Jazz", "FIP Groove", "Chillsynth", "RMF FM", "Datawave"]
         page.click("#favorite")
         assert page.locator("#favorites").is_disabled()
         page.select_option("#stations", label="FIP Electro")

@@ -86,10 +86,11 @@ static void network_refresh(void)
 {
     net.count=0;
     for(int i=0;i<4 && plat_wifi_saved(i,net.items[net.count].ssid);++i)
-        net.items[net.count++].slot=i;
+        {net.items[net.count].ssid[32]=0;net.items[net.count++].slot=i;}
     for(int i=0;i<12;++i){
         char *ssid=net.items[net.count].ssid;
         int found=mdma_network_found(i,ssid);
+        ssid[32]=0;
         if(found<0)break;
         if(!found)continue;
         unsigned k=0;
@@ -105,12 +106,13 @@ static void network_refresh(void)
 static void network_poll(void)
 {
     if(safe_boot || (!net.active && net.state==NET_OFF && net.save<=0))return;
-    int idle=quiet() && !take_active;
+    int idle=quiet() && !take_active && net.screen!=NET_NAME && net.screen!=NET_PASS;
 #ifdef MDMA_TARGET
     idle=idle && creative_state()==CREATIVE_LIVE;
 #endif
     int save=mdma_network_service(idle);
     int state=plat_wifi_state(),audio=mdma_network_audio();
+    if((unsigned)state>NET_FAILED)state=NET_FAILED;
     uint32_t ip=state==NET_CONNECTED?plat_wifi_addr():0;
     bool refresh=false;
     if(net.screen==NET_WEB && !hub_active()){
@@ -255,6 +257,7 @@ static bool network_buttons(uint32_t b)
     if(net.screen==NET_NAME || net.screen==NET_PASS){
         bool name=net.screen==NET_NAME;
         unsigned max=name?32u:63u;
+        if(net.len>max || net.key>NET_DEL){network_clear();net.notice="INPUT RESET";return true;}
         if(net.key==NET_DEL){
             if(net.len)net.input[--net.len]=0;
         }else if(net.key==NET_DONE){

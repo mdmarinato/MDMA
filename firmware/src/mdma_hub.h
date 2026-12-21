@@ -3,7 +3,7 @@
 #include <stdint.h>
 /* HTTP is opt-in. Only the front panel can open the listener or choose a
  * preset. The phone fetches and decodes audio, never a URL on the FM-1. */
-enum { HUB_BROWSER, HUB_NIGHTRIDE, HUB_FIP, HUB_ELECTRO, HUB_STOP, HUB_BACKUP, HUB_COUNT };
+enum { HUB_BROWSER, HUB_NIGHTRIDE, HUB_FIP, HUB_ELECTRO, HUB_STOP, HUB_JAZZ, HUB_GROOVE, HUB_CHILL, HUB_RMF, HUB_DATAWAVE, HUB_BACKUP, HUB_COUNT };
 #if MDMA_NETWORK
 int hub_snapshot(uint8_t *dst,unsigned capacity);
 int hub_open(uint32_t ip);

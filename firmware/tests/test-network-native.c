@@ -24,7 +24,8 @@ int hub_active(void){return web;}
 unsigned hub_revision(void){return web;}
 int hub_open(uint32_t ip){assert(ip==0xc0000201u);web=1;return 0;}
 void hub_close(void){web=0;}
-static uint32_t plat_ms(void){return 10;}
+static uint32_t now=10;
+static uint32_t plat_ms(void){return now;}
 static uint32_t plat_lock(void){return 0;}
 static void plat_unlock(uint32_t x){(void)x;}
 static void plat_net_udp_close(uint16_t port){assert(port==49152);}
@@ -109,6 +110,14 @@ int main(void)
     for(int i=0;i<16;i++)receive_audio(NULL,1,1,packet,sizeof packet,0);
     mdma_network_mix(audio,1,2048);
     assert(audio[0]==32767 && audio[1]==-32768);
+    now+=251;
+    listen_expire(now);
+    assert(!primed && read_at==write_at && source_ip==1);
+    receive_audio(NULL,2,1,packet,sizeof packet,0);
+    assert(read_at==write_at);
+    now+=1750;
+    receive_audio(NULL,2,1,packet,sizeof packet,0);
+    assert(source_ip==2 && write_at-read_at==128);
     listen_set(0);
     uint8_t block[8192]={0};
     hub_audio(block,sizeof block);
