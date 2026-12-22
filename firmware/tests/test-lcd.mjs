@@ -159,6 +159,11 @@ if(process.env.MDMA_SESSION_ARP_SMOKE){
     const arp=area(8,5,35,9);
     assert.notDeepEqual(arp,home,'empty Sample did not open ARP inspection');
     capture('empty-sample-arp-'+mhz);
+    const blocker=area(6,215,228,20);
+    turn(2,1);level(.3);
+    assert.deepEqual(area(6,215,228,20),blocker,'knob turn lost Sample ARP blocker');
+    capture('empty-sample-arp-after-knob-'+mhz);
+    turn(2,-1);level(.3);
     tap(3); // attempts to enable ARP
     x.fm1_key(14,1);assert.equal(level(.5),0,'empty Sample ARP sounded unexpectedly');
     x.fm1_key(14,0);level(.3);

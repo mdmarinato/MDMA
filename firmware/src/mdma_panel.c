@@ -135,6 +135,7 @@ static void tempo_cancel(void)
 }
 
 static void gesture_end(void);
+static const char *session_arp_block_reason(bool sample);
 static unsigned city_turn(unsigned city, int32_t direction)
 {
     static const unsigned order[] = {0, 2, 1, 3, 4, 5, 6, 7};

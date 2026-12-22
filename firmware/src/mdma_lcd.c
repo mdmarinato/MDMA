@@ -1160,7 +1160,8 @@ static void panel_performance(bool header_only)
     panel_header("ARP",ink);
     panel_context(arp_target==ARP_VOCAL?"VOCAL":arp_target==ARP_SAMPLE?"SAMPLE":layer_label[selected_layer],ink);
     if(header_only)return;
-    const char *state=!arp_on?"DIRECT":arp_waiting()?"MIDI WAIT":
+    const bool blocked=arp_target && arp_session_blocked;
+    const char *state=blocked?"BLOCKED":!arp_on?"DIRECT":arp_waiting()?"MIDI WAIT":
         !arp_target && !panel_mix[active_city][selected_layer][MIX_VOL]?"VOLUME OFF":arp_keys?"PLAYING":"READY";
     panel_text(120,62,2,arp_on?ink:PANEL_OFF,ALIGN_CENTER,state);
     panel_arp_keys(10,70);
@@ -1185,6 +1186,9 @@ static void panel_performance(bool header_only)
     }
     if(panel_event){
         panel_hint(panel_event,ink);
+    }else if(blocked){
+        const char *reason=session_arp_block_reason(arp_target==ARP_SAMPLE);
+        panel_hint(reason?reason:"SEL TO ENABLE ARP",ink);
     }else if(perf_focus==PERF_FILL || fill_active || fill_queued){
         char fill[23]="DRUM FILL  ";
         char *unit=panel_uint(fill+11,fill_length);

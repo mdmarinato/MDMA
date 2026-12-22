@@ -29,8 +29,14 @@ static void panel_help(void)
     }else switch(page){
     case PAGE_PERF:
         title="ARP";
-        TIP("WHITE KEYS",arp_on?"HOLD A CHORD":"PLAY NOTES");
-        TIP("SEL / BLACK 11",arp_on?"PLAY DIRECT":"ENABLE ARP");
+        if(arp_target && arp_session_blocked){
+            const char *reason=session_arp_block_reason(arp_target==ARP_SAMPLE);
+            TIP("WHITE KEYS","BLOCKED");
+            TIP("SEL / BLACK 11",reason?reason:"ENABLE ARP");
+        }else{
+            TIP("WHITE KEYS",arp_on?"HOLD A CHORD":"PLAY NOTES");
+            TIP("SEL / BLACK 11",arp_on?"PLAY DIRECT":"ENABLE ARP");
+        }
         TIP("KNOBS 1 / 2","ORDER / RATE");
         if(arp_target){
             TIP("KNOB 3","OCTAVES");

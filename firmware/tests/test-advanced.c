@@ -1075,6 +1075,22 @@ static void test_capture_transport(void)
     press(BTN_ARP);assert(page==PAGE_PERF && !arp_on && arp_target==ARP_SAMPLE &&
                           !strcmp(panel_event,"CAPTURE A CHOP FIRST"));
     press(BTN_SEL);assert(!arp_on);
+    enc[ENC_KNOB1]=1;panel_scan_knobs();assert(!panel_event);
+    panel_show();fm1_ms+=120;used=0;help=0;panel_render();
+    bool blocked_label=false,blocked_reason=false;
+    for(unsigned i=0;i<used;i++){
+        blocked_label|=!strcmp(labels[i],"BLOCKED");
+        blocked_reason|=!strcmp(labels[i],"CAPTURE A CHOP FIRST");
+        assert(strcmp(labels[i],"PLAY WHITE KEYS"));
+    }
+    assert(blocked_label && blocked_reason);
+    used=0;help=1;panel_help();
+    blocked_reason=false;
+    for(unsigned i=0;i<used;i++){
+        blocked_reason|=!strcmp(labels[i],"CAPTURE A CHOP FIRST");
+        assert(strcmp(labels[i],"PLAY NOTES"));
+    }
+    assert(blocked_reason);
     press(BTN_ARP);assert(sample_list());
     page=PAGE_GLO;global_row=GLO_FACTORY_RESET;global_confirmation=GLO_FACTORY_RESET+1;
     panel_buttons((1u<<BTN_PLAY)|(1u<<BTN_SEL),0);
