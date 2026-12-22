@@ -119,7 +119,7 @@ static void panel_sample(uint16_t ink)
         hint=clear_armed?"REC AGAIN TO REPLACE":creative_bar_waiting()?"OCT- CANCEL":recording?"OCT- DISCARD RECORDING":
             ready?"REC RECORD   EDIT CLIP":"REC RECORD";
     }else{
-        if(!steps)panel_text(224,76,1,PANEL_OFF,ALIGN_RIGHT,sample_capture_loop?"NEXT TAKE: LOOP":"NEXT TAKE: CHOP");
+        if(!steps)panel_text(15,76,1,PANEL_OFF,ALIGN_LEFT,sample_capture_loop?"NEXT TAKE: LOOP":"NEXT TAKE: CHOP");
         panel_row(43,23,true,ink);
         panel_text(15,57,1,C_WHITE,ALIGN_LEFT,steps?"PATTERN":bar?"LOOP":trim?"CHOP":chaos?"LORENZ":"SOUND");
         panel_text(224,57,1,ink,ALIGN_RIGHT,steps?sample_modes[sample_pattern.mode]:

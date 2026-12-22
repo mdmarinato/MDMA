@@ -232,7 +232,8 @@ static void panel_help(void)
                 TIP("BLACK KEYS","SCENES / MUTES");
                 TIP("PLAY","TOGGLE DRUMS AND BASS");
                 TIP("REC","RECORD / CONFIRM");
-                TIP("ALGORITHM","NEXT TAKE: LOOP / CHOP");
+                TIP("SELECT","CHOP / LOOP");
+                TIP("ALGORITHM","CHANGE SELECTED STYLE");
                 if(creative_ready())TIP("EDIT","OPEN RECORDED CLIP");
             }else if(creative_bar() && sample_bank!=SAMPLE_STEPS){
                 TIP("ALGORITHM","NEXT TAKE: LOOP / CHOP");
@@ -380,6 +381,7 @@ static void panel_help(void)
             }
             if(advanced_row!=ADV_DYNAMICS)TIP("SELECT","CHOOSE 1 OF 8 LAYERS");
             if(advanced_row==ADV_FX){
+                if(sample_fx_return)TIP("FX / OCT-","BACK TO SAMPLE");
                 TIP("REC","STORE FX FOR SCENE");
                 TIP("ENV","CLEAR SCENE FX");
                 TIP("AUTO","FOLLOWS LIVE SCENE");

@@ -1,3 +1,7 @@
+# MDMA · PR #47 · teste 1.2.2
+
+[Retomar aqui](docs/rc/1.2.2.md) · [Firmware e teste físico](downloads/v1.2.2/README.md). Abaixo, histórico.
+
 # MDMA · 1.0.0
 
 **[Release](downloads/v1.0.0/README.md)** · [PR #42](https://github.com/mdmarinato/MDMA/pull/42) · [Resultados](docs/qualification.md) · [Bancada](docs/revisao-2/bancada-unica.md)

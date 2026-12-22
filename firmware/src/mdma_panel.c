@@ -70,7 +70,7 @@ static uint32_t held_seq_at;
 static unsigned advanced_row,radio_choice;
 enum { RADIO_MAIN,RADIO_KEYBOARD,RADIO_RESULTS };
 static unsigned radio_screen,radio_key,radio_len,radio_row;
-static bool advanced_detail,advanced_fx_menu;
+static bool advanced_detail,advanced_fx_menu,sample_fx_return;
 enum { RADIO_BACK_MENU,RADIO_BACK_WIFI,RADIO_BACK_LIST };
 static unsigned radio_back;
 static bool wifi_from_radio;
@@ -97,6 +97,7 @@ static unsigned advanced_menu_index(void)
 }
 static void advanced_open_menu(bool city,unsigned back)
 {
+    sample_fx_return=false;
     advanced_selected[advanced_fx_menu]=advanced_menu_rows()[advanced_menu_index()];
     advanced_fx_menu=city;
     radio_back=RADIO_BACK_MENU;
@@ -785,6 +786,9 @@ static void panel_scan_knobs(void)
             int32_t mode=fm1_enc_take(ENC_ALGORITHM);
             if(mode){
                 if(advanced_row==ADV_SAMPLER && sample_bank==SAMPLE_STEPS){sample_change_mode(mode);panel_show();}
+                else if(advanced_row==ADV_SAMPLER && sample_bank==SAMPLE_CAPTURE){
+                    if(creative_state()!=CREATIVE_CAPTURE){sample_turn(sample_capture_loop?1:0,mode);panel_show();}
+                }
                 else if(advanced_row==ADV_SAMPLER)sample_choose_format(mode);
                 else if(router_extra==1)sample_choose_playback(mode);
                 else vocal_change_mode(mode);
@@ -1238,14 +1242,20 @@ static void panel_advanced_buttons(uint32_t b)
     const bool wifi=advanced_detail && advanced_row==ADV_WIFI;
     if(b&((1u<<BTN_HOME)|(1u<<BTN_GLO))){
         if(wifi)network_close();
-        if((sample_editor() || (advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST)) && b&(1u<<BTN_HOME)){
+        if((sample_editor() || sample_fx_return || (advanced_row==ADV_RADIO && radio_back==RADIO_BACK_LIST)) && b&(1u<<BTN_HOME)){
             sample_focus=true;vocal_focus=false;
         }
         if(advanced_detail && advanced_row==ADV_RADIO && radio_screen)radio_search_close();
-        advanced_detail=false;advanced_fx_menu=false;sample_return_radio=false;radio_back=RADIO_BACK_MENU;
+        advanced_detail=false;advanced_fx_menu=false;sample_return_radio=sample_fx_return=false;radio_back=RADIO_BACK_MENU;
         page=b&(1u<<BTN_HOME)?PAGE_HOME:PAGE_GLO;
     }else if(advanced_detail && advanced_row==ADV_RADIO && radio_screen){
         radio_search_buttons(b);
+    }else if(advanced_detail && advanced_row==ADV_FX && sample_fx_return &&
+             (b==(1u<<BTN_OCT_DOWN) || b==(1u<<BTN_FX))){
+        sample_fx_return=false;
+        router_extra=1;
+        advanced_row=ADV_SAMPLER;
+        panel_event=0;
     }else if(advanced_detail && advanced_row==ADV_FX && (b==(1u<<BTN_REC) || b==(1u<<BTN_ENV))){
         volatile uint32_t *slot=&scene_fx[active_city][fx_scene()][router_layer()];
         if(b==(1u<<BTN_ENV))*slot=0;
@@ -1253,7 +1263,7 @@ static void panel_advanced_buttons(uint32_t b)
     }else if(sample_editor() && b==(1u<<BTN_FX)){
         clear_armed=false;
         if(creative_ready()){
-            sample_return_radio=false;
+            sample_fx_return=true;panel_event=0;
             router_extra=1;advanced_row=ADV_FX;
         }
     }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_REC)){

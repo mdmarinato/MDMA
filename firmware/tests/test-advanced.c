@@ -176,13 +176,30 @@ static void sample_layer(void)
     press(BTN_REC);assert(clear_armed);
     enc[ENC_KNOB3]=1;panel_scan_knobs();assert(!clear_armed && creative_input()==1);
     enc[ENC_KNOB3]=-1;panel_scan_knobs();
+    unsigned style_before=sample_chop_fx;
     unsigned gate=sample_pattern.mode;
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     assert(sample_pattern.mode==gate && sample_bank==SAMPLE_CAPTURE);
+    assert(!sample_capture_loop && sample_chop_fx==(style_before+1)%3);
+    enc[ENC_SELECT]=1;panel_scan_knobs();assert(sample_capture_loop);
+    unsigned loop_before=sample_loop_tone;
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    assert(sample_capture_loop && sample_loop_tone==(loop_before+2)%3);
     creative_mock_bar=true;
     press(BTN_EDIT);assert(sample_bank==SAMPLE_TRIM);review();
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     assert(sample_pattern.mode==gate && !sample_capture_loop);
+    for(int pass=0;pass<2;pass++){
+        press(BTN_FX);release(BTN_FX);
+        assert(advanced_detail && advanced_row==ADV_FX && router_extra==1);
+        int old=router_value(ADV_FX,0);
+        enc[ENC_KNOB1]=old? -1:1;panel_scan_knobs();
+        assert(router_value(ADV_FX,0)!=old);
+        enc[ENC_KNOB1]=old?1:-1;panel_scan_knobs();
+        press(pass?BTN_FX:BTN_OCT_DOWN);
+        if(pass)release(BTN_FX);
+        assert(sample_editor() && sample_bank==SAMPLE_TRIM);
+    }
     unsigned tone=creative_get(CREATIVE_TONE);
     enc[ENC_KNOB1+1]=-4;panel_scan_knobs();
     assert(creative_get(CREATIVE_TONE)==tone-4);

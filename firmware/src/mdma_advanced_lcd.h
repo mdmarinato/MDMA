@@ -363,7 +363,23 @@ static void panel_advanced(void)
         context=session_label;
     }
     panel_context(context,accent);
-    for(unsigned k=0;k<4;k++)
+    if(advanced_row==ADV_FX){
+        for(unsigned k=0;k<4;k++){
+            int y=44+41*k;
+            char knob[]="KNOB 1",number[5];
+            knob[5]+=(char)k;
+            unsigned value=router_value(ADV_FX,k);
+            panel_uint(number,value);
+            reader_focus(k,true);
+            panel_row(y,38,false,accent);
+            panel_text(15,y+11,1,accent,ALIGN_LEFT,knob);
+            panel_text(15,y+22,1,C_WHITE,ALIGN_LEFT,router_label(ADV_FX,k));
+            panel_text(225,y+20,2,C_WHITE,ALIGN_RIGHT,number);
+            cv_rect(14,y+27,211,5,PANEL_DIM);
+            cv_rect(14,y+27,(211*value+63)/127,5,accent);
+            reader_focus(k,false);
+        }
+    }else for(unsigned k=0;k<4;k++)
         advanced_strip(k,advanced_row==ADV_VISUAL && !k?router_name():router_label(advanced_row,k),router_value(advanced_row,k),
                        router_min(advanced_row,k),router_max(advanced_row,k),accent);
     if(advanced_row==ADV_FX){
