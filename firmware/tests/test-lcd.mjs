@@ -1303,7 +1303,12 @@ for(const skin of ['prisma','classic']){
   tap(12);
   let liveCards;
   for(const view of ['list','map','mixer']){
-    if(view!=='list'){tap(8);tap(2);}
+    if(view!=='list'){
+      tap(8);tap(2);
+      // A bank change updates the header before the bottom LCD DMA band.
+      // Observe the fully rendered bank, not a composite of FX and MIX.
+      level(.28);
+    }
     const baseline=view==='list'?204:51;
     const pulse=()=>area(138,18,41,4);
     const bank=()=>area(176,baseline-6,56,7);
