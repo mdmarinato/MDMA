@@ -1,10 +1,12 @@
-# MDMA 1.2.3 · Session EDIT and ARP
+# MDMA 1.2.3 · Session EDIT and ARP (archive)
+
+The GitHub Release was removed. The tag and verified [firmware mirror](https://raw.githubusercontent.com/mdmarinato/MDMA/37d4a5578caf488fc25040cebcd13eb5245817db/downloads/v1.2.3/mdma-1.2.3.fwsc) remain for historical reference with the [original checksum](SHA256SUMS). See [current installation and rollback guidance](../../docs/install.md).
 
 - Vocal and Sample EDIT show four numbered knobs, values and bars. ARP K4 controls gate from 5% to 95%. Direct hits retain their natural duration.
 - Capture separates format (SELECT) and style (ALGORITHM). FX opened from Sample returns with FX or OCT−.
 - SEQ navigation continues through Vocal and Sample. Dynamics identifies the shared ducking effect.
 
-[Installation and backup](https://github.com/mdmarinato/MDMA/blob/v1.2.3/docs/install.md)
+[Original installation guide (historical; release asset links no longer work)](https://github.com/mdmarinato/MDMA/blob/v1.2.3/docs/install.md)
 
 Back up cities and start at low volume. Keep the existing Sample for this test.
 
