@@ -1,12 +1,16 @@
 # USB accessibility for FM-1
 
-## USB display and voice in 0.9.9
+## USB display and voice in MDMA 1.0.0
+
+Use the [stable MDMA 1.0.0 release](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0) and a USB data cable. The [FM-1 Reader](https://charlesvestal.github.io/fm1-reader/) runs in desktop Chrome or Edge and uses Web MIDI with System Exclusive access. For the recorder, use [Live Visual](live.md) matching your firmware.
 
 [Android Big Screen](https://github.com/pfkellogg/fm1-big-screen-android) uses Big Screen v2. [FM1Mirror on iOS](https://github.com/davidpryan/FM1Mirror) requests the fm1-base display protocol. Connect one viewer at a time by USB MIDI. The mirror is read-only. Private wireless pages are hidden. The screen saver waits while Reader or a mirror is active. Host tests decoded the picture with the clients' Java and Swift code. Cables, phones and physical performance need validation.
 
 The [Vocal instrument](creative-tools.md#vocal) and the optional spoken intro use local synthesis. Reader supplies spoken navigation through the connected computer.
 
-[MDMA 0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) is the first shared test build with Reader and Big Screen. The computer provides speech and magnification. The 0.9.6 test build includes both features. [Tutorial em português](leitor-pt-BR.md). Version 0.8.5 and the earlier RC5 test build do not include these features.
+<a id="usb-display-and-voice-in-099"></a>
+
+**Previous firmware.** Reader and Big Screen were first shared in [0.8.6-rc7](../downloads/v0.8.6-rc7/README.md) and are also available in the 0.9.6 test build and [0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9). They are not available in 0.8.5 or the earlier 0.8.6-rc5 test build. See the [archived Portuguese tutorial for 0.9.6](leitor-pt-BR.md).
 
 For synchronized video and MIDI or Reader events, see [Live Visual](live.md). Close the separate Reader before connecting the recorder.
 
