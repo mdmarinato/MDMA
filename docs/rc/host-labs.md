@@ -2,7 +2,7 @@
 
 Estes incrementos rodam no computador. Não acrescentam canais, buffers,
 protocolo de transporte, aplicativo móvel ou DSP ao firmware. A imagem
-[RC2](1.0.0-rc2.md) conserva o SHA verificado; o software host é opt-in.
+[RC3](1.0.0-rc3.md) é verificada separadamente; o software host é opt-in.
 Rode `make rc-host` no checkout. Com FFmpeg instalado, rode
 `make radio-ab-loopback`; ele cria apenas um servidor de fixtures em
 127.0.0.1, sem consultar emissoras reais.

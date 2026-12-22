@@ -367,7 +367,9 @@ static void deck_link_service(void)
     }else if(!deck_link_usb_ready()){
         mdma_link_disconnect(&deck_link);
         usb_deck_cc=0;
-    }else if(!deck_link.armed)usb_deck_cc=0;
+    /* Help is an overlay, not a focus change. Do not stage CC20 while
+     * it owns the controls. A real USB loss above still locks K1. */
+    }else if(glo_held || !deck_link.armed)usb_deck_cc=0;
     else if(deck_link.pending && !usb_deck_cc && fm1_ms-usb_deck_cc_at>=12u){
         usb_deck_cc_at=fm1_ms;
         usb_deck_cc=deck_link.pending;

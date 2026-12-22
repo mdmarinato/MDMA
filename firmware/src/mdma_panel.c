@@ -595,7 +595,7 @@ static void panel_preset_only(void)
 static bool deck_link_focus(void)
 {
     return page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_USB &&
-           !safe_boot && !glo_held && !fx_held && !panel_modal();
+           !safe_boot && !fx_held && !panel_modal();
 }
 
 static void panel_scan_knobs(void)
@@ -1327,6 +1327,12 @@ static uint32_t panel_radio_chord(uint32_t b,uint32_t released)
 }
 #endif
 
+static void panel_cancel_live_fx(void)
+{
+    fx_held=fx_picker=live_ready=false;
+    gesture_end();
+}
+
 static bool panel_buttons(uint32_t b, uint32_t released)
 {
     if(preview_kit() && (qa_save_pending || queued_city<CITY_COUNT || page!=PAGE_SEQ))
@@ -1349,15 +1355,19 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         tempo_cancel();
         drum_solo=false;
         glo_at=fm1_ms;glo_held=true;glo_shortcut_used=false;
-        gesture_end();edit_held=live_ready=fx_held=fx_picker=false;
+        /* A sounding FX belongs to the held key, not to the overlay.
+         * A pending tap or bank picker must never commit under Help. */
+        if(!fx_held || !gesture_active)panel_cancel_live_fx();
+        edit_held=false;
         // Do not turn a pending tap into a bank change under Help.
         if(!audition_held)audition_buttons=0;
         rec_gesture=REC_IDLE;motion_menu=tool_menu=false;seq_held=false;
         panel_show();
     }
     if(glo_held){
-        // Preserve only an established momentary solo/mute. Deliver its
-        // key-up even though Help owns the new button presses.
+        /* Help owns new inputs, not the release of sounding gestures.
+         * Handle FX-up even when GLO-up arrived in the same scan. */
+        if(fx_held && (released&fx_key)){panel_cancel_live_fx();panel_show();}
         if(audition_buttons)audition_input(0,released);
         if(!glo_shortcut_used && !(released&glo_key)){
             const uint32_t chord=b&~glo_key;
@@ -1368,6 +1378,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
                 glo_tapped=false;
                 glo_shortcut_used=true;
                 if(!panel_modal() && !vocal_typing){
+                    panel_cancel_live_fx();
                     if(audition_buttons)audition_input(glo_key,0);
                     learn_armed=false;panel_wireless_shortcut(row);
                 }else panel_show();
@@ -1377,6 +1388,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         glo_held=false;panel_show();
         if(glo_shortcut_used){glo_shortcut_used=false;return false;}
         if(fm1_ms-glo_at>=HELP_HOLD_MS){glo_tapped=false;return false;}
+        panel_cancel_live_fx();
         if(audition_buttons)audition_input(glo_key,0);
         if(glo_tapped){
             glo_tapped=false;

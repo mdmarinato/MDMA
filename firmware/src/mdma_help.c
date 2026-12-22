@@ -18,7 +18,13 @@ static void panel_help(void)
 #define TIP(key, action) do { \
     if(count<sizeof rows/sizeof rows[0])rows[count++]=(ControlHint){key,action}; \
 } while(0)
-    switch(page){
+    if(fx_held && gesture_active){
+        title="LIVE FX";
+        TIP("FX HELD","LIVE EFFECT ACTIVE");
+        TIP("RELEASE FX","END LIVE EFFECT");
+        TIP("KNOBS","PAUSED WHILE IN HELP");
+        TIP("RELEASE GLO","RETURN TO CONTROLS");
+    }else switch(page){
     case PAGE_PERF:
         title="ARP";
         TIP("WHITE KEYS",arp_on?"HOLD A CHORD":"PLAY NOTES");
@@ -507,7 +513,7 @@ static void panel_help(void)
         panel_text(13,y+pitch/2+2,1,ink,ALIGN_LEFT,rows[i].control);
         panel_text(227,y+pitch/2+2,1,C_WHITE,ALIGN_RIGHT,rows[i].action);
     }
-    if(creative_deck() && mix_page() && !vocal_typing && !mix_calibration)
+    if(!gesture_active && creative_deck() && mix_page() && !vocal_typing && !mix_calibration)
         footer="DECK: LIST > SAMPLE > REC > K2";
     panel_hint(footer,PANEL_OFF);
 }

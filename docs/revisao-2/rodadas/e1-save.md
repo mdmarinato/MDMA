@@ -39,3 +39,5 @@ Cobertura na imagem combinada `f0557c4cf493a7baafff7b8059357ce6723df3bc78af39601
 Na branch de integração, a RC `54fce131170905c90286d061f292efaeebadce4c48da145bdf22cc814269ee4a` repetiu Vocal/SAVE e confirmação de backup em software. Ver [registro da RC](../../rc/1.0.md); os casos físicos continuam separados.
 
 Na RC2 `1cdd3492a47cdfc064c107d58d552a6728b054352b16728b14356e7f96bab905`, o reteste confirmou Vocal/SAVE, cancelamento, confirmação de backup e escrituras simuladas. Consulte a [evidência por ambiente](../../rc/1.0.0-rc2.md); sem teste físico.
+
+RC3 `3e81c370e6d28cf62e52bb5cdb27e7f9a7cebda1b1df5435fbd29a403f240c55`: reteste de Vocal/SAVE, backup e proteção da flash no painel. [Registro por ambiente](../../rc/1.0.0-rc3.md), sem aparelho.

@@ -868,6 +868,25 @@ static void map_session_layers(void)
     creative_mock_ready=false;panel_defaults();page=PAGE_HOME;
 }
 
+static void test_help_live_fx(void)
+{
+    page=PAGE_HOME;knob_bank=BANK_MIX;
+    press(BTN_FX);enc[ENC_KNOB1]=-5;panel_scan_knobs();
+    assert(fx_held && gesture_active);
+    press(BTN_GLO);fm1_ms+=HELP_HOLD_MS+1;
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;used=0;help=1;panel_help();++frames;
+        bool active=false,ends=false;
+        for(unsigned i=0;i<used;i++){
+            active|=!strcmp(labels[i],"LIVE EFFECT ACTIVE");
+            ends|=!strcmp(labels[i],"RELEASE FX");
+        }
+        assert(active && ends);
+    }
+    release(BTN_FX);release(BTN_GLO);
+    help=0;
+}
+
 static void test_deck_link(void)
 {
     assert(mdma_link_packet(MDMA_LINK_CC_UP)==0x0114bf0bu);
@@ -888,12 +907,22 @@ static void test_deck_link(void)
         panel_skin=skin;used=0;help=0;panel_advanced();assert(used);++frames;
         used=0;help=1;panel_help();assert(used);++frames;
     }
+    /* Help does not transfer K1 to local playback or emit fresh CC20. */
+    panel_buttons(1u<<BTN_GLO,0);
+    fm1_ms+=HELP_HOLD_MS+1;
+    enc[ENC_KNOB1]=50;enc[ENC_KNOB3]=-1;panel_scan_knobs();
+    assert(deck_link.armed && !deck_link.pending && mdma_usb_level==22);
+    panel_buttons(0,1u<<BTN_GLO);
+    assert(advanced_detail && advanced_row==ADV_USB && deck_link.armed);
     enc[ENC_KNOB1]=5;enc[ENC_KNOB2]=1;panel_scan_knobs();
     assert(deck_link.pending==MDMA_LINK_CC_UP && capture_source==CAP_SYNTH && mdma_usb_level==22);
     enc[ENC_KNOB1]=-3;panel_scan_knobs();
     assert(deck_link.pending==MDMA_LINK_CC_DOWN && mdma_usb_level==22);
     link_test_usb=false;enc[ENC_KNOB1]=3;panel_scan_knobs();
     assert(!deck_link.pending && !deck_link.armed && deck_link.lost && mdma_usb_level==22);
+    panel_buttons(1u<<BTN_GLO,0);fm1_ms+=HELP_HOLD_MS+1;panel_scan_knobs();
+    assert(deck_link.lost && mdma_usb_level==22);
+    panel_buttons(0,1u<<BTN_GLO);
     enc[ENC_KNOB1]=10;enc[ENC_KNOB3]=1;panel_scan_knobs();
     assert(deck_link.lost && mdma_usb_level==22 && !deck_link.pending);
     link_test_usb=true;enc[ENC_KNOB1]=10;panel_scan_knobs();
@@ -939,6 +968,7 @@ int main(void)
     assert(panel_key(0)==0);
     page=PAGE_GLO;panel_set_layers(3);assert(!panel_key(0));
     assert(panel_key(26) && !qa_ready_mask);assert(panel_key(26) && qa_ready_mask==3);
+    test_help_live_fx();
     test_deck_link();
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;
