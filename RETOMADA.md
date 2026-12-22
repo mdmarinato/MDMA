@@ -6,7 +6,7 @@ A integração incorpora a Revisão 2 do PR #41. Preserve a RC9 como referência
 
 ## Control correction · 1.2.0 (staged, not published)
 
-Public base: main `a481d366`, release v1.0.0. Work on `fix/latest-controls-1.2.0`; preserve PR #41, historical downloads and the current release manifest. The new checkpoint is [1.2.0 control correction](docs/rc/1.2.0.md). Validate the exact package before promotion; do not infer physical results from host or emulator checks.
+Public base: main `a481d366`, release v1.0.0. Work on `fix/latest-controls-1.2.0`; preserve PR #41, historical downloads and the current release manifest. The latest checkpoint is [1.2.0 layer unification](docs/rc/1.2.0-layer-unification.md); earlier observations remain in [control correction](docs/rc/1.2.0.md). Validate the exact package before promotion; do not infer physical results from host or emulator checks.
 
 ## Prompt de retomada
 
