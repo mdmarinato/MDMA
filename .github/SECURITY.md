@@ -12,6 +12,12 @@ The local Hub uses HTTP on a trusted LAN. Keep it off the public internet and en
 
 [Live Visual](../docs/live.md) needs MIDI SysEx and optionally audio input. Review recordings, timestamps, MIDI logs, markers and spoken labels before sharing them. Use only the intended FM-1 port and revoke access when done.
 
+## Automated source analysis
+
+[CodeQL C/C++ source analysis](workflows/codeql.yml) scans the repository using GitHub Actions on the default branch, pull requests, a weekly schedule and manual dispatch. It uses GitHub's no-build mode: the specialized JieLi compiler and SDK are not invoked. Inferred includes and macros can limit coverage, especially for generated tables and target-specific code. A successful scan is not a firmware build, a complete vulnerability audit or proof of correct device behavior. Keep the ordinary build, host, emulator and physical-device checks separate.
+
+Review CodeQL results in the repository's Security tab. Treat each finding as a candidate for investigation; reproduce its relevance to the actual target before changing firmware or publishing details.
+
 ## Report a security concern
 
 **[Report a vulnerability privately](https://github.com/mdmarinato/MDMA/security/advisories/new)** through GitHub. Include the firmware version, affected operation and whether you used an FM-1 or an emulator. Describe the impact and the shortest safe reproduction. Remove secrets, personal paths and identifying data.
