@@ -645,13 +645,54 @@ if(process.env.MDMA_BACKUP_DURING_PLAY_SMOKE){
   console.log('City backup review and cancel preserve playback; confirmation stops and verifies flash.');
   process.exit(0);
 }
+if(process.env.MDMA_OP11_MIX_SMOKE){
+  const lamps=()=>lights();
+  const on=id=>lamps()[id]>.04;
+  const heading=()=>area(8,4,124,16);
+  // Actual panel key IDs: OP11=39, Drum=24, Bass=27.
+  tap(24);
+  assert(on(24) && !on(27) && on(12));
+  tap(12);
+  assert(!on(24) && !on(27) && !on(12),'PLAY swapped partial transport instead of stopping');
+  tap(12);
+  assert(on(24) && on(27) && on(12));
+  tap(11);
+  tap(24);
+  assert(!on(24) && on(27),'SEQ black 5 did not mute only its lane');
+  tap(39);
+  assert(!on(39) && !on(12),'SEQ OP11 left the rhythm running');
+  tap(39);
+  assert(on(39) && on(12) && !on(24) && on(27),'OP11 did not restore mix without changing lane mutes');
+  tap(8);tap(12);tap(8);tap(8);
+  level(.4);
+  const mix=heading();capture('mix-baseline');
+  tap(3);level(.35);
+  const menu=heading();capture('mix-menu');
+  assert.notDeepEqual(menu,mix,'SEL did not open MIX.MENU');
+  for(let i=0;i<8;i++){
+    tap(1);
+    if(i<3 || i===7){
+      assert.notDeepEqual(heading(),menu,'Tool '+i+' failed to open');
+      capture('mix-tool-'+i);
+      tap(0);level(.35);
+    }
+    capture('mix-back-'+i);
+    assert.deepEqual(heading(),menu,'Tool '+i+' failed to return to MIX.MENU');
+    turn(0,1,.18);
+  }
+  tap(0);
+  assert.deepEqual(heading(),mix,'OCT- did not return to MIXER');
+  assert.equal(x.fm1_cpu1_fault(),0);
+  console.log('Physical panel key map in emulation: OP11, pair transport and all MIX.MENU return paths passed.');
+  process.exit(0);
+}
 const idleLeds=lights();
 assert(idleLeds.slice(0,14).every(n=>n>0),'Missing button backlight');
 assert(idleLeds[8]>.04 && idleLeds[15]>.04,'HOME and INTRO should be bright');
 assert(idleLeds[12]<.02 && idleLeds[13]<.02,'Unexpected PLAY or REC');
 tap(34);
 const soloLeds=lights();
-assert(soloLeds[12]>.04 && soloLeds[34]>.04,'PLAY must follow a single melodic layer');
+assert(soloLeds[12]<.02 && soloLeds[34]>.04,'PLAY should stay dark for a melodic layer alone');
 tap(34);assert(lights()[12]<.02,'PLAY remained bright after mute');
 tap(17);
 const sceneLeds=lights();

@@ -295,9 +295,9 @@ static void panel_help(void)
         }
         if(advanced_fx_menu && advanced_row==ADV_CITY_TEMPO){
             title="TEMPO";
-            TIP("KNOB1","SET CITY BPM");
-            TIP("KNOB2","GLOBAL BPM RELEASE");
-            TIP("KNOB3","GLOBAL SWING");
+            TIP("KNOB1","CITY BPM RELEASE");
+            TIP("KNOB2","SET CITY BPM");
+            TIP("KNOB3","CITY SWING");
             TIP("PRESETS","CHANGE CITY");
             TIP("OCT-","RETURN TO TOOLS");
             break;

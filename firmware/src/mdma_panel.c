@@ -127,7 +127,7 @@ static uint32_t tempo_at;
 static void panel_show(void);
 static void tempo_cancel(void)
 {
-    if(tempo_direction && !global_release){
+    if(tempo_direction && !tempo_manual[active_city]){
         groove_edits[active_city].bpm=tempo_start;
         groove_publish();
         panel_show();
@@ -844,13 +844,13 @@ static void panel_scan_knobs(void)
             }else if(advanced_row==ADV_SCENES)
                 flow_controls[k]=groove_adjust(flow_controls[k],delta,flow_low[k],flow_high[k]);
             else if(advanced_row==ADV_CITY_TEMPO){
-                if(!k){
+                if(!k)tempo_manual[active_city]^=(unsigned)delta&1;
+                else if(k==1){
                     volatile GrooveEdit *edit=&groove_edits[active_city];
                     edit->bpm=groove_adjust(edit->bpm,delta,60,240);
                     groove_publish();
-                }else if(k==1)global_release^=(unsigned)delta&1;
-                else if(k==2){
-                    global_swing=groove_adjust(global_swing,delta,0,40);
+                }else if(k==2){
+                    city_swing[active_city]=groove_adjust(city_swing[active_city],delta,0,40);
                     groove_publish();
                 }
             }else if(advanced_row==ADV_CITY_SOUND && k<SOUND_EDIT){
@@ -2182,7 +2182,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             int bpm = edit->bpm;
             if (released & (1u << button)) {
                 bpm = elapsed < 250u ? tempo_start + tempo_direction :
-                      global_release ? bpm : tempo_start;
+                      tempo_manual[active_city] ? bpm : tempo_start;
                 tempo_direction=0;
             } else if (elapsed >= 250u) {
                 const int progress = elapsed >= 3250u ? 3000 : (int)elapsed - 250;

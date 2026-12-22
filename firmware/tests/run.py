@@ -59,7 +59,8 @@ def emu_jobs(dist, image, work):
         raise SystemExit("Set EMU_DIR to the directory with fm1_web.wasm and jit.js")
     old = ROOT / "downloads/v0.5.7/mdma-0.5.7.fwsc"
     jobs = {"lcd": [["node", TESTS / "test-lcd.mjs", dist, image]],
-            "modes": [["node", TESTS / "test-modes.mjs", dist, image]]}
+            "modes": [["node", TESTS / "test-modes.mjs", dist, image]],
+            "op11-mix": [["env", "MDMA_OP11_MIX_SMOKE=1", "node", TESTS / "test-lcd.mjs", dist, image]]}
     for mode in MODES:
         for clock in ("60", "100"):
             if mode == "live":

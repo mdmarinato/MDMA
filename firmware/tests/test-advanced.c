@@ -590,13 +590,20 @@ static void switching(void)
         if(i==ADV_CITY_TEMPO){
             const unsigned other=city_turn(active_city,1);
             const unsigned other_bpm=groove_edits[other].bpm;
-            const unsigned bpm=groove_edits[active_city].bpm, release_mode=global_release, swing=global_swing;
+            const unsigned bpm=groove_edits[active_city].bpm;
+            const unsigned release_mode=tempo_manual[active_city], swing=city_swing[active_city];
+            const unsigned other_release=tempo_manual[other], other_swing=city_swing[other];
+            enc[ENC_KNOB1]=1;panel_scan_knobs();
+            assert(groove_edits[active_city].bpm==bpm && tempo_manual[active_city]!=release_mode);
+            enc[ENC_KNOB1]=-1;panel_scan_knobs();
             assert(!panel_global_heading());
             enc[ENC_KNOB1]=1;enc[ENC_KNOB2]=1;enc[ENC_KNOB3]=1;panel_scan_knobs();
             assert(groove_edits[active_city].bpm==bpm+1 && groove_edits[other].bpm==other_bpm);
-            assert(global_release!=(unsigned)release_mode && global_swing==swing+1);
+            assert(tempo_manual[active_city]!=release_mode && city_swing[active_city]==swing+1);
+            assert(tempo_manual[other]==other_release && city_swing[other]==other_swing);
+            assert((harmonic_controls>>8)==swing+1);
             enc[ENC_KNOB1]=-1;enc[ENC_KNOB2]=-1;enc[ENC_KNOB3]=-1;panel_scan_knobs();
-            assert(global_release==release_mode && global_swing==swing);
+            assert(tempo_manual[active_city]==release_mode && city_swing[active_city]==swing);
             review();press(BTN_OCT_DOWN);
             assert(!advanced_detail);
             enc[ENC_SELECT]=1;panel_scan_knobs();

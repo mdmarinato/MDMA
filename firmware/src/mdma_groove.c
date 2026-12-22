@@ -73,7 +73,8 @@ static volatile uint32_t city_voice_edit[CITY_COUNT][LAYER_COUNT];
 static volatile uint32_t city_lead_home[CITY_COUNT], city_lead_borrowed[CITY_COUNT];
 static volatile uint32_t city_ghost_time_q12[CITY_COUNT], lead_recall_serial;
 static volatile int32_t city_ghost_offset[CITY_COUNT];
-static uint8_t city_tonic[CITY_COUNT], city_major[CITY_COUNT], city_swing[CITY_COUNT] = {10, 14, 12};
+static uint8_t city_tonic[CITY_COUNT], city_major[CITY_COUNT];
+static volatile uint8_t city_swing[CITY_COUNT] = {10, 14, 12};
 /* Global performance controls override the live engine only. Legacy
  * city values stay round-trippable in projects and older firmware. */
 #ifdef MDMA_PANEL_LCD
@@ -122,7 +123,7 @@ static void groove_publish(void)
     layer_patterns = patterns;
     layer_origins_command = origins;
     harmonic_controls = city_tonic[active_city] | (uint32_t)city_major[active_city] << 4 |
-                        (uint32_t)LIVE_SETTING(global_swing,city_swing[active_city]) << 8;
+                        (uint32_t)city_swing[active_city] << 8;
     groove_command = e->bpm | (uint32_t)e->scene << 8 | (uint32_t)e->variation << 10 |
                      (uint32_t)e->drum << 13 | (uint32_t)e->bass << 20;
 }
@@ -293,6 +294,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
     const uint32_t cfg = groove_command;
 
     if (queued_city == CITY_COUNT) playing_city = active_city;
+    unsigned swing_pct=city_swing[playing_city];
     voice_edits(playing_city);
     unsigned enabled=groove_enabled;
 #if defined(MDMA_TARGET) && MDMA_NETWORK
@@ -312,8 +314,9 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
 #endif
     const bool stage=stage_enabled;
     const unsigned external = qa_source, running = qa_running;
-    const unsigned bpm = external ? qa_external_bpm : cfg & 255u;
-    const unsigned step_frames = 661500u / (bpm ? bpm : 132u);
+    const unsigned bpm = external ? qa_external_bpm :
+        playing_city==active_city ? cfg & 255u : groove_edits[playing_city].bpm;
+    unsigned step_frames = 661500u / (bpm ? bpm : 132u);
     static uint32_t consumed_ticks, seen_start;
     const uint32_t tick_goal = qa_ticks;
     if (external && seen_start != qa_start_serial) {
@@ -415,6 +418,11 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 origins = layer_origins_command;
                 if (queued_city < CITY_COUNT && playing_city != queued_city) {
                     playing_city = queued_city;
+                    swing_pct=city_swing[playing_city];
+                    if(!external){
+                        const unsigned next_bpm=groove_edits[playing_city].bpm;
+                        step_frames=661500u/(next_bpm?next_bpm:132u);
+                    }
                     ++city_switch_serial;
                 }
                 pattern_city = playing_city;
@@ -481,7 +489,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 const unsigned slot = current_scene + 4u * drum_variation;
                 step_locks(pattern_city,slot,groove_step);
                 refresh_mix=true;
-                const unsigned span=step_frames*(unsigned)(100+((groove_step&1u)?-1:1)*(int)(harmonic_controls>>8))/100u;
+                const unsigned span=step_frames*(unsigned)(100+((groove_step&1u)?-1:1)*(int)swing_pct)/100u;
                 for (unsigned lane = 0; lane < 6; ++lane) {
                     uint16_t hits = drums->hit[lane] ^ live_mask(pattern_city, lane, slot);
                     if (fill_active && lane == 1) hits |= (uint16_t)(0xffffu<<(16-fill_length));
@@ -567,7 +575,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             }
             early_lanes=0;
             const unsigned period = step_frames;
-            const unsigned swing = period * (harmonic_controls >> 8) / 100u;
+            const unsigned swing = period * swing_pct / 100u;
             groove_remaining = (groove_step & 1u) ? period - swing : period + swing;
             int reply=0;
             if (enabled & GROOVE_LEAD) {
@@ -641,7 +649,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                 if(!(hits&(1u<<groove_step)))continue;
                 if(lane==1 && !drum_muted(2) && ((pat->hit[2]^live_mask(pattern_city,2,slot))&(1u<<groove_step)))continue;
                 for(unsigned k=0;k<4;++k)drum_shape[k]=step_shapes[idx].value[k];
-                unsigned span=step_frames*(unsigned)(100+((groove_step&1u)?-1:1)*(int)(harmonic_controls>>8))/100u;
+                unsigned span=step_frames*(unsigned)(100+((groove_step&1u)?-1:1)*(int)swing_pct)/100u;
                 drum_sequence(pattern_city,slot,lane,groove_step,838+drum_shape[1]*70,span);
                 early_lanes|=1u<<lane;
             }

@@ -7,6 +7,7 @@
 - SEQ navigation continues through Vocal and Sample. Dynamics identifies the shared ducking effect.
 - OP11 toggles the mix from LIST, SEQ and ARP without overwriting drum lane mutes. PLAY/STOP controls Drums and Bass as a pair. Vocal and Sample display ON/OFF in LIST.
 - MIX.MENU uses OCT− to return to the same row. LEVELS, the Scope strip meter and Mix A/B cover all eight strips. Layer Mixer, EQ and FX can use ALGORITHM to select a strip without changing playback modes.
+- TOOLS → Tempo orders BPM Release, City BPM and Swing. All three follow the city without changing the save format. A queued city adopts its tempo and swing at the downbeat; an external clock keeps control.
 
 ## 1.2.0 · Session layers and live arpeggiation
 
