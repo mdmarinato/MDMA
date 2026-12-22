@@ -25,6 +25,55 @@ static unsigned render(int seconds,FILE *out)
     return peak;
 }
 
+static void beat_pcm(int32_t *mix,int pitched,int scheduled)
+{
+    vox=(VocalVoice){0};
+    vocal_mode=VOCAL_BEAT;
+    vocal_active=0;
+    vocal_at=0;
+    vocal_command=0;
+    vocal_step_pitch[5]=(int8_t)pitched;
+    if(scheduled)vocal_beat_schedule(1,5);
+    else vocal_word(12); /* The pre-pitch BEAT always began a word at 12. */
+    vocal_render(mix,1024);
+    assert(vox.note==12+pitched);
+}
+
+static void test_beat_pitch(void)
+{
+    int32_t neutral[2048]={0},baseline[2048]={0},raised[2048]={0},lowered[2048]={0};
+    vocal_compile("AAAAAAAA");
+    beat_pcm(baseline,0,0);
+    beat_pcm(neutral,0,1);
+    beat_pcm(raised,12,1);
+    beat_pcm(lowered,-12,1);
+    assert(!memcmp(baseline,neutral,sizeof neutral));
+    assert(memcmp(raised,neutral,sizeof neutral));
+    assert(memcmp(lowered,neutral,sizeof neutral));
+    session_mod[0][0]=127;
+    memset(raised,0,sizeof raised);
+    beat_pcm(raised,0,1);
+    assert(!memcmp(raised,neutral,sizeof neutral)); /* Sample is independent */
+    session_mod[1][0]=127;
+    memset(raised,0,sizeof raised);
+    beat_pcm(raised,0,1);
+    assert(memcmp(raised,neutral,sizeof neutral));
+    assert(vocal_env.env>0 && vocal_env.env<2048);
+    session_mod[1][0]=0;
+    session_mod[1][5]=127;
+    session_mod[1][6]=127;
+    session_mod[1][7]=64;
+    memset(raised,0,sizeof raised);
+    beat_pcm(raised,0,1);
+    for(unsigned j=64;j<2048;j++)assert(!raised[j]);
+    session_mod[1][5]=0;
+    session_mod[1][3]=127;
+    vocal_compile("A");
+    memset(raised,0,sizeof raised);
+    beat_pcm(raised,0,1);
+    assert(render(1,NULL)>0 && vocal_env.release && !vocal_active);
+}
+
 int main(int argc,char **argv)
 {
     display_load(MDMA_DISPLAY_UNSET);
@@ -76,5 +125,22 @@ int main(int argc,char **argv)
     assert(render(1,NULL)>1000 && vox.word==5);
     vocal_compile("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
     assert(strlen((const char *)vocal_score[vocal_bank])==80);
+    /* An unfinished attack must not resume after bypass, even when
+     * re-entering through the LFO rather than the envelope controls. */
+    vocal_compile("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+    vocal_mode=VOCAL_ONCE;
+    session_mod[1][0]=127;
+    vocal_send(SAY_TEXT,12);
+    int32_t scratch[256]={0};
+    for(int i=0;i<32;i++)vocal_render(scratch,128);
+    assert(vocal_env.attack && vocal_env.env<5000);
+    session_mod[1][0]=0;
+    for(int i=0;i<344;i++)vocal_render(scratch,128);
+    vocal_render(scratch,68);
+    session_mod[1][5]=1;
+    vocal_render(scratch,1);
+    assert(vocal_active && !vocal_env.attack && vocal_env.gain>=32512*32);
+    session_mod[1][5]=0;
+    test_beat_pitch();
     printf("Vocal intro peak %u, release, loop, beat and 40-character expansion passed.\n",peak);
 }

@@ -149,6 +149,24 @@ if(process.env.MDMA_GLOBAL_SMOKE){
   console.log('19 GLO rows, contextual Help return and wrap passed.');
   process.exit(0);
 }
+if(process.env.MDMA_SESSION_MOD_SMOKE){
+  const cards=()=>area(8,210,223,26);
+  turn(0,5);
+  for(const strip of ['vocal','sample']){
+    for(const [name,key,encoder] of [['env',4,2],['lfo',5,3]]){
+      tap(key);
+      const neutral=cards();
+      turn(encoder,32);
+      assert.notDeepEqual(cards(),neutral,strip+' '+name+' ignored encoder');
+      capture(strip+'-'+name);
+      turn(encoder,-32);
+      assert.deepEqual(cards(),neutral,strip+' '+name+' failed to restore');
+    }
+    turn(0,1);
+  }
+  console.log('Vocal and Sample ENV attack and LFO depth changed and restored.');
+  process.exit(0);
+}
 if(process.env.MDMA_LIST_SMOKE){
   // Bass -> Sparks -> Vocal -> empty Sample -> Drums, including reverse wrap.
   // Compare the actual controls across HOME switches, not just the titles.
@@ -159,8 +177,8 @@ if(process.env.MDMA_LIST_SMOKE){
     turn(0,1);
     const vocal=cards();
     assert.notDeepEqual(vocal,sparks,view+' missing Vocal focus');
-    tap(4);assert.notDeepEqual(cards(),vocal,view+' missing Voice SOUND');
-    tap(4);assert.deepEqual(cards(),vocal,view+' Vocal MIX return');
+    tap(6);assert.notDeepEqual(cards(),vocal,view+' missing Voice SOUND');
+    level(.36);tap(6);assert.deepEqual(cards(),vocal,view+' Vocal MIX return');
     turn(0,1);
     const sample=cards();
     assert.notDeepEqual(sample,vocal,view+' missing Sample focus');
@@ -172,8 +190,8 @@ if(process.env.MDMA_LIST_SMOKE){
     turn(0,-1);assert.deepEqual(cards(),vocal,view+' reverse to Vocal');
     turn(0,3);
   }
-  for(const skin of ['prisma','classic','fractal']){
-    if(skin!=='prisma')changeSkin();
+  for(const skin of ['fractal','prisma','classic']){
+    if(skin!=='fractal')changeSkin();
     const rows=()=>Array.from({length:8},(_,index)=>area(6,40+19*index,228,17));
     const initial=rows();
     capture(skin+'-home');
@@ -197,7 +215,11 @@ if(process.env.MDMA_SAVE_WITH_VOCAL_SMOKE){
   turn(0,-3);turn(1,1);tap(3);
   assert(level(.4)>.0005,'Vocal LOOP was not playing');
   const prior=x.fm1_flash_revision();
-  tap(9);tap(1);tap(1);level(2.3);
+  tap(9);tap(1);capture('save-review-vocal');
+  tap(0);
+  assert.equal(x.fm1_flash_revision(),prior,'Cancel wrote to flash');
+  assert(level(.4)>.0005,'Cancel stopped the Vocal LOOP');
+  tap(1);tap(1);level(2.3);
   assert(x.fm1_flash_revision()>prior && !x.fm1_flash_busy(),'Vocal blocked the save');
   assert.equal(latestSave(flashPair(x),'MGR7').sequence,1);
   assert(level(.5)<.0001,'Local Vocal did not stop for the save');
@@ -261,11 +283,63 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   turn(0,-2);
   const empty=area(6,154,228,36), title=area(8,5,35,9);
   capture('sample-empty');
+  const mode=()=>area(87,173,67,17),status=()=>area(154,173,34,17);
+  const chop=mode(),stillEmpty=status();
+  turn(1,1);assert.notDeepEqual(mode(),chop,'Sample ALGORITHM did not change the next format');
+  assert.deepEqual(status(),stillEmpty,'Choosing next format changed the take status');
+  turn(1,-1);assert.deepEqual(mode(),chop);
+  tap(6);assert.deepEqual(title,area(8,5,35,9),'First EDIT left the LIST');
+  tap(6);assert.notDeepEqual(title,area(8,5,35,9),'Second EDIT did not open Capture');
+  tap(8);assert.deepEqual(title,area(8,5,35,9));
+  detail();assert.notDeepEqual(title,area(8,5,35,9),'EDIT+FX did not open Capture');
+  tap(8);assert.deepEqual(title,area(8,5,35,9));
   tap(3);assert.notDeepEqual(title,area(8,5,35,9));capture('sample-radio');
   tap(13);const captureTitle=area(8,5,35,9);
   assert.notDeepEqual(title,captureTitle);tap(0);tap(0);
   assert.deepEqual(empty,area(6,154,228,36));capture('sample-empty-return');
-  console.log('Sample EMPTY row, direct Radio, capture and return passed.');
+  tap(13);assert.deepEqual(area(8,5,35,9),captureTitle,'REC should open Capture directly');
+  const input=()=>area(100,108,125,27), deck=()=>area(10,140,220,30);
+  const radio=input(),off=deck();
+  turn(4,1);const bluetooth=input();assert.notDeepEqual(bluetooth,radio);
+  turn(5,1);assert.notDeepEqual(deck(),off);assert.deepEqual(input(),bluetooth);
+  capture('sample-bluetooth-deck');
+  turn(4,1);assert.notDeepEqual(input(),bluetooth);assert.notDeepEqual(input(),radio);
+  turn(5,-1);assert.deepEqual(deck(),off);capture('sample-usb');
+  turn(4,-1);turn(4,-1);assert.deepEqual(input(),radio);
+  tap(12);assert(lights()[12]>.04,'PLAY in Capture did not start the groove');
+  tap(24);  // black 5: drums, with Capture still open
+  assert(lights()[24]<.02 && lights()[12]>.04,'Black drum key did not toggle in Capture');
+  tap(24);tap(12);assert(lights()[12]<.02,'PLAY in Capture did not stop drums/bass');
+  tap(8);assert.deepEqual(empty,area(6,154,228,36));
+  tap(6); // SOUND can be adjusted before the first recording.
+  const levelCard=()=>area(8,210,55,26);
+  const original=levelCard();
+  turn(2,-40);
+  assert.notDeepEqual(levelCard(),original,'Empty SAMPLE ignored SOUND level');
+  capture('sample-sound');
+  x.fm1_key(7,1);level(.7);capture('sample-sound-help');
+  x.fm1_key(7,0);level(.3);tap(6);
+
+  // Start the groove on a synth strip, then move the deck to Bluetooth
+  // with no receiver. HOME must keep the balance and its visible warning.
+  tap(12);
+  assert(level(.5)>.001,'Missing local mix before DECK');
+  const context=()=>area(63,25,64,11);
+  const ordinary=context();
+  tap(13);turn(5,101,1.4);tap(8);level(.3);
+  const warning=context();
+  assert.notDeepEqual(warning,ordinary,'Missing DECK context');
+  for(const view of ['list','map','mixer']){
+    assert.equal(level(.5),0,'HOME changed DECK balance in '+view);
+    assert.deepEqual(context(),warning,'Missing DECK context in '+view);
+    capture('deck-'+view);
+    tap(8);
+  }
+  tap(13);turn(5,-101,1.4);
+  assert(level(.5)>.001,'DECK OFF failed to restore the local mix');
+  tap(8);level(.3);
+  assert.deepEqual(context(),ordinary,'Stale DECK context');
+  console.log('SAMPLE input, SOUND, DECK routing, warning and recovery passed.');
   process.exit(0);
 }
 if(process.env.MDMA_VOCAL_SEQ_SMOKE){
@@ -286,6 +360,12 @@ if(process.env.MDMA_VOCAL_SEQ_SMOKE){
   const locked=grid();tap(1);assert.deepEqual(grid(),locked);
   turn(1,2);
   const first=grid();turn(0,1);tap(1);assert.notDeepEqual(grid(),first);
+  tap(10);
+  const arp=box(42,166);assert.notDeepEqual(arp,once,'Vocal SEQ did not open ARP');
+  x.fm1_key(14,1);
+  assert(level(.6)>.0005,'Vocal ARP did not generate audible words');
+  x.fm1_key(14,0);level(.4);
+  tap(10);assert.notDeepEqual(box(42,166),arp,'ARP did not return to Vocal SEQ');
   tap(11);assert.notDeepEqual(box(42,166),once);
   console.log('Vocal SEQ entry, read-only PUNCH, BEAT hit editing and return passed.');
   process.exit(0);
@@ -315,13 +395,16 @@ if(process.env.MDMA_MASTER_FX_SMOKE){
 if(process.env.MDMA_DISPLAY_SMOKE){
   // The 15-pixel mark follows INTRO and repeats on the selected BASS row.
   const mark=()=>area(92,5,15,16);
+  const factory=mark();
+  assert(factory.some(Boolean) && new Set(factory).size!==4,'Fresh boot did not show Fractal');
+  changeSkin();
   const prism=mark();
   assert(!prism.includes(0xffff) && new Set(prism).size===4,'Missing three prism waves');
   assert.equal(pixel(92,5),0,'Unexpected prism triangle');
   assert(pixel(106,5) && pixel(106,20),'Prism waves must reach Fractal bounds');
   assert.equal(pixel(66,63),0,'Missing prism wave on the selected strip');
   turn(0,-3);capture('vocal');
-  tap(6);capture('vocal-editor');
+  tap(6);tap(6);capture('vocal-editor');
   tap(13);tap(1);turn(0,1);tap(1);capture('vocal-ab');
   x.fm1_key(3,1);assert(level(.10)>.0001,'Applying text did not play the phrase');
   x.fm1_key(3,0);level(.8);assert(level(.2)<.0001);
@@ -385,6 +468,66 @@ function lights(){
   x.fm1_leds();level(.2);
   return Array.from(new Float32Array(x.memory.buffer,x.fm1_leds(),41));
 }
+if(process.env.MDMA_CLOCK_LOSS_SMOKE){
+  // UART MIDI is the TRS input, not USB. Select TRS from GLO > CLOCK.
+  tap(7);turn(1,-1);tap(7);
+  const pulse=()=>{x.fm1_midi(0xf8);level(.021)};
+  function pulses(){for(let i=0;i<24;i++)pulse()}
+  assert(lights()[12]<.02,'Selecting TRS started playback');
+  pulses();assert(lights()[12]<.02,'Clock pulses started playback without START');
+  x.fm1_midi(0xfa);pulses();
+  assert(lights()[12]>.04,'TRS START did not start playback');
+  // Observe before and after the watchdog without assuming that an
+  // audio sample window and the emulated timer advance at the same rate.
+  const lastPulse=x.fm1_ms();
+  level(.06);assert(lights()[12]>.04,'Transport stopped before 500 ms');
+  assert(x.fm1_ms()-lastPulse<475,'Early observation window exceeded');
+  level(.25);assert(lights()[12]<.02,'Transport did not stop after losing TRS clock');
+  pulses();assert(lights()[12]<.02,'Bare F8 restarted transport after loss');
+  x.fm1_midi(0xfb);pulses();
+  assert(lights()[12]>.04,'Explicit CONTINUE did not restart transport');
+  x.fm1_midi(0xfc);pulses();
+  assert(lights()[12]<.02,'Explicit STOP did not hold with ongoing clock');
+  assert(lights()[13]<.02,'Clock actions armed REC');
+  console.log('TRS pulses, timeout, bare F8, explicit CONTINUE/STOP and REC isolation passed.');
+  process.exit(0);
+}
+if(process.env.MDMA_MIDI_RELEASE_SMOKE){
+  function midi(...bytes){for(const b of bytes)x.fm1_midi(b);level(.08)}
+  level(3.8);
+  const idle=level(.2);
+  midi(0x91,48,105);
+  const held=level(.5);
+  midi(0xb2,123,0);
+  const wrong=level(.35);
+  midi(0xb1,123,0);
+  level(.8);
+  const cleared=level(.25);
+  midi(0x81,48,0);
+  level(.8);
+  const noteOff=level(.25);
+  console.log(JSON.stringify({idle,held,wrong,cleared,noteOff}));
+  assert(held>idle+.003,'held bass note is not distinguishable from idle');
+  assert(wrong>held*.5,'wrong channel released bass prematurely');
+  assert(noteOff<held*.05,'explicit Note Off did not release bass');
+  assert(cleared<held*.05,'CC123 failed to release held bass');
+  process.exit(0);
+}
+if(process.env.MDMA_BACKUP_DURING_PLAY_SMOKE){
+  tap(12);
+  assert(lights()[12]>.04,'Transport failed to start');
+  tap(9);turn(0,1);tap(1);capture('city-backup-review-playing');
+  assert(lights()[12]>.04,'Review stopped playback');
+  const prior=x.fm1_flash_revision();
+  tap(0);
+  assert(x.fm1_flash_revision()===prior && lights()[12]>.04,'Cancel stopped playback or wrote flash');
+  tap(1);tap(1);level(2.3);
+  assert(lights()[12]<.02,'Confirmed backup left playback active');
+  assert(x.fm1_flash_revision()>prior && !x.fm1_flash_busy(),'Backup did not finish');
+  assert.equal(latestSave(flashPair(x,2),'MGR7',2).sequence,1);
+  console.log('City backup review and cancel preserve playback; confirmation stops and verifies flash.');
+  process.exit(0);
+}
 const idleLeds=lights();
 assert(idleLeds.slice(0,14).every(n=>n>0),'Missing button backlight');
 assert(idleLeds[8]>.04 && idleLeds[15]>.04,'HOME and INTRO should be bright');
@@ -406,6 +549,7 @@ assert.deepEqual(box(0,238),initialHome,'Splash returned after GLO');
 console.log('Animated boot, silent exit and early GLO input passed.');
 // Compare all six rows. Scene variations use different base patterns, so
 // copying XOR masks alone would fail to reproduce these cells.
+changeSkin();
 for (const skin of ['prisma', 'classic']) {
   if (skin === 'classic') changeSkin();
   tap(11); tap(14);
@@ -740,7 +884,7 @@ shortEdit();
 assert.deepEqual(box(0,21),homeTitle,'Second EDIT press did not return to HOME');
 
 // Run identical gestures through the real panel scanner and the audio ISR.
-boot();level(2);tap(24);
+boot();level(2);changeSkin();tap(24);
 for(const skin of ['prisma','classic']){
   const header=area(8,3,128,19);
   capture(skin+'-list');
@@ -767,7 +911,7 @@ console.log('Prisma and Classic passed live skin changes, mute, solo, custom sub
 // Use the same menu tour and compare the readouts across display skins.
 const readings = new Map();
 for (const skin of ['prisma', 'classic']) {
-  boot(); level(1.8);
+  boot(); level(1.8);changeSkin();
   if (skin==='classic') changeSkin();
   const shot = name => capture(skin+'-'+name);
   const reading = (name,left,top,width,height) => {

@@ -9,11 +9,8 @@ from run import BUILD, FW, MODES
 
 
 def read_report():
-    manifest = FW / "preview.sha256"
-    if not manifest.exists():
-        manifest = FW / "candidate.sha256"
-    if not manifest.exists():
-        manifest = FW / "release.sha256"
+    manifest = next(FW / file for file in ("development.sha256", "preview.sha256",
+                                                  "candidate.sha256", "release.sha256") if (FW / file).is_file())
     sha, name = manifest.read_text().split()
     report = BUILD / "bench/results.json"
     if not report.is_file():

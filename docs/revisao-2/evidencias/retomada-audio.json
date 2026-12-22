@@ -1,0 +1,87 @@
+{
+  "checkpoint": "3815f13",
+  "reference": "809e9abe3c693ed212421690516e38e0e8e6077f9c9fc5b93fdb136b522c2b5e",
+  "sha256": "a40333f6146348cc89e78d69f5fb5fde914c8eaa376a2611373a98a3e8808e22",
+  "regions": {
+    "Application": {
+      "bytes": 496552,
+      "limit": 581564
+    },
+    "RAM code and Loop buffer": {
+      "bytes": 23856,
+      "limit": 24576
+    },
+    "Data and BSS": {
+      "bytes": 95752,
+      "limit": 98304
+    },
+    "Pool": {
+      "bytes": 298436,
+      "limit": 344064
+    }
+  },
+  "emulator": {
+    "jit.js": "0ed468667f668f3c471038ce6ba5cb4ac10bff51cb05b3b459552210e5d531d1",
+    "fm1_web.wasm": "46a47ec952a75825e5f1aac87e8f9b3a2e30fdfcaa94f15debdd8a130398eddb"
+  },
+  "measurements": {
+    "60": {
+      "stress": {
+        "label": "stress",
+        "budgetUs": 5802.666666666667,
+        "maxUs": 4795.541666666667,
+        "marginPercent": 17.36,
+        "blocks": 6891,
+        "editing": 0,
+        "overruns": 0
+      },
+      "exact": [
+        {
+          "scenario": "play",
+          "clockMHz": 60,
+          "frames": 352768,
+          "identical": true,
+          "firstChangedFrame": null,
+          "rmsDeltaDb": 0
+        },
+        {
+          "scenario": "six",
+          "clockMHz": 60,
+          "frames": 352768,
+          "identical": true,
+          "firstChangedFrame": null,
+          "rmsDeltaDb": 0
+        }
+      ]
+    },
+    "100": {
+      "stress": {
+        "label": "stress",
+        "budgetUs": 5802.666666666667,
+        "maxUs": 3383.75,
+        "marginPercent": 41.69,
+        "blocks": 6891,
+        "editing": 0,
+        "overruns": 0
+      },
+      "exact": [
+        {
+          "scenario": "play",
+          "clockMHz": 100,
+          "frames": 352768,
+          "identical": true,
+          "firstChangedFrame": null,
+          "rmsDeltaDb": 0
+        },
+        {
+          "scenario": "six",
+          "clockMHz": 100,
+          "frames": 352768,
+          "identical": true,
+          "firstChangedFrame": null,
+          "rmsDeltaDb": 0
+        }
+      ]
+    }
+  }
+}

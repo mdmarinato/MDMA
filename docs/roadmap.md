@@ -1,13 +1,26 @@
 # Roadmap
 
-## MDMA 0.9.9 test priorities
+[RETOMADA · fila atual, skills e próxima rodada](../RETOMADA.md) · `make resume`
+
+## MDMA 1.0.0 device priorities
+
+1. Start with a backup, the [release digest](../firmware/release.sha256) and the [device checklist](hardware.md). Record revision, source, cable, clock and observed behavior. The release still needs physical qualification.
+2. Interrupt replacement takes in WAIT, during recording and at READY. Check recovery, spoken feedback and local control. Test each source separately before combining routes.
+3. Compare Vocal and Sample envelopes and tremolo under load, then return to neutral and check for level jumps. Test the [MIDI adapter](rc/deck-link.md) with a monitor before connecting MDJ or FM Sampler.
+4. Check USB restore on a spare set and measure stack use, timing and battery behavior on the FM-1. Keep previously verified packages and exports for rollback.
+
+## Revision 2 · PR 41
+
+Follow the [capture audit](revisao-2/auditoria-native.md). Test recovery and speech, then source isolation and balance. Measure stack and timing before adding history. See [E0–E8](revisao-2/README.md#quadro-de-trabalho).
+
+## Archived MDMA 0.9.9 test priorities
 
 1. Run the [short device checklist](hardware.md) on a backed-up FM-1. Confirm speech intelligibility and distinguish the boot click from the generated phrase with Silent Startup.
 2. Exercise Sample, Vocal, MIDI Monitor and all three skins during playback. Retest the Radio crash and reconnection with a local file before the live stations.
 3. Follow the [AC791N engineering notes](ac791n.md). Measure actual sample clock drift, tail latency and stack use before considering an FFT analyzer or accelerator work. Preserve the existing pin and flash layouts.
 4. Keep the official 0.8.5 available until hardware sign-off and a separate release decision.
 
-## Hardware follow-up for 0.9.9
+## Archived hardware follow-up for 0.9.9
 
 1. Retest the RC5 and RC7 Radio crashes with the [device checklist](hardware.md). Check both wireless startup paths and the GLO shortcut and panel lights. Start with a local file, then a live station, then a groove. Record any fault codes. Repeat MIDI Learn and the Wi-Fi keyboard, which had separate reset reports on RC2.
 2. Verify each [native section](advanced.md#sections) on the device. Track missing functions separately from features awaiting physical tests. Recheck memory and audio deadlines under load.

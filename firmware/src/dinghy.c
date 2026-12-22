@@ -12,7 +12,9 @@ static void access_drain(void);
 #define MDMA_TARGET
 #include "mdma_capture.h"
 #include "mdma_bluetooth_tx.h"
-#define CV_MAX (240u * 240u)
+/* Three RGB565 bands aligned to both 40-row DMA and 16-row mirror tiles. */
+#define MDMA_BAND_ROWS 80u
+#define CV_MAX (240u * MDMA_BAND_ROWS)
 #endif
 #include "platform.c"
 #include "mdma_ble.h"
@@ -247,12 +249,39 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
     }
 }
 
+/* A confirmed end of the USB session is not a MIDI message. Preserve
+ * manual, TRS and BLE ownership, and never resume an external clock by F8. */
+#ifdef MDMA_PANEL_LCD
+static void deck_link_usb_lost(void);
+#endif
+static void midi_usb_session_lost(void)
+{
+#ifdef MDMA_PANEL_LCD
+    deck_link_usb_lost();
+#endif
+    key_release_midi_channels(1,16);
+    if(voice.source>=1 && voice.source<=16)voice.gate=false;
+    monitor_message(1,0xff,0,0,fm1_ms);
+    if(qa_source==1){
+        if(qa_running)qa_running=groove_enabled=0;
+        qa_clock_seen=false;
+        qa_clock_count=qa_beat_count=0;
+    }
+}
+
 static void midi_in(void)
 {
     uint8_t st, d1, d2;
     int src;
     while ((src = midi_get(&st, &d1, &d2)) != 0 ||
            (src = mdma_ble_get(&st, &d1, &d2)) != 0) { /* USB, TRS, BLE */
+#ifdef MDMA_PANEL_LCD
+        if(src==USB_MIDI_SESSION_END){
+            midi_usb_session_lost();
+            panel_show();
+            continue;
+        }
+#endif
         uint32_t ty = st & 0xF0u;
         monitor_message(src,st,d1,d2,fm1_ms);
         if(st<128 || (st<240 && (d1>127 || ((ty!=0xc0 && ty!=0xd0) && d2>127))))continue;
@@ -275,6 +304,10 @@ static void midi_in(void)
         if (set.ch && (st & 15u) != set.ch - 1u) continue;      /* not our channel */
         const unsigned source = 1u + ((unsigned)src - 1u) * 16u + (st & 15u);
         #ifdef MDMA_PANEL_LCD
+        if(ty==0xB0u && d1==123 && (st&15u)<6){
+            key_release_midi_channel(source);
+            continue;
+        }
         #if MDMA_NETWORK
         if((ty==0x90u || ty==0x80u) && (st&15u)==6 && !qa_save_pending &&
            creative_midi_chop(d1,ty==0x90u?d2:0)){
@@ -283,7 +316,7 @@ static void midi_in(void)
         }
         #endif
         if((ty==0x90u||ty==0x80u) && (st&15u)<6){
-            const unsigned id=(source<<8)+d1;
+            const unsigned id=midi_key_id(source,d1);
             if(ty==0x90u&&d2&&!qa_save_pending){
                 const unsigned inc=INC_C9[d1%12u]>>(10u-d1/12u);
                 key_press_velocity(id,st&15u,d1,tuned_inc(inc,d1),d2);midi_src=(uint32_t)src;
@@ -315,6 +348,35 @@ static void app_idle(void)
 #ifdef MDMA_PANEL_LCD
 #include "mdma_save_probe.c"
 #include "mdma_panel.c"
+static void deck_link_usb_lost(void)
+{
+    mdma_link_disconnect(&deck_link);
+}
+static bool deck_link_usb_ready(void)
+{
+    return usb.up && usb.config && !usb.suspended;
+}
+
+/* Send only after button edges and USB-loss events were handled. */
+static void deck_link_service(void)
+{
+    uint32_t flags=irq_save();
+    if(!deck_link_focus() || qa_save_pending){
+        mdma_link_disarm(&deck_link);
+        usb_deck_cc=0;
+    }else if(!deck_link_usb_ready()){
+        mdma_link_disconnect(&deck_link);
+        usb_deck_cc=0;
+    /* Help is an overlay, not a focus change. Do not stage CC20 while
+     * it owns the controls. A real USB loss above still locks K1. */
+    }else if(glo_held || !deck_link.armed)usb_deck_cc=0;
+    else if(deck_link.pending && !usb_deck_cc && fm1_ms-usb_deck_cc_at>=12u){
+        usb_deck_cc_at=fm1_ms;
+        usb_deck_cc=deck_link.pending;
+    }
+    deck_link.pending=0;
+    irq_restore(flags);
+}
 #include "mdma_backup.c"
 #include "mdma_splash.c"
 #include "mdma_saver.h"
@@ -460,7 +522,7 @@ static void app_main(void)
             if(touched)splash=false;
             /* The knob scan precedes the button edges. Treat EDIT and a
              * detent sampled together before routing either one. */
-            if(!vocal_list() && !sample_list() && mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
+            if(!vocal_typing && mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
             static bool fx_down;
             if(!vocal_typing && !fx_down && (fm1_in.buttons&(1u<<BTN_FX)) &&
                !(fm1_in.buttons&(1u<<BTN_GLO)))panel_begin_fx();
@@ -590,6 +652,7 @@ static void app_main(void)
 #endif
         midi_in();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
+        deck_link_service();
         save_probe_poll(save_requested);
         groove_autosave();
         stage_enabled=page==PAGE_STAGE;
@@ -642,8 +705,9 @@ static void app_main(void)
         static const uint8_t scene_keys[] = {1,3,5,8};
         static const uint8_t layer_keys[] = {10,13,15,17,20,22};
         const bool drum_page=(page==PAGE_SEQ && !seq_layer) || (page==PAGE_LAB && lab_tab==LAB_GROUPS);
-        fm1_led_key(KEY_LED(25), drum_page?!drum_mutes:qa_ready_mask != 0);
-        if(page==PAGE_PERF)fm1_led_key(KEY_LED(25),arp_on);
+        fm1_led_key(KEY_LED(25), drum_page?!drum_mutes:qa_ready_mask ||
+            (!mdma_session_muted && (vocal_active || vocal_beat_on || creative_playing(creative_state()))));
+        if(page==PAGE_PERF && !arp_target)fm1_led_key(KEY_LED(25),arp_on);
         fm1_led_key(KEY_LED(scene_keys[panel_scene()]),1);
         for (unsigned i = 0; i < LAYER_COUNT; ++i)
             fm1_led_key(KEY_LED(layer_keys[i]), drum_page?!drum_muted(i):(qa_ready_mask >> layer_order[i]) & 1u);

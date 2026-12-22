@@ -45,8 +45,19 @@ int mdma_network_audio(void){return listening;}
 int mdma_network_listen(void){listen_set(!listening);return 0;}
 void mdma_network_start(void){starts++;radio=NET_START;}
 void mdma_network_disconnect(void){listen_set(0);if(radio==NET_CONNECTED)radio=NET_READY;}
+static unsigned scan_fixture, scan_reads;
 int mdma_network_found(int i,char *s)
 {
+    if(scan_fixture){
+        ++scan_reads;
+        assert(i>=0 && i<12);
+        if(i==0 || i==3){memset(s,'X',32);s[32]='!';return 1;}
+        if(i==1){strcpy(s,"ignored");return 0;} /* rejected by driver */
+        if(i==2){strcpy(s,"kept");return 1;} /* saved duplicate */
+        if(scan_fixture==2 && i==5)return -1; /* end of scan */
+        snprintf(s,33,"ap-%d",i);
+        return 1;
+    }
     if(i>1)return -1;
     strcpy(s,"example");
     return 1;
@@ -72,8 +83,71 @@ void plat_wifi_forget(int i){assert(i==0);saved=0;}
 void plat_wifi_on(int on){assert(!on);radio=NET_OFF;}
 static void accept(void){assert(network_buttons(1u<<BTN_OCT_UP));}
 static bool back(void){return network_buttons(1u<<BTN_OCT_DOWN);}
+/* Compare the physical ring against a linear stream. Vary packet alignment,
+ * cross both counter and slot boundaries and verify every interpolated frame. */
+static void test_stereo_stream(void)
+{
+    static Frame source[2048*32];
+    uint8_t wire[8193];
+    uint32_t pos=0, frac=0;
+    read_at=write_at=UINT32_MAX-3200;
+    for(unsigned k=0;k<32;k++){
+        for(unsigned j=0;j<2048;j++){
+            unsigned i=k*2048+j;
+            source[i]=(Frame){(int16_t)(i*701u),(int16_t)(i*131u+123u)};
+        }
+        memcpy(wire+1,source+2048*k,8192);
+        hub_audio(wire+1,8192);
+        if(k<2)continue;
+        for(unsigned q=0;q<8;q++){
+            int32_t out[512]={0};
+            int correction=((int)((k+1)*2048-pos)-4096)/4;
+            if(correction>256)correction=256;
+            if(correction< -256)correction= -256;
+            mdma_network_mix(out,256,4096);
+            for(unsigned j=0;j<256;j++){
+                Frame a=source[pos],b=source[pos+1];
+                int f=frac>>2;
+                assert(out[2*j]==a.l+((b.l-a.l)*f>>14));
+                assert(out[2*j+1]==a.r+((b.r-a.r)*f>>14));
+                frac+=65510+correction;
+                pos+=frac>>16;
+                frac&=65535;
+            }
+        }
+    }
+    hub_audio(0,0);
+}
+static void scan_result_boundaries(void)
+{
+    scan_fixture=1;
+    scan_reads=0;
+    network_refresh();
+    assert(scan_reads==12 && net.count==10);
+    assert(!strcmp(net.items[0].ssid,"kept") && net.items[0].slot==0);
+    assert(strlen(net.items[1].ssid)==32 && net.items[1].ssid[31]=='X' &&
+           net.items[1].ssid[32]==0 && net.items[1].slot==-1);
+    assert(!strcmp(net.items[2].ssid,"ap-4"));
+    assert(!strcmp(net.items[9].ssid,"ap-11"));
+
+    scan_fixture=2;
+    net.active=1;
+    scan_reads=0;
+    net.scan=2;
+    net.sweep=scans;
+    radio=NET_FAILED;
+    network_poll();
+    assert(!net.scan && net.state==NET_FAILED && scan_reads==6 && net.count==3);
+    assert(!strcmp(net.items[2].ssid,"ap-4"));
+
+    scan_fixture=0;
+    radio=NET_OFF;
+    memset(&net,0,sizeof net);
+}
+
 int main(void)
 {
+    scan_result_boundaries();
     network_enter();
     safe_boot=1;accept();assert(!starts);
     safe_boot=0;bt=2;accept();assert(!starts && !net.active && !strcmp(net.notice,"RADIO POWER CHECK FAILED"));
@@ -119,6 +193,30 @@ int main(void)
     for(int i=0;i<16;i++)receive_audio(NULL,1,1,packet,sizeof packet,0);
     mdma_network_mix(audio,1,2048);
     assert(audio[0]==32767 && audio[1]==-32768);
+    /* UDP can refill between callbacks. The final frame is still valid
+     * until the mixer actually runs short of interpolation input. */
+    for(unsigned i=0;i<START_FRAMES+32 && write_at-read_at>1;i++){
+        int32_t pair[2]={0};
+        mdma_network_mix(pair,1,4096);
+        assert(pair[0]==32767 && pair[1]==-32768);
+    }
+    assert(primed && write_at-read_at==1);
+    /* A new browser title resets HTTP, never an active UDP tail. */
+    hub_audio(0,0);
+    assert(listening==1 && source_ip==1 && primed && write_at-read_at==1);
+    uint8_t silence[512]={0};
+    receive_audio(NULL,1,1,silence,4,0);
+    int f=phase>>2;
+    int32_t edge[2]={0};
+    mdma_network_mix(edge,1,4096);
+    assert(edge[0]==32767+((-32767*f)>>14) && edge[1]==-32768+2*f);
+    int32_t gap[8]={0};
+    mdma_network_mix(gap,4,4096);
+    assert(!primed && write_at==read_at);
+    for(int i=0;i<16;i++)receive_audio(NULL,1,1,packet,sizeof packet,0);
+    int32_t resumed[2]={0};
+    mdma_network_mix(resumed,1,4096);
+    assert(resumed[0]==32767 && resumed[1]==-32768);
     now+=251;
     listen_expire(now);
     assert(!primed && read_at==write_at && source_ip==1);
@@ -139,9 +237,62 @@ int main(void)
     mdma_network_mix(audio,1,2048);
     assert(primed && write_at-read_at==4096);
     hub_audio(0,0);assert(!listening && write_at==read_at);
+    /* Verify the TITLE reset at the actual mixer, over nonzero local PCM.
+     * The TCP test owns the TITLE/authentication-to-reset ordering. */
+    memset(block,0x11,sizeof block);
+    hub_audio(block,sizeof block);hub_audio(block,sizeof block);
+    int32_t mix_before[512]={0};
+    mdma_network_mix(mix_before,256,4096);
+    assert(mix_before[0]==0x1111 && write_at!=read_at);
+    hub_audio(0,0);
+    int32_t bed[2]={123,-123};
+    memset(block,0x22,sizeof block);
+    hub_audio(block,sizeof block);
+    mdma_network_mix(bed,1,4096);
+    assert(!primed && bed[0]==123 && bed[1]==-123);
+    hub_audio(block,sizeof block);
+    mdma_network_mix(bed,1,4096);
+    assert(primed && bed[0]==123+0x2222 && bed[1]==-123+0x2222);
+    hub_audio(0,0);
+    /* Starve a primed stream, then restart without an explicit stop.
+     * Preserve a one-frame startup packet but discard the old interpolation tail. */
+    memset(block,0x33,sizeof block);
+    hub_audio(block,sizeof block);
+    hub_audio(block,sizeof block);
+    for(unsigned i=0;i<17;i++){
+        int32_t out[512]={0};
+        mdma_network_mix(out,256,4096);
+        if(!i)assert(out[0]==0x3333 && out[1]==0x3333);
+    }
+    assert(!primed);
+    hub_audio(packet,4);
+    int32_t fresh[2]={0};
+    mdma_network_mix(fresh,1,4096);
+    assert(!primed && !fresh[0] && !fresh[1]);
+    memset(block,0,sizeof block);
+    hub_audio(block,sizeof block);
+    hub_audio(block,sizeof block-4);
+    mdma_network_mix(fresh,1,4096);
+    assert(primed && fresh[0]==32767 && fresh[1]==-32768);
+    hub_audio(0,0);
     /* Exercise wraparound, underflow, a stalled DAC and stop/start during
      * a long HTTP stream at the FM-1 256-frame quantum. */
     read_at=write_at=UINT32_MAX-1000;
+    for(unsigned k=0;k<sizeof block;k+=sizeof packet)memcpy(block+k,packet,sizeof packet);
+    /* Six contiguous HTTP blocks survive a burst even across counter wrap.
+     * A seventh must leave every unread sample intact. */
+    for(unsigned k=0;k<7;k++){
+        for(unsigned i=0;i<sizeof block;i+=4)block[i]=k;
+        hub_audio(block,sizeof block);
+    }
+    assert(write_at-read_at==6*2048);
+    for(unsigned i=0;i<6*2048;i++){
+        int32_t out[2]={0};
+        mdma_network_mix(out,1,4096);
+        if(i<6*2048-64)assert(primed);
+        if(i%2048==1024)assert(out[0]==32512+(int)(i/2048) && out[1]==-32768);
+    }
+    hub_audio(0,0);
     for(unsigned k=0;k<sizeof block;k+=sizeof packet)memcpy(block+k,packet,sizeof packet);
     unsigned played=0;
     for(unsigned t=0;t<2048;t++){
@@ -158,6 +309,7 @@ int main(void)
     }
     assert(played>14500);
     hub_audio(0,0);assert(!primed && !listening && write_at==read_at);
+    test_stereo_stream();
     network_enter();network_turn(5);accept();assert(net.screen==NET_ACTION);
     network_turn(2);accept();assert(net.screen==NET_FORGET);
     assert(back() && saved && net.screen==NET_ACTION);

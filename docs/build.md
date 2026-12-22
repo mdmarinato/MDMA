@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run the commands from the repository root. The [0.9.9 preview](../firmware/preview.sha256) takes precedence for local builds. The public [test manifest](../firmware/candidate.sha256) identifies [MDMA 0.9.6](../downloads/v0.9.6/README.md). Run `make verify` on Linux to check the repository, rebuild the firmware, compare its digest and run the host tests.
+Run commands from the repository root. The [1.0.0 release manifest](../firmware/release.sha256) identifies the official build. Historical manifests in [firmware/history](../firmware/history/) are excluded from selection. For development builds, the first existing manifest wins in this order — development, preview, candidate, release. Run `make verify` on Linux to check the repository, reproduce the image and run the host suite.
 
 ## Unified instrument
 
@@ -22,7 +22,7 @@ Run `make resume` first. It prints the latest local commit, the release digest a
 | Editor only | `make quick TESTS="cities export"` and the [browser checks](#run-the-tests) |
 | Documentation | `make check` |
 
-The quick suites use unoptimized host builds. Run `make test` for the host suite. Build the preview with `make build`. This does not replace the public release manifest. The verification and benchmark commands below require source and manifests for the same build. Use the [release manifest](../firmware/release.sha256) and corresponding tag for the published package. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
+The quick suites use unoptimized host builds. Run `make test` for the host suite. Build the active image with `make build`. This does not replace the public release manifest. The verification and benchmark commands below require source and manifests for the same build. For a public image, check out its tag and verify the matching release assets. Use `make emulator` for a fresh verification plus the full FM-1 Emu suite. To rerun emulator checks on an existing package matching the manifest, use `make bench`. This does not rebuild source edits. Set `EMU_DIR` for either emulator command.
 
 **Reports.** The terminal shows totals and a short error excerpt. Read the failing job in `build/quick/` or `build/bench/`. Each directory has a `results.json` for its most recent run. A focused run lists just the selected tests. The full host log is `build/host.log`. Use `MDMA_JOBS=1` to run serially on a smaller machine. The default is up to three workers. Timing checks require at least 10% headroom at 60 MHz and 20% at 100 MHz, using unrounded times, plus zero late blocks.
 
@@ -41,7 +41,7 @@ git show v0.8.2:docs/backup.html > build/reference.html
 MDMA_LISTEN=build/listen MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
 python3 firmware/tests/measure-audio.py build/prints > build/audio.json
 python3 firmware/tests/browser-editor.py
-python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-0.8.6-rc1.fwsc --diagnose
+python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-1.0.0.fwsc --diagnose
 ```
 
 The optional MDMA_LISTEN folder receives six matched Groove and Tension pairs. Each pair uses the same recipe at 132 beats per minute. Bass, Lead and Both identify which banks are enabled in the full mix.
@@ -56,7 +56,7 @@ Browser tests use Python Playwright, Chromium and Firefox. Set CHROMIUM to use a
 | `make doctor` | Local tools, sanitizers and cached dependencies. No downloads. |
 | `make test` | Host tests for controls, audio, MIDI and saves. No JieLi compiler or SDK required. |
 | `make build` | A new firmware package, SHA-256 manifest and memory report in `build/`. |
-| `make verify` | Runs `make check`, builds the firmware, compares the candidate checksum when present or the [release checksum](../firmware/release.sha256) otherwise and runs host tests. |
+| `make verify` | Runs `make check`, builds the firmware, compares the active manifest checksum and runs host tests. |
 | `make emulator EMU_DIR=/path/to/web/dist` | Builds the current sources, runs host tests and exercises the resulting image in FM-1 Emu. |
 
 On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3.12 with Pillow, a C compiler with AddressSanitizer and UndefinedBehaviorSanitizer, curl, tar, xz and sha256sum. For a clean reproduction, run `make doctor` followed by `make verify`. A failed build can leave earlier output in `build/`. Check the exit status.
@@ -65,7 +65,7 @@ On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3.12 with Pillow
 
 Run `make panel EMU_DIR=/path/to/web/dist` after building. It verifies the image digest and saves native captures under `build/panel/<digest>/`. The standalone LCD script also contains historical workflows for earlier menu layouts.
 
-[Open the stable 0.8.5 reference in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F247981dcddcd6500cc3b448b61ee31ad5dfc1d7b%2Fdownloads%2Fv0.8.5%2Fmdma-0.8.5.fwsc&name=MDMA%200.8.5&mhz=100)
+[Open the official 1.0.0 build in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F6a4a4cf04c1c6fe3cbafa571ec93079ff5653974%2Fdownloads%2Fv1.0.0%2Fmdma-1.0.0.fwsc&name=MDMA%201.0.0&mhz=100)
 
 Use [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) with `jit.js` and `fm1_web.wasm` in the same directory. The [test runner](../firmware/tests/run-all.sh) uses 0.5.7 for audio comparison and POINT migration. It checks dry playback, EQ, rolls, six-layer stress and 24 modulation routes with Scope at both 60 and 100 MHz. Late blocks during editing or playback fail the run.
 
@@ -77,7 +77,7 @@ make emulator
 For the archived RC1 checkout only, run these commands in the same shell to retain level-matched audio and native 240 × 240 screen captures.
 
 ```sh
-fw=build/mdma-0.8.6-rc1.fwsc
+fw=build/mdma-1.0.0.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/live live 60
 rc3=firmware/tests/fixtures/mdma-0.8.5-rc3.fwsc
@@ -98,7 +98,7 @@ To try a new version before a manifest exists, run `python3 firmware/build.py bu
 
 ## Stage a numbered release
 
-For an approved numeric version, use `python3 firmware/build.py build --stage-release 0.9.9` with the intended version. This builds a new package with the release identifier. Renaming an RC would leave the test identifier embedded. The staging command only writes build outputs. Compare independent builds before updating the manifest. Use the ordinary `make verify` command to reproduce a published version.
+For an approved numeric version, use `python3 firmware/build.py build --stage-release 1.0.0` with the intended version. This builds a new package with the release identifier. Renaming an RC would leave the test identifier embedded. The staging command only writes build outputs. Compare independent builds before updating the manifest. Use the ordinary `make verify` command to reproduce a published version.
 
 ## Reproduce the build
 
@@ -110,7 +110,7 @@ Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d0
 
 Full builds, test and verification runs use a fresh temporary checkout of the pinned Dinghy commit. GitHub access is required. The first firmware build downloads the compiler archive and three SDK files into `$XDG_CACHE_HOME/mdma` or `~/.cache/mdma`. The [build script](../firmware/build.py) checks their SHA-256 digests before use. To use existing installations, set `JIELI_TOOLCHAIN` and `AC79_SDK` to their root directories. You are responsible for the provenance of a supplied compiler.
 
-If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. Builds, verification and benchmarks use the candidate manifest while it exists. Each [older test package](../downloads/README.md) keeps its checksum and a pinned link to its editor. The [published manifest](../firmware/release.sha256) continues to verify the public binary. After approval, remove the candidate manifest and rebuild the numbered release with its own digest. For a new version, commit the verified binary and its digest together, then pin the README launch link to that commit. For a test build, link the raw firmware in the root README and link both the firmware and City Designer at the same commit in the candidate guide. `make check` checks the version, paths and manifests. A checkout with the pinned commit also compares the actual bytes offline.
+If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. Before testing, confirm the active version with `make resume`. Each [older test package](../downloads/README.md) keeps its checksum and a pinned link to its editor. The [release manifest](../firmware/release.sha256) identifies 1.0.0. After approval, stage the numbered release separately and verify its digest. For a new version, commit the verified binary and its digest together, then pin the README launch link to that commit. For a test build, link the raw firmware in the root README and link both the firmware and City Designer at the same commit in the candidate guide. `make check` checks the version, paths and manifests. A checkout with the pinned commit also compares the actual bytes offline.
 
 For debugging, run `./firmware/prepare-dinghy.sh ../dinghy` with an unused destination. The [preparation script](../firmware/prepare-dinghy.sh) applies the platform patch and generates the tables in that checkout.
 

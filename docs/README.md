@@ -1,8 +1,8 @@
 # MDMA guides
 
-[0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Verification](qualification.md)
+[1.0.0](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-City-Designer-1.0.0.html) · [Verification](qualification.md)
 
-**[MDMA 0.9.6 public archive](../downloads/v0.9.6/README.md)** · [Stable 0.8.5](../downloads/v0.8.5/README.md) · [Install](install.md)
+**[MDMA 0.9.6 public archive](../downloads/v0.9.6/README.md)** · [Previous stable 0.8.5](../downloads/v0.8.5/README.md) · [Install](install.md)
 
 [Home](../README.md) · [Source and licenses](licenses.md) · [Downloads](../downloads/README.md) · [Security and privacy](../.github/SECURITY.md)
 

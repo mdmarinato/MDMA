@@ -90,6 +90,9 @@ static int panel_text(int x, int baseline, unsigned scale, uint16_t colour, unsi
 #ifdef MDMA_TEXT_BOUNDS
     MDMA_TEXT_BOUNDS(x,y,width,7*(int)scale,text);
 #endif
+    /* Accents can reach two rows above the glyph. Keep Reader and cursor semantics. */
+    if(baseline+cv_oy<0 || y+cv_oy-2*(int)scale>=(int)cv_h)
+        return x+width+(int)scale;
     for (; *text; ++text, x += 6 * (int)scale) {
         const unsigned letter = (uint8_t)*text;
         /* City names encode accents. Network names use literal ASCII. */
@@ -252,7 +255,7 @@ static bool panel_global_heading(void)
 
 static void panel_header(const char *title, uint16_t colour)
 {
-    reader_begin(title);
+    if(!cv_oy)reader_begin(title);
     /* Keep full names in Reader and the menus. Only shorten the LCD heading. */
     if(page==PAGE_ADVANCED && !advanced_fx_menu && !advanced_detail)title="ADV";
     if(page==PAGE_LAB && lab_tab==LAB_ENV && (!tool_menu || help_visible))title="ENV";
@@ -350,11 +353,17 @@ static void panel_context(const char *label,uint16_t colour)
     if(queued_city>=CITY_COUNT)panel_text(95,34,1,colour,ALIGN_CENTER,label);
 }
 
-static void panel_hint(const char *text,uint16_t ink)
+static void panel_hint_lines(const char *text,const char *next,uint16_t ink)
 {
     if(panel_skin!=SKIN_CLASSIC)soft_rect(6,215,228,20,PANEL_ROW);
     else panel_box(8,215,224,20,PANEL_DIM);
-    panel_text(120,228,1,ink,ALIGN_CENTER,text);
+    panel_text(120,next?223:228,1,ink,ALIGN_CENTER,text);
+    if(next)panel_text(120,233,1,ink,ALIGN_CENTER,next);
+}
+
+static void panel_hint(const char *text,uint16_t ink)
+{
+    panel_hint_lines(text,0,ink);
 }
 
 static void panel_confirm(bool notice,uint16_t accent)
@@ -409,10 +418,12 @@ static void panel_card(unsigned i,int x,int y)
     static const char *const sample_mix_labels[]={"LEVEL","TONE","LOW EQ","HIGH EQ"};
     const bool voice=!live && vocal_list() && !vocal_typing, clip=!live && sample_list();
     const bool session=voice || clip, tone=!session && !live && sound_bank();
-    const unsigned section=session?session_effect_bank():ADV_COUNT;
+    static const char *const tremolo[]={"RATE","DEPTH","SHAPE","PHASE"};
+    const bool mod=session && session_mod_bank();
+    const unsigned section=session && !mod?session_effect_bank():ADV_COUNT;
     const bool strip=section!=ADV_COUNT;
     const bool fx=knob_bank==BANK_FX;
-    const bool eq=!live && (strip?section==ADV_EQ:clip?i>=2:!voice && knob_bank==BANK_EQ);
+    const bool eq=!live && (strip?section==ADV_EQ:clip?!mod && i>=2:!voice && knob_bank==BANK_EQ);
     const bool pan=knob_bank==BANK_MIX && i==MIX_PAN && !live;
     const bool lfo=!session && knob_bank==BANK_LFO && !live;
     const unsigned l=selected_layer;
@@ -432,10 +443,12 @@ static void panel_card(unsigned i,int x,int y)
         cv_rect(x,y+1,55,24,PANEL_ROW);
         panel_box(x,y+1,55,24,off?PANEL_DIM:colour);
     }
-    const char *label=live?gestures[i]:strip?router_label(section,i):voice?vocal_labels[i]:clip?sample_mix_labels[i]:stage_label(i);
+    const char *label=mod?(knob_bank==BANK_LFO?tremolo[i]:stage_label(i)):
+        live?gestures[i]:strip?router_label(section,i):voice?vocal_labels[i]:clip?sample_mix_labels[i]:stage_label(i);
     panel_text(x+27,y+10,1,off?PANEL_OFF:colour,ALIGN_CENTER,label);
     reader_focus(i,true);reader_word(label);
-    int amount=live?live_gesture[i]:strip?strip_value:voice?vocal_control[i]:clip?sample_mix_value(i):
+    int amount=mod?*session_mod_value(voice?POST_VOCAL:POST_SAMPLE,i):
+        live?live_gesture[i]:strip?strip_value:voice?vocal_control[i]:clip?sample_mix_value(i):
         tone?lead_edit_detent(*panel_voice_edits(),i):
         eq?(int)panel_eq[active_city][l][i]-EQ_FLAT:pan?values[i]-64:values[i];
     if(!session && !live && knob_bank==BANK_ENV){
@@ -506,7 +519,8 @@ static void panel_cards(void)
         const bool voice=vocal_list();
         const uint16_t ink=layer_ink[LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE)];
         panel_text(8,y,1,ink,ALIGN_LEFT,voice?"> VOCAL":"> SAMPLE");
-        panel_text(232,y,1,ink,ALIGN_RIGHT,knob_bank<=BANK_SOUND?bank_names[knob_bank]:"MIX");
+        if(session_mod_bank())panel_text(120,y,1,PANEL_OFF,ALIGN_CENTER,knob_bank==BANK_LFO?"TREMOLO":"ADSR");
+        panel_text(232,y,1,ink,ALIGN_RIGHT,bank_names[knob_bank]);
     }else{
         if(knob_bank==BANK_COLOR)panel_text(8,y,1,C_WHITE,ALIGN_LEFT,"GLOBAL");
         else panel_footer(y,false);
@@ -531,6 +545,12 @@ static void panel_play_context(const char *idle)
     const unsigned all=63u, mask=listen_mask&all;
     if(mask==all){
         if(fill_active || fill_queued)panel_fill_banner(95,34,ALIGN_CENTER);
+        else if(creative_deck() && !mix_calibration){
+            char balance[12]="DECK BT ";
+            panel_uint(balance+8,creative_deck()-1);
+            panel_context(balance,ALERT);
+        }else if(sample_list() && creative_state()==CREATIVE_CAPTURE)
+            panel_context(creative_bar_waiting()?"WAITING":"RECORDING",ALERT);
         else panel_context(gesture_active || live_ready?"ALL LAYERS":idle,PANEL_OFF);
         return;
     }
@@ -546,7 +566,7 @@ static unsigned panel_scene(void)
 }
 
 static unsigned shown_sample;
-static bool shown_sample_ready;
+static bool shown_sample_ready,shown_sample_waiting;
 static bool shown_vocal;
 static bool vocal_list_active(void)
 {
@@ -572,16 +592,16 @@ static void panel_home(void)
     const unsigned scene=panel_scene();
     panel_header(scene_names[scene],layer_ink[0]);
     panel_play_context(vocal_list()?vocal_modes[vocal_mode]:sample_list()?
-        (!creative_ready()?"SEL RADIO":creative_bar()?"LOOP":sample_modes[sample_pattern.mode]):take_active?(take_steps?"RECORDING":"PLAY KEYS"):
+        (creative_state()==CREATIVE_CAPTURE?"CAPTURE":"NEXT TAKE"):take_active?(take_steps?"RECORDING":"PLAY KEYS"):
         sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":"");
-    shown_sample=creative_state();
+    shown_sample=creative_state();shown_sample_waiting=creative_bar_waiting();
     shown_sample_ready=creative_ready();
     shown_vocal=vocal_list_active();
     for (unsigned i=0;i<LIST_COUNT;++i) {
         const unsigned layer=list_layer(i);
         const int y=list_y(i);
         bool selected=list_selected(layer), on, muted;
-        const char *name,*state;
+        const char *name,*state,*mode=0;
         char v[]="V1";
         unsigned variation=0;
         if(layer<LAYER_COUNT){
@@ -594,10 +614,12 @@ static void panel_home(void)
         }else{
             bool sample=layer==LAYER_COUNT+POST_SAMPLE;
             name=sample?"SAMPLE":"VOCAL";
-            muted=!post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
+            muted=mdma_session_muted || !post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
             on=sample?creative_playing(shown_sample):shown_vocal;
-            state=sample && !shown_sample_ready?"EMPTY":on && !muted?"ON":"OFF";
-            variation=!sample?vocal_mode:!shown_sample_ready?8u:creative_bar()?0u:sample_pattern.mode;
+            state=sample && shown_sample==CREATIVE_CAPTURE?(shown_sample_waiting?"WAIT":"REC"):
+                sample && !shown_sample_ready?"EMPTY":mdma_session_muted?"MUTE":on && !muted?"ON":"OFF";
+            static const char *const vocal_list_modes[]={"<PUNCH>","<LOOP>","<BEAT>"};
+            mode=sample?sample_format_label():vocal_list_modes[vocal_mode];
         }
         const uint16_t accent=list_ink(layer), ink=on && !muted?C_WHITE:PANEL_OFF;
         if(panel_skin!=SKIN_CLASSIC){
@@ -609,7 +631,7 @@ static void panel_home(void)
                 else prisma_stamp(66,y,true);
             }
             prisma_word(15,y+5,name,1,selected?C_BLACK:ink);
-            for(unsigned k=0;k<(layer<LAYER_COUNT?8u:3u);k++){
+            for(unsigned k=0;layer<LAYER_COUNT && k<8u;k++){
                 const bool here=k==variation;
                 cv_rect(90+4*k,y+(here?7:10),3,here?8:3,here?accent:PANEL_DIM);
             }
@@ -617,18 +639,17 @@ static void panel_home(void)
             panel_row(y,17,selected,accent);
             panel_text(32,y+12,1,selected?accent:ink,ALIGN_LEFT,name);
             if(layer<LAYER_COUNT)panel_text(93,y+12,1,ink,ALIGN_LEFT,v);
-            else if(variation<3){
-                char mode[]="M1";mode[1]+=variation;
-                panel_text(93,y+12,1,ink,ALIGN_LEFT,mode);
-            }
+
         }
         char key[3];
         if(layer<LAYER_COUNT)panel_uint(key,i+5u);
         else {key[0]=layer==LAYER_COUNT+POST_SAMPLE?'S':'V';key[1]=0;}
         if(panel_skin==SKIN_CLASSIC)panel_text(20,y+12,1,accent,ALIGN_CENTER,key);
-        panel_text(128,y+12,1,muted?ALERT:ink,ALIGN_LEFT,(muted && layer<LAYER_COUNT)?"MUTE":state);
-        cv_rect(171,y+7,55,6,PANEL_DIM);
-        cv_rect(171,y+7,visible_levels[layer],6,panel_skin!=SKIN_CLASSIC || selected?accent:C_WHITE);
+        if(mode)panel_text(88,y+12,1,selected?accent:ink,ALIGN_LEFT,mode);
+        panel_text(mode?154:128,y+12,1,muted?ALERT:ink,ALIGN_LEFT,(muted && !mode)?"MUTE":state);
+        const int bar_x=mode?188:171,bar_width=226-bar_x;
+        cv_rect(bar_x,y+7,bar_width,6,PANEL_DIM);
+        cv_rect(bar_x,y+7,visible_levels[layer]*bar_width/55,6,panel_skin!=SKIN_CLASSIC || selected?accent:C_WHITE);
     }
     panel_cards();
 }
@@ -804,7 +825,7 @@ static void panel_global(void)
             create?"USE ONE FREE SLOT":remove || !reset_all_cities?panel_city_name(active_city):
             custom?detail:"DISCARD ALL CITY EDITS");
         if(!notice && !create)panel_text(120,140,1,PANEL_OFF,ALIGN_CENTER,remove?"REMOVE CITY AND EDITS":
-            reset_all_cities?"CLEAR CLIP AND ALL VOCAL PHRASES":"RESTORE CITY DEFAULTS");
+            reset_all_cities?"SET FRACTAL / CLEAR CLIP AND VOCALS":"RESTORE CITY DEFAULTS");
         if(!notice && !create && !remove && !reset_all_cities)
             panel_text(120,157,1,accent,ALIGN_CENTER,"CLEAR SESSION CLIP");
         if(!notice && !create && !remove && reset_all_cities && groove_save_ready)
@@ -842,7 +863,8 @@ static void panel_global(void)
         [GLO_SAVER]="DISPLAY AND STARTUP"};
     const bool danger=global_row==GLO_DELETE || global_row==GLO_RESET || global_row==GLO_FACTORY_RESET;
     panel_settings(names,values,titles,global_row,GLO_COUNT,colour,true);
-    const char *hint="SELECT ROW    ALGORITHM VALUE";
+    const char *const default_hint="SELECT ROW    ALGORITHM VALUE";
+    const char *hint=default_hint;
     if(global_row>=GLO_SAVER && global_row<=GLO_SILENT){
         if(safe_boot)hint="SAFE BOOT    SETTINGS LOCKED";
         else if(display_error)hint="STORAGE ERROR    CHANGE TO RETRY";
@@ -872,7 +894,9 @@ static void panel_global(void)
         else if(display_error)hint="STORAGE ERROR    CHANGE TO RETRY";
         else if(preferences_pending)hint="SAVES WHEN IDLE WITH RADIOS OFF";
     }
-    panel_hint(panel_event?panel_event:hint,danger?ALERT:PANEL_OFF);
+    const char *help_tip=global_row==GLO_CLOCK && !panel_event && hint==default_hint
+        ?"HOLD GLO FOR HELP":0;
+    panel_hint_lines(panel_event?panel_event:hint,help_tip,danger?ALERT:PANEL_OFF);
 }
 
 static void panel_save(void)
@@ -904,7 +928,13 @@ static void panel_save(void)
         panel_text(120,119,2,accent,ALIGN_CENTER,save_confirm?question:"SAVING");
         panel_text(120,144,1,C_WHITE,ALIGN_CENTER,save_confirm?effect:
             save_radio_streaming()?"PAUSE RADIO TO CONTINUE":quiet()?"WRITING AND VERIFYING":"WAITING FOR SILENCE");
-        if(save_confirm)panel_confirm(false,accent);
+        if(save_confirm){
+            if(!save_kind)panel_text(120,210,1,ALERT,ALIGN_CENTER,"SAMPLE / VOCAL NOT SAVED");
+            panel_confirm(false,accent);
+            if(groove_save_ready && (groove_enabled || qa_running || vocal_active ||
+                sample_pattern.solo || creative_playing(creative_state())))
+                panel_hint("PLAYBACK WILL STOP",ALERT);
+        }
         return;
     }
     const char *action=writable?(save_kind?actions[save_action]:present?"SAVED":"EMPTY"):
@@ -1018,7 +1048,7 @@ static void panel_mix_page(void)
         return;
     }
     static const char *const tags[]={"DRM","BAS","AMB","PLK","LEAD","SPK","VOC","SMP"};
-    shown_sample=creative_state();shown_sample_ready=creative_ready();shown_vocal=vocal_list_active();
+    shown_sample=creative_state();shown_sample_waiting=creative_bar_waiting();shown_sample_ready=creative_ready();shown_vocal=vocal_list_active();
     for(unsigned strip=0;strip<LIST_COUNT;++strip){
         unsigned l=list_layer(strip);
         int x=8+strip*28;
@@ -1029,7 +1059,7 @@ static void panel_mix_page(void)
             if(focus)soft_rect(x+1,59,24,139,PANEL_ROW);
         }else panel_box(x,58,26,141,focus?ink:PANEL_DIM);
         panel_text(x+13,72,1,ink,ALIGN_CENTER,tags[strip]);
-        bool muted=l<LAYER_COUNT?!(listen_mask&(1u<<l)):!post_controls[l-LAYER_COUNT].mix[MIX_VOL];
+        bool muted=l<LAYER_COUNT?!(listen_mask&(1u<<l)):(mdma_session_muted || !post_controls[l-LAYER_COUNT].mix[MIX_VOL]);
         bool on=l<LAYER_COUNT?!!(qa_ready_mask&(1u<<l)):
             l==LAYER_COUNT+POST_VOCAL?shown_vocal:creative_playing(shown_sample);
         cv_rect(x+3,76,20,2,muted?ALERT:on?ink:PANEL_DIM);
@@ -1047,7 +1077,7 @@ static void panel_mix_page(void)
 static unsigned arp_display;
 static unsigned arp_activity(void)
 {
-    return arp_keys | (arp_note ? (arp_key_index+1u)<<16 : 0u);
+    return arp_keys | ((arp_note || (arp_target && arp_keys && arp_step)) ? (arp_key_index+1u)<<16 : 0u);
 }
 
 static void panel_arp_keys(int x,int y)
@@ -1127,10 +1157,10 @@ static void panel_performance(bool header_only)
 {
     const uint16_t ink=layer_ink[selected_layer];
     panel_header("ARP",ink);
-    panel_context(layer_label[selected_layer],ink);
+    panel_context(arp_target==ARP_VOCAL?"VOCAL":arp_target==ARP_SAMPLE?"SAMPLE":layer_label[selected_layer],ink);
     if(header_only)return;
     const char *state=!arp_on?"DIRECT":arp_waiting()?"MIDI WAIT":
-        !panel_mix[active_city][selected_layer][MIX_VOL]?"VOLUME OFF":arp_keys?"PLAYING":"READY";
+        !arp_target && !panel_mix[active_city][selected_layer][MIX_VOL]?"VOLUME OFF":arp_keys?"PLAYING":"READY";
     panel_text(120,62,2,arp_on?ink:PANEL_OFF,ALIGN_CENTER,state);
     panel_arp_keys(10,70);
 
@@ -1143,6 +1173,10 @@ static void panel_performance(bool header_only)
     const char *values[]={directions[arp_direction],rates[arp_rate],octave,gate};
     for(unsigned i=0;i<4;i++){
         int x=8+114*(i%2),y=102+48*(i/2);
+        if(i==3 && arp_target){
+            panel_text(x+55,y+24,1,ink,ALIGN_CENTER,"ONE SHOT");
+            continue;
+        }
         if(panel_skin!=SKIN_CLASSIC)soft_rect(x,y,110,44,PANEL_ROW);
         else cv_rect(x,y,110,44,PANEL_ROW);
         panel_text(x+55,y+13,1,ink,ALIGN_CENTER,labels[i]);
@@ -1210,14 +1244,63 @@ static void draw_bank_picker(void)
     panel_context("BANK PICKER",PANEL_OFF);
     static const char *const hints[]={"LEVEL / PAN / FILTER","SENDS / DRIVE","FOUR BANDS",
         "INSTRUMENT","ADSR","MOD ROUTE","GLOBAL TONE","ALL 14 BANKS"};
-    for(unsigned i=0;i<=(session?BANK_SOUND:BANK_COUNT);i++){
+    for(unsigned i=0;i<=(session?BANK_LFO:BANK_COUNT);i++){
         int y=43+21*i;
         uint16_t ink=i>=BANK_COLOR?display_palette->accent:focus_ink;
         panel_row(y,19,i==fx_choice,ink);
         panel_text(15,y+12,1,i==fx_choice?ink:C_WHITE,ALIGN_LEFT,bank_names[i]);
-        panel_text(225,y+12,1,PANEL_OFF,ALIGN_RIGHT,session && i==BANK_SOUND?(vocal_list()?"VOICE":"CLIP"):hints[i]);
+        panel_text(225,y+12,1,PANEL_OFF,ALIGN_RIGHT,session && i==BANK_SOUND?(vocal_list()?"VOICE":"CLIP"):
+            session && i==BANK_LFO?"TREMOLO":hints[i]);
     }
     panel_hint("TURN SELECT   RELEASE FX TO USE",C_WHITE);
+}
+
+static void panel_draw_page(bool header_only)
+{
+    switch (page) {
+    case PAGE_HOME: case PAGE_FX: panel_home(); break;
+    case PAGE_STAGE: panel_stage(); break;
+    case PAGE_MIX: panel_mix_page(); break;
+    case PAGE_SEQ: panel_seq(); break;
+    case PAGE_VOCAL_SEQ: panel_vocal_sequence(); break;
+    case PAGE_EDIT: panel_edit(); break;
+    case PAGE_PERF: panel_performance(header_only); break;
+    case PAGE_GLO: panel_global(); break;
+    case PAGE_ADVANCED: panel_advanced(); break;
+    case PAGE_SAVE: panel_save(); break;
+    case PAGE_SCL: panel_scl(); break;
+    case PAGE_LAB: panel_lab(); break;
+    case PAGE_MIX_TOOLS: case PAGE_MIDI: panel_tools(); break;
+    }
+}
+
+/* Render in native RGB565. cv_begin waits for DMA before reusing memory.
+ * Later passes clip against the same logical 240x240 coordinates. */
+static void panel_draw_bands(unsigned rows,bool overlay)
+{
+    for(unsigned y=0;y<rows;){
+        cv_begin(240,rows-y,PANEL_BG);
+        cv_oy=-(int)y;
+#if defined(MDMA_TARGET) && MDMA_NETWORK
+        if(!overlay && wallpaper_style==WALL_CUSTOM && wallpaper_page()){
+            const uint8_t *image=hub_background();
+            if(image)background_draw(cv_px,cv_h,image+(y/4)*BG_SIDE);
+        }
+#endif
+        if(overlay){
+            if(fx_picker)draw_bank_picker();else panel_help();
+        }else{
+            if(panel_skin==SKIN_CLASSIC)panel_box(0,0,240,240,panel_city_colour(active_city));
+            panel_draw_page(rows<240);
+        }
+        cv_oy=0;
+        if(!y)reader_finish();
+        if(!overlay)wallpaper_polarity();
+        mirror_region(0,y,240,cv_h,cv_px);
+        for(unsigned row=0;row<cv_h;row+=40)
+            lcd_blit(0,y+row,240,cv_h-row<40?cv_h-row:40,cv_px+240*row);
+        y+=cv_h;
+    }
 }
 
 static void panel_render(void)
@@ -1232,11 +1315,7 @@ static void panel_render(void)
         if((visible_beat<16)!=panel_running())panel_dirty=true;
         if(!panel_dirty){panel_step_update();return;}
         if(panel_dirty){
-            cv_begin(240,240,PANEL_BG);
-            if(fx_picker)draw_bank_picker();else panel_help();
-            reader_finish();
-            mirror_region(0,0,240,240,cv_px);
-            for(unsigned row=0;row<240;row+=40)lcd_blit(0,row,240,40,cv_px+240u*row);
+            panel_draw_bands(240,true);
             panel_dirty=false;
         }
         return;
@@ -1257,7 +1336,7 @@ static void panel_render(void)
     /* Wi-Fi and Radio update on state changes. Repainting even a static
      * login would tie up the LCD for about 77 ms every half second. */
     if((page==PAGE_HOME || page==PAGE_FX || (page==PAGE_STAGE && !motion_menu) || (page==PAGE_MIX && !mix_calibration)) && !vocal_typing &&
-       (shown_sample!=creative_state() || shown_sample_ready!=!!creative_ready() || shown_vocal!=vocal_list_active()))panel_dirty=true;
+       (shown_sample!=creative_state() || shown_sample_waiting!=!!creative_bar_waiting() || shown_sample_ready!=!!creative_ready() || shown_vocal!=vocal_list_active()))panel_dirty=true;
     bool battery_view=page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_BATTERY;
     if(battery_view && battery_poll(fm1_ms))panel_dirty=true;
     bool wireless_page=advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO);
@@ -1335,31 +1414,5 @@ static void panel_render(void)
         visible_beat=panel_beat();
     }
 
-    const unsigned rows = header_only ? 38u : 240u;
-    cv_begin(240, rows, PANEL_BG);
-#if defined(MDMA_TARGET) && MDMA_NETWORK
-    if(wallpaper_style==WALL_CUSTOM && wallpaper_page())
-        background_draw(cv_px,rows,hub_background());
-#endif
-    if(panel_skin==SKIN_CLASSIC)panel_box(0, 0, 240, 240, panel_city_colour(active_city));
-    switch (page) {
-    case PAGE_HOME: case PAGE_FX: panel_home(); break;
-    case PAGE_STAGE: panel_stage(); break;
-    case PAGE_MIX: panel_mix_page(); break;
-    case PAGE_SEQ: panel_seq(); break;
-    case PAGE_VOCAL_SEQ: panel_vocal_sequence(); break;
-    case PAGE_EDIT: panel_edit(); break;
-    case PAGE_PERF: panel_performance(header_only); break;
-    case PAGE_GLO: panel_global(); break;
-    case PAGE_ADVANCED: panel_advanced(); break;
-    case PAGE_SAVE: panel_save(); break;
-    case PAGE_SCL: panel_scl(); break;
-    case PAGE_LAB: panel_lab(); break;
-    case PAGE_MIX_TOOLS: case PAGE_MIDI: panel_tools(); break;
-    }
-    reader_finish();
-    wallpaper_polarity();
-    mirror_region(0,0,240,rows,cv_px);
-    for (unsigned row = 0; row < rows; row += 40u)
-        lcd_blit(0, row, 240, rows - row < 40u ? rows - row : 40u, cv_px + 240u * row);
+    panel_draw_bands(header_only?38u:240u,false);
 }

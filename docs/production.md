@@ -1,6 +1,6 @@
 # MDMA Studio and project guide
 
-[0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Verification](qualification.md)
+[1.0.0](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-City-Designer-1.0.0.html) · [Verification](qualification.md)
 
 **Public archive 0.9.6** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html). Project formats remain compatible with 0.8.5. Wi-Fi credentials stay outside project exports.
 
@@ -8,13 +8,19 @@
 
 **Back up your cities before installing.** Keep the original JSON and previous firmware. The main set and the separate CITY BACKUP use different flash slots. A JSON export covers the main set.
 
-## Playing 0.9.9
+## Playing 1.0.0
+
+**Start with MASTER low.** PLAY can start the drums when SAMPLE is empty. Press REC to open Capture. Select the source with K3. Use ALGORITHM to choose CHOP or LOOP for the next take. Changing the format leaves the playing take intact. In Sample SEQ, ALGORITHM selects FREE, DERIVE or USER.
+
+On VOCAL or SAMPLE in LIST, tap EDIT for SOUND. Double-tap EDIT or use EDIT + FX for the editor. ENV gives K1–K4 attack, decay, sustain and release. LFO gives rate, depth, shape and phase for tremolo. Start at zero depth, raise it slowly, then return it to zero. The neutral ENV setting is 0 / 0 / 127 / 0. These settings stay separate for each strip and city until power-off. Capture the audio separately before changing firmware.
+
+Use the [device checklist](hardware.md) for physical validation. The optional [LINK translator](rc/deck-link.md) runs on a computer and still needs testing with external equipment.
 
 Use the [control guide](controls.md) to play, shape the selected instrument, switch mix banks and record into a pattern. New sets use MGR7. Read the [migration steps](#step-memory-and-migration) before saving.
 
 ### Shape a phrase while it plays
 
-Start playback in LIST. Hold FX and turn knob 1 for Tone, 2 for Echo, 3 for Space or 4 for Drive. Try adding echo on the last two beats, then release FX on the downbeat. LIVE MASTER FX acts on all six synth layers, not Sample or Vocal. Release FX or stop to return smoothly to your current settings. The gesture is temporary and leaves saved controls alone. The same gesture works on MAP and MIX in either skin.
+Start playback in LIST. Hold FX and turn knob 1 for Tone, 2 for Echo, 3 for Space or 4 for Drive. Try adding echo on the last two beats, then release FX on the downbeat. LIVE MASTER FX acts on all eight layers, including Sample and Vocal. Release FX or stop to return smoothly to your current settings. The gesture is temporary and leaves saved controls alone. The same gesture works on MAP and MIX.
 
 ### Move a pattern
 
@@ -38,13 +44,13 @@ Start playback in LIST. Hold FX and turn knob 1 for Tone, 2 for Echo, 3 for Spac
 4. In the offline editor, enable MGR7 on a copy and click **Try City 8 bars**. Compare scenes over four bars or export the full eight bars. Try the colour controls one at a time. Compare the two Bass filters with the same notes. Listen for changes in the attack of Pluck and Sparks. The Smooth setting adds one output frame.
 5. In MGR7, entering a City cycle pauses autosave. **Save All** persists the project using PHR3. The 0.8.2 firmware and editor cannot open PHR3. Avoid writing CITY BACKUP in this format if you plan to downgrade.
 
-**Returning to 0.8.2.** Export your new project separately. To roll back a conversion or a PHR3 save, keep the original 0.8.2-compatible JSON ready. While running 0.9.6 or 0.8.5, restore the original compatible JSON twice over USB, waiting for successful verification each time. This rotates both main sectors. With MGR6, do not press Save All on either version, as that would convert the set again. Reboot and verify the recovered set before installing 0.8.2. A main restore does not replace a separate CITY BACKUP. The physical downgrade remains unverified.
+**Returning to 0.8.2.** Export your new project separately. To roll back a conversion or a PHR3 save, keep the original 0.8.2-compatible JSON ready. While running 1.0.0, 0.9.6 or 0.8.5, restore the original compatible JSON twice over USB, waiting for successful verification each time. This rotates both main sectors. With MGR6, do not press Save All during this procedure, as that would convert the set again. Reboot and verify the recovered set before installing 0.8.2. A main restore does not replace a separate CITY BACKUP. The physical downgrade remains unverified.
 
 ## Performance controls
 
 In the [Advanced menu](advanced.md), use OCT+ to open and arm MIDI LEARN, choose a MIXER menu item or keep a take in LIST. OCT- cancels or goes back. REC also cancels a take.
 
-The table follows 0.9.9. For an older installation, use its [matching guide](../downloads/README.md).
+The table follows 1.0.0. For an older installation, use its [matching guide](../downloads/README.md).
 
 | Page | Try this | Expected result |
 | --- | --- | --- |
@@ -122,7 +128,7 @@ Follow the [installation and recovery guide](install.md). Keep the original back
 
 ## Step memory and migration
 
-**0.9.6 and 0.8.5.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
+**1.0.0, 0.9.6 and 0.8.5.** Blank flash starts a new MGR7 project. A readable legacy main save opens in memory with 64 records and autosave paused. Use **Back up last save** over USB while stopped to retain the original MGR6 bytes. Keep your pre-update backup separately. The first conversion requires **MAIN SAVE → ALL CITIES** and confirmation. A reset, silence or a city backup cannot authorize conversion. If an interrupted write leaves a damaged sector, export the readable set and stop. Do not erase it.
 
 **0.8.2.** This older version starts in MGR6 with 16 records. SYSTEM knob 1 enables 48 additional temporary records. Knob 2 arms MGR7 and pauses autosave until a full save.
 
@@ -143,7 +149,7 @@ If an autosave is already writing, stop playback and let it finish before trying
 | Any bank 14 setting is nonzero, original cycles | PHR2 · 12 bytes including bank 13 | RC3 |
 | Either cycle is City 4, 8 or 16 | PHR3 · 12 bytes for both banks | 0.8.5-rc2 |
 
-**Rollback.** Firmware 0.8.1 and earlier cannot open MGR7. On 0.9.6 or 0.8.5, follow the [two verified restores](#city-cycles) with an original MGR6 JSON before downgrading. Leave ALL CITIES untouched to avoid reconversion. Reboot, verify and export again. A separate MGR7 CITY BACKUP can still lock that slot on older firmware. Avoid downgrading with a newer backup in that slot. A main backup cannot restore a deleted city backup. Physical downgrade and recovery remain unverified.
+**Rollback.** Firmware 0.8.1 and earlier cannot open MGR7. On 1.0.0, 0.9.6 or 0.8.5, follow the [two verified restores](#city-cycles) with an original MGR6 JSON before downgrading. Leave ALL CITIES untouched to avoid reconversion. Reboot, verify and export again. A separate MGR7 CITY BACKUP can still lock that slot on older firmware. Avoid downgrading with a newer backup in that slot. A main backup cannot restore a deleted city backup. Physical downgrade and recovery remain unverified.
 
 ## Studio and Live
 

@@ -57,10 +57,13 @@ static void panel_vocal_sequence(void)
     for(unsigned k=0;k<4;k++){
         const int y=135+19*k;
         char number[5];
-        panel_uint(number,vocal_control[k]);
+        const bool step_pitch=beat && !k;
+        const int value=step_pitch?vocal_step_pitch[vocal_step]:vocal_control[k];
+        if(value<0)number[0]='-';
+        panel_uint(number+(value<0),(unsigned)(value<0?-value:value));
         reader_focus(k,true);
         panel_row(y,18,false,ink);
-        panel_text(15,y+12,1,C_WHITE,ALIGN_LEFT,vocal_labels[k]);
+        panel_text(15,y+12,1,C_WHITE,ALIGN_LEFT,step_pitch?"STEP PITCH":vocal_labels[k]);
         panel_text(224,y+12,1,ink,ALIGN_RIGHT,number);
         reader_focus(k,false);
     }

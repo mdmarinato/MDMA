@@ -234,6 +234,73 @@ int main(void){
     page=PAGE_HOME;press(BTN_LFO);assert(listen_mask==63u);fm1_ms+=230;panel_buttons(0,0);assert(listen_mask==2u);page=PAGE_FX;panel_buttons(0,0);assert(listen_mask==63u);
     release(BTN_LFO);
 
+    /* Help is read-only for a held listen gesture, including key-up
+     * while the overlay owns the buttons. A real navigation cancels it. */
+    for(unsigned p=0;p<3;++p)for(unsigned mute=0;mute<2;++mute){
+        const unsigned mix=p==0?PAGE_HOME:p==1?PAGE_STAGE:PAGE_MIX;
+        const unsigned key=mute?BTN_ENV:BTN_LFO;
+        const unsigned mask=mute?(63u^2u):2u;
+        page=mix;selected_layer=1;knob_bank=BANK_MIX;
+        for(unsigned first=0;first<2;++first){
+            press(key);fm1_ms+=230;panel_buttons(0,0);assert(listen_mask==mask);
+            press(BTN_GLO);assert(listen_mask==mask && page==mix);
+            fm1_ms+=HELP_HOLD_MS+1;panel_buttons(0,0);
+            assert(listen_mask==mask && page==mix);
+            if(first){
+                release(key);assert(listen_mask==63u && knob_bank==BANK_MIX);
+                release(BTN_GLO);
+            }else{
+                release(BTN_GLO);assert(listen_mask==mask && page==mix);
+                release(key);
+            }
+            assert(listen_mask==63u && page==mix && knob_bank==BANK_MIX);
+        }
+    }
+    page=PAGE_HOME;press(BTN_LFO);fm1_ms+=230;panel_buttons(0,0);
+    press(BTN_GLO);fm1_ms+=100;release(BTN_GLO);
+    assert(page==PAGE_GLO && listen_mask==63u);
+    release(BTN_LFO);glo_tapped=false;
+    page=PAGE_HOME;press(BTN_LFO);press(BTN_GLO);release(BTN_LFO);
+    fm1_ms+=HELP_HOLD_MS+1;release(BTN_GLO);
+    assert(page==PAGE_HOME && listen_mask==63u && knob_bank==BANK_MIX);
+
+    /* A sounding Live FX continues under Help. Its owner still has
+     * to be able to end it, even if both release edges arrive together. */
+    for(unsigned mode=0;mode<4;++mode){
+        page=PAGE_HOME;knob_bank=BANK_MIX;
+        press(BTN_FX);fm1_ms+=LIVE_FX_HOLD_MS+1;panel_buttons(0,0);
+        enc[ENC_KNOB1]=-9;panel_scan_knobs();
+        const int fx=live_gesture[0];
+        assert(fx<0 && fx_held && gesture_active);
+        press(BTN_GLO);assert(fx_held && gesture_active && live_gesture[0]==fx);
+        fm1_ms+=HELP_HOLD_MS+1;panel_buttons(0,0);
+        enc[ENC_KNOB1]=12;enc[ENC_SELECT]=1;panel_scan_knobs();
+        assert(gesture_active && !fx_picker && live_gesture[0]==fx);
+        if(mode==0){
+            release(BTN_GLO);assert(gesture_active && fx_held && page==PAGE_HOME);
+            release(BTN_FX);
+        }else if(mode==1){
+            release(BTN_FX);assert(glo_held && !gesture_active && !fx_held);
+            release(BTN_GLO);
+        }else if(mode==2){
+            panel_buttons(0,(1u<<BTN_GLO)|(1u<<BTN_FX));
+        }else{
+            press(BTN_HOME);assert(page==PAGE_ADVANCED && advanced_row==ADV_RADIO);
+            release(BTN_HOME);release(BTN_GLO);release(BTN_FX);
+            page=PAGE_HOME;
+        }
+        assert(!gesture_active && !fx_held && !glo_held && !live_gesture[0] && knob_bank==BANK_MIX);
+    }
+    /* A picker that hasn't sounded must not be confirmed via FX-up in Help. */
+    press(BTN_FX);enc[ENC_SELECT]=1;panel_scan_knobs();
+    assert(fx_picker && !gesture_active);
+    press(BTN_GLO);fm1_ms+=HELP_HOLD_MS+1;release(BTN_FX);release(BTN_GLO);
+    assert(!fx_picker && !fx_held && knob_bank==BANK_MIX && page==PAGE_HOME);
+    press(BTN_FX);enc[ENC_KNOB1]=-3;panel_scan_knobs();assert(gesture_active);
+    press(BTN_GLO);fm1_ms+=100;release(BTN_GLO);
+    assert(!gesture_active && !fx_held && page==PAGE_GLO);
+    release(BTN_FX);page=PAGE_HOME;glo_tapped=false;
+
     /* MIX: finer at low speed, capped acceleration, no coasting. */
     page=PAGE_HOME;knob_bank=BANK_MIX;selected_layer=0;
     panel_mix[active_city][0][MIX_PAN]=20;panel_publish();

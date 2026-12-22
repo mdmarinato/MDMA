@@ -2,21 +2,26 @@
 #include "mdma_network_lcd.h"
 #include "mdma_battery.h"
 
-static void advanced_strip(unsigned k,const char *name,int value,int low,int high,uint16_t ink)
+static void advanced_strip_focus(unsigned row,unsigned knob,const char *name,int value,int low,int high,uint16_t ink)
 {
     char digits[13];
-    int y=49+40*k;
-    reader_focus(k,true);
+    int y=49+40*row;
+    reader_focus(knob,true);
     panel_row(y,35,false,ink);
     panel_text(16,y+15,1,ink,ALIGN_LEFT,name);
     if(value<0)digits[0]='-';
     panel_uint(digits+(value<0),value<0?-value:value);
     panel_text(222,y+15,1,C_WHITE,ALIGN_RIGHT,digits);
-    reader_focus(k,false);
+    reader_focus(knob,false);
     int width=206*(value-low)/(high-low);
     cv_rect(17,y+23,206,4,PANEL_DIM);
     if(width>0)cv_rect(17,y+23,width>206?206:width,4,ink);
     if(low<0)cv_rect(17-206*low/(high-low),y+21,1,8,C_WHITE);
+}
+
+static void advanced_strip(unsigned k,const char *name,int value,int low,int high,uint16_t ink)
+{
+    advanced_strip_focus(k,k,name,value,low,high,ink);
 }
 
 enum { RADIO_VU_X=135,RADIO_VU_W=55,RADIO_VU_H=6 };
@@ -313,11 +318,23 @@ static void panel_advanced(void)
             if(!found)panel_text(120,171,1,C_WHITE,ALIGN_CENTER,"NONE");
             panel_hint(panel_event?panel_event:"ENV DISABLE    OCT- BACK",panel_event?ALERT:PANEL_OFF);
         }else{
-            advanced_strip(2,"PLAYBACK %",mdma_usb_level,0,100,ink);
+            reader_focus(2,true);
+            panel_text(120,120,1,PANEL_OFF,ALIGN_CENTER,
+                deck_link.lost?"LINK LOST / K3 LEFT":deck_link.armed?"K3 DECK B MIDI ARMED":"K3 ARM DECK B MIDI");
+            reader_focus(2,false);
+            if(deck_link.armed || deck_link.lost){
+                reader_focus(0,true);
+                panel_row(129,35,false,ink);
+                panel_text(120,144,1,ink,ALIGN_CENTER,deck_link.lost?"K1 LOCKED":"K1 DECK B GAIN / MIDI");
+                panel_text(120,157,1,PANEL_OFF,ALIGN_CENTER,"LOCAL MONITOR LEVEL HELD");
+                reader_focus(0,false);
+            }else advanced_strip_focus(2,0,"PLAYBACK %",mdma_usb_level,0,100,ink);
+            reader_focus(1,true);
             panel_row(169,35,false,ink);
             panel_text(16,190,1,ink,ALIGN_LEFT,"USB RECORD");
             panel_text(222,190,1,C_WHITE,ALIGN_RIGHT,capture_names[capture_source]);
-            panel_hint("KNOB 1 PLAY   KNOB 2 RECORD   OCT-",PANEL_OFF);
+            reader_focus(1,false);
+            panel_hint("K1 GAIN  K2 RECORD  K3 ARM  OCT-",PANEL_OFF);
         }
         return;
     }
@@ -327,7 +344,8 @@ static void panel_advanced(void)
     char session_label[16];
     if(layer && router_extra){
         const char *mode=router_extra==1?
-            (!creative_ready()?"EMPTY":creative_bar()?"LOOP":sample_modes[sample_pattern.mode]):
+            (creative_state()==CREATIVE_CAPTURE?(creative_bar_waiting()?"WAIT":"REC"):
+             !creative_ready()?"EMPTY":creative_bar()?"LOOP":sample_modes[sample_pattern.mode]):
             vocal_modes[vocal_mode];
         unsigned n=panel_text_length(context);
         memcpy(session_label,context,n);

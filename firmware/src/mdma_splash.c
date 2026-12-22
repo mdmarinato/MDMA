@@ -18,12 +18,12 @@ static void boot_print(const BootRun *runs,unsigned count,int zoom,int dx,int dy
 }
 
 #define PRINT_LAYER(name,z,x,y) boot_print(boot_##name,sizeof boot_##name/sizeof(BootRun),z,x,y)
-static void boot_draw(unsigned step)
+static void boot_draw_band(unsigned step)
 {
     static const int splash[]={66,156,225,267,256};
     static const int stamp[]={326,274,242,256};
     static const int slide[]={130,53,8,-4,0};
-    cv_begin(240,240,C_BLACK);
+
     PRINT_LAYER(ink,splash[step<4?step:4],0,0);
     if(step>=2)PRINT_LAYER(title,stamp[step<5?step-2:3],0,step==2?-16:0);
     if(step>=4)PRINT_LAYER(band,256,slide[step<8?step-4:4],0);
@@ -33,7 +33,17 @@ static void boot_draw(unsigned step)
         cv_rect(120-width/2,201,width,2,C_WHITE);
     }
     if(step>=9)PRINT_LAYER(motto,256,0,0);
-    for(unsigned row=0;row<240;row+=40)lcd_blit(0,row,240,40,cv_px+240*row);
+}
+
+static void boot_draw(unsigned step)
+{
+    for(unsigned y=0;y<240;y+=MDMA_BAND_ROWS){
+        cv_begin(240,240-y,C_BLACK);
+        cv_oy=-(int)y;
+        boot_draw_band(step);
+        cv_oy=0;
+        for(unsigned row=0;row<cv_h;row+=40)lcd_blit(0,y+row,240,40,cv_px+240*row);
+    }
 }
 #undef PRINT_LAYER
 

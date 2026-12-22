@@ -1,0 +1,156 @@
+{
+  "base_rc4": "ef4dae7fc18a85913fb8662da4c2eda24b4d39b7",
+  "base_public_main": "bdb7cef2beffab387fd73274b0b6165ac8cb1459",
+  "open_pull_requests": [
+    {
+      "number": 41,
+      "head": "e984830c5decec8486ec98cb8748533857247a1b",
+      "status": "draft; head already in RC4 history"
+    }
+  ],
+  "remote_branch_snapshot": [
+    {
+      "branch": "candidate/0.9.9-rc1",
+      "tip": "d44e98537b58b3587cb614126b0e4b149ceb8e3a",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "chore/repository-organization",
+      "tip": "08899f226cbd295f7525d5f0a6a92c969fb39f73",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "dev/0.9.5",
+      "tip": "36fde473d229bcd4fa349344a694dcaee7c82690",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "dev/native-advanced",
+      "tip": "e1bee236bfdff6fdb9c5ea5900cbaac7b62bc9a9",
+      "disposition": "historical-scanner-retained; linked-memory-guard-and-current-scan-tests"
+    },
+    {
+      "branch": "docs/mdma-release-guide",
+      "tip": "c43b0f5c74cd1eec3813ab0f1c278863c734c274",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "feature/accessible-usb-display",
+      "tip": "9e4091a01a2431c78eb318bbceaed73a18787efd",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "feature/mdma-1.0-rc",
+      "tip": "ef4dae7fc18a85913fb8662da4c2eda24b4d39b7",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "feature/mdma-revisao-2",
+      "tip": "e984830c5decec8486ec98cb8748533857247a1b",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "fix/0.9.6-panel-feedback",
+      "tip": "8072aed5aceb3bebdf8163bfd702117971b8c61b",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "fix/0.9.6-radio-display",
+      "tip": "0b8d7b4345326c6e84fc7b8145f47dd5138f9285",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "fix/lab-layer-navigation",
+      "tip": "b40f7b9caad00a3d78bc2275849f02dd441c52f9",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "fix/rc5-radio-and-navigation",
+      "tip": "8a317167ddfaceded033ce534dafb60372e9fcef",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "fix/rc7-radio-and-panel",
+      "tip": "584a1b8e8bd202c3812256012114a00c93e2b20a",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "main",
+      "tip": "bdb7cef2beffab387fd73274b0b6165ac8cb1459",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "mdmarinato-patch-1",
+      "tip": "908311ab51a285dfd14103accae32060c82e2326",
+      "disposition": "wording-already-present"
+    },
+    {
+      "branch": "perf/verify-062",
+      "tip": "01fbde47deb5534e3798d0abba23692abc22fdf6",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "polish/quick-start",
+      "tip": "5d316f73d7ba9f3c07f9caed33a6da8201f13c72",
+      "disposition": "same-release-checksum-in-current-install-guide"
+    },
+    {
+      "branch": "publish/beta-099-631b4bc",
+      "tip": "58da266be7036a9b8bda3b8763f2506190cf3766",
+      "disposition": "publication-history-retained-without-reenabling-workflows"
+    },
+    {
+      "branch": "release/0.8.6-rc10",
+      "tip": "1aab9a7c6e85c8d514ffe4542a4832a0e62a39bd",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "release/0.8.6-rc11",
+      "tip": "e6298eee9a8750f0e5f79dbb1209a2d895beeffd",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "release/0.8.6-rc9",
+      "tip": "c5efb056809a1bb3422f8bcd9389589e9ecf0d30",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "release/0.9.2",
+      "tip": "a0210ac75ff0ceee465d1f88dc82ed5ac37030d3",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "release/0.9.9",
+      "tip": "bdb7cef2beffab387fd73274b0b6165ac8cb1459",
+      "disposition": "already-in-rc4"
+    },
+    {
+      "branch": "release/mdma-0.6.2",
+      "tip": "5b9f9179b54447fb08e229c966149b8910a96151",
+      "disposition": "already-in-rc4"
+    }
+  ],
+  "historical_same_name_artifacts": [
+    {
+      "path": "downloads/v0.8.6-rc2/mdma-0.8.6-rc2.fwsc",
+      "from_dev_native_advanced": "93d100a6984ea295633eee5737a02767b1a6c4487cd16bb3992df667f0f18443",
+      "from_rc4_at_same_path": "022c1c94c442bacad9b157df989f86b93ecdf8202abd995a467c42bb4a04e453"
+    },
+    {
+      "path": "downloads/v0.8.6-rc3/mdma-0.8.6-rc3.fwsc",
+      "from_dev_native_advanced": "71064702e88651a74cb158486f950446b7bf719ecf562499618f8803831a8ea3",
+      "from_rc4_at_same_path": "d6a9982ac0545cb079f1808778327e7899c1325f325e657787a59f1222ddaca2"
+    },
+    {
+      "path": "downloads/v0.8.6-rc4/mdma-0.8.6-rc4.fwsc",
+      "from_dev_native_advanced": "a808826106c5556079d2e24a08101c2422cb15c653dd58b33c733ae27aeaad7b",
+      "from_rc4_at_same_path": null
+    }
+  ],
+  "additional_history_parents": [
+    "e1bee236bfdff6fdb9c5ea5900cbaac7b62bc9a9",
+    "908311ab51a285dfd14103accae32060c82e2326",
+    "5d316f73d7ba9f3c07f9caed33a6da8201f13c72",
+    "58da266be7036a9b8bda3b8763f2506190cf3766"
+  ]
+}

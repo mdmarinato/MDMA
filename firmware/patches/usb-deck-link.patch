@@ -1,0 +1,61 @@
+--- a/firmware/src/usb.c
++++ b/firmware/src/usb.c
+@@ -163,11 +163,15 @@
+ static volatile uint32_t mi_w, mi_r, mo_w, mo_r;
+ #ifdef MDMA_TARGET
+ #include "mdma_usb_midi_session.h"
++#include "mdma_link.h"
++static volatile uint8_t usb_deck_cc;
++static volatile uint32_t usb_deck_cc_at;
+ static UsbMidiSession usb_midi_session;
+ static uint8_t usb_midi_drop_pending;
+ static void usb_midi_session_end(void)              /* USB timer ISR */
+ {
+     usb_midi_end(&usb_midi_session,mi_w);
++    usb_deck_cc=0;
+     usb_midi_drop_pending=1;
+ }
+ #endif
+@@ -943,11 +947,18 @@
+ static void ep1_tx(void)
+ {
+     uint32_t csr, n = 0;
++#ifdef MDMA_TARGET
++    if (usb_deck_cc && (!usb.config || usb.suspended ||
++        !mdma_link_recent(fm1_ms,usb_deck_cc_at)))usb_deck_cc=0;
++    const unsigned deck=usb_deck_cc;
++#else
++    const unsigned deck=0;
++#endif
+ #if FELUCCA_OTA
+-    if (mo_w == mo_r && so_w == so_r)
++    if (mo_w == mo_r && so_w == so_r && (!deck || sx_busy))
+         return;
+ #else
+-    if (mo_w == mo_r)
++    if (mo_w == mo_r && !deck)
+         return;
+ #endif
+     sie_wr(S_INDEX, 1);
+@@ -981,6 +992,21 @@
+         RING_PUBLISH();
+         mo_r++;
+     }
++#ifdef MDMA_TARGET
++    if (!n && deck && mo_w==mo_r
++#if FELUCCA_OTA
++        && !sx_busy && so_w==so_r
++#endif
++       ) {
++        const uint32_t packet=mdma_link_packet(deck);
++        ep1tx[0]=(uint8_t)packet;
++        ep1tx[1]=(uint8_t)(packet>>8);
++        ep1tx[2]=(uint8_t)(packet>>16);
++        ep1tx[3]=(uint8_t)(packet>>24);
++        n=4;
++        usb_deck_cc=0;
++    }
++#endif
+     if (!n)
+         return;
+     fm1_usb_ep_send(1, ep1tx, n);

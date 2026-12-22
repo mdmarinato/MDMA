@@ -4,16 +4,54 @@
 import subprocess
 
 
+def check_buffers(addresses, sizes, sections):
+    """Check the static working sets used concurrently by the panel and audio."""
+    layout = {
+        "cv_px": (".pool", 240 * 80 * 2),
+        "clip_store": (".loop_audio", 20480),
+        "clip_second": (".pool", 20480),
+        "samples": (".pool", 12288 * 4),
+        "btr_pcm": (".pool", 8192 * 4),
+        "abuf": (".bss", 4096),
+        "mdma_usb_ring": (".bss", 4096),
+        "ua_ring": (".bss", 2048),
+    }
+    ranges = []
+    for name, (section, size) in layout.items():
+        if sections.get(name) != section or sizes.get(name) != size:
+            raise ValueError(f"Expected {name} in {section} with {size} bytes")
+        start = addresses[name]
+        ranges.append((start, start + size, name))
+    ranges.sort()
+    for current, following in zip(ranges, ranges[1:]):
+        if current[1] > following[0]:
+            raise ValueError(f"Overlapping buffers {current[2]} and {following[2]}")
+
+
+def melody_flash(sizes, sections):
+    """The runtime uses only seven pointers per pattern, never a RAM expansion."""
+    rows = sorted(name for name in sections if name.startswith("melody_row_"))
+    if not rows or any(sections[name] != ".text" or sizes[name] != 16 for name in rows):
+        raise ValueError("Expected deduplicated 16-byte melody rows in XIP flash")
+    pointers = 19 * 4 * 8 * 7 * 4
+    if sections.get("melody_patterns") != ".text" or sizes.get("melody_patterns") != pointers:
+        raise ValueError("Expected the compact melody pointer table in XIP flash")
+    return {"rows": len(rows), "rows_bytes": 16 * len(rows), "pointer_table_bytes": pointers}
+
+
 def measure(compiler, build):
     table = subprocess.check_output(
         [compiler / "common/bin/objdump", "-t", build / "dinghy.elf"], text=True)
-    addresses, sizes = {}, {}
+    addresses, sizes, sections = {}, {}, {}
     for line in table.splitlines():
         fields = line.split()
         if len(fields) >= 4 and fields[-3] in (".text", ".data", ".bss", ".pool", ".ram_text", ".loop_audio", "*ABS*"):
+            sections[fields[-1]] = fields[-3]
             addresses[fields[-1]] = int(fields[0], 16)
             sizes[fields[-1]] = int(fields[-2], 16)
 
+    check_buffers(addresses, sizes, sections)
+    melody = melody_flash(sizes, sections)
     # Catch a host-only stub or a discarded radio interrupt handler before
     # promoting the package. Both mixers must be reachable in this same ELF.
     required = {"isr_bti_bt", "isr_bti_slot", "mdma_bt_mix", "mdma_network_mix", "hub_open", "hub_input", "mdma_network_idle", "mdma_radio_power_ready"}
@@ -46,7 +84,7 @@ def measure(compiler, build):
     groups = {
         "LCD canvas": ["cv_px"],
         "Delay and room": ["delay_line", "room_lines", "fdn_line", "delivery.ring"],
-        "Audio buffers": ["clip_store", "abuf", "ua_ring", "mdma_usb_ring", "btr_pcm", "samples"],
+        "Audio buffers": ["clip_store", "clip_second", "abuf", "ua_ring", "mdma_usb_ring", "btr_pcm", "samples"],
         "DMA": ["mdma_usb_dma", "wifi_rxb", "wifi_txb"],
         "Voice pools": ["drum_pool", "plucks", "sparks_pool"],
         "Storage": ["groove_store", "storage_wire", "stored_rows", "project_work",
@@ -56,6 +94,7 @@ def measure(compiler, build):
     }
     return {
         "regions": {k: {"bytes": v, "limit": limit} for k, (v, limit) in regions.items()},
+        "melody_xip": melody,
         "selected_symbols": {group: {k: sizes[k] for k in keys} for group, keys in groups.items()},
         "stack_reserved": {s: span(s + "_top", s + "_lo") for s in ("ustack", "sstack")},
     }

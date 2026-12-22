@@ -466,7 +466,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
 #if defined(MDMA_TARGET) && MDMA_NETWORK
                 || solo_sample
 #endif
-                ) && (vocal_steps>>groove_step&1u))vocal_at=i+1;
+                ) && (vocal_steps>>groove_step&1u))vocal_beat_schedule(i+1,groove_step);
             panel_drum_position = ((current_scene + 4u * drum_variation) << 4) | groove_step;
 #endif
 #if defined(MDMA_TARGET) && MDMA_NETWORK

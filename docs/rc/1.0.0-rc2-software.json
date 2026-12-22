@@ -1,0 +1,188 @@
+{
+  "version": "1.0.0-rc2",
+  "firmwareSha256": "1cdd3492a47cdfc064c107d58d552a6728b054352b16728b14356e7f96bab905",
+  "benchmark": {
+    "firmware": "mdma-1.0.0-rc2.fwsc",
+    "sha256": "1cdd3492a47cdfc064c107d58d552a6728b054352b16728b14356e7f96bab905",
+    "emulator": {
+      "jit.js": "0ed468667f668f3c471038ce6ba5cb4ac10bff51cb05b3b459552210e5d531d1",
+      "fm1_web.wasm": "46a47ec952a75825e5f1aac87e8f9b3a2e30fdfcaa94f15debdd8a130398eddb"
+    },
+    "seconds": 195.4,
+    "exitCodes": {
+      "lcd": 0,
+      "modes": 0,
+      "60-studio": 0,
+      "100-studio": 0,
+      "60-city": 0,
+      "100-city": 0,
+      "60-stress": 0,
+      "100-stress": 0,
+      "60-lab": 0,
+      "100-lab": 0,
+      "60-eq": 0,
+      "100-eq": 0,
+      "60-dry": 0,
+      "100-dry": 0,
+      "60-roll": 0,
+      "100-roll": 0,
+      "60-live": 0,
+      "100-live": 0,
+      "60-profile": 0,
+      "100-profile": 0,
+      "compare": 0,
+      "matrix": 0,
+      "migration": 0
+    },
+    "timing": {
+      "60-studio": {
+        "blocks": 2067,
+        "peakUs": 4796.416666666667,
+        "margin": 17.34,
+        "late": 0
+      },
+      "60-city": {
+        "blocks": 5512,
+        "peakUs": 4813.083333333333,
+        "margin": 17.05,
+        "late": 0
+      },
+      "60-stress": {
+        "blocks": 6891,
+        "peakUs": 4774.833333333333,
+        "margin": 17.71,
+        "late": 0
+      },
+      "60-lab": {
+        "blocks": 2068,
+        "peakUs": 4730.458333333333,
+        "margin": 18.48,
+        "late": 0
+      },
+      "60-eq": {
+        "blocks": 6206,
+        "peakUs": 3968.1666666666665,
+        "margin": 31.61,
+        "late": 0
+      },
+      "60-dry": {
+        "blocks": 6205,
+        "peakUs": 3889.0833333333335,
+        "margin": 32.98,
+        "late": 0
+      },
+      "60-roll": {
+        "blocks": 1379,
+        "peakUs": 4101.416666666667,
+        "margin": 29.32,
+        "late": 0
+      },
+      "60-live": {
+        "blocks": 1380,
+        "peakUs": 4280.25,
+        "margin": 26.24,
+        "late": 0
+      },
+      "100-studio": {
+        "blocks": 2068,
+        "peakUs": 3169.7916666666665,
+        "margin": 45.37,
+        "late": 0
+      },
+      "100-city": {
+        "blocks": 5513,
+        "peakUs": 3436.2916666666665,
+        "margin": 40.78,
+        "late": 0
+      },
+      "100-stress": {
+        "blocks": 6891,
+        "peakUs": 3359.7083333333335,
+        "margin": 42.1,
+        "late": 0
+      },
+      "100-lab": {
+        "blocks": 2067,
+        "peakUs": 3088.375,
+        "margin": 46.78,
+        "late": 0
+      },
+      "100-eq": {
+        "blocks": 6208,
+        "peakUs": 3563.3333333333335,
+        "margin": 38.59,
+        "late": 0
+      },
+      "100-dry": {
+        "blocks": 6207,
+        "peakUs": 3575.3333333333335,
+        "margin": 38.38,
+        "late": 0
+      },
+      "100-roll": {
+        "blocks": 1379,
+        "peakUs": 3555.1666666666665,
+        "margin": 38.73,
+        "late": 0
+      },
+      "100-live": {
+        "blocks": 1380,
+        "peakUs": 3502.8333333333335,
+        "margin": 39.63,
+        "late": 0
+      }
+    },
+    "failed": []
+  },
+  "timedLcdCity60": {
+    "label": "city",
+    "budgetUs": 5802.666666666667,
+    "maxUs": 4818.708333333333,
+    "marginPercent": 16.96,
+    "blocks": 5513,
+    "editing": 0,
+    "overruns": 0,
+    "peakAt": 4688,
+    "goal": 25,
+    "firstBelowGoal": 164
+  },
+  "quickPassed": 27,
+  "panelPassed": true,
+  "exactComparisonBaseline": "54fce131170905c90286d061f292efaeebadce4c48da145bdf22cc814269ee4a",
+  "exactComparison": [
+    {
+      "scenario": "play",
+      "clockMHz": 100,
+      "frames": 363520,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    },
+    {
+      "scenario": "six",
+      "clockMHz": 100,
+      "frames": 406528,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    },
+    {
+      "scenario": "play",
+      "clockMHz": 60,
+      "frames": 363520,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    },
+    {
+      "scenario": "six",
+      "clockMHz": 60,
+      "frames": 406528,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    }
+  ],
+  "independentHelpStereoFrameCount": 248448,
+  "physical": "not tested"
+}

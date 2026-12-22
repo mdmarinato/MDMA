@@ -2,6 +2,15 @@
 /* Help is a read-only overlay. The verbs below follow the same button
  * meanings as the panel, including the selected bank and pending rhythm. */
 typedef struct { const char *control, *action; } ControlHint;
+static const char *session_knob_help(void)
+{
+    if(knob_bank==BANK_ENV)return "ATTACK DECAY SUSTAIN RELEASE";
+    if(knob_bank==BANK_LFO)return "RATE DEPTH SHAPE PHASE";
+    if(knob_bank==BANK_FX)return "REVERB DELAY PHASER DRIVE";
+    if(knob_bank==BANK_EQ)return "LOW LOW-MID HIGH-MID HIGH";
+    if(knob_bank==BANK_SOUND)return vocal_list()?"PITCH SPEED CLARITY LEVEL":"LEVEL TONE LOW EQ HIGH EQ";
+    return "VOLUME PAN FILTER RES";
+}
 static void panel_help(void)
 {
     const uint16_t ink=layer_ink[page==PAGE_SEQ?seq_layer:selected_layer];
@@ -11,14 +20,25 @@ static void panel_help(void)
 #define TIP(key, action) do { \
     if(count<sizeof rows/sizeof rows[0])rows[count++]=(ControlHint){key,action}; \
 } while(0)
-    switch(page){
+    if(fx_held && gesture_active){
+        title="LIVE FX";
+        TIP("FX HELD","LIVE EFFECT ACTIVE");
+        TIP("RELEASE FX","END LIVE EFFECT");
+        TIP("KNOBS","PAUSED WHILE IN HELP");
+        TIP("RELEASE GLO","RETURN TO CONTROLS");
+    }else switch(page){
     case PAGE_PERF:
         title="ARP";
         TIP("WHITE KEYS",arp_on?"HOLD A CHORD":"PLAY NOTES");
         TIP("SEL / BLACK 11",arp_on?"PLAY DIRECT":"ENABLE ARP");
         TIP("KNOBS 1 / 2","ORDER / RATE");
-        TIP("KNOBS 3 / 4","OCTAVES / GATE");
-        TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
+        if(arp_target){
+            TIP("KNOB 3","OCTAVES");
+            TIP("ARP","BACK / FINISH LAST HIT");
+        }else{
+            TIP("KNOBS 3 / 4","OCTAVES / GATE");
+            TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
+        }
         TIP("BLACK 5 TO 10","TOGGLE LAYERS");
         TIP("ALGORITHM","FILL LENGTH");
         TIP("REC","QUEUE / CANCEL FILL");
@@ -29,10 +49,12 @@ static void panel_help(void)
         if(vocal_mode==VOCAL_BEAT){
             TIP("SELECT","CHOOSE BEAT STEP");
             TIP("OCT+ / WHITE KEY","TOGGLE BEAT HIT");
+            TIP("KNOB 1","STEP PITCH -12 TO +12");
         }else TIP("BEAT ONLY","EDIT WORD STEPS");
         TIP("SEL","VOCAL ON / OFF");
-        TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"VOCAL ON / OFF");
+        TIP("PLAY","TOGGLE DRUMS AND BASS");
         TIP("SEQ / OCT-","BACK TO LIST");
+        TIP("ARP","PLAY ONE WORD PER HIT");
         break;
     case PAGE_SEQ:
         title="SEQ";
@@ -67,23 +89,9 @@ static void panel_help(void)
         }
         break;
     case PAGE_HOME: case PAGE_STAGE: case PAGE_MIX: case PAGE_FX:
-        if((vocal_list() || sample_list()) && !vocal_typing && (page==PAGE_STAGE || page==PAGE_MIX)){
-            title=vocal_list()?"VOCAL":"SAMPLE";
-            TIP("SELECT","CHOOSE LAYER");
-            TIP("SEL",page==PAGE_MIX?"MIX MENU":"STATIC / LIVE VIEW");
-            TIP("REC",page==PAGE_MIX?"STORE MENU":"SCOPE / HOLD MOTION");
-            TIP("ENV","SOUND / MIX");
-            TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
-            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
-            TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
-                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":
-                knob_bank==BANK_SOUND?(vocal_list()?"PITCH SPEED CLARITY LEVEL":"LEVEL TONE LOW EQ HIGH EQ"):
-                "VOLUME PAN FILTER RES");
-            TIP("EDIT",vocal_list()?"TYPE A PHRASE":creative_ready()?"OPEN SAMPLER":"OPEN RADIO");
-            break;
-        }
-        if(vocal_list()){
-            title="VOCAL";
+        if(vocal_list() || sample_list()){
+            const bool voice=vocal_list();
+            title=voice?"VOCAL":"SAMPLE";
             if(vocal_typing){
                 TIP("SELECT","CHOOSE A LETTER");
                 TIP("OCT+","INSERT OR CONFIRM");
@@ -95,40 +103,22 @@ static void panel_help(void)
                 TIP("PRESETS","CITY AND DRAFT");
                 break;
             }
-            TIP("EDIT OR REC","TYPE A PHRASE");
-            TIP("SEL","VOCAL ON / OFF");
-            TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
-                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":knob_bank==BANK_SOUND?"PITCH SPEED CLARITY LEVEL":"VOLUME PAN FILTER RES");
-            TIP("KEYS","PITCH THE PHRASE");
-            TIP("SEQ","OPEN VOCAL PATTERN");
-            TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
-            TIP("ALGORITHM","PLAYBACK MODE");
-            footer="ENV SOUND / MIX    PRESETS CITY";
-            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
-            TIP("HOLD FX + KNOBS","LIVE MASTER FX");
-            break;
-        }
-        if(sample_list()){
-            title="SAMPLE";
-            if(!creative_ready()){
-                TIP("SEL / REC / EDIT","OPEN RADIO");
-                TIP("IN RADIO","REC TO CAPTURE AUDIO");
-                TIP("MIX","VOLUME PAN FILTER RES");
-                TIP("SELECT","CHOOSE A LAYER");
-                TIP("DOUBLE GLO / FX","ADVANCED / TOOLS");
-                break;
+            const bool other=page==PAGE_STAGE || page==PAGE_MIX;
+            TIP("K1-K4",session_knob_help());
+            TIP("EDIT TAP","SOUND / BACK");
+            TIP("EDIT X2 / EDIT + FX",voice?"OPEN PHRASE":creative_ready()?"OPEN CLIP":"OPEN CAPTURE");
+            TIP("ALGORITHM",voice?"PUNCH / LOOP / BEAT":"NEXT TAKE: LOOP / CHOP");
+            TIP("ENV / LFO","ENVELOPE / TREMOLO");
+            if(other){
+                TIP("SEL",page==PAGE_MIX?"MIX MENU":"STATIC / LIVE VIEW");
+                TIP("REC",page==PAGE_MIX?"STORE MENU":"SCOPE / HOLD MOTION");
+            }else{
+                TIP("SEL",voice?"VOCAL ON / OFF":creative_state()==CREATIVE_CAPTURE?
+                    "RETURN TO CAPTURE":creative_ready()?"MUTE / RESUME":"OPEN RADIO");
+                TIP("REC",voice?"OPEN PHRASE":"OPEN CAPTURE");
             }
-            TIP("ENV","SOUND / MIX");
-            TIP("REC","OPEN CAPTURE");
-            TIP("EDIT","OPEN SAMPLER");
-            if(!creative_bar())TIP("SEQ","OPEN CHOP PATTERN");
-            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
-            TIP("SEL / PLAY","MUTE / RESUME");
-            TIP("K1-K4",knob_bank==BANK_FX?"REVERB DELAY PHASER DRIVE":
-                knob_bank==BANK_EQ?"LOW LOW-MID HIGH-MID HIGH":knob_bank==BANK_SOUND?"LEVEL TONE LOW EQ HIGH EQ":"VOLUME PAN FILTER RES");
-            TIP("HOLD FX + KNOBS","LIVE MASTER FX");
-            if(!creative_bar())TIP("ALGORITHM","FREE / DERIVE / USER");
-            TIP("PRESETS","CITY SETTINGS");
+            TIP("PLAY","TOGGLE DRUMS AND BASS");
+            if(voice || creative_ready())TIP("SEQ",voice?"VOCAL PATTERN":creative_bar()?"LOOP GATE":"CHOP PATTERN");
             break;
         }
         if(page==PAGE_MIX && mix_calibration){
@@ -211,13 +201,27 @@ static void panel_help(void)
         }
         if(sample_editor()){
             title="SAMPLE";
+            if(creative_state()==CREATIVE_CAPTURE){
+                TIP("SAMPLE",creative_bar_waiting()?"WAITING FOR DOWNBEAT":"RECORDING");
+                TIP("K1 TO K3","LOCKED DURING TAKE");
+                TIP("K4 BT FADE","LOCAL / BLUETOOTH MONITOR");
+                TIP("BLACK KEYS","SCENES / MUTES");
+                TIP("OCT-","CANCEL TAKE");
+                TIP("HOME","LEAVE CAPTURE RUNNING");
+                break;
+            }
             if(sample_bank==SAMPLE_CAPTURE || !creative_ready()){
-                TIP("SELECT","CHOP OR LOOP");
-                TIP("CHOP","0.37 SEC / MIDI CH 7");
-                TIP("LOOP","ONE BAR 4/4");
+                TIP("K1 CHOP","0.37S / NORMAL GRAIN LORENZ");
+                TIP("K2 LOOP","ONE BAR / AS IS WARM DARK");
+                TIP("K3 INPUT","RADIO UDP / BT / USB");
+                TIP("K4 BT FADE","LOCAL / BLUETOOTH MONITOR");
+                TIP("BLACK KEYS","SCENES / MUTES");
+                TIP("PLAY","TOGGLE DRUMS AND BASS");
                 TIP("REC","RECORD / CONFIRM");
+                TIP("ALGORITHM","NEXT TAKE: LOOP / CHOP");
                 if(creative_ready())TIP("EDIT","OPEN RECORDED CLIP");
-            }else if(creative_bar()){
+            }else if(creative_bar() && sample_bank!=SAMPLE_STEPS){
+                TIP("ALGORITHM","NEXT TAKE: LOOP / CHOP");
                 TIP("KNOB 1","SAMPLE LEVEL");
                 TIP("KNOB 2","TONE");
                 TIP("KNOBS 3 / 4","LOW / HIGH EQ");
@@ -229,7 +233,8 @@ static void panel_help(void)
                 if(sample_pattern.mode==SAMPLE_USER){
                     TIP("SELECT","STEP 1 TO 16");
                     TIP("K1 / OCT+ / KEYS","HIT ON / OFF");
-                    TIP("KNOBS 2 TO 4","SLICE PITCH LEVEL");
+                    if(creative_bar())TIP("KNOB 4","STEP LEVEL / NO RETRIGGER");
+                    else TIP("KNOBS 2 TO 4","SLICE PITCH LEVEL");
                 }else if(sample_pattern.mode==SAMPLE_DERIVE){
                     TIP("DERIVE","DRUM PATTERN GATE");
                     TIP("KNOB 4","DERIVE VARIATION");
@@ -238,6 +243,7 @@ static void panel_help(void)
                 TIP("SEQ","RETURN TO CHOP");
             }else{
                 TIP("EDIT","CHOP / SOUND");
+                TIP("ALGORITHM","NEXT TAKE: LOOP / CHOP");
                 TIP("SOUND SELECT","NORMAL/GRAIN/LORENZ");
                 TIP("KNOBS 1 TO 4","EDIT LABELLED VALUES");
                 TIP("SEL","PLAY / MUTE");
@@ -344,9 +350,10 @@ static void panel_help(void)
                 TIP("ENV","CLOSE RADIO");
             }
         }else if(advanced_row==ADV_USB){
-            TIP("KNOB 1","USB PLAYBACK LEVEL");
+            TIP("KNOB 1",deck_link.lost?"LOCKED AFTER USB LOSS":deck_link.armed?"DECK B MIDI / CC20":"USB PLAYBACK LEVEL");
             TIP("KNOB 2","USB RECORD SOURCE");
-            TIP("RADIO","BLUETOOTH OR WI-FI");
+            TIP("KNOB 3","CLOCKWISE ARM / LEFT DISARM");
+            if(deck_link.armed)TIP("LEAVE USB AUDIO","DISARM DECK B");
         }else{
             if(advanced_row!=ADV_DYNAMICS)TIP("SELECT","CHOOSE 1 OF 8 LAYERS");
             if(advanced_row==ADV_FX){
@@ -412,6 +419,7 @@ static void panel_help(void)
         if(legacy_main)TIP("SAVE ALL","CONVERT TO MGR7");
         else TIP("SAVE ALL","RESUME AUTOSAVE");
         TIP("SAVE","RETURN TO LIST");
+        footer="SAMPLE / VOCAL NOT SAVED";
         break;
     case PAGE_SCL:
         title="SCALE";
@@ -483,5 +491,7 @@ static void panel_help(void)
         panel_text(13,y+pitch/2+2,1,ink,ALIGN_LEFT,rows[i].control);
         panel_text(227,y+pitch/2+2,1,C_WHITE,ALIGN_RIGHT,rows[i].action);
     }
+    if(!gesture_active && creative_deck() && mix_page() && !vocal_typing && !mix_calibration)
+        footer="DECK: LIST > SAMPLE > REC > K2";
     panel_hint(footer,PANEL_OFF);
 }

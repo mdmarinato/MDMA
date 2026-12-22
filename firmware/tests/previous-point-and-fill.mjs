@@ -83,10 +83,11 @@ function grid() {
   const pixels = lcd();
   const palettes = [
     {dim:0x39e8, hits:[0xfca7,0x765f,0x2f9b,0xff08,0xfb96,0xb6ed]},
-    {dim:0x41ab, hits:[0xfe6a,0xc47f,0xa53f,0xfc0e,0xfbf9,0xffaf]}
+    {dim:0x41ab, hits:[0xfe6a,0xc47f,0xa53f,0xfc0e,0xfbf9,0xffaf]},
+    {dim:0x498f, hits:[0xffa8,0xbc7f,0xfe6c,0xfc30,0xf61f,0xa53f]}
   ];
   const palette = palettes.find(p => pixels[78*240+100] === p.hits[0]);
-  assert(palette, 'Expected Prisma SEQ kick border');
+  assert(palette, 'Expected Prisma or Fractal SEQ kick border');
   return Array.from({length:96}, (_, i) => {
     const lane = Math.floor(i/16), step = i%16;
     const color = pixels[(86+23*lane)*240 + 52+Math.floor(1115*step/100)];

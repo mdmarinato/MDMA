@@ -38,7 +38,7 @@ SDK_FILES = {
 
 def release():
     # A test build must never borrow the published version or overwrite its digest.
-    manifest = next(FIRMWARE / name for name in ("preview.sha256", "candidate.sha256", "release.sha256")
+    manifest = next(FIRMWARE / name for name in ("development.sha256", "preview.sha256", "candidate.sha256", "release.sha256")
                     if (FIRMWARE / name).is_file())
     entry = manifest.read_text().strip()
     match = re.fullmatch(r"([0-9a-f]{64})  mdma-(\d+\.\d+\.\d+(?:-rc[0-9]+)?)\.fwsc", entry)

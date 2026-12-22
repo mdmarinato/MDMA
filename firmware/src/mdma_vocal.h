@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma once
+#include "mdma_sample.h"
 #include <stdint.h>
 
 /* Original parallel-formant voice. Prepare a bounded phoneme score in the
@@ -16,7 +17,13 @@ static volatile bool vocal_beat_on;
 static volatile uint8_t vocal_control[4]=VOCAL_DEFAULT_CONTROLS;
 static volatile uint32_t vocal_command;
 static const char intro_phones[]="em di em Ei  mEik myuzik  nat prajekts";
-static unsigned vocal_at;
+static unsigned vocal_at, vocal_beat_note=12;
+static volatile int8_t vocal_step_pitch[16];
+static inline void vocal_beat_schedule(unsigned offset,unsigned step)
+{
+    vocal_beat_note=(unsigned)(12+vocal_step_pitch[step]);
+    vocal_at=offset;
+}
 #define VOCAL_DEFAULT_STEPS 0x1111u
 static volatile uint16_t vocal_steps=VOCAL_DEFAULT_STEPS;
 static void vocal_send(unsigned action,unsigned note)
@@ -119,6 +126,7 @@ typedef struct {
     uint8_t phone,kind;
 } VocalVoice;
 static VocalVoice vox;
+static SessionEnvelope vocal_env;
 
 static void vocal_start(unsigned kind,unsigned note)
 {
@@ -127,15 +135,16 @@ static void vocal_start(unsigned kind,unsigned note)
     vox.bank=vocal_bank;
     vox.delay=kind==SAY_BOOT?1764:0;
     vox.noise=1703;vox.phase=0;
+    if(kind!=SAY_BOOT)session_trigger(&vocal_env,session_mod[1]);
     vocal_active=kind;
 }
 
 /* The word cursor follows the transport. One trigger per quarter note. */
-static void vocal_word(void)
+static void vocal_word(unsigned note)
 {
     /* A manual audition owns the voice through the final word. */
     if(vox.kind==SAY_TEXT || vox.kind==SAY_BOOT)return;
-    vocal_start(SAY_WORD,12);
+    vocal_start(SAY_WORD,note);
     unsigned word=vox.word;
     const uint8_t *s=vocal_score[vox.bank];
     if(word>=VOCAL_PHONES || !s[word])word=0;
@@ -151,7 +160,10 @@ static int vocal_sample(void)
         if(vox.kind!=SAY_BOOT && vox.bank!=vocal_bank){
             vox.bank=vocal_bank;s=vocal_score[vox.bank];vox.index=vox.word=0;
         }
-        if(!s[vox.index] && vox.kind==SAY_TEXT && vocal_mode==VOCAL_LOOP)vox.index=0;
+        if(!s[vox.index] && vox.kind==SAY_TEXT && vocal_mode==VOCAL_LOOP){
+            vox.index=0;
+            session_trigger(&vocal_env,session_mod[1]);
+        }
         unsigned code=s[vox.index];
         if(!code || (code==' ' && vox.kind==SAY_WORD)){
             vox.kind=vocal_active=0;return 0;
@@ -159,6 +171,14 @@ static int vocal_sample(void)
         vox.phone=code;vox.index++;
         unsigned speed=vox.kind==SAY_BOOT?94:60+vocal_control[1];
         vox.duration=vox.remaining=formants[code].ms*1102u/speed;
+    }
+    /* The phoneme clock is 11.025 kHz. A release fits within the final
+     * phone and never delays STOP, a new word, or the next loop. */
+    if(vox.kind!=SAY_BOOT && session_mod[1][3] && !vocal_env.release &&
+       (!s[vox.index] || (vox.kind==SAY_WORD && s[vox.index]==' '))){
+        unsigned ticks=(vox.remaining+7)>>3;
+        unsigned tail=(vox.duration*session_mod[1][3]+253)/254;
+        if(vox.remaining<=tail)session_release(&vocal_env,ticks);
     }
     const Phone *p=&formants[vox.phone];
     unsigned age=vox.duration-vox.remaining--;
@@ -197,7 +217,8 @@ static void vocal_render(int32_t *lr,unsigned n)
         vox.command=cmd;
         if((cmd&3)==SAY_STOP){
             vox.release=64;vox.kind=0;vox.word=0;vocal_active=0;vocal_at=0;
-        }else vocal_start(cmd&3,(cmd>>2)&31);
+        }else if((cmd&3)==SAY_WORD)vocal_word((cmd>>2)&31);
+        else vocal_start(cmd&3,(cmd>>2)&31);
     }
     int idle=!vox.kind && !vox.release && !vocal_at && !vox.out && !vox.old;
 #ifdef MDMA_VOCAL_INSERT
@@ -206,8 +227,12 @@ static void vocal_render(int32_t *lr,unsigned n)
 #else
     if(idle)return;
 #endif
+    const int modulate=vox.kind!=SAY_BOOT && session_enabled(session_mod[1]);
+    if(!modulate && vox.kind!=SAY_BOOT)session_bypass(&vocal_env,session_mod[1]);
+    static unsigned gain=64;
+    const unsigned target=mdma_session_muted?0:64;
     for(unsigned i=0;i<n;i++){
-        if(vocal_at==i+1)vocal_word();
+        if(vocal_at==i+1)vocal_word(vocal_beat_note);
         if(vox.delay && vox.kind){--vox.delay;continue;}
         if(!vox.sub){
             vox.old=vox.out;
@@ -216,10 +241,16 @@ static void vocal_render(int32_t *lr,unsigned n)
         }
         int y=vox.old+(((vox.out-vox.old)*(int)vox.sub)>>2);
         vox.sub=(vox.sub+1)&3u;
+        if(modulate)y=y*session_gain(&vocal_env,session_mod[1])>>15;
         int pair[2]={y,y};
 #ifdef MDMA_VOCAL_INSERT
         if(process)post_frame(1,pair,pair+1);
 #endif
+        if(vox.kind!=SAY_BOOT && (gain!=64 || target!=64)){
+            gain=session_mute_step(gain,target);
+            pair[0]=pair[0]*(int)gain>>6;
+            pair[1]=pair[1]*(int)gain>>6;
+        }
         for(unsigned j=0;j<2;j++){
             int v=lr[2*i+j]+pair[j];
             lr[2*i+j]=v>32767?32767:v< -32767?-32767:v;

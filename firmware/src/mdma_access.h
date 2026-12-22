@@ -149,6 +149,10 @@ static void reader_begin(const char *title)
     }
     if(help_visible)return;
     if(safe_boot)reader_word("Safe mode. Writes disabled.");
+    if(mix_page() && !vocal_typing && !mix_calibration && creative_deck()){
+        reader_word("Deck Bluetooth");reader_number(creative_deck()-1);
+        reader_word("percent. List, Sample, Record, knob 4.");
+    }
     if(vocal_list()){
         if(vocal_typing){
             reader_word("City draft");
@@ -158,16 +162,32 @@ static void reader_begin(const char *title)
         }else{
             reader_word("Vocal");
             reader_word(vocal_text);reader_word(vocal_modes[vocal_mode]);
-            if(vocal_mode==VOCAL_BEAT)reader_word("SEL toggles beat voice");
+            const bool on=vocal_mode==VOCAL_BEAT?vocal_beat_on:vocal_active==SAY_TEXT;
+            reader_word(mdma_session_muted?"Muted":on && post_controls[POST_VOCAL].mix[MIX_VOL]?"On":"Off");
             reader_word(bank_names[knob_bank]);
         }
         return;
     }
     if(sample_list()){
         reader_word("Sample");
-        if(!creative_ready()){reader_word("Empty. Sel or record opens Radio.");return;}
-        reader_word(sample_names[creative_state()]);
-        if(!creative_bar())reader_word(sample_modes[sample_pattern.mode]);
+        if(creative_state()==CREATIVE_CAPTURE){
+            reader_word(creative_bar_waiting()?"Waiting for downbeat.":"Recording.");
+            reader_word("Double edit returns to Capture.");
+            reader_word(bank_names[knob_bank]);
+            return;
+        }
+        if(!creative_ready()){
+            reader_word(sample_capture_loop?"Next take Loop":"Next take Chop");
+            reader_word(bank_names[knob_bank]);
+            reader_word(page==PAGE_STAGE?"Empty. Sel toggles static view, record opens Scope. Double edit opens Capture.":
+                        page==PAGE_MIX?"Empty. Sel opens Mix, record opens Store. Double edit opens Capture.":
+                        "Empty. Sel opens Radio. Record opens Capture. Double edit opens Capture.");
+            return;
+        }
+        reader_word(creative_bar()?"Loop":"Chop");
+        reader_word(mdma_session_muted?"Muted":creative_playing(creative_state()) &&
+            post_controls[POST_SAMPLE].mix[MIX_VOL]?"On":"Off");
+        if((bool)creative_bar()!=sample_capture_loop)reader_word(sample_capture_loop?"Next take Loop":"Next take Chop");
         reader_word(bank_names[knob_bank]);
         if(panel_event)reader_word(panel_event);
         return;

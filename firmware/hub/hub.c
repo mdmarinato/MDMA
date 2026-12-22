@@ -302,6 +302,8 @@ static err_t reply(Client *c)
         }
         ++revision;
     }else if(c->route==TITLE){
+        /* A title opens a new HTTP playback, even for the same file. */
+        hub_audio(0,0);
         paused=0;
         for(unsigned i=0;i<c->needed;i++){
             unsigned b=c->body[i];

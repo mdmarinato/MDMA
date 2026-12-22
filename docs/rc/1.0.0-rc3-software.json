@@ -1,0 +1,263 @@
+{
+  "version": "1.0.0-rc3",
+  "firmwareSha256": "3e81c370e6d28cf62e52bb5cdb27e7f9a7cebda1b1df5435fbd29a403f240c55",
+  "benchmark": {
+    "firmware": "mdma-1.0.0-rc3.fwsc",
+    "sha256": "3e81c370e6d28cf62e52bb5cdb27e7f9a7cebda1b1df5435fbd29a403f240c55",
+    "emulator": {
+      "jit.js": "0ed468667f668f3c471038ce6ba5cb4ac10bff51cb05b3b459552210e5d531d1",
+      "fm1_web.wasm": "46a47ec952a75825e5f1aac87e8f9b3a2e30fdfcaa94f15debdd8a130398eddb"
+    },
+    "seconds": 139.6,
+    "exitCodes": {
+      "lcd": 0,
+      "modes": 0,
+      "60-studio": 0,
+      "100-studio": 0,
+      "60-city": 0,
+      "100-city": 0,
+      "60-stress": 0,
+      "100-stress": 0,
+      "60-lab": 0,
+      "100-lab": 0,
+      "60-eq": 0,
+      "100-eq": 0,
+      "60-dry": 0,
+      "100-dry": 0,
+      "60-roll": 0,
+      "100-roll": 0,
+      "60-live": 0,
+      "100-live": 0,
+      "60-profile": 0,
+      "100-profile": 0,
+      "compare": 0,
+      "matrix": 0,
+      "migration": 0
+    },
+    "timing": {
+      "60-studio": {
+        "blocks": 2067,
+        "peakUs": 4796.333333333333,
+        "margin": 17.34,
+        "late": 0
+      },
+      "60-city": {
+        "blocks": 5512,
+        "peakUs": 4812.833333333333,
+        "margin": 17.06,
+        "late": 0
+      },
+      "60-stress": {
+        "blocks": 6891,
+        "peakUs": 4774.041666666667,
+        "margin": 17.73,
+        "late": 0
+      },
+      "60-lab": {
+        "blocks": 2068,
+        "peakUs": 4730.166666666667,
+        "margin": 18.48,
+        "late": 0
+      },
+      "60-eq": {
+        "blocks": 6206,
+        "peakUs": 3968.1666666666665,
+        "margin": 31.61,
+        "late": 0
+      },
+      "60-dry": {
+        "blocks": 6206,
+        "peakUs": 3889.0833333333335,
+        "margin": 32.98,
+        "late": 0
+      },
+      "60-roll": {
+        "blocks": 1379,
+        "peakUs": 4101.708333333333,
+        "margin": 29.31,
+        "late": 0
+      },
+      "60-live": {
+        "blocks": 1380,
+        "peakUs": 4280.25,
+        "margin": 26.24,
+        "late": 0
+      },
+      "100-studio": {
+        "blocks": 2068,
+        "peakUs": 3169.7916666666665,
+        "margin": 45.37,
+        "late": 0
+      },
+      "100-city": {
+        "blocks": 5513,
+        "peakUs": 3436.0416666666665,
+        "margin": 40.79,
+        "late": 0
+      },
+      "100-stress": {
+        "blocks": 6891,
+        "peakUs": 3359.75,
+        "margin": 42.1,
+        "late": 0
+      },
+      "100-lab": {
+        "blocks": 2067,
+        "peakUs": 3088.375,
+        "margin": 46.78,
+        "late": 0
+      },
+      "100-eq": {
+        "blocks": 6208,
+        "peakUs": 3563.3333333333335,
+        "margin": 38.59,
+        "late": 0
+      },
+      "100-dry": {
+        "blocks": 6207,
+        "peakUs": 3587,
+        "margin": 38.18,
+        "late": 0
+      },
+      "100-roll": {
+        "blocks": 1379,
+        "peakUs": 3556.0416666666665,
+        "margin": 38.72,
+        "late": 0
+      },
+      "100-live": {
+        "blocks": 1380,
+        "peakUs": 3502.8333333333335,
+        "margin": 39.63,
+        "late": 0
+      }
+    },
+    "failed": []
+  },
+  "city60Timed": {
+    "label": "city",
+    "budgetUs": 5802.666666666667,
+    "maxUs": 4839,
+    "marginPercent": 16.61,
+    "blocks": 5513,
+    "editing": 0,
+    "overruns": 0,
+    "peakAt": 322,
+    "goal": 25,
+    "firstBelowGoal": 165
+  },
+  "quickPassed": 27,
+  "panelPassed": true,
+  "gloLiveFx": [
+    {
+      "order": "GLO-up first",
+      "phase": "establish FX",
+      "frames": 24320,
+      "pcmSha256": "0f6d9a7525530280a265388899f2058a87d6adfc1c035d0f3d4a3aa9f65eb767",
+      "controlKeyUpShiftFrames": 0
+    },
+    {
+      "order": "GLO-up first",
+      "phase": "GLO down before overlay",
+      "frames": 8448,
+      "pcmSha256": "ff8877bc496ac0757511278610c8a26ae3a9b464420d5b82b7bfb85928f4bed6",
+      "controlKeyUpShiftFrames": 0
+    },
+    {
+      "order": "GLO-up first",
+      "phase": "cross 500 ms; overlay open",
+      "frames": 23040,
+      "pcmSha256": "3bde5bf71a6e45093d0b17c84d6f5cbef26c0239a6e93b5be343b0e5264f128f",
+      "controlKeyUpShiftFrames": 0
+    },
+    {
+      "order": "GLO-up first",
+      "phase": "GLO released while FX remains held",
+      "frames": 15104,
+      "pcmSha256": "921a8e05bc92c2b4f61b8a550eb7ab95eb50717b6d011fc7d578a2315c189423",
+      "controlKeyUpShiftFrames": 0
+    },
+    {
+      "order": "GLO-up first",
+      "phase": "FX released after GLO",
+      "frames": 17664,
+      "pcmSha256": "75273a78f0147c2211031d1735a38cffeaaa7dd20d9ec424d2033e4b634d7aec",
+      "controlKeyUpShiftFrames": 128
+    },
+    {
+      "order": "FX-up first",
+      "phase": "establish FX",
+      "frames": 24320,
+      "pcmSha256": "0f6d9a7525530280a265388899f2058a87d6adfc1c035d0f3d4a3aa9f65eb767",
+      "controlKeyUpShiftFrames": 0
+    },
+    {
+      "order": "FX-up first",
+      "phase": "GLO down before overlay",
+      "frames": 8448,
+      "pcmSha256": "ff8877bc496ac0757511278610c8a26ae3a9b464420d5b82b7bfb85928f4bed6",
+      "controlKeyUpShiftFrames": 0
+    },
+    {
+      "order": "FX-up first",
+      "phase": "cross 500 ms; overlay open",
+      "frames": 23040,
+      "pcmSha256": "3bde5bf71a6e45093d0b17c84d6f5cbef26c0239a6e93b5be343b0e5264f128f",
+      "controlKeyUpShiftFrames": 0
+    },
+    {
+      "order": "FX-up first",
+      "phase": "FX released while overlay remains open",
+      "frames": 15104,
+      "pcmSha256": "ccca4c50036a695387862e4c9f7fd418e851cd8a7e7cee27c3b2bf89c06e3f4f",
+      "controlKeyUpShiftFrames": 0
+    },
+    {
+      "order": "FX-up first",
+      "phase": "GLO released after FX",
+      "frames": 17664,
+      "pcmSha256": "f152dfa08222512cff93791beea04e0bc5c4c06d8a71e1bbde3de13b3abaeb4c",
+      "controlKeyUpShiftFrames": 0
+    }
+  ],
+  "playSixExact": [
+    {
+      "scenario": "play",
+      "clockMHz": 100,
+      "frames": 363520,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    },
+    {
+      "scenario": "six",
+      "clockMHz": 100,
+      "frames": 406528,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    },
+    {
+      "scenario": "play",
+      "clockMHz": 60,
+      "frames": 363520,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    },
+    {
+      "scenario": "six",
+      "clockMHz": 60,
+      "frames": 406528,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    }
+  ],
+  "baselineSha256": "1cdd3492a47cdfc064c107d58d552a6728b054352b16728b14356e7f96bab905",
+  "radioABUnitPassed": 8,
+  "radioABFfmpegLoopbackPassed": true,
+  "physical": "not tested",
+  "rebuildVerified": true,
+  "leakSanitizerEnabled": false
+}
