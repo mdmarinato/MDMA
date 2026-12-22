@@ -1003,7 +1003,7 @@ tap(1);level(2.8);assert.notDeepEqual(box(43,193),noLearn,'MIDI learning prompt 
 tap(4);level(2.8);assert.deepEqual(box(43,193),noLearn,'Stale MIDI assignment');
 tap(8);tap(10);
 for(const direct of [false,true]){
-  if(direct)tap(39);
+  if(direct)tap(3);
   x.fm1_key(14,1);x.fm1_key(18,1);
   assert(level(.65)>.001,'LIST all-off silenced ARP or direct play');
   x.fm1_key(14,0);x.fm1_key(18,0);level(.35);
@@ -1015,7 +1015,7 @@ tap(10);
 assert(level(.35)<.0001,'ARP activated a layer');
 x.fm1_key(14,1);x.fm1_key(18,1);
 assert(level(.55)>.001,'ARP did not play a held chord on entry');
-tap(39);level(2);
+tap(3);level(2);
 assert(level(.4)<.001,'Disabling ARP left a sounding note');
 x.fm1_key(14,0);x.fm1_key(18,0);level(.25);
 shortEdit();
@@ -1054,7 +1054,8 @@ for(const skin of ['prisma','classic']){
   x.fm1_key(5,1);level(.1);tap(24);x.fm1_key(5,0);level(.2);
   assert(level(.8)>.001,'Kick solo failed');
   tap(27);capture(skin+'-drums');
-  tap(39);tap(11);
+  for(const id of [29,31,34,36])tap(id); // restore the remaining muted drum lanes
+  tap(11);
   assert.deepEqual(area(8,3,128,19),header);
   tap(10);tap(22);capture(skin+'-manual-peak');tap(15);tap(10);
   tap(13);
@@ -1207,8 +1208,8 @@ for (const skin of ['prisma', 'classic']) {
   assert.notDeepEqual(box(45,50),playPrompt,'Hold GLO to open help');
   x.fm1_key(7,0);level(.35);
   assert.deepEqual(box(45,50),playPrompt,'Help changed page on release');
-  tap(39);shot('direct');
-  assert.notDeepEqual(box(45,50),playPrompt,'Last black key did not disable ARP');
+  tap(3);shot('direct');
+  assert.notDeepEqual(box(45,50),playPrompt,'SEL did not disable ARP');
   tap(10);tap(10);
   assert.deepEqual(box(45,50),playPrompt,'ARP did not reopen ready to play');
   tap(8);tap(8);tap(8);tap(13);

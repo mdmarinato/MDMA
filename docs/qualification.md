@@ -1,4 +1,10 @@
-# Software checks · MDMA 1.2.3
+# Software checks · MDMA 1.2.5
+
+[1.2.5 firmware and verification](../downloads/v1.2.5/README.md) · [Device checklist](hardware.md).
+
+The new host regressions cover OP11 across focus and editors, partial rhythm transport, all eight MIX.MENU entries and meters, layer browsing without playback-mode changes, and save roundtrips with independent city tempo settings. External-clock and internal downbeats are checked separately. No new physical FM-1 test is claimed.
+
+## Earlier results · MDMA 1.2.3
 
 [Installation](install.md) · [Release manifest](../firmware/release.sha256) · [Build instructions](build.md) · [Device checklist](hardware.md)
 

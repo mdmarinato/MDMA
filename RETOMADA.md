@@ -1,3 +1,7 @@
+# MDMA · 1.2.5 · PR #48
+
+[Pacote e verificação](downloads/v1.2.5/README.md) · [Manifesto](firmware/release.sha256). OP11/PLAY, MIX.MENU, SCOPE, seleção por ALGORITHM e tempo por cidade. A autorização de publicar não substitui um teste físico. A 1.2.3 só sai de Releases após verificar 1.2.5 como Latest e conferir o download; a tag histórica fica preservada.
+
 # MDMA · 1.2.3 oficial
 
 Operador confirmou a liberação. [Pacote](downloads/v1.2.3/README.md) · [Manifesto](firmware/release.sha256). Sem relatório individual de bancada.

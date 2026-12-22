@@ -1,6 +1,10 @@
 # FM-1 device checklist
 
-## MDMA 1.2.3
+## MDMA 1.2.5
+
+- [ ] In MIX.MENU, enter each tool and use OCT− to return to its row. Cycle all eight meters in SCOPE while the full mix trace continues. Store and recall A/B with distinct Vocal/Sample controls and verify no retriggers.
+- [ ] Turn ALGORITHM in Layer Mixer, EQ and FX through all eight strips. Verify it never changes a session playback mode.
+- [ ] Set different Release, BPM and Swing in two cities. Switch during playback, then save and reload. Verify the new tempo starts on the downbeat; repeat under external MIDI clock.
 
 - [ ] Check the eight LIST strips in ARP, full ENV and SEQ. Hold SEQ and turn SELECT across both session strips.
 - [ ] Play held chords on Vocal during LOOP and BEAT. Verify the loop restarts on release and beat hits return.
@@ -34,12 +38,12 @@ Operator approved for release. Use this checklist for repeat testing. [Verify th
 - [ ] Hold GLO and tap HOME, FX or SEL. Confirm each chord opens the Radio, Wi-Fi or Bluetooth detail without enabling the service. Verify GLO tap, double-tap and hold still work.
 - [ ] Play Radio over a groove. Sweep KNOB1 from full down to zero and back, then search on the FM-1. Check the result count, cancel, choose a result, and confirm audio continues while browsing.
 - [ ] Choose Light, Dark and Custom Wallpaper in each skin. Upload two different photos in the Hub. Verify Wallpaper and Screensaver independently. Clear each without affecting the other, then reboot after saving the choices. Photos intentionally clear at restart.
-- [ ] Open MAP and confirm Vocal is visible and Sample only appears after recording. Make a take in the matching 1.2.3 Live Visual: verify the initial MAP snapshot, Sample and Vocal entries, and subsequent knob or scene changes. With audio selected, make a short hit after silence and inspect the optional cue. Check the actual video/audio offset on the computer.
+- [ ] Open MAP and confirm Vocal is visible and Sample only appears after recording. Make a take in the matching 1.2.5 Live Visual: verify the initial MAP snapshot, Sample and Vocal entries, and subsequent knob or scene changes. With audio selected, make a short hit after silence and inspect the optional cue. Check the actual video/audio offset on the computer.
 - [ ] Try the first Radio command using OCT+ immediately after connecting. Record a [Live Visual](live.md) take and check marker timing, USB audio and protected screens.
 
 ## Wireless and performance
 
-[Printable 1.2.3 checklist](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/CHECKLIST-FM1.md) · [Archived beta checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
+[Archived beta checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
 
 Use [the matching firmware digest](../firmware/release.sha256), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
 
