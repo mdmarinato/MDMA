@@ -4,7 +4,7 @@
 
 Physical validation is open. [Verify the package](install.md) and [back up your cities](backup.md) before testing. Use disposable material, keep MASTER low and record the hardware revision and SHA-256. Stop on a crash, lost take, stuck control or unexpected gain change. Preserve the last good backup.
 
-- [ ] From LIST, check PLAY with empty SAMPLE at low volume. The drums can start. Check EDIT for SOUND, double EDIT and EDIT + FX for the editor or Capture. Verify that ALGORITHM changes the next format without altering the current take.
+- [ ] From LIST, check PLAY with empty SAMPLE at low volume. The drums can start. Check that EDIT and EDIT + FX open the editor or Capture. Check that hold FX + SELECT still offers SOUND. Verify that ALGORITHM changes the next format without altering the current take.
 - [ ] On VOCAL and SAMPLE, test ENV and LFO separately. Compare LCD, Help and Reader. Restore ENV to 0 / 0 / 127 / 0 and LFO depth to zero. Turn attack down during a long attack, wait and raise depth one step. Listen for a sudden level drop. Switch cities and back.
 - [ ] Use the [grouped bench](revisao-2/bancada-unica.md) for T09 and T10. Interrupt a replacement in WAIT, early and late in REC and at READY. Check for a complete take, correct speech and local control. Repeat with Bluetooth, USB and Radio separately.
 - [ ] Start with DAW input monitoring disabled and K4 at OFF. Test the Bluetooth balance and return to OFF. Check [LINK](rc/deck-link.md) first with a MIDI monitor, then with each available destination. Report missing equipment as untested.

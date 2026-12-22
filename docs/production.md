@@ -12,7 +12,7 @@
 
 **Start with MASTER low.** PLAY can start the drums when SAMPLE is empty. Press REC to open Capture. Select the source with K3. Use ALGORITHM to choose CHOP or LOOP for the next take. Changing the format leaves the playing take intact. In Sample SEQ, ALGORITHM selects FREE, DERIVE or USER.
 
-On VOCAL or SAMPLE in LIST, tap EDIT for SOUND. Double-tap EDIT or use EDIT + FX for the editor. ENV gives K1–K4 attack, decay, sustain and release. LFO gives rate, depth, shape and phase for tremolo. Start at zero depth, raise it slowly, then return it to zero. The neutral ENV setting is 0 / 0 / 127 / 0. These settings stay separate for each strip and city until power-off. Capture the audio separately before changing firmware.
+On VOCAL or SAMPLE in LIST, tap EDIT to open its editor. EDIT + FX is an alternative. Hold FX and turn SELECT to SOUND for the compact controls. ENV gives K1–K4 attack, decay, sustain and release. LFO gives rate, depth, shape and phase for tremolo. Start at zero depth, raise it slowly, then return it to zero. The neutral ENV setting is 0 / 0 / 127 / 0. These settings stay separate for each strip and city until power-off. Capture the audio separately before changing firmware.
 
 Use the [device checklist](hardware.md) for physical validation. The optional [LINK translator](rc/deck-link.md) runs on a computer and still needs testing with external equipment.
 

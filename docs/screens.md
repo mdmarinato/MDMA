@@ -6,7 +6,7 @@
 
 ## Current panel
 
-In LIST, VOCAL shows PUNCH, LOOP or BEAT before ON/OFF. SAMPLE shows the format of the next take when it differs from the current clip. Tap EDIT once for SOUND. Double EDIT or EDIT + FX opens the editor. ENV displays ADSR and LFO displays TREMOLO for both session strips. See [Playing 1.0.0](production.md#playing-100) before pressing PLAY with an empty slot.
+In LIST, VOCAL shows PUNCH, LOOP or BEAT before ON/OFF. SAMPLE shows the format of the next take when it differs from the current clip. Tap EDIT or use EDIT + FX to open the editor. Hold FX and turn SELECT for the compact SOUND controls. ENV displays ADSR and LFO displays TREMOLO for both session strips. See [Playing 1.0.0](production.md#playing-100) before pressing PLAY with an empty slot.
 
 Use the [hardware checklist](hardware.md) to check the display on an FM-1. The images below are archived emulator captures. They predate these controls.
 

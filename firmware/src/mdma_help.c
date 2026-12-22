@@ -105,8 +105,7 @@ static void panel_help(void)
             }
             const bool other=page==PAGE_STAGE || page==PAGE_MIX;
             TIP("K1-K4",session_knob_help());
-            TIP("EDIT TAP","SOUND / BACK");
-            TIP("EDIT X2 / EDIT + FX",voice?"OPEN PHRASE":creative_ready()?"OPEN CLIP":"OPEN CAPTURE");
+            TIP("EDIT / EDIT + FX",voice?"OPEN PHRASE":creative_ready()?"OPEN CLIP":"OPEN CAPTURE");
             TIP("ALGORITHM",voice?"PUNCH / LOOP / BEAT":"NEXT TAKE: LOOP / CHOP");
             TIP("ENV / LFO","ENVELOPE / TREMOLO");
             if(other){
