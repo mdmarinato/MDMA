@@ -43,3 +43,5 @@ A imagem `54fce131170905c90286d061f292efaeebadce4c48da145bdf22cc814269ee4a` foi 
 | Stress | 100 | 42,10% | 41,98% | 0 |
 
 A validação dos 56 controles de City passou com e sem o custo SPI. As janelas superam os pisos de 10% e 20%, mas as piores ficam abaixo das metas experimentais. Mudar a temporização pode deslocar o pico no tempo; não é prova de ganho de CPU nem de equivalência PCM. Esta rodada não edita o DSP e não mede aparelho ou pilha física. Para isolar bateria de vozes e FX, ainda falta instrumentar um mesmo bloco e confirmar fase e qualidade iguais antes de comparar.
+
+Na [RC2](../../rc/1.0.0-rc2.md), City com LCD a 60 MHz mediu 5.513 blocos, pior observação 4.688, 4.818,708 µs e 16,96% de folga, sem atraso. O perfil exportado pelo WASM agrega instruções e acessos de JIT sem distinguir custo por seção ou bloco; portanto não justifica otimização do DSP. Próxima prova: delimitar as seções no simulador e controlar PCM/fase com a mesma imagem, ou usar diagnóstico separado e não misturar suas medições com as da RC.

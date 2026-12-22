@@ -6,6 +6,7 @@ help:
 	  'make resume    Print the current checkpoint, versions and next tests' \
 	  'make quick     Run offline smoke tests, optionally TESTS="studio project"' \
 	  'make rc-host   Test Labs and Remote DSP without opening devices' \
+	  'make radio-ab-loopback  Test two decoders against local HTTP fixtures (FFmpeg)' \
 	  'make bench     Run the emulator suite on the verified package already in build/' \
 	  'make panel     Verify menus and gestures with EMU_DIR=/path/to/web/dist' \
 	  'make report    Print a verified Markdown timing table for the current firmware' \
@@ -58,4 +59,13 @@ rc-host:
 	  python3 tools/e5_midi_host.py --out "$$tmp/deck"; \
 	  python3 tools/e6_studio_host.py --self-test; \
 	  python3 tools/e7_set_host.py self-test; \
-	  python3 tools/t08.py --self-test
+	  python3 tools/t08.py --self-test; \
+	  python3 -B labs/radio-ab/test_radio_ab.py; \
+	  python3 -B tools/e4_local_resample_host.py --self-test; \
+	  python3 -B tools/e5_link_session_host.py --self-test; \
+	  python3 -B tools/e6_studio_session_host.py --self-test; \
+	  python3 -B tools/e7_follow_host.py --self-test
+
+.PHONY: radio-ab-loopback
+radio-ab-loopback:
+	@python3 -B labs/radio-ab/test_radio_ab.py --ffmpeg-loopback
