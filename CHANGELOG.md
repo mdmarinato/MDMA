@@ -1,5 +1,11 @@
 # Release history
 
+## 1.2.3 · Session editing and gate
+
+- Vocal and Sample EDIT show four numbered knobs, values and bars. ARP K4 controls gate from 5% to 95%. Direct hits retain their natural duration.
+- Capture separates format (SELECT) and style (ALGORITHM). FX opened from Sample returns with FX or OCT−.
+- SEQ navigation continues through Vocal and Sample. Dynamics identifies the shared ducking effect.
+
 ## 1.2.0 · Session layers and live arpeggiation
 
 - ENV and LFO retain the previously selected knob bank rather than returning to each other.

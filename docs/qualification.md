@@ -1,6 +1,10 @@
-# Software checks · MDMA 1.2.0
+# Software checks · MDMA 1.2.3
 
 [Installation](install.md) · [Release manifest](../firmware/release.sha256) · [Build instructions](build.md) · [Device checklist](hardware.md)
+
+[1.2.3 firmware and checks](../downloads/v1.2.3/README.md). The operator approved release. All 27 quick tests passed, including CHOP and LOOP gate release. The expanded control test also passed with held keys. No separate 1.2.3 emulator run or itemized hardware log is claimed.
+
+## Earlier results · MDMA 1.2.0
 
 [1.2.0 image and test details](rc/1.2.0-layer-unification.md). The firmware passed 27 quick tests and 17 focused panel scenarios in software. Physical validation of this release remains open.
 

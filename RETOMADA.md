@@ -1,4 +1,8 @@
-# MDMA · PR #47 · teste 1.2.3
+# MDMA · 1.2.3 oficial
+
+Operador confirmou a liberação. [Pacote](downloads/v1.2.3/README.md) · [Manifesto](firmware/release.sha256). Sem relatório individual de bancada.
+
+## Histórico de desenvolvimento · PR #47
 
 [Imagem, SHA e roteiro](downloads/v1.2.3/README.md). Base e08e774. Autoavaliação. EDIT de Vocal e Sample com quatro linhas, número e barra. Atalhos da LIST preservados. ARP usa os quatro knobs, K4 compartilhado de 5 a 95%. A afinação das sessões continua limitada a ±12 semitons.
 
