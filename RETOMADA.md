@@ -2,6 +2,8 @@
 
 **Ponto único de retomada para Dot e Codex** · [PR #41](https://github.com/mdmarinato/MDMA/pull/41) · `feature/mdma-revisao-2` → `main` · [Instruções do Dot](docs/revisao-2/dot.txt) · [Prompt de sessão](docs/revisao-2/retomar.md)
 
+**Branch de integração 1.0 RC** · [matriz de entrega, testes e limites](docs/rc/1.0.md). O PR #41 é a fonte histórica da Revisão 2; este checkout não é a branch de release.
+
 [Roteiro físico agrupado para a visita de bancada](docs/revisao-2/bancada-unica.md) · Não iniciar flash ou ensaios físicos automaticamente.
 
 **Decisão atual** — continuar em desenvolvimento. A imagem privada 0.9.9-rc2 passou na bancada de software descrita abaixo. Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.

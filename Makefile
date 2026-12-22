@@ -5,6 +5,7 @@ help:
 	@printf '%s\n' \
 	  'make resume    Print the current checkpoint, versions and next tests' \
 	  'make quick     Run offline smoke tests, optionally TESTS="studio project"' \
+	  'make rc-host   Test Labs and Remote DSP without opening devices' \
 	  'make bench     Run the emulator suite on the verified package already in build/' \
 	  'make panel     Verify menus and gestures with EMU_DIR=/path/to/web/dist' \
 	  'make report    Print a verified Markdown timing table for the current firmware' \
@@ -43,3 +44,18 @@ device-kit: verify
 	@cd build && sha256sum -c ../firmware/development.sha256 && \
 	  python3 -m zipfile -c mdma-device-kit.zip "$$(awk '{print $$2}' ../firmware/development.sha256)" SHA256SUMS memory.json device-template.csv
 	@echo "Development only · build/mdma-device-kit.zip"
+
+.PHONY: rc-host
+rc-host:
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  $(CC) -std=c11 -Wall -Wextra -Werror -pedantic -Ilabs/remote-dsp/core/include \
+	    labs/remote-dsp/core/src/remote_dsp.c labs/remote-dsp/tests/test_core.c -o "$$tmp/remote"; \
+	  "$$tmp/remote"; \
+	  $(CC) -std=c11 -Wall -Wextra -Werror -pedantic -shared -fPIC -Ilabs/remote-dsp/core/include \
+	    labs/remote-dsp/core/src/remote_dsp.c labs/remote-dsp/adapter/adapter_core.c -o "$$tmp/bridge.so"; \
+	  python3 labs/remote-dsp/adapter/bridge.py --library "$$tmp/bridge.so" offline; \
+	  python3 tools/e4_retro_host.py --self-test; \
+	  python3 tools/e5_midi_host.py --out "$$tmp/deck"; \
+	  python3 tools/e6_studio_host.py --self-test; \
+	  python3 tools/e7_set_host.py self-test; \
+	  python3 tools/t08.py --self-test

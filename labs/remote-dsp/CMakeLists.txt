@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.16)
+project(mdma_remote_dsp LANGUAGES C)
+include(CTest)
+add_library(mdma_remote_dsp SHARED core/src/remote_dsp.c adapter/adapter_core.c)
+target_include_directories(mdma_remote_dsp PUBLIC core/include)
+set_target_properties(mdma_remote_dsp PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON
+  C_EXTENSIONS OFF WINDOWS_EXPORT_ALL_SYMBOLS ON)
+if(BUILD_TESTING)
+  add_executable(test_remote_core tests/test_core.c)
+  target_link_libraries(test_remote_core PRIVATE mdma_remote_dsp)
+  set_target_properties(test_remote_core PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+  add_test(NAME remote_core COMMAND test_remote_core)
+endif()

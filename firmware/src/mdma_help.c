@@ -366,9 +366,10 @@ static void panel_help(void)
                 TIP("ENV","CLOSE RADIO");
             }
         }else if(advanced_row==ADV_USB){
-            TIP("KNOB 1","USB PLAYBACK LEVEL");
+            TIP("KNOB 1",deck_link.lost?"LOCKED AFTER USB LOSS":deck_link.armed?"DECK B MIDI / CC20":"USB PLAYBACK LEVEL");
             TIP("KNOB 2","USB RECORD SOURCE");
-            TIP("RADIO","BLUETOOTH OR WI-FI");
+            TIP("KNOB 3","CLOCKWISE ARM / LEFT DISARM");
+            if(deck_link.armed)TIP("LEAVE USB AUDIO","DISARM DECK B");
         }else{
             if(advanced_row!=ADV_DYNAMICS)TIP("SELECT","CHOOSE 1 OF 8 LAYERS");
             if(advanced_row==ADV_FX){

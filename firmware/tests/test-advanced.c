@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #define MDMA_CREATIVE_UI_TEST 1
+#define MDMA_LINK_TEST 1
+#include <stdbool.h>
+static bool link_test_usb;
+static bool deck_link_usb_ready(void){return link_test_usb;}
 #include <stdio.h>
 #include <string.h>
 static void bounds(int,int,int,int,const char *);
@@ -864,6 +868,47 @@ static void map_session_layers(void)
     creative_mock_ready=false;panel_defaults();page=PAGE_HOME;
 }
 
+static void test_deck_link(void)
+{
+    assert(mdma_link_packet(MDMA_LINK_CC_UP)==0x0114bf0bu);
+    assert(mdma_link_packet(MDMA_LINK_CC_DOWN)==0x7f14bf0bu);
+    assert(!mdma_link_packet(64));
+    assert(mdma_link_recent(3,UINT32_MAX-6) && !mdma_link_recent(13,UINT32_MAX-6));
+    page=PAGE_ADVANCED;advanced_detail=true;advanced_row=ADV_USB;
+    mdma_usb_level=20;link_test_usb=false;capture_source=CAP_MIX;
+    mdma_link_disarm(&deck_link);
+    enc[ENC_KNOB1]=2;panel_scan_knobs();
+    assert(!deck_link.armed && mdma_usb_level==22);
+    enc[ENC_KNOB1]=3;enc[ENC_KNOB3]=1;panel_scan_knobs();
+    assert(!deck_link.armed && !deck_link.pending && mdma_usb_level==22);
+    link_test_usb=true;
+    enc[ENC_KNOB1]=9;enc[ENC_KNOB3]=1;panel_scan_knobs();
+    assert(deck_link.armed && !deck_link.pending && mdma_usb_level==22);
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;used=0;help=0;panel_advanced();assert(used);++frames;
+        used=0;help=1;panel_help();assert(used);++frames;
+    }
+    enc[ENC_KNOB1]=5;enc[ENC_KNOB2]=1;panel_scan_knobs();
+    assert(deck_link.pending==MDMA_LINK_CC_UP && capture_source==CAP_SYNTH && mdma_usb_level==22);
+    enc[ENC_KNOB1]=-3;panel_scan_knobs();
+    assert(deck_link.pending==MDMA_LINK_CC_DOWN && mdma_usb_level==22);
+    link_test_usb=false;enc[ENC_KNOB1]=3;panel_scan_knobs();
+    assert(!deck_link.pending && !deck_link.armed && deck_link.lost && mdma_usb_level==22);
+    enc[ENC_KNOB1]=10;enc[ENC_KNOB3]=1;panel_scan_knobs();
+    assert(deck_link.lost && mdma_usb_level==22 && !deck_link.pending);
+    link_test_usb=true;enc[ENC_KNOB1]=10;panel_scan_knobs();
+    assert(deck_link.lost && mdma_usb_level==22 && !deck_link.pending);
+    used=0;help=0;panel_advanced();assert(used);++frames;
+    enc[ENC_KNOB3]=-1;enc[ENC_KNOB1]=10;panel_scan_knobs();
+    assert(!deck_link.lost && mdma_usb_level==22);
+    enc[ENC_KNOB1]=1;panel_scan_knobs();assert(mdma_usb_level==23);
+    enc[ENC_KNOB3]=1;panel_scan_knobs();
+    assert(deck_link.armed && !deck_link.pending);
+    page=PAGE_HOME;panel_scan_knobs();
+    assert(!deck_link.armed && !deck_link.pending);
+    mdma_usb_level=0;capture_source=CAP_MIX;link_test_usb=false;
+}
+
 int main(void)
 {
     panel_defaults();groove_publish();
@@ -894,6 +939,7 @@ int main(void)
     assert(panel_key(0)==0);
     page=PAGE_GLO;panel_set_layers(3);assert(!panel_key(0));
     assert(panel_key(26) && !qa_ready_mask);assert(panel_key(26) && qa_ready_mask==3);
+    test_deck_link();
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;
 }

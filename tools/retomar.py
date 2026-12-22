@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 BRANCH = "feature/mdma-revisao-2"
+RC_BRANCH = "feature/mdma-1.0-rc"
 REMOTE = "https://github.com/mdmarinato/MDMA.git"
 START, END = "<!-- fila-inicio -->", "<!-- fila-fim -->"
 STATES = {"ABERTO", "EM_CURSO", "FALHOU", "BLOQUEADO", "ADIADO", "PASSOU"}
@@ -132,12 +133,14 @@ def main():
     validate_files(tasks, ROOT, digest)
     head = git("rev-parse", "HEAD") if (ROOT / ".git").exists() else "sem-git"
     branch = git("branch", "--show-current") if head != "sem-git" else ""
-    print(f"{branch or 'sem branch'} · {head} · PR #41 · RETOMADA.md")
+    target = RC_BRANCH if branch == RC_BRANCH else BRANCH
+    context = "RC de integração (origem: PR #41)" if target == RC_BRANCH else "PR #41"
+    print(f"{branch or 'sem branch'} · {head} · {context} · RETOMADA.md")
     if args.remote:
-        result = git("ls-remote", "--exit-code", REMOTE, f"refs/heads/{BRANCH}")
+        result = git("ls-remote", "--exit-code", REMOTE, f"refs/heads/{target}")
         upstream = result.split()[0]
-        if head != upstream or branch != BRANCH:
-            raise ValueError(f"Divergência com {BRANCH} em {upstream}. Confira Git e PR antes de editar.")
+        if head != upstream or branch != target:
+            raise ValueError(f"Divergência com {target} em {upstream}. Confira Git e PR antes de editar.")
         print("HEAD coincide com a ponta pública da branch. Confira também o diff e o PR.")
     for name in ("release", "candidate", "preview", "development"):
         manifest = ROOT / f"firmware/{name}.sha256"

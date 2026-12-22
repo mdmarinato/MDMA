@@ -317,6 +317,14 @@ static unsigned mdma_radio_level=100,mdma_radio_peak;
 static void panel_preset_only(void);
 #include "mdma_vocal_panel.h"
 #include "mdma_glo_settings.h"
+#include "mdma_link.h"
+static MdmaLink deck_link;
+#if defined(MDMA_TARGET) || defined(MDMA_LINK_TEST)
+static bool deck_link_usb_ready(void);
+#else
+static bool deck_link_usb_ready(void){return false;}
+#endif
+
 #include "mdma_lcd.c"
 
 static void reader_knob(unsigned k)
@@ -584,8 +592,15 @@ static void panel_preset_only(void)
     if(presets)panel_turn_city(presets);
 }
 
+static bool deck_link_focus(void)
+{
+    return page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_USB &&
+           !safe_boot && !glo_held && !fx_held && !panel_modal();
+}
+
 static void panel_scan_knobs(void)
 {
+    if(!deck_link_focus())mdma_link_disarm(&deck_link);
     const int32_t select=fm1_enc_take(ENC_SELECT);
     if(select){glo_tapped=fx_tapped=false;if(!fx_held)session_fx_state=SESSION_FX_IDLE;}
     if(glo_held || fx_held){
@@ -672,6 +687,28 @@ static void panel_scan_knobs(void)
             if(advanced_row==ADV_CITY_SOUND)city_sound_turn(city_sound_row,mode);
             panel_preset_only();
         }
+        if(advanced_row==ADV_USB){
+            const int play=fm1_enc_take(ENC_KNOB1);
+            const int record=fm1_enc_take(ENC_KNOB2);
+            const int arm=fm1_enc_take(ENC_KNOB3);
+            fm1_enc_take(ENC_KNOB4);
+            if(record){reader_knob(1);capture_source=panel_cycle(capture_source,record,CAP_COUNT);}
+            if(arm){
+                reader_knob(2);
+                if(arm<0)mdma_link_disarm(&deck_link);
+                else if(deck_link_focus() && deck_link_usb_ready()){
+                    mdma_link_disarm(&deck_link);
+                    deck_link.armed=true;
+                }else mdma_link_disconnect(&deck_link);
+                /* A simultaneous K1 detent is not applied in either mode. */
+            }else if(play){
+                reader_knob(0);
+                if(!mdma_link_detent(&deck_link,play,deck_link_usb_ready()))
+                    mdma_usb_level=groove_adjust(mdma_usb_level,play,0,100);
+            }
+            if(play || record || arm)panel_show();
+            return;
+        }
         for(unsigned k=0;k<4;k++){
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(!delta)continue;
@@ -697,10 +734,6 @@ static void panel_scan_knobs(void)
                 city_sound_turn(k,delta);
             }else if(advanced_row==ADV_RADIO && !k && !radio_screen)
                 mdma_radio_level=groove_adjust(mdma_radio_level,delta,0,100);
-            else if(advanced_row==ADV_USB && !k)
-                mdma_usb_level=groove_adjust(mdma_usb_level,delta,0,100);
-            else if(advanced_row==ADV_USB && k==1)
-                capture_source=panel_cycle(capture_source,delta,CAP_COUNT);
             else if(advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS)
                 router_turn(advanced_row,k,delta);
             panel_show();

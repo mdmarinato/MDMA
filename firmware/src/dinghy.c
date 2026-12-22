@@ -251,8 +251,14 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
 
 /* A confirmed end of the USB session is not a MIDI message. Preserve
  * manual, TRS and BLE ownership, and never resume an external clock by F8. */
+#ifdef MDMA_PANEL_LCD
+static void deck_link_usb_lost(void);
+#endif
 static void midi_usb_session_lost(void)
 {
+#ifdef MDMA_PANEL_LCD
+    deck_link_usb_lost();
+#endif
     key_release_midi_channels(1,16);
     if(voice.source>=1 && voice.source<=16)voice.gate=false;
     monitor_message(1,0xff,0,0,fm1_ms);
@@ -342,6 +348,33 @@ static void app_idle(void)
 #ifdef MDMA_PANEL_LCD
 #include "mdma_save_probe.c"
 #include "mdma_panel.c"
+static void deck_link_usb_lost(void)
+{
+    mdma_link_disconnect(&deck_link);
+}
+static bool deck_link_usb_ready(void)
+{
+    return usb.up && usb.config && !usb.suspended;
+}
+
+/* Send only after button edges and USB-loss events were handled. */
+static void deck_link_service(void)
+{
+    uint32_t flags=irq_save();
+    if(!deck_link_focus() || qa_save_pending){
+        mdma_link_disarm(&deck_link);
+        usb_deck_cc=0;
+    }else if(!deck_link_usb_ready()){
+        mdma_link_disconnect(&deck_link);
+        usb_deck_cc=0;
+    }else if(!deck_link.armed)usb_deck_cc=0;
+    else if(deck_link.pending && !usb_deck_cc && fm1_ms-usb_deck_cc_at>=12u){
+        usb_deck_cc_at=fm1_ms;
+        usb_deck_cc=deck_link.pending;
+    }
+    deck_link.pending=0;
+    irq_restore(flags);
+}
 #include "mdma_backup.c"
 #include "mdma_splash.c"
 #include "mdma_saver.h"
@@ -617,6 +650,7 @@ static void app_main(void)
 #endif
         midi_in();
 #if !defined(DINGHY_HOST) && !BOARD_SMK37
+        deck_link_service();
         save_probe_poll(save_requested);
         groove_autosave();
         stage_enabled=page==PAGE_STAGE;
