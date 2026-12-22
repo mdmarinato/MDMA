@@ -28,3 +28,5 @@ Conclusões de software:
 - Bancada física ainda pendente: desligar/reconectar USB com alimentação independente, verificar primeira nota explícita, STOP/CONTINUE, áudio USB em paralelo e no alternativo de áudio sem desligar o MIDI; perda de BLE e comportamento TRS sem Note Off seguem distintos.
 
 Na branch de integração, a RC `54fce131170905c90286d061f292efaeebadce4c48da145bdf22cc814269ee4a` repetiu fila USB no host, CC123 e clock TRS em software. Ver [registro da RC](../../rc/1.0.md); os casos físicos continuam separados.
+
+Na RC2 `1cdd3492a47cdfc064c107d58d552a6728b054352b16728b14356e7f96bab905`, o reteste confirmou quick USB MIDI e painel com soltura por canal/origem. Consulte a [evidência por ambiente](../../rc/1.0.0-rc2.md); sem teste físico.

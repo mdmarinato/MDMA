@@ -22,3 +22,5 @@ Cobertura na imagem posterior `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e
 Cobertura na imagem combinada `f0557c4cf493a7baafff7b8059357ce6723df3bc78af39601a60ce33774e91d5`: perda de clock TRS e retomada. Ver [fim da sessão USB MIDI](e1-midi.md#fim-da-sessão-usb-midi).
 
 Na branch de integração, a RC `54fce131170905c90286d061f292efaeebadce4c48da145bdf22cc814269ee4a` repetiu prova sintética de T08 e perda/retomada de TRS em software. Ver [registro da RC](../../rc/1.0.md); os casos físicos continuam separados.
+
+Na RC2 `1cdd3492a47cdfc064c107d58d552a6728b054352b16728b14356e7f96bab905`, o reteste confirmou quick/rc-host T08 e painel com perda e retomada TRS. Consulte a [evidência por ambiente](../../rc/1.0.0-rc2.md); sem teste físico.

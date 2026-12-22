@@ -1350,11 +1350,15 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         drum_solo=false;
         glo_at=fm1_ms;glo_held=true;glo_shortcut_used=false;
         gesture_end();edit_held=live_ready=fx_held=fx_picker=false;
-        audition_buttons=0;listen_mask=63;
+        // Do not turn a pending tap into a bank change under Help.
+        if(!audition_held)audition_buttons=0;
         rec_gesture=REC_IDLE;motion_menu=tool_menu=false;seq_held=false;
         panel_show();
     }
     if(glo_held){
+        // Preserve only an established momentary solo/mute. Deliver its
+        // key-up even though Help owns the new button presses.
+        if(audition_buttons)audition_input(0,released);
         if(!glo_shortcut_used && !(released&glo_key)){
             const uint32_t chord=b&~glo_key;
             const unsigned row=chord==(1u<<BTN_HOME)?ADV_RADIO:
@@ -1363,14 +1367,17 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             if(row!=ADV_COUNT){
                 glo_tapped=false;
                 glo_shortcut_used=true;
-                if(!panel_modal() && !vocal_typing){learn_armed=false;panel_wireless_shortcut(row);}
-                else panel_show();
+                if(!panel_modal() && !vocal_typing){
+                    if(audition_buttons)audition_input(glo_key,0);
+                    learn_armed=false;panel_wireless_shortcut(row);
+                }else panel_show();
             }
         }
         if(!(released&glo_key))return false;
         glo_held=false;panel_show();
         if(glo_shortcut_used){glo_shortcut_used=false;return false;}
         if(fm1_ms-glo_at>=HELP_HOLD_MS){glo_tapped=false;return false;}
+        if(audition_buttons)audition_input(glo_key,0);
         if(glo_tapped){
             glo_tapped=false;
             global_row=GLO_ADVANCED;
