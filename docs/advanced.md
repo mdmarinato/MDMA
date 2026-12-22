@@ -37,12 +37,16 @@ Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meter
 | Wi-Fi | Turn SELECT to pick a network or enter a name. OCT+ accepts. OCT- cancels or backs out. |
 | Radio | KNOB1 sets Radio volume (0–100%). OCT+ opens Wi-Fi settings when offline or starts the local page when connected. SELECT chooses a station. OCT+ requests it. ENV closes Radio. |
 | USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. Knob 2 selects the recording source. |
-| Dynamics | Studio duck depth, attack, release and curve. These controls apply across the mix. |
+| Dynamics | Ducking. A drum hit temporarily lowers the bass or synth group. The controls are shared across cities. |
 | Scenes | [Walk or randomize scenes](creative-tools.md#scenes) on bar boundaries. |
 | MIDI | Turn SELECT to choose a target, press OCT+ to arm, then move a MIDI controller. OCT- cancels or goes back. ENV clears the mapping. |
 | MIDI Monitor | [Diagnose clock, sync, traffic and notes](midi-monitor.md) on USB, TRS or BLE. |
 | Battery | Read the estimated percentage and power state. CHARGING uses the charger registers. USB POWER means a supply or an active USB host was detected but the charger state is not reported. USB charging-only adapters require the hardware detector. The level is not a calibrated capacity reading. |
 | Factory Reset | Last row. Back up first. OCT+ opens review, OCT− cancels, SEL erases user data and restarts. Keep power connected. [Reset scope](controls.md) |
+
+### Dynamics · ducking
+
+The earlier MASTER label indicated a shared setting. The default kick trigger makes room by lowering bass and synth levels. K1 adjusts the reduction, K2 the time to reach it, K3 the recovery time and K4 the recovery curve. Zero depth recalls the built-in reduction. In Studio → Dynamics, SOURCE selects the drum lane and TARGET selects both groups (0), bass (1), synths (2) or off (3). Vocal and Sample bypass this ducking.
 
 ### TOOLS · double-tap FX
 

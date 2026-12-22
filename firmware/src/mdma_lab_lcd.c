@@ -197,15 +197,29 @@ static void live_draw(uint16_t ink)
 static void panel_lab(void)
 {
     const unsigned l=selected_layer;
-    bool session=lab_tab==LAB_ENV && env_post;
-    const uint16_t ink=lab_tab==LAB_STUDIO?display_palette->accent:layer_ink[session?LAYER_COUNT+env_post-1:l];
+    bool session=(lab_tab==LAB_ENV || lab_tab==LAB_MATRIX) && editor_post;
+    const uint16_t ink=lab_tab==LAB_STUDIO?display_palette->accent:layer_ink[session?LAYER_COUNT+editor_post-1:l];
     if(tool_menu){panel_tool_menu();return;}
     panel_header(lab_names[lab_tab],ink);
-    if(lab_uses_layer())panel_context(session?(env_post==POST_SAMPLE+1?"SAMPLE":"VOCAL"):layer_label[l],ink);
+    if(lab_uses_layer())panel_context(session?(editor_post==POST_SAMPLE+1?"SAMPLE":"VOCAL"):layer_label[l],ink);
     if(lab_tab==LAB_STUDIO){panel_context("GLOBAL",PANEL_OFF);studio_draw(ink);return;}
     if(lab_tab==LAB_LIVE){live_draw(ink);return;}
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
     if(lab_tab==LAB_SYSTEM){lab_system(ink);return;}
+    if(lab_tab==LAB_MATRIX && session){
+        static const char *const slots[]={"LFO A","LFO B","LFO C","LFO D"};
+        static const char *const labels[]={"SHAPE","PHASE","DEPTH","RATE"};
+        panel_text(12,56,1,ink,ALIGN_LEFT,slots[lab_slot]);
+        panel_text(226,56,1,C_WHITE,ALIGN_RIGHT,"AMPLITUDE");
+        for(unsigned k=0;k<4;k++){
+            int y=66+36*k;
+            panel_row(y,32,true,ink);
+            panel_text(15,y+20,1,C_WHITE,ALIGN_LEFT,labels[k]);
+            lab_value(218,y+20,session_mod[editor_post-1][session_lfo_index(k)],1,C_WHITE);
+        }
+        panel_hint("SELECT SLOT   OCT- OCT+ LAYER",PANEL_OFF);
+        return;
+    }
     if(lab_tab==LAB_MATRIX){
         panel_hint("SELECT SLOT   OCT- OCT+ LAYER",PANEL_OFF);
         panel_text(14,58,1,PANEL_OFF,ALIGN_LEFT,"FROM");
@@ -231,7 +245,7 @@ static void panel_lab(void)
     if(lab_tab==LAB_ENV){
         ModContour c=contours[l];
         if(session){
-            const volatile uint8_t *p=session_mod[env_post-1];
+            const volatile uint8_t *p=session_mod[editor_post-1];
             c=(ModContour){p[0],p[1],p[2],p[3],64,127};
         }
         cv_rect(8,50,224,96,PANEL_ROW);

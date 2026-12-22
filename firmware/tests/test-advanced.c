@@ -176,13 +176,30 @@ static void sample_layer(void)
     press(BTN_REC);assert(clear_armed);
     enc[ENC_KNOB3]=1;panel_scan_knobs();assert(!clear_armed && creative_input()==1);
     enc[ENC_KNOB3]=-1;panel_scan_knobs();
+    unsigned style_before=sample_chop_fx;
     unsigned gate=sample_pattern.mode;
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     assert(sample_pattern.mode==gate && sample_bank==SAMPLE_CAPTURE);
+    assert(!sample_capture_loop && sample_chop_fx==(style_before+1)%3);
+    enc[ENC_SELECT]=1;panel_scan_knobs();assert(sample_capture_loop);
+    unsigned loop_before=sample_loop_tone;
+    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+    assert(sample_capture_loop && sample_loop_tone==(loop_before+2)%3);
     creative_mock_bar=true;
     press(BTN_EDIT);assert(sample_bank==SAMPLE_TRIM);review();
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     assert(sample_pattern.mode==gate && !sample_capture_loop);
+    for(int pass=0;pass<2;pass++){
+        press(BTN_FX);release(BTN_FX);
+        assert(advanced_detail && advanced_row==ADV_FX && router_extra==1);
+        int old=router_value(ADV_FX,0);
+        enc[ENC_KNOB1]=old? -1:1;panel_scan_knobs();
+        assert(router_value(ADV_FX,0)!=old);
+        enc[ENC_KNOB1]=old?1:-1;panel_scan_knobs();
+        press(pass?BTN_FX:BTN_OCT_DOWN);
+        if(pass)release(BTN_FX);
+        assert(sample_editor() && sample_bank==SAMPLE_TRIM);
+    }
     unsigned tone=creative_get(CREATIVE_TONE);
     enc[ENC_KNOB1+1]=-4;panel_scan_knobs();
     assert(creative_get(CREATIVE_TONE)==tone-4);
@@ -1028,6 +1045,24 @@ static void test_deck_link(void)
     mdma_usb_level=0;capture_source=CAP_MIX;link_test_usb=false;
 }
 
+static void check_held_session_knobs(void)
+{
+    unsigned direction=arp_direction,rate=arp_rate,octaves=arp_octaves,gate=arp_gate;
+    unsigned held=arp_keys;
+    assert(arp_target && arp_on && held);
+    for(int sign=1;sign>=-1;sign-=2){
+        enc[ENC_KNOB1]=sign;
+        enc[ENC_KNOB2]=rate==3?-sign:sign;
+        enc[ENC_KNOB3]=octaves==3?-sign:sign;
+        enc[ENC_KNOB4]=gate==95?-sign:sign;
+        panel_scan_knobs();
+        assert(arp_keys==held);
+        if(sign==1)assert(arp_direction!=direction && arp_rate!=rate &&
+                          arp_octaves!=octaves && arp_gate!=gate);
+    }
+    assert(arp_direction==direction && arp_rate==rate && arp_octaves==octaves && arp_gate==gate);
+}
+
 static void test_capture_transport(void)
 {
     page=PAGE_HOME;stage_enabled=false;sample_focus=true;vocal_focus=false;
@@ -1070,20 +1105,26 @@ static void test_capture_transport(void)
     vocal_active=0;vocal_beat_on=false;
     press(BTN_ARP);assert(page==PAGE_PERF && arp_on && arp_target==ARP_VOCAL);
     const unsigned midi=melody_midi_event[4];
+    enc[ENC_KNOB4]=-100;panel_scan_knobs();assert(arp_gate==5);
     assert(panel_key(0) && arp_keys==1);
     fm1_ms=arp_due;arp_poll();
     assert((vocal_command&3)==SAY_WORD && ((vocal_command>>2)&31)<12 &&
            melody_midi_event[4]==midi && !arp_note);
+    check_held_session_knobs();
+    fm1_ms=arp_off-1;arp_poll();assert((vocal_command&3)==SAY_WORD);
+    fm1_ms=arp_off;arp_poll();assert((vocal_command&3)==SAY_STOP);
     press(BTN_ARP);assert(page==PAGE_VOCAL_SEQ && !arp_keys && !arp_target);
     press(BTN_EDIT);assert(vocal_typing);press(BTN_OCT_DOWN);assert(!vocal_typing);
     page=PAGE_HOME;vocal_focus=false;sample_focus=true;
     creative_mock_state=CREATIVE_LIVE;
     press(BTN_ARP);assert(page==PAGE_PERF && arp_target==ARP_SAMPLE);
+    enc[ENC_KNOB4]=100;panel_scan_knobs();assert(arp_gate==95);
+    enc[ENC_KNOB4]=-30;panel_scan_knobs();assert(arp_gate==65);
     press(BTN_SEL);assert(page==PAGE_PERF && !arp_on);
     press(BTN_ARP);assert(sample_list());
     creative_mock_bar=true;creative_mock_state=CREATIVE_LOOP;
     press(BTN_ARP);assert(arp_on && !arp_session_blocked && panel_key(0));
-    arp_poll();arp_keys=0;arp_poll();press(BTN_ARP);
+    arp_poll();check_held_session_knobs();arp_keys=0;arp_poll();press(BTN_ARP);
     creative_mock_bar=false;creative_mock_state=CREATIVE_LIVE;
     creative_mock_ready=false;
     press(BTN_ARP);assert(page==PAGE_PERF && !arp_on && arp_target==ARP_SAMPLE &&
@@ -1165,7 +1206,7 @@ static void test_session_modulation(void)
         const unsigned layer=voice?POST_VOCAL:POST_SAMPLE,other=voice?POST_SAMPLE:POST_VOCAL;
         sample_focus=!voice;vocal_focus=voice;knob_bank=BANK_MIX;lab_slot=0;
         press(BTN_EDIT);press(BTN_ENV);release(BTN_ENV);release(BTN_EDIT);
-        assert(page==PAGE_LAB && lab_tab==LAB_ENV && env_post==layer+1);review();
+        assert(page==PAGE_LAB && lab_tab==LAB_ENV && editor_post==layer+1);review();
         unsigned other_attack=session_mod[other][0],attack=session_mod[layer][0];
         ModContour original=contours[selected_layer];
         enc[ENC_KNOB1]=1;enc[ENC_ALGORITHM]=1;enc[ENC_SELECT]=1;panel_scan_knobs();
@@ -1175,6 +1216,18 @@ static void test_session_modulation(void)
         enc[ENC_KNOB1]=-1;panel_scan_knobs();
         press(BTN_ENV);release(BTN_ENV);assert(page==PAGE_HOME);
         assert(voice?vocal_list():sample_list());
+        press(BTN_EDIT);press(BTN_LFO);release(BTN_LFO);release(BTN_EDIT);
+        assert(page==PAGE_LAB && lab_tab==LAB_MATRIX && editor_post==layer+1);
+        for(unsigned slot=0;slot<4;slot++){
+            assert(lab_slot==slot);review();
+            unsigned depth=5+slot*4,old=session_mod[layer][depth],untouched=session_mod[other][depth];
+            int delta=old==127?-1:1;
+            enc[ENC_KNOB3]=delta;panel_scan_knobs();
+            assert(session_mod[layer][depth]==old+delta && session_mod[other][depth]==untouched);
+            enc[ENC_KNOB3]=-delta;panel_scan_knobs();
+            enc[ENC_SELECT]=1;panel_scan_knobs();
+        }
+        press(BTN_LFO);release(BTN_LFO);assert(voice?vocal_list():sample_list());
         press(BTN_FX);enc[ENC_SELECT]=-1;panel_scan_knobs();
         assert(fx_picker && fx_choice==BANK_LFO);review();
         release(BTN_FX);assert(knob_bank==BANK_LFO);

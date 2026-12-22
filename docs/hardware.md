@@ -1,15 +1,15 @@
 # FM-1 device checklist
 
-## MDMA 1.2.0
+## MDMA 1.2.3
 
 - [ ] Check the eight LIST strips in ARP, full ENV and SEQ. Hold SEQ and turn SELECT across both session strips.
 - [ ] Play held chords on Vocal during LOOP and BEAT. Verify the loop restarts on release and beat hits return.
 - [ ] Try Sample ARP with short and bar takes at different pitches. Check playback after release and verify the take is intact.
 - [ ] Inspect Advanced → Maintenance → Factory Reset. Cancel with OCT− and verify the saves remain intact.
 
-Physical validation is open. [Verify the package](install.md) and [back up your cities](backup.md) before testing. Use disposable material, keep MASTER low and record the hardware revision and SHA-256. Stop on a crash, lost take, stuck control or unexpected gain change. Preserve the last good backup.
+Operator approved for release. Use this checklist for repeat testing. [Verify the package](install.md) and [back up your cities](backup.md) before testing. Use disposable material, keep MASTER low and record the hardware revision and SHA-256. Stop on a crash, lost take, stuck control or unexpected gain change. Preserve the last good backup.
 
-- [ ] From LIST, check PLAY with empty SAMPLE at low volume. The drums can start. Check that EDIT and EDIT + FX open the editor or Capture. Check that hold FX + SELECT still offers SOUND. Verify that ALGORITHM changes the next format without altering the current take.
+- [ ] From LIST, check PLAY with empty SAMPLE at low volume. The drums can start. Check that EDIT and EDIT + FX open the editor or Capture. Check that hold FX + SELECT still offers SOUND. In Capture, SELECT changes format and ALGORITHM changes style. Check four EDIT rows and ARP K4 gate on Vocal and Sample.
 - [ ] On VOCAL and SAMPLE, test ENV and LFO separately. Compare LCD, Help and Reader. Restore ENV to 0 / 0 / 127 / 0 and LFO depth to zero. Turn attack down during a long attack, wait and raise depth one step. Listen for a sudden level drop. Switch cities and back.
 - [ ] Use the [grouped bench](revisao-2/bancada-unica.md) for T09 and T10. Interrupt a replacement in WAIT, early and late in REC and at READY. Check for a complete take, correct speech and local control. Repeat with Bluetooth, USB and Radio separately.
 - [ ] Start with DAW input monitoring disabled and K4 at OFF. Test the Bluetooth balance and return to OFF. Check [LINK](rc/deck-link.md) first with a MIDI monitor, then with each available destination. Report missing equipment as untested.
@@ -34,12 +34,12 @@ Physical validation is open. [Verify the package](install.md) and [back up your 
 - [ ] Hold GLO and tap HOME, FX or SEL. Confirm each chord opens the Radio, Wi-Fi or Bluetooth detail without enabling the service. Verify GLO tap, double-tap and hold still work.
 - [ ] Play Radio over a groove. Sweep KNOB1 from full down to zero and back, then search on the FM-1. Check the result count, cancel, choose a result, and confirm audio continues while browsing.
 - [ ] Choose Light, Dark and Custom Wallpaper in each skin. Upload two different photos in the Hub. Verify Wallpaper and Screensaver independently. Clear each without affecting the other, then reboot after saving the choices. Photos intentionally clear at restart.
-- [ ] Open MAP and confirm Vocal is visible and Sample only appears after recording. Make a take in the matching 1.2.0 Live Visual: verify the initial MAP snapshot, Sample and Vocal entries, and subsequent knob or scene changes. With audio selected, make a short hit after silence and inspect the optional cue. Check the actual video/audio offset on the computer.
+- [ ] Open MAP and confirm Vocal is visible and Sample only appears after recording. Make a take in the matching 1.2.3 Live Visual: verify the initial MAP snapshot, Sample and Vocal entries, and subsequent knob or scene changes. With audio selected, make a short hit after silence and inspect the optional cue. Check the actual video/audio offset on the computer.
 - [ ] Try the first Radio command using OCT+ immediately after connecting. Record a [Live Visual](live.md) take and check marker timing, USB audio and protected screens.
 
 ## Wireless and performance
 
-[Printable 1.2.0 checklist](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/CHECKLIST-FM1.md) · [Archived beta checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
+[Printable 1.2.3 checklist](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/CHECKLIST-FM1.md) · [Archived beta checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
 
 Use [the matching firmware digest](../firmware/release.sha256), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
 

@@ -90,7 +90,7 @@ In MIX and FX, a slow click moves one unit. Fast turns build up to ten units per
 
 ## EDIT · tone controls
 
-In EDIT, OCT- and OCT+ move through **DRUMS → BASS → AMB → PLUCK → LEAD → SPARKS** in either direction, wrapping at both ends. ROUTES, TUNING, MUTES and SCOPE share the selected layer with EDIT. The layer name appears beside the city unless a city change is queued. The selected slot, pitch class, mute group and tempo stay in place. Tuning affects all pitched layers, mute groups affect the drum lanes and Scope displays the full mix.
+In EDIT and ROUTES, OCT- and OCT+ cycle through **DRUMS → BASS → AMB → PLUCK → LEAD → SPARKS → VOCAL → SAMPLE**. In 1.2.3 each session row has a knob number, large value and bar with a zero mark for signed EQ. Session EDIT exposes Vocal pitch, speed, clarity and level or Sample level, tone and low/high EQ. EDIT + LFO opens the session amplitude routes. SELECT chooses A–D and K1–K4 change shape, phase, depth and rate. TUNING, MUTES and SCOPE keep the synth selection. The layer name appears beside the city unless a city change is queued. The selected slot, pitch class, mute group and tempo stay in place. Tuning affects all pitched layers, mute groups affect the drum lanes and Scope displays the full mix.
 
 Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previous view. Use OCT- or OCT+ to switch layers. Each knob adjusts one row. Turn SELECT to highlight a row and ALGORITHM to switch its mode. You can also hold EDIT and turn SELECT to switch layers.
 
@@ -110,7 +110,7 @@ Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previ
 [Step rules, locks and the melodic sequencer](performance.md#edit-a-drum-step)
 
 - **Queue a live fill.** With DRUMS playing in LIST, MAP or MIXER, hold SEQ for about 0.35 seconds. FILL QUEUED means the fill is queued. Hold again before it starts to cancel. FILL appears while it plays.
-- **Change the SEQ strip.** Hold SEQ and turn SELECT to move through all eight LIST rows. Release SEQ to keep the destination. SELECT alone still chooses a drum lane or a step in a session pattern. VOCAL uses word steps in BEAT. SAMPLE uses the take's step editor or shows Capture if empty.
+- **Change the SEQ strip.** Hold SEQ and turn SELECT to move through all eight LIST rows. When browsing past SPARKS, SELECT, K4 and OCT−/OCT+ keep moving across Vocal and Sample. Press SEL for step editing or capture, or SEQ to return to LIST. SELECT alone still chooses a drum lane or a step in a session pattern. VOCAL uses word steps in BEAT. SAMPLE uses the take's step editor or shows Capture if empty.
 - **Open the grid.** Tap SEQ. With no step held, OCT-, OCT+ or knob 4 selects the layer. SEQ remembers its own layer independently of EDIT. In DRUMS, SELECT chooses KICK, HAT, OPEN, CLAP, PERC or NOISE. When a layer other than DRUMS is selected, turn SELECT to choose another layer. Tap SEQ to leave.
 - **Edit a drum step.** The 16 white keys correspond to the 16 steps. Tap a key to toggle its step in the selected lane. The first bank lists velocity, timing, attack and release. Hold a step for about 0.3 seconds and turn knobs 1–4 to adjust velocity, timing offset, attack or release. Press ENVELOPE for rules and again for step effects. Editing an inactive step turns it on.
 - **Try a variation.** On DRUMS with the steps released, turn knob 1 to generate a rhythm. Turn knob 2 right to listen, knob 3 right to apply or either left to cancel. Leaving SEQ also cancels. Tap steps to revise proposed hits. Apply before editing velocity, rules or locks. REC undoes an applied rhythm. If DRUMS is off, listening brings it in for two bars, then leaves the rhythm pending. Existing lane mutes still apply. With external sync, send MIDI Start and clock.
@@ -121,7 +121,7 @@ Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previ
 
 From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose the root note. The first 12 white keys also select the 12 roots, starting at A. ALGORITHM or knob 2 switches between major and minor. Press SEL again to return to LIST.
 
-**ARP and full ENV.** After SPARKS, both pages continue through VOCAL and SAMPLE before wrapping to DRUMS. Use OCT−/OCT+ on either page, SELECT in ARP or PRESETS in full ENV. ARP starts enabled for a loaded take and for Vocal. Hold white keys to play. Each Vocal hit triggers a pitched word. Each Sample hit retriggers a short or bar take at the selected pitch, up to one octave either way. These are one-shots. A running LOOP restarts on key release and Vocal BEAT yields to the held notes. Opening ARP alone keeps playback running. Record an empty Sample first and finish an active capture before playing it.
+**ARP and full ENV.** After SPARKS, both pages continue through VOCAL and SAMPLE before wrapping to DRUMS. Use OCT−/OCT+ on either page, SELECT in ARP or PRESETS in full ENV. ARP starts enabled for a loaded take and for Vocal. Hold white keys to play. Each Vocal hit triggers a pitched word. Each Sample hit retriggers a short or bar take at the selected pitch, up to one octave either way. In 1.2.3, K1 sets order, K2 rate, K3 octaves and K4 gate (5–95% of the step). The shared gate limits each ARP hit to its natural duration or the gate time, whichever comes first. Direct mode keeps one-shots. A running LOOP restarts on key release and Vocal BEAT yields to the held notes. Opening ARP alone keeps playback running. Record an empty Sample first and finish an active capture before playing it.
 
 **Session layers in LIST, MAP and MIXER.** Turn SELECT past SPARKS to reach VOCAL and SAMPLE, then DRUMS. HOME keeps the layer selected. All eight MIX strips use VOLUME, PAN, FILTER and RESONANCE in that order. ENV keeps the envelope bank selected when crossing between synth and session strips. SOUND keeps the voice or clip controls separate from the output strip. In MAP and MIXER, SEL and REC keep their view shortcuts. Tap FX to cycle MIX → FX → EQ without leaving LIST. The playback mode is shown separately. On an empty SAMPLE in LIST, SEL opens Radio and REC opens Capture. See [Sample and Vocal](creative-tools.md).
 
@@ -136,7 +136,7 @@ Press GLO to open or close the page. Turn SELECT to scroll through Global settin
 | CLOCK | Select internal timing or external sync over USB or TRS. |
 | SKIN | Choose Prisma, Classic or Fractal. |
 | CITY COLOR | Use DEFAULT for the [city accent](skins.md) or select one of 19 global accent colors. |
-| SYSTEM | Press OCT+ for firmware, flash, memory and audio timing. Press GLO to return. |
+| SYSTEM | Press OCT+ for firmware, flash, memory and audio timing. Press OCT− or GLO to return. |
 | GENERATE CITY | Add one of 16 generated cities. The device holds up to eight cities, including the three factory cities. |
 | DELETE CITY | Delete the selected generated city. The factory cities Búzios, Rio and Ibiza are protected. |
 | RESET CITIES | Turn ALGORITHM to choose CURRENT CITY or ALL CITIES. CURRENT CITY resets the selected city’s settings and patterns. ALL CITIES restores the three factory cities to their defaults and removes every generated city. |

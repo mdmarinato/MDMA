@@ -130,6 +130,37 @@ level(0.4);
 assert.equal(x.fm1_lcd_revision(), idleRevision, 'Idle HOME redrew without a state change');
 capture('home');
 const initialHome=box(0,238);
+if(process.env.MDMA_STRIP_NAV_SMOKE){
+  for(const mhz of [60,100]){
+    boot(mhz);level(2);
+    const title=()=>area(8,4,68,18),context=()=>area(74,24,70,14);
+    const list=title();
+    tap(11);const seq=title();
+    turn(5,5);const sparks=context();
+    turn(0,1);const voice=context();assert.notDeepEqual(sparks,voice);
+    turn(0,1);assert.notDeepEqual(voice,context(),'SEQ stuck at Vocal');
+    turn(0,-1);assert.deepEqual(voice,context());
+    tap(11);assert.deepEqual(title(),list,'SEQ failed to return to LIST');
+    const modes=()=>area(82,154,48,36),before=modes();
+    turn(1,1);assert.notDeepEqual(modes(),before,'LIST ALGORITHM stuck');
+    const rows=()=>area(6,154,228,36),focus=rows();
+    turn(0,1);assert.notDeepEqual(rows(),focus,'LIST SELECT stuck');
+    turn(0,-1);tap(11);tap(8);assert.deepEqual(title(),list);
+    turn(0,3);detail();
+    for(const page of ['EDIT','ROUTES']){
+      const views=new Set();
+      for(let i=0;i<8;i++){views.add(context().join(','));tap(1);}
+      assert.equal(views.size,8,page+' must reach all eight rows');
+      if(page==='EDIT')tap(5);
+    }
+    tap(8);tap(7);turn(0,3);const global=box(40,166);
+    tap(1);assert.notDeepEqual(box(40,166),global);
+    tap(0);assert.deepEqual(box(40,166),global,'SYSTEM failed to return');
+    assert.equal(x.fm1_cpu1_fault(),0);
+    console.log(mhz+' MHz: SEQ, LIST encoders, EDIT, ROUTES and SYSTEM passed');
+  }
+  process.exit(0);
+}
 if(process.env.MDMA_GLOBAL_SMOKE){
   tap(7);level(.4);
   const rows=new Set();
