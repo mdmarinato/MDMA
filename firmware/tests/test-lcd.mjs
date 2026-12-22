@@ -175,6 +175,10 @@ if(process.env.MDMA_SESSION_ARP_SMOKE){
     tap(10);level(.3);
     const active=level(.5);
     assert(active>.0005,'ARP inspection stopped active vocal');
+    const vocalBlocker=area(6,215,228,20);
+    turn(2,1);level(.3);
+    assert.deepEqual(area(6,215,228,20),vocalBlocker,'knob turn lost Vocal ARP blocker');
+    capture('active-vocal-arp-after-knob-'+mhz);turn(2,-1);level(.3);
     tap(3);x.fm1_key(14,1);assert(level(.5)>.0005,'blocked ARP interrupted established Vocal');
     x.fm1_key(14,0);level(.3);
     tap(10);level(.3);tap(3);
