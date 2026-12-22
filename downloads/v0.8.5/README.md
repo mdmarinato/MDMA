@@ -26,4 +26,6 @@ With the layers off, press PLAY/STOP for drums and bass. Turn the SELECT encoder
 
 [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [City Designer digest](https://github.com/mdmarinato/MDMA/blob/e402f3f5c1f88faec970f5e9af7732e8f4442f92/docs/install.md#verify-city-designer)
 
+The original published `SHA256SUMS` covers only firmware. The repository’s [companion SHA-256 manifest](SHA256SUMS-companions.txt) records the HTML assets downloaded and checked against [GitHub release metadata](https://api.github.com/repos/mdmarinato/MDMA/releases/tags/v0.8.5) on 2026-12-22. It supplements the original manifest; it is not a historical release asset.
+
 [Source](https://github.com/mdmarinato/MDMA/tree/v0.8.5) · [Build](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/build.md) · [GPL-3.0-only](https://github.com/mdmarinato/MDMA/blob/v0.8.5/LICENSE) · [Platform notices](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md)
