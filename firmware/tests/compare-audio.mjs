@@ -1,6 +1,7 @@
 // Capture the same FM-1 gesture on two builds. Match stereo RMS without
 // adding gain and retain the original levels and peak data in the report.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,6 +15,38 @@ const {jitImports} = await import(pathToFileURL(resolve(dist, 'jit.js')));
 const wasm = await WebAssembly.compile(readFileSync(resolve(dist, 'fm1_web.wasm')));
 const db = x => +(20*Math.log10(x)).toFixed(2);
 
+// Optional read-only trace. Locate globals relative to the live timer
+// in SRAM using the symbols from this exact package, never fixed addresses.
+function guardTrace(x, file, bytes) {
+  if(process.env.MDMA_TRACE_GUARD!=='1')return null;
+  const hash=createHash('sha256').update(bytes).digest('hex');
+  const elf=resolve(file,'../symbols',hash,'dinghy.elf');
+  const table=execFileSync('readelf',['-sW',elf],{encoding:'utf8'});
+  const address=name=>{
+    const row=table.split('\n').find(line=>line.endsWith(' '+name));
+    assert(row,'Missing symbol '+name);
+    return parseInt(row.trim().split(/\s+/)[1],16);
+  };
+  const mem=Buffer.from(x.memory.buffer);
+  const timer=Buffer.from('0b111da942a711f7','hex');
+  let at=-1,base=-1;
+  while((at=mem.indexOf(timer,at+1))>=0)if(mem.readUInt32LE(at+12))base=at;
+  assert(base>=0,'No running audio timer');
+  const origin=address('audio_timing');
+  const offsets=['groove_enabled','drum_stride','audio_lite','compact_fx'].map(name=>base+address(name)-origin);
+  let previous='',frame=0;
+  return ()=>{
+    const ram=Buffer.from(x.memory.buffer);
+    const state=offsets.map((offset,i)=>i<2?ram.readUInt32LE(offset):ram[offset]);
+    if(state.join()!==previous){
+      const [layers,stride,lite,compact]=state;
+      console.error('GUARD '+JSON.stringify({hash,frame,layers,stride,lite,compact}));
+      previous=state.join();
+    }
+    frame+=128;
+  };
+}
+
 async function capture(file, six, enabled=false) {
   let x;
   x = (await WebAssembly.instantiate(wasm,{env:jitImports(()=>x)})).exports;
@@ -22,10 +55,12 @@ async function capture(file, six, enabled=false) {
   new Uint8Array(x.memory.buffer,addr,bytes.length).set(bytes);
   assert.equal(x.fm1_boot_fwsc(addr,bytes.length,0,0,+clock),0);
   x.fm1_jit(1,16); x.fm1_ahead(1024); x.fm1_lcd_timed(1);
+  let trace;
   function render(count, pcm=null) {
     for(let i=0;i<count;i++){
       const n=x.fm1_render(128,50000000);
       assert(!x.fm1_halted());
+      if(trace)trace();
       if(!pcm)continue;
       assert.equal(n,128,'Short buffer');
       const l=new Float32Array(x.memory.buffer,x.fm1_out_l(),n);
@@ -38,6 +73,7 @@ async function capture(file, six, enabled=false) {
     return pcm;
   }
   render(690);
+  if(six && option==='exact')trace=guardTrace(x,file,bytes);
   if(option==='matrix'){
     // BASS is selected at startup. Both takes use the same elapsed time.
     x.fm1_key(6,1);render(42);x.fm1_key(5,1);render(100);

@@ -4,7 +4,8 @@
 typedef struct { const char *control, *action; } ControlHint;
 static const char *session_knob_help(void)
 {
-    if(session_mod_bank())return "SYNTH ONLY / NO CHANGE";
+    if(knob_bank==BANK_ENV)return "ATTACK DECAY SUSTAIN RELEASE";
+    if(knob_bank==BANK_LFO)return "RATE DEPTH SHAPE PHASE";
     if(knob_bank==BANK_FX)return "REVERB DELAY PHASER DRIVE";
     if(knob_bank==BANK_EQ)return "LOW LOW-MID HIGH-MID HIGH";
     if(knob_bank==BANK_SOUND)return vocal_list()?"PITCH SPEED CLARITY LEVEL":"LEVEL TONE LOW EQ HIGH EQ";
@@ -107,7 +108,7 @@ static void panel_help(void)
             TIP("EDIT TAP","SOUND / BACK");
             TIP("EDIT X2 / EDIT + FX",voice?"OPEN PHRASE":creative_ready()?"OPEN CLIP":"OPEN CAPTURE");
             TIP("ALGORITHM",voice?"PUNCH / LOOP / BEAT":"NEXT TAKE: LOOP / CHOP");
-            TIP("ENV / LFO","SYNTH ONLY");
+            TIP("ENV / LFO","ENVELOPE / TREMOLO");
             if(other){
                 TIP("SEL",page==PAGE_MIX?"MIX MENU":"STATIC / LIVE VIEW");
                 TIP("REC",page==PAGE_MIX?"STORE MENU":"SCOPE / HOLD MOTION");

@@ -157,7 +157,17 @@ static void sample_capture_feedback(void)
         press(BTN_HOME);assert(sample_list());
         press(BTN_ENV);release(BTN_ENV);
         access_request(where,sizeof where);draw();
-        assert(strstr(spoken,"ENV") && strstr(spoken,"Synth only"));
+        assert(strstr(spoken,"ENV") && strstr(spoken,"ATTACK") && strstr(spoken,"RELEASE"));
+        press(BTN_LFO);release(BTN_LFO);
+        enc[ENC_KNOB2]=127;panel_scan_knobs();
+        access_request(where,sizeof where);draw();
+        assert(strstr(spoken,"LFO") && strstr(spoken,"DEPTH 127") && strstr(spoken,"PHASE"));
+        enc[ENC_KNOB2]=-127;panel_scan_knobs();
+        sample_focus=false;vocal_focus=true;
+        enc[ENC_KNOB2]=37;panel_scan_knobs();
+        access_request(where,sizeof where);draw();
+        assert(strstr(spoken,"Vocal") && strstr(spoken,"DEPTH 37"));
+        enc[ENC_KNOB2]=-37;panel_scan_knobs();
     }
 }
 
@@ -213,7 +223,8 @@ static void empty_sample_shortcuts(void)
 
 static void save_session_warning(void)
 {
-    const uint8_t where[]={125,'S','R',3};
+    const uint8_t hello[]={125,'S','R',1,1},where[]={125,'S','R',3};
+    assert(access_request(hello,sizeof hello));
     memset(flash,255,sizeof flash);
     save_probe_boot();groove_autosave_boot();
     for(unsigned skin=0;skin<SKIN_COUNT;skin++){

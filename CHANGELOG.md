@@ -1,5 +1,13 @@
 # Release history
 
+Public beta [0.9.9](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) remains the download for users.
+
+## 1.0.0-rc9 · Integration
+
+- In LIST, select VOCAL or SAMPLE and use ENV for ADSR or LFO for tremolo. FX + SELECT, Help and Reader expose the same controls. Each city keeps independent settings for this session.
+- Translate LINK gestures to FM Sampler or MDJ through an optional [host adapter](docs/rc/deck-link.md). Device tests remain open.
+- [RC9 checks and rollback](docs/rc/1.0.0-rc9.md) · [RC8 navigation](docs/rc/1.0.0-rc8.md)
+
 ## 0.9.9 · Beta
 
 [Panel guide](docs/screens.md) · [Software checks](docs/qualification.md) · [Hardware checklist](docs/hardware.md)

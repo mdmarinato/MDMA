@@ -50,6 +50,28 @@ static void test_beat_pitch(void)
     assert(!memcmp(baseline,neutral,sizeof neutral));
     assert(memcmp(raised,neutral,sizeof neutral));
     assert(memcmp(lowered,neutral,sizeof neutral));
+    session_mod[0][0]=127;
+    memset(raised,0,sizeof raised);
+    beat_pcm(raised,0,1);
+    assert(!memcmp(raised,neutral,sizeof neutral)); /* Sample is independent */
+    session_mod[1][0]=127;
+    memset(raised,0,sizeof raised);
+    beat_pcm(raised,0,1);
+    assert(memcmp(raised,neutral,sizeof neutral));
+    assert(vocal_env.env>0 && vocal_env.env<2048);
+    session_mod[1][0]=0;
+    session_mod[1][5]=127;
+    session_mod[1][6]=127;
+    session_mod[1][7]=64;
+    memset(raised,0,sizeof raised);
+    beat_pcm(raised,0,1);
+    for(unsigned j=64;j<2048;j++)assert(!raised[j]);
+    session_mod[1][5]=0;
+    session_mod[1][3]=127;
+    vocal_compile("A");
+    memset(raised,0,sizeof raised);
+    beat_pcm(raised,0,1);
+    assert(render(1,NULL)>0 && vocal_env.release && !vocal_active);
 }
 
 int main(int argc,char **argv)
@@ -103,6 +125,22 @@ int main(int argc,char **argv)
     assert(render(1,NULL)>1000 && vox.word==5);
     vocal_compile("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
     assert(strlen((const char *)vocal_score[vocal_bank])==80);
+    /* An unfinished attack must not resume after bypass, even when
+     * re-entering through the LFO rather than the envelope controls. */
+    vocal_compile("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+    vocal_mode=VOCAL_ONCE;
+    session_mod[1][0]=127;
+    vocal_send(SAY_TEXT,12);
+    int32_t scratch[256]={0};
+    for(int i=0;i<32;i++)vocal_render(scratch,128);
+    assert(vocal_env.attack && vocal_env.env<5000);
+    session_mod[1][0]=0;
+    for(int i=0;i<344;i++)vocal_render(scratch,128);
+    vocal_render(scratch,68);
+    session_mod[1][5]=1;
+    vocal_render(scratch,1);
+    assert(vocal_active && !vocal_env.attack && vocal_env.gain>=32512*32);
+    session_mod[1][5]=0;
     test_beat_pitch();
     printf("Vocal intro peak %u, release, loop, beat and 40-character expansion passed.\n",peak);
 }

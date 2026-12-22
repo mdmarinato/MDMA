@@ -47,3 +47,5 @@ RC4 `e7607291a6351ee32d55c2ae839f66ba31af4b88d4e3b45e7d213a7a30bf0dfc`: SAVE com
 RC5 `0b47c7984d8fa94a455bd47660e32efedf43532c1181686ecae1724307379d43`: build e testes de host; seção de dados idêntica à RC4, sem mudanças no codec de SAVE. [Consolidação](../../rc/1.0.0-rc5.md).
 
 RC8 `a0ca0518d43f608e790f891d6e1975f80c461cfbff7d3f49af28cb56003429d6`: Host de projetos e três skins. No Sample, girar ALGORITHM não apaga clips nem deixa confirmação CLEAR armada. [Relatório](../../rc/1.0.0-rc8.md).
+
+RC9 `f026491741e9dd9909a07fa2225fcacc2adc252083c2b7883ad0cad1d320b6f4` · SAVE com Vocal LOOP, cancelamento, backup e restauração MGR7 passaram. O banco de modulação de sessão fica em RAM. [Provas e limites](../../rc/1.0.0-rc9.md).

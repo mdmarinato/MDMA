@@ -41,3 +41,5 @@ RC4 `e7607291a6351ee32d55c2ae839f66ba31af4b88d4e3b45e7d213a7a30bf0dfc`: PCM A is
 RC5 `0b47c7984d8fa94a455bd47660e32efedf43532c1181686ecae1724307379d43`: teste offline adicional de resultados de Wi-Fi; sem troca de driver ou alteração do código de rádio. [Consolidação](../../rc/1.0.0-rc5.md).
 
 RC8 `a0ca0518d43f608e790f891d6e1975f80c461cfbff7d3f49af28cb56003429d6`: Host de rede, Rádio A/B e rotas. K4 continua monitor local × BT; RADIO/UDP continua fonte de Capture em K3. [Relatório](../../rc/1.0.0-rc8.md).
+
+RC9 `f026491741e9dd9909a07fa2225fcacc2adc252083c2b7883ad0cad1d320b6f4` · Host de rádio, troca HTTP com FFmpeg e cancelamento de captura passaram. Verificar perda da fonte na bancada. [Provas e limites](../../rc/1.0.0-rc9.md).

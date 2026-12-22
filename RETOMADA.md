@@ -6,7 +6,11 @@
 
 [Roteiro físico agrupado para a visita de bancada](docs/revisao-2/bancada-unica.md) · Não iniciar flash ou ensaios físicos automaticamente.
 
-**Decisão atual** — qualificar a [imagem de integração 1.0.0-rc8](docs/rc/1.0.0-rc8.md), sem promovê-la a Stable. Os resultados históricos abaixo são das imagens indicadas. [Incrementos Labs apenas no host](docs/rc/host-labs.md) e [extras de bancada](docs/rc/bancada-extras.md). Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.
+**Decisão atual** — qualificar a [imagem de integração 1.0.0-rc9](docs/rc/1.0.0-rc9.md), sem promovê-la a Stable. Os resultados históricos abaixo são das imagens indicadas. [Incrementos Labs apenas no host](docs/rc/host-labs.md) e [extras de bancada](docs/rc/bancada-extras.md). Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.
+
+## Prompt de retomada da integração
+
+> Trabalhe em `feature/mdma-1.0-rc`. Confira a ponta com `make resume REMOTE=1` e preserve alterações locais. Use fm1-cycle e fm1-qualification. Leia a [última prova](docs/rc/1.0.0-rc9.md) e o [roteiro LINK](docs/rc/deck-link.md). Reproduza o menor gesto que falha, proteja takes e níveis de saída e teste também com o recurso desligado. Compare PCM com a RC5 a 60 e 100 MHz. Atualize juntos firmware, Reader, Help, testes, manifesto de desenvolvimento e guias. Registre hash e resultado separado por host, emulador e aparelho. Priorize T09 e T10 na bancada autorizada. Preserve a beta e a imagem de recuo. Não faça flash, merge ou publicação sem autorização.
 
 ## Comece aqui
 

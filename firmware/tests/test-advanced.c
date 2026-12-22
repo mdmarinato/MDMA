@@ -291,15 +291,22 @@ static void city_sessions(void)
     vocal_focus=true;sample_focus=false;
     city_select(0,false);
     panel_reset_city(0);panel_reset_city(2);
+    const uint8_t neutral[]=SESSION_MOD_DEFAULTS;
+    for(unsigned l=0;l<POST_COUNT;l++)
+        for(unsigned i=0;i<8;i++)session_mod[l][i]=8*l+i+1;
     session_detail();press(BTN_REC);press(BTN_OCT_UP);
     assert(vocal_typing && !strcmp(vocal_draft,"A"));
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     assert(!active_city && !strcmp(vocal_draft,"A"));
     enc[ENC_PRESETS]=1;panel_scan_knobs();
     assert(active_city==2 && vocal_typing && !strcmp(vocal_draft,VOCAL_DEFAULT_TEXT));
+    for(unsigned l=0;l<POST_COUNT;l++)
+        for(unsigned i=0;i<8;i++)assert(session_mod[l][i]==neutral[i]);
     press(BTN_REC);enc[ENC_SELECT]=1;panel_scan_knobs();press(BTN_OCT_UP);
     enc[ENC_PRESETS]=-1;panel_scan_knobs();
     assert(!active_city && !strcmp(vocal_draft,"A") && !vocal_pick);
+    for(unsigned l=0;l<POST_COUNT;l++)
+        for(unsigned i=0;i<8;i++)assert(session_mod[l][i]==8*l+i+1);
     press(BTN_SEL);press(BTN_SEQ);
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     for(unsigned k=0;k<4;k++)enc[ENC_KNOB1+k]=1;
@@ -1069,6 +1076,32 @@ static void test_capture_transport(void)
     page=PAGE_HOME;vocal_focus=false;
 }
 
+static void test_session_modulation(void)
+{
+    page=PAGE_HOME;stage_enabled=false;mix_calibration=false;
+    for(unsigned voice=0;voice<2;voice++){
+        const unsigned layer=voice?POST_VOCAL:POST_SAMPLE,other=voice?POST_SAMPLE:POST_VOCAL;
+        sample_focus=!voice;vocal_focus=voice;knob_bank=BANK_MIX;
+        press(BTN_FX);enc[ENC_SELECT]=-1;panel_scan_knobs();
+        assert(fx_picker && fx_choice==BANK_LFO);review();
+        release(BTN_FX);assert(knob_bank==BANK_LFO);
+        for(unsigned bank=0;bank<2;bank++){
+            tap_key(bank?BTN_LFO:BTN_ENV);
+            assert(knob_bank==(bank?BANK_LFO:BANK_ENV));review();
+            for(unsigned k=0;k<4;k++){
+                unsigned index=bank*4+k;
+                unsigned saved=session_mod[layer][index],peer=session_mod[other][index];
+                enc[ENC_KNOB1+k]=200;panel_scan_knobs();
+                assert(session_mod[layer][index]==127 && session_mod[other][index]==peer);
+                enc[ENC_KNOB1+k]=-200;panel_scan_knobs();
+                assert(!session_mod[layer][index] && session_mod[other][index]==peer);
+                enc[ENC_KNOB1+k]=saved;panel_scan_knobs();
+                assert(session_mod[layer][index]==saved);
+            }
+        }
+    }
+}
+
 static void test_session_navigation(void)
 {
     page=PAGE_HOME;stage_enabled=false;sample_focus=true;vocal_focus=false;
@@ -1161,6 +1194,7 @@ int main(void)
     test_deck_link();
     test_capture_transport();
     test_session_navigation();
+    test_session_modulation();
     all_city_reset_factory_skin();
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;

@@ -418,19 +418,12 @@ static void panel_card(unsigned i,int x,int y)
     static const char *const sample_mix_labels[]={"LEVEL","TONE","LOW EQ","HIGH EQ"};
     const bool voice=!live && vocal_list() && !vocal_typing, clip=!live && sample_list();
     const bool session=voice || clip, tone=!session && !live && sound_bank();
-    if(session && session_mod_bank()){
-        const uint16_t ink=layer_ink[LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE)];
-        soft_rect(x,y,55,26,PANEL_ROW);
-        reader_focus(i,true);
-        panel_text(x+27,y+10,1,ink,ALIGN_CENTER,stage_label(i));
-        panel_text(x+27,y+21,1,PANEL_OFF,ALIGN_CENTER,"N/A");
-        reader_focus(i,false);
-        return;
-    }
-    const unsigned section=session?session_effect_bank():ADV_COUNT;
+    static const char *const tremolo[]={"RATE","DEPTH","SHAPE","PHASE"};
+    const bool mod=session && session_mod_bank();
+    const unsigned section=session && !mod?session_effect_bank():ADV_COUNT;
     const bool strip=section!=ADV_COUNT;
     const bool fx=knob_bank==BANK_FX;
-    const bool eq=!live && (strip?section==ADV_EQ:clip?i>=2:!voice && knob_bank==BANK_EQ);
+    const bool eq=!live && (strip?section==ADV_EQ:clip?!mod && i>=2:!voice && knob_bank==BANK_EQ);
     const bool pan=knob_bank==BANK_MIX && i==MIX_PAN && !live;
     const bool lfo=!session && knob_bank==BANK_LFO && !live;
     const unsigned l=selected_layer;
@@ -450,10 +443,12 @@ static void panel_card(unsigned i,int x,int y)
         cv_rect(x,y+1,55,24,PANEL_ROW);
         panel_box(x,y+1,55,24,off?PANEL_DIM:colour);
     }
-    const char *label=live?gestures[i]:strip?router_label(section,i):voice?vocal_labels[i]:clip?sample_mix_labels[i]:stage_label(i);
+    const char *label=mod?(knob_bank==BANK_LFO?tremolo[i]:stage_label(i)):
+        live?gestures[i]:strip?router_label(section,i):voice?vocal_labels[i]:clip?sample_mix_labels[i]:stage_label(i);
     panel_text(x+27,y+10,1,off?PANEL_OFF:colour,ALIGN_CENTER,label);
     reader_focus(i,true);reader_word(label);
-    int amount=live?live_gesture[i]:strip?strip_value:voice?vocal_control[i]:clip?sample_mix_value(i):
+    int amount=mod?*session_mod_value(voice?POST_VOCAL:POST_SAMPLE,i):
+        live?live_gesture[i]:strip?strip_value:voice?vocal_control[i]:clip?sample_mix_value(i):
         tone?lead_edit_detent(*panel_voice_edits(),i):
         eq?(int)panel_eq[active_city][l][i]-EQ_FLAT:pan?values[i]-64:values[i];
     if(!session && !live && knob_bank==BANK_ENV){
@@ -524,7 +519,7 @@ static void panel_cards(void)
         const bool voice=vocal_list();
         const uint16_t ink=layer_ink[LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE)];
         panel_text(8,y,1,ink,ALIGN_LEFT,voice?"> VOCAL":"> SAMPLE");
-        if(session_mod_bank())panel_text(120,y,1,PANEL_OFF,ALIGN_CENTER,"SYNTH ONLY");
+        if(session_mod_bank())panel_text(120,y,1,PANEL_OFF,ALIGN_CENTER,knob_bank==BANK_LFO?"TREMOLO":"ADSR");
         panel_text(232,y,1,ink,ALIGN_RIGHT,bank_names[knob_bank]);
     }else{
         if(knob_bank==BANK_COLOR)panel_text(8,y,1,C_WHITE,ALIGN_LEFT,"GLOBAL");
@@ -1249,12 +1244,13 @@ static void draw_bank_picker(void)
     panel_context("BANK PICKER",PANEL_OFF);
     static const char *const hints[]={"LEVEL / PAN / FILTER","SENDS / DRIVE","FOUR BANDS",
         "INSTRUMENT","ADSR","MOD ROUTE","GLOBAL TONE","ALL 14 BANKS"};
-    for(unsigned i=0;i<=(session?BANK_SOUND:BANK_COUNT);i++){
+    for(unsigned i=0;i<=(session?BANK_LFO:BANK_COUNT);i++){
         int y=43+21*i;
         uint16_t ink=i>=BANK_COLOR?display_palette->accent:focus_ink;
         panel_row(y,19,i==fx_choice,ink);
         panel_text(15,y+12,1,i==fx_choice?ink:C_WHITE,ALIGN_LEFT,bank_names[i]);
-        panel_text(225,y+12,1,PANEL_OFF,ALIGN_RIGHT,session && i==BANK_SOUND?(vocal_list()?"VOICE":"CLIP"):hints[i]);
+        panel_text(225,y+12,1,PANEL_OFF,ALIGN_RIGHT,session && i==BANK_SOUND?(vocal_list()?"VOICE":"CLIP"):
+            session && i==BANK_LFO?"TREMOLO":hints[i]);
     }
     panel_hint("TURN SELECT   RELEASE FX TO USE",C_WHITE);
 }

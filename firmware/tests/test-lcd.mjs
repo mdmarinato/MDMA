@@ -149,6 +149,24 @@ if(process.env.MDMA_GLOBAL_SMOKE){
   console.log('19 GLO rows, contextual Help return and wrap passed.');
   process.exit(0);
 }
+if(process.env.MDMA_SESSION_MOD_SMOKE){
+  const cards=()=>area(8,210,223,26);
+  turn(0,5);
+  for(const strip of ['vocal','sample']){
+    for(const [name,key,encoder] of [['env',4,2],['lfo',5,3]]){
+      tap(key);
+      const neutral=cards();
+      turn(encoder,32);
+      assert.notDeepEqual(cards(),neutral,strip+' '+name+' ignored encoder');
+      capture(strip+'-'+name);
+      turn(encoder,-32);
+      assert.deepEqual(cards(),neutral,strip+' '+name+' failed to restore');
+    }
+    turn(0,1);
+  }
+  console.log('Vocal and Sample ENV attack and LFO depth changed and restored.');
+  process.exit(0);
+}
 if(process.env.MDMA_LIST_SMOKE){
   // Bass -> Sparks -> Vocal -> empty Sample -> Drums, including reverse wrap.
   // Compare the actual controls across HOME switches, not just the titles.

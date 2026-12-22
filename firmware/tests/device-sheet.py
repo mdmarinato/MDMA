@@ -56,3 +56,12 @@ for view in ("LIST", "MAP", "MIXER"):
          "State matches capture. EDIT returns without restarting the take.")
     case("DECK", view + ", no Bluetooth source, low level", "Select BT 100 then LIST SAMPLE REC K2 OFF",
          "Display and speech identify DECK. Local sound returns.")
+
+for layer in ("VOCAL", "SAMPLE"):
+    case("MOD", layer + " playing in LIST, low volume, Reader on",
+         "Raise ENV attack, retrigger, sweep LFO depth, switch cities and return",
+         "Only this strip changes. Reader matches LCD. Settings return with the city.")
+for target in ("FM Sampler", "MDJ"):
+    case("LINK", target + " via dedicated host MIDI output, monitoring off",
+         "Arm K3 in USB Audio, turn K1 both ways, disarm, then disconnect",
+         "Correct direction on target. No feedback or continued movement. Local control returns.")

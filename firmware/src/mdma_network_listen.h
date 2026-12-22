@@ -116,7 +116,10 @@ static unsigned prepare_clip_block(int playing)
     unsigned sequence=capture_pending || chop_active?0:sample_pattern.mode;
     if(playing){
         if(clip.sequenced!=sequence)clip.gate=0;
-        if(bar.frames)clip.sequenced=sequence;
+        if(bar.frames){
+            if(clip.sequenced!=sequence)session_trigger(&clip_env,session_mod[0]);
+            clip.sequenced=sequence;
+        }
         else clip_region(sequence);
     }
     return sequence;
@@ -148,6 +151,11 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     int process=mdma_clip_post_begin(playing);
 #endif
     if(!listening && !playing)return;
+    const int modulate=session_enabled(session_mod[0]);
+    if(!modulate && playing){
+        if(sequence && clip_env.release)clip.gate=0;
+        session_bypass(&clip_env,session_mod[0]);
+    }
     static unsigned sample_gain=64,bar_level=128;
     const unsigned sample_target=mdma_session_muted?0:64;
     int tone=clip_control[CREATIVE_TONE]+1;
@@ -214,8 +222,11 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
                 bar_rewind();
         }
         if(at==i+1 && sequence && creative_playing(clip_mode)){
-            clip.gate=event.hit;
-            if(clip.gate){
+            if(!event.hit && clip.gate && session_mod[0][3])
+                session_release(&clip_env,session_time(session_mod[0][3]));
+            else clip.gate=event.hit;
+            if(event.hit){
+                if(bar.frames)session_trigger(&clip_env,session_mod[0]);
                 clip.level=event.level;
                 if(!bar.frames){
                     clip.slice=event.slice;clip.pitch=event.pitch;
@@ -251,6 +262,12 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
                 clip_wet=clip_wet*(int)bar_level>>7;
             }
             clip_process(mode,&clip_l,&clip_r,clip_wet,tone);
+            if(modulate){
+                int scale=session_gain(&clip_env,session_mod[0]);
+                clip_l=clip_l*scale>>15;
+                clip_r=clip_r*scale>>15;
+            }
+            if(sequence && clip_env.release && (!modulate || (!clip_env.env && !clip_env.gain)))clip.gate=0;
 #ifdef MDMA_CLIP_INSERT
             if(process)mdma_clip_post_frame(&clip_l,&clip_r);
 #endif

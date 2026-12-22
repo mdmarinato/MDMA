@@ -285,11 +285,18 @@ static void session_fx_commit(void)
 
 static bool session_mod_bank(void){return knob_bank==BANK_ENV || knob_bank==BANK_LFO;}
 
+static volatile uint8_t *session_mod_value(unsigned layer,unsigned knob)
+{
+    return &session_mod[layer][(knob_bank==BANK_LFO?4:0)+knob];
+}
+
 static bool session_effect_turn(unsigned layer,unsigned knob,int detents)
 {
-    /* A session strip has no per-note envelope / LFO destination yet.
-     * Never send these knobs to the old synth focus or to MIX. */
-    if(session_mod_bank())return true;
+    if(session_mod_bank()){
+        volatile uint8_t *value=session_mod_value(layer,knob);
+        *value=groove_adjust(*value,detents,0,127);
+        return true;
+    }
     unsigned section=session_effect_bank();
     if(section==ADV_COUNT)return false;
     unsigned old=router_extra;
@@ -624,7 +631,7 @@ static void panel_scan_knobs(void)
         if(fx_held && select && !glo_held && !fx_used){
             fx_picker=true;live_ready=false;
             session_fx_state=SESSION_FX_IDLE;
-            fx_choice=panel_cycle(fx_choice,select,(sample_list() || vocal_list())?BANK_SOUND+1:BANK_COUNT+1);
+            fx_choice=panel_cycle(fx_choice,select,(sample_list() || vocal_list())?BANK_LFO+1:BANK_COUNT+1);
             panel_show();
         }
         fm1_enc_take(ENC_ALGORITHM);fm1_enc_take(ENC_PRESETS);

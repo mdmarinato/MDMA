@@ -247,11 +247,19 @@ void creative_step(unsigned frame,unsigned step,unsigned city,unsigned scene,uin
     event.level=mode==SAMPLE_USER?sample_pattern.level[step]:((accents>>step)&1?127:98);
 }
 
-static void clip_restart(void)
+static SessionEnvelope clip_env;
+
+static void clip_rewind(void)
 {
     clip.cursor=clip.sub=clip.half=clip.voice=clip.ramp=0;
     clip.a=clip.b=0;
     clip.trigger=1;
+}
+
+static void clip_restart(void)
+{
+    clip_rewind();
+    session_trigger(&clip_env,session_mod[0]);
 }
 
 static int creative_apply(unsigned action,unsigned bar_frames,int wait,unsigned treatment)
@@ -356,7 +364,10 @@ static void clip_region(unsigned sequenced)
     }
     clip.rate=rate[pitch<0?0:pitch>24?24:pitch];
     if(clip.base!=base || clip.length!=length || clip.reverse!=reverse || sequenced!=clip.sequenced){
-        clip_restart();
+        /* Trim edits reposition the reader without opening a releasing
+         * sequencer gate. Only a new hit or mode change restarts ENV. */
+        if(sequenced==clip.sequenced)clip_rewind();
+        else clip_restart();
         clip.base=base;clip.length=length;clip.reverse=reverse;
         clip.sequenced=sequenced;
     }
