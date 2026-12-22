@@ -9,12 +9,6 @@
 
 Build grooves with six instruments, a synthesized voice and a sampler on the FM-1.
 
-| LIST · SAMPLE | MAP · VOCAL | MIXER · Eight strips |
-| --- | --- | --- |
-| [![Sample mix](docs/screens/beta-099-list.png)](docs/screens.md) | [![Vocal stage map](docs/screens/beta-099-map.png)](docs/creative-tools.md#vocal) | [![Eight mixer channels](docs/screens/beta-099-mixer.png)](docs/performance.md) |
-
-[Panel captures from the 0.9.9 beta](https://github.com/mdmarinato/MDMA/actions/runs/50893774750)
-
 ## First groove
 
 [Back up your cities](docs/backup.md) before updating; keep the original JSON for [rollback](docs/production.md#step-memory-and-migration). Start at low volume. Press **HOME** for LIST, choose a city with **PRESETS**, then **PLAY/STOP** to start. Turn **SELECT** to pick a layer and hold **GLO** for help.

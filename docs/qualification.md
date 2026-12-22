@@ -23,6 +23,8 @@ These are raw PCM comparisons from PLAY before gain matching. Reproduce using `n
 
 ## Archived 0.9.9 Beta · maintainer approval
 
+Historical FM-1 emulator captures from 0.9.9 Beta: [LIST · SAMPLE](screens/beta-099-list.png) · [MAP · VOCAL](screens/beta-099-map.png) · [MIXER](screens/beta-099-mixer.png) · [Beta capture workflow](https://github.com/mdmarinato/MDMA/actions/runs/50893774750).
+
 The [manifest](../firmware/history/preview.sha256) identifies `73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55`. Reproduce with the PR #38 FM-1 preview build. Check the matching run and its evidence before using measurements. The [RC1 audit](ux/Auditoria-099.md) covers the [frozen package](../downloads/v0.9.9-rc1/README.md). Use the [device checklist](hardware.md) and the eight-layer tour in the [user protocol](ux/Protocolo-UX.md) on this new build. The maintainer has approved 0.9.9 Beta.
 
 ## Historical results for the previous image only
