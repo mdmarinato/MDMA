@@ -93,9 +93,9 @@ if(mode==='studio' || mode==='city'){
   for(const [i,values] of banks.entries()){
     if(i)turn(0,1);
     values.forEach((v,k)=>{if(v)x.fm1_enc(k+2,v)});
-    // Timed LCD slows the panel scan at 60 MHz. Drain this bank before
+    // Timed LCD can delay the panel scan at either clock. Drain this bank before
     // issuing another SELECT detent; the byte guard below still must pass.
-    render(.15+.004*values.reduce((a,b)=>a+b,0)+(lcdTimed && mhz==='60' ? .8 : 0));
+    render(.15+.004*values.reduce((a,b)=>a+b,0)+(lcdTimed ? .8 : 0));
   }
   // Match the populated volatile Studio byte array without a linker address.
   const controls=Buffer.from(banks.flat());
