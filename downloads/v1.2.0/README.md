@@ -16,9 +16,8 @@ Back up cities first and begin at low volume. [Install and recover](https://gith
 - [mdma-1.2.0.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/mdma-1.2.0.fwsc)
 - [MDMA-City-Designer-1.2.0.html](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/MDMA-City-Designer-1.2.0.html)
 - [MDMA-Live-Visual-1.2.0.html](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/MDMA-Live-Visual-1.2.0.html)
-- [CHANGELOG.md](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/CHANGELOG.md)
-- [CHECKLIST-FM1.md](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/CHECKLIST-FM1.md)
 - [SHA256SUMS](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/SHA256SUMS)
-- [SHA256SUMS-ALL.txt](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/SHA256SUMS-ALL.txt)
+
+The original published `SHA256SUMS` covers only firmware. The repository’s [companion SHA-256 manifest](SHA256SUMS-companions.txt) records the HTML assets downloaded and checked against [GitHub release metadata](https://api.github.com/repos/mdmarinato/MDMA/releases/tags/v1.2.0) on 2026-12-22. It supplements the original manifest; it is not a historical release asset.
 
 [Source](https://github.com/mdmarinato/MDMA/tree/v1.2.0) · [Dinghy platform credits and notices](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md)
