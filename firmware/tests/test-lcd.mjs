@@ -17,8 +17,8 @@ function copy(data) {
   new Uint8Array(x.memory.buffer, address, data.length).set(data);
   return address;
 }
-function boot() {
-  assert.equal(x.fm1_boot_fwsc(copy(bytes), bytes.length, 0, 0, 100), 0);
+function boot(mhz=100) {
+  assert.equal(x.fm1_boot_fwsc(copy(bytes), bytes.length, 0, 0, mhz), 0);
   x.fm1_jit(1, 16);
   x.fm1_ahead(1024);
   x.fm1_lcd_timed?.(1);
@@ -134,7 +134,7 @@ if(process.env.MDMA_GLOBAL_SMOKE){
   tap(7);level(.4);
   const rows=new Set();
   const first=box(40,170);
-  for(let i=0;i<19;i++){
+  for(let i=0;i<18;i++){
     const row=box(40,170);
     rows.add(row.join(','));
     capture('global-'+i);
@@ -144,16 +144,56 @@ if(process.env.MDMA_GLOBAL_SMOKE){
     assert.deepEqual(box(40,170),row,'GLO help lost row '+i);
     turn(0,1,.15);
   }
-  assert.equal(rows.size,19);
+  assert.equal(rows.size,18);
   assert.deepEqual(box(40,170),first,'GLO did not wrap to Clock');
-  console.log('19 GLO rows, contextual Help return and wrap passed.');
+  console.log('18 GLO rows, contextual Help return and wrap passed.');
+  process.exit(0);
+}
+if(process.env.MDMA_SESSION_ARP_SMOKE){
+  // Verify safe session ARP inspection on both clocks.
+  for (const mhz of [100,60]) {
+    boot(mhz);level(2);
+    turn(0,-2);level(.3); // empty Sample
+    const home=area(8,5,35,9), sample=area(6,173,228,17);
+    tap(10);level(.3);
+    const arp=area(8,5,35,9);
+    assert.notDeepEqual(arp,home,'empty Sample did not open ARP inspection');
+    capture('empty-sample-arp-'+mhz);
+    const blocker=area(6,215,228,20);
+    turn(2,1);level(.3);
+    assert.deepEqual(area(6,215,228,20),blocker,'knob turn lost Sample ARP blocker');
+    capture('empty-sample-arp-after-knob-'+mhz);
+    turn(2,-1);level(.3);
+    tap(3); // attempts to enable ARP
+    x.fm1_key(14,1);assert.equal(level(.5),0,'empty Sample ARP sounded unexpectedly');
+    x.fm1_key(14,0);level(.3);
+    tap(10);level(.3);
+    assert.deepEqual(area(8,5,35,9),home,'ARP did not return to LIST');
+    assert.deepEqual(area(6,173,228,17),sample,'empty Sample status altered by ARP');
+    // Active looping vocal can inspect ARP without replacing the performance.
+    turn(0,-1);turn(1,1);tap(3);assert(level(.5)>.0005,'Vocal LOOP inactive');
+    tap(10);level(.3);
+    const active=level(.5);
+    assert(active>.0005,'ARP inspection stopped active vocal');
+    const vocalReady=area(6,215,228,20);
+    turn(2,1);level(.3);
+    assert.deepEqual(area(6,215,228,20),vocalReady,'knob turn lost Vocal ARP controls');
+    capture('active-vocal-arp-after-knob-'+mhz);turn(2,-1);level(.3);
+    x.fm1_key(14,1);assert(level(.5)>.0005,'active Vocal ARP silent');
+    x.fm1_key(14,0);level(.3);
+    tap(10);level(.3);tap(3);
+    assert(level(.7)<.0001,'Vocal did not stop following ARP return');
+    assert.equal(x.fm1_cpu1_fault(),0,'CPU1 fault');
+    console.log(mhz+' MHz: empty Sample and active Vocal ARP inspection and return passed');
+  }
   process.exit(0);
 }
 if(process.env.MDMA_SESSION_MOD_SMOKE){
   const cards=()=>area(8,210,223,26);
   turn(0,5);
   for(const strip of ['vocal','sample']){
-    for(const [name,key,encoder] of [['env',4,2],['lfo',5,3]]){
+    level(.28);const resting=cards();
+    for(const [name,key,encoder] of [['env',4,2],['lfo',5,4]]){
       tap(key);
       const neutral=cards();
       turn(encoder,32);
@@ -162,9 +202,56 @@ if(process.env.MDMA_SESSION_MOD_SMOKE){
       turn(encoder,-32);
       assert.deepEqual(cards(),neutral,strip+' '+name+' failed to restore');
     }
+    const mode=()=>area(88,154,40,36),playback=mode();
+    const slotA=cards();turn(1,1);
+    assert.deepEqual(mode(),playback,strip+' LFO ALGORITHM changed playback mode');
+    turn(4,25);assert.notDeepEqual(cards(),slotA,strip+' LFO slot B ignored depth');
+    turn(1,-1);assert.deepEqual(cards(),slotA,strip+' slot A changed while editing B');
+    turn(1,1);turn(4,-25);turn(1,-1);
+    tap(5);level(.28);
+    assert.deepEqual(cards(),resting,strip+' LFO did not return to previous bank');
+    tap(5);tap(4);tap(4);level(.28);
+    assert.deepEqual(cards(),resting,strip+' ENV did not return to previous bank');
     turn(0,1);
   }
-  console.log('Vocal and Sample ENV attack and LFO depth changed and restored.');
+  console.log('Vocal and Sample ENV/LFO values and both return paths restored.');
+  process.exit(0);
+}
+function sessionBankTurn(detents){
+  x.fm1_key(2,1);level(.12);turn(0,detents);x.fm1_key(2,0);level(.25);
+}
+if(process.env.MDMA_SESSION_VU_SMOKE){
+  turn(0,-3); // Vocal
+  const mode=()=>area(88,154,40,36), status=()=>area(128,154,43,36);
+  for(const skin of ['fractal','prisma','classic']){
+    if(skin!=='fractal'){changeSkin();turn(0,-2);level(.3);}
+    capture(skin+'-before');
+    const idle=status();
+    turn(1,1);tap(3);level(.3); // LOOP; starts local speech without a radio source
+    const running=status(), vu=()=>area(171,161,55,6);
+    const first=vu();
+    let moved=false;
+    for(let i=0;i<8;i++){
+      level(.15);
+      assert.deepEqual(status(),running,skin+' meter drew over ON/OFF');
+      if(vu().some((p,n)=>p!==first[n]))moved=true;
+    }
+    if(!moved)assert(new Set(first).size>1,skin+' Vocal VU stayed blank');
+    capture(skin+'-playing');
+    tap(3);level(.6);turn(1,-1);
+    assert.deepEqual(status(),idle,skin+' did not restore OFF');
+    turn(0,1);level(.3);
+    const prior=mode(),sampleStatus=status(),modes=new Set();
+    for(let i=0;i<3;i++){
+      modes.add(mode().join(','));
+      turn(1,1);level(.2);
+      assert.deepEqual(status(),sampleStatus,skin+' Sample mode changed OFF state');
+    }
+    assert.equal(modes.size,3,skin+' Sample did not expose all three playback modes');
+    assert.deepEqual(mode(),prior,skin+' Sample mode did not wrap');
+    turn(0,-1);
+  }
+  console.log('Vocal live VU stays out of status column and Sample modes wrap on all skins.');
   process.exit(0);
 }
 if(process.env.MDMA_LIST_SMOKE){
@@ -177,8 +264,8 @@ if(process.env.MDMA_LIST_SMOKE){
     turn(0,1);
     const vocal=cards();
     assert.notDeepEqual(vocal,sparks,view+' missing Vocal focus');
-    tap(6);assert.notDeepEqual(cards(),vocal,view+' missing Voice SOUND');
-    level(.36);tap(6);assert.deepEqual(cards(),vocal,view+' Vocal MIX return');
+    sessionBankTurn(3);assert.notDeepEqual(cards(),vocal,view+' missing Voice SOUND');
+    sessionBankTurn(-3);assert.deepEqual(cards(),vocal,view+' Vocal MIX return');
     turn(0,1);
     const sample=cards();
     assert.notDeepEqual(sample,vocal,view+' missing Sample focus');
@@ -236,7 +323,7 @@ if(process.env.MDMA_FACTORY_SMOKE){
   tap(7);turn(0,15);turn(1,1);level(2);
   const block=(at,n)=>Buffer.from(new Uint8Array(x.memory.buffer,x.fm1_flash()+at,n));
   assert(!block(0xd2000,8192).every(b=>b===255),'No preferences to erase');
-  turn(0,-8); // Factory Reset.
+  turn(0,2);tap(1);turn(0,-1); // Advanced, last row: Factory Reset.
   const before=x.fm1_flash_revision();
   const firmwareBefore=block(0x200,4096);
   tap(1);tap(1);assert.equal(x.fm1_flash_revision(),before,'OCT+ erased without SEL');
@@ -254,7 +341,7 @@ if(process.env.MDMA_FACTORY_SMOKE){
   }
   const protectedTail=block(0xfa000,8192);
   tap(8);tap(12);assert(level(.35)>.001,'Test expected the groove still playing');
-  tap(7);tap(1);capture('factory-confirm');
+  tap(7);tap(1);tap(1);capture('factory-confirm');
   x.fm1_key(3,1);level(.18);capture("factory-after-sel");x.fm1_key(3,0);level(3.8);capture("factory-after-reboot");
   for(const [at,n] of [[0xb1000,8192],[0xf4000,24576],[0xd2000,8192]])
     assert(block(at,n).every(b=>b===255),'MDMA user area not erased: '+at.toString(16));
@@ -283,13 +370,12 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   turn(0,-2);
   const empty=area(6,154,228,36), title=area(8,5,35,9);
   capture('sample-empty');
-  const mode=()=>area(87,173,67,17),status=()=>area(154,173,34,17);
+  const mode=()=>area(87,173,41,17),status=()=>area(128,173,43,17);
   const chop=mode(),stillEmpty=status();
-  turn(1,1);assert.notDeepEqual(mode(),chop,'Sample ALGORITHM did not change the next format');
-  assert.deepEqual(status(),stillEmpty,'Choosing next format changed the take status');
+  turn(1,1);assert.notDeepEqual(mode(),chop,'Sample ALGORITHM did not change playback mode');
+  assert.deepEqual(status(),stillEmpty,'Choosing playback mode changed the take status');
   turn(1,-1);assert.deepEqual(mode(),chop);
-  tap(6);assert.deepEqual(title,area(8,5,35,9),'First EDIT left the LIST');
-  tap(6);assert.notDeepEqual(title,area(8,5,35,9),'Second EDIT did not open Capture');
+  tap(6);assert.notDeepEqual(title,area(8,5,35,9),'EDIT did not open Capture');
   tap(8);assert.deepEqual(title,area(8,5,35,9));
   detail();assert.notDeepEqual(title,area(8,5,35,9),'EDIT+FX did not open Capture');
   tap(8);assert.deepEqual(title,area(8,5,35,9));
@@ -311,14 +397,14 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   assert(lights()[24]<.02 && lights()[12]>.04,'Black drum key did not toggle in Capture');
   tap(24);tap(12);assert(lights()[12]<.02,'PLAY in Capture did not stop drums/bass');
   tap(8);assert.deepEqual(empty,area(6,154,228,36));
-  tap(6); // SOUND can be adjusted before the first recording.
+  sessionBankTurn(3); // SOUND can be adjusted before the first recording.
   const levelCard=()=>area(8,210,55,26);
   const original=levelCard();
   turn(2,-40);
   assert.notDeepEqual(levelCard(),original,'Empty SAMPLE ignored SOUND level');
   capture('sample-sound');
   x.fm1_key(7,1);level(.7);capture('sample-sound-help');
-  x.fm1_key(7,0);level(.3);tap(6);
+  x.fm1_key(7,0);level(.3);sessionBankTurn(-3);
 
   // Start the groove on a synth strip, then move the deck to Bluetooth
   // with no receiver. HOME must keep the balance and its visible warning.
@@ -404,7 +490,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   assert(pixel(106,5) && pixel(106,20),'Prism waves must reach Fractal bounds');
   assert.equal(pixel(66,63),0,'Missing prism wave on the selected strip');
   turn(0,-3);capture('vocal');
-  tap(6);tap(6);capture('vocal-editor');
+  tap(6);capture('vocal-editor');
   tap(13);tap(1);turn(0,1);tap(1);capture('vocal-ab');
   x.fm1_key(3,1);assert(level(.10)>.0001,'Applying text did not play the phrase');
   x.fm1_key(3,0);level(.8);assert(level(.2)<.0001);
@@ -424,7 +510,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   changeSkin();capture('fractal-home');
   assert(mark().some(Boolean) && !mark().includes(0xffff),'Missing Fractal icon');
   const fractalHome=box(0,238);
-  tap(7);turn(0,-4);capture('fractal-display');
+  tap(7);turn(0,-3);capture('fractal-display');
   const flashBefore=x.fm1_flash_revision();
   turn(1,1,.2); // Silent startup.
   turn(0,-3,.2);turn(1,1,.2); // Saver Style: LOGO.
@@ -447,7 +533,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   assert(logo.includes(0x581e),'Splash background did not survive a reboot');
   level(.4);assert.notDeepEqual(box(0,238),logo,'Logo did not move');
   tap(7);capture('wake');assert.notDeepEqual(box(0,238),fractalHome,'GLO lost during wake');
-  turn(0,-6);tap(1);level(.2);
+  turn(0,-5);tap(1);level(.2);
   const preview=box(0,238);
   level(.35);assert.notDeepEqual(box(0,238),preview,'Manual preview did not move');
   tap(8);level(.3);assert.deepEqual(box(0,238),fractalHome);
@@ -634,11 +720,11 @@ const global = box(46, 185);
 capture('glo');
 turn(0, 2);
 assert.notDeepEqual(box(46,185), global, 'SELECT did not change the GLO row');
-const highlighted = box(116,17);
+const highlighted = area(124,102,104,19);
 turn(1, 1);
-assert.notDeepEqual(box(116,17), highlighted, 'ALGORITHM did not change the GLO setting');
+assert.notDeepEqual(area(124,102,104,19), highlighted, 'ALGORITHM did not change the GLO setting');
 turn(1,-1); // Restore the city palette before checking the drum meter.
-assert.deepEqual(box(116,17), highlighted);
+assert.deepEqual(area(124,102,104,19), highlighted);
 tap(7);
 
 tap(3);
@@ -972,14 +1058,14 @@ for (const skin of ['prisma', 'classic']) {
   const top=box(40,168);
   const rail=()=>area(235,40,3,168);
   const start=rail();
-  for(let row=0;row<19;row++){
+  for(let row=0;row<18;row++){
     if(row)turn(0,1,.18);
     assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
     assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
     // The first title always belongs to the visible group. The others
     // precede group boundaries, never a separate selectable row.
-    const first=Math.min(13,Math.max(0,row-2));
-    const groups=[1,4,7,8,16,17];
+    const first=Math.min(12,Math.max(0,row-2));
+    const groups=[1,3,4,7,8,14,16];
     const headings=1+groups.filter(i=>i>first && i<first+6).length;
     const heading=Math.min(14,Math.floor(42/headings));
     let y=40;
@@ -993,7 +1079,7 @@ for (const skin of ['prisma', 'classic']) {
     }
     assert(y<=208 && !box(y,215-y).some(Boolean),skin+' settings extend past viewport');
     if(row===5)shot('scroll');
-    if(row===18){
+    if(row===17){
       const settings=box(40,168);
       tap(1);shot('advanced');
       const wireless=box(40,168);assert.notDeepEqual(wireless,settings);
@@ -1001,7 +1087,7 @@ for (const skin of ['prisma', 'classic']) {
       assert.notDeepEqual(box(40,168),wireless);
       tap(0);assert.deepEqual(box(40,168),settings);
     }
-    if(row===16){
+    if(row===7){
       const on=box(40,168);turn(1,1);shot('record-monitor');
       assert.notDeepEqual(box(40,168),on,'Record monitor did not change');
       turn(1,-1);assert.deepEqual(box(40,168),on);
@@ -1210,7 +1296,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
   // RESET CITIES to MIDI LEARN, skipping DISPLAY and RECORD MONITOR.
-  tap(7);turn(0,11);tap(1);tap(1);shot('learn');tap(4);shot('unassigned');tap(8);
+  tap(7);turn(0,10);tap(1);tap(1);shot('learn');tap(4);shot('unassigned');tap(8);
   tap(10);turn(1,-2);shot('fill');tap(10);
   tap(8);tap(8);tap(13);tap(1);shot('snapshot');tap(8);
   tap(11);turn(5,-2);
@@ -1301,7 +1387,12 @@ for(const skin of ['prisma','classic']){
   tap(12);
   let liveCards;
   for(const view of ['list','map','mixer']){
-    if(view!=='list'){tap(8);tap(2);}
+    if(view!=='list'){
+      tap(8);tap(2);
+      // A bank change updates the header before the bottom LCD DMA band.
+      // Observe the fully rendered bank, not a composite of FX and MIX.
+      level(.28);
+    }
     const baseline=view==='list'?204:51;
     const pulse=()=>area(138,18,41,4);
     const bank=()=>area(176,baseline-6,56,7);

@@ -67,6 +67,10 @@ static void test_beat_pitch(void)
     beat_pcm(raised,0,1);
     for(unsigned j=64;j<2048;j++)assert(!raised[j]);
     session_mod[1][5]=0;
+    session_mod[1][9]=127;session_mod[1][10]=127;session_mod[1][11]=64;
+    memset(raised,0,sizeof raised);beat_pcm(raised,0,1);
+    for(unsigned j=64;j<2048;j++)assert(!raised[j]);
+    session_mod[1][9]=0;
     session_mod[1][3]=127;
     vocal_compile("A");
     memset(raised,0,sizeof raised);
@@ -123,6 +127,14 @@ int main(int argc,char **argv)
     }
     vocal_mode=VOCAL_BEAT;vocal_at=1;
     assert(render(1,NULL)>1000 && vox.word==5);
+    vocal_mode=VOCAL_LOOP;vocal_send(SAY_TEXT,12);
+    int32_t arp_mix[256]={0};
+    vocal_render(arp_mix,128);assert(vocal_active==SAY_TEXT);
+    vocal_arp_held=true;vocal_at=1;vocal_beat_note=4;
+    vocal_send(SAY_WORD|VOCAL_ARP_HIT,19);vocal_render(arp_mix,128);
+    assert(vocal_active==SAY_WORD && vox.note==19);
+    vocal_arp_held=false;vocal_at=1;vocal_render(arp_mix,128);
+    assert(vox.note==4);vocal_at=0;vocal_beat_note=12;
     vocal_compile("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
     assert(strlen((const char *)vocal_score[vocal_bank])==80);
     /* An unfinished attack must not resume after bypass, even when

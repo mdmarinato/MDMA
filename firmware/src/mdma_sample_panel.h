@@ -8,10 +8,11 @@ static const char *const sample_names[]={"LIVE","CAPTURE","LOOP","GRAIN","LORENZ
 static const char *const sample_chop_choices[]={"NORMAL","GRAIN","LORENZ"};
 static const char *const sample_loop_choices[]={"AS IS","WARM","DARK"};
 static const char *const sample_modes[]={"FREE","DERIVE","USER"};
+static const char *const sample_playback_modes[]={"PUNCH","LOOP","BEAT"};
 static bool sample_list(void){return sample_focus && (page==PAGE_FX || (mix_page() && !mix_calibration));}
 static bool sample_editor(void){return page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_SAMPLER;}
 
-enum { LIST_COUNT=LAYER_COUNT+2 };
+enum { LIST_COUNT=LAYER_COUNT+POST_COUNT };
 
 static unsigned sample_sound_mode(void)
 {
@@ -66,8 +67,11 @@ static void sample_play(void)
     if(!creative_ready()){panel_feedback("CAPTURE AUDIO FIRST");return;}
     if(sample_pattern.solo || (creative_playing(creative_state()) &&
                               (!sample_pattern.mode || groove_enabled || qa_running))){
-        sample_last=sample_sound_mode();
+        if(sample_playback!=SAMPLE_PUNCH)sample_last=sample_sound_mode();
         sample_apply(CREATIVE_LIVE);
+    }else if(sample_playback==SAMPLE_PUNCH){
+        sample_pattern.mode=SAMPLE_FREE;
+        if(!creative_punch())panel_feedback("CAPTURE AUDIO FIRST");
     }else if(sample_pattern.mode && !groove_enabled && !qa_running && qa_source){
         panel_feedback("START MIDI CLOCK");
     }else{
@@ -77,11 +81,25 @@ static void sample_play(void)
     }
 }
 
-static const char *sample_format_label(void)
+static const char *sample_playback_label(void)
 {
-    if(creative_ready() && (bool)creative_bar()!=sample_capture_loop)
-        return sample_capture_loop?"<NEXT LOOP>":"<NEXT CHOP>";
-    return sample_capture_loop?"<LOOP>":"<CHOP>";
+    return sample_playback_modes[sample_playback];
+}
+
+static void sample_choose_playback(int32_t turn)
+{
+    if(!turn || creative_state()==CREATIVE_CAPTURE)return;
+    const unsigned next=panel_cycle(sample_playback,turn,SAMPLE_PLAYBACK_COUNT);
+    clear_armed=false;panel_event=0;
+    if(next==sample_playback){panel_show();return;}
+    if(creative_playing(creative_state())){
+        if(sample_playback!=SAMPLE_PUNCH)sample_last=sample_sound_mode();
+        sample_apply(CREATIVE_LIVE);
+    }
+    sample_playback=next;
+    sample_pattern.mode=next==SAMPLE_BEAT?sample_beat_mode:SAMPLE_FREE;
+    sample_pattern.solo=0;
+    panel_show();
 }
 
 static void sample_choose_format(int32_t turn)
@@ -97,7 +115,13 @@ static void sample_change_mode(int32_t turn)
     clear_armed=false;
     panel_event=0;
     sample_pattern.mode=panel_cycle(sample_pattern.mode,turn,3);
-    if(!sample_pattern.mode)sample_pattern.solo=0;
+    if(sample_pattern.mode){
+        sample_beat_mode=sample_pattern.mode;
+        sample_playback=SAMPLE_BEAT;
+    }else{
+        sample_pattern.solo=0;
+        if(sample_playback==SAMPLE_BEAT)sample_playback=SAMPLE_LOOP;
+    }
 }
 
 static int sample_mix_value(unsigned k)

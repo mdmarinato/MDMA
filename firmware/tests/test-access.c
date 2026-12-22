@@ -127,7 +127,7 @@ static void sample_capture_feedback(void)
         sample_focus=true;vocal_focus=false;mix_calibration=false;
         knob_bank=BANK_MIX;
         access_request(hello,sizeof hello);
-        press(BTN_EDIT);release(BTN_EDIT);
+        press(BTN_FX);enc[ENC_SELECT]=BANK_SOUND-BANK_MIX;panel_scan_knobs();release(BTN_FX);
         assert(knob_bank==BANK_SOUND);
         creative_set(CREATIVE_MIX,100);
         enc[ENC_KNOB1]=-20;panel_scan_knobs();
@@ -159,15 +159,29 @@ static void sample_capture_feedback(void)
         access_request(where,sizeof where);draw();
         assert(strstr(spoken,"ENV") && strstr(spoken,"ATTACK") && strstr(spoken,"RELEASE"));
         press(BTN_LFO);release(BTN_LFO);
-        enc[ENC_KNOB2]=127;panel_scan_knobs();
+        enc[ENC_KNOB3]=127;panel_scan_knobs();
         access_request(where,sizeof where);draw();
         assert(strstr(spoken,"LFO") && strstr(spoken,"DEPTH 127") && strstr(spoken,"PHASE"));
-        enc[ENC_KNOB2]=-127;panel_scan_knobs();
+        enc[ENC_KNOB3]=-127;panel_scan_knobs();
+        for(unsigned i=0;i<4;i++){
+            access_request(hello,sizeof hello);
+            char slot[]="LFO A";slot[4]+=i;
+            access_request(where,sizeof where);draw();
+            assert(strstr(spoken,slot));
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+        }
         sample_focus=false;vocal_focus=true;
-        enc[ENC_KNOB2]=37;panel_scan_knobs();
+        enc[ENC_KNOB3]=37;panel_scan_knobs();
         access_request(where,sizeof where);draw();
         assert(strstr(spoken,"Vocal") && strstr(spoken,"DEPTH 37"));
-        enc[ENC_KNOB2]=-37;panel_scan_knobs();
+        enc[ENC_KNOB3]=-37;panel_scan_knobs();
+        for(unsigned i=0;i<4;i++){
+            access_request(hello,sizeof hello);
+            char slot[]="LFO A";slot[4]+=i;
+            access_request(where,sizeof where);draw();
+            assert(strstr(spoken,slot));
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+        }
     }
 }
 
@@ -183,7 +197,7 @@ static void empty_sample_shortcuts(void)
                 panel_skin=skin;
                 page=views[i];stage_enabled=page==PAGE_STAGE;
                 sample_focus=true;vocal_focus=false;mix_calibration=false;
-                session_edit_tap=0;knob_bank=BANK_MIX;map_static=false;
+                knob_bank=BANK_MIX;map_static=false;
                 assert(sample_list() && !creative_ready());
                 access_request(hello,sizeof hello);access_request(where,sizeof where);draw();
                 assert(strstr(spoken,"Empty"));
@@ -203,9 +217,6 @@ static void empty_sample_shortcuts(void)
                     assert(!strcmp(spoken,"K4 BT FADE LOCAL 50 BT 50"));
                     creative_input_set(0);creative_deck_set(0);
                 }else if(key==BTN_EDIT){
-                    assert(sample_list() && knob_bank==BANK_SOUND);
-                    assert(strstr(spoken,"Double edit opens Capture"));
-                    fm1_ms+=110;press(BTN_EDIT);release(BTN_EDIT);
                     assert(sample_editor() && sample_bank==SAMPLE_CAPTURE);
                 }else if(i==0){
                     assert(strstr(spoken,"Sel opens Radio"));

@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static uint32_t plat_ms(void){return 22;}
@@ -459,6 +460,97 @@ static void test_treatment_and_loop_gate(void)
     sample_pattern=(SamplePattern)SAMPLE_DEFAULTS;
 }
 
+static void test_common_playback_modes(void)
+{
+    creative_input_set(0);listening=primed=1;
+    creative_set(CREATIVE_START,0);creative_set(CREATIVE_LENGTH,127);
+    creative_set(CREATIVE_REVERSE,0);creative_set(CREATIVE_PITCH,12);
+    for(unsigned bar_take=0;bar_take<2;bar_take++){
+        creative_input_set(0);listening=primed=1;
+        sample_playback=SAMPLE_PUNCH;
+        assert(creative_capture_setup(bar_take?240:0,0,0));
+        unsigned frames=bar_take?44100:4u*CLIP_LEN;
+        for(unsigned i=0;i<frames;i++){
+            int l=12000,r=12000;clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+        }
+        assert(creative_ready() && creative_playing(creative_state()) && chop_active);
+        const unsigned revision=creative_wave_revision();
+        for(unsigned i=0;i<frames+512 && creative_playing(creative_state());i++){
+            int l=0,r=0;clip_process(creative_state(),&l,&r,128,128);
+        }
+        assert(creative_ready() && creative_state()==CREATIVE_LIVE && !chop_active);
+        assert(creative_wave_revision()==revision);
+        assert(creative_punch());
+        assert(creative_action(CREATIVE_LIVE));
+        sample_playback=SAMPLE_LOOP;sample_pattern.mode=SAMPLE_FREE;
+        assert(creative_action(CREATIVE_LOOP));
+        for(unsigned i=0;i<frames+512;i++){
+            int l=0,r=0;clip_process(creative_state(),&l,&r,128,128);
+        }
+        assert(creative_playing(creative_state()) && creative_wave_revision()==revision);
+        /* ARP takes over a running loop and transposes either capture size. */
+        for(unsigned note=48;note<=72;note+=12){
+            assert(creative_arp(note));render();
+            assert(creative_playing(creative_state()) && creative_wave_revision()==revision);
+            if(bar_take){
+                assert(bar.offset==(128u<<((note-48)/12)));
+                unsigned duration=44100u*2u>>((note-48)/12);
+                for(unsigned i=256;i<duration;i++){
+                    int l=0,r=0;clip_process(creative_state(),&l,&r,128,128);
+                }
+                assert(!chop_active && creative_state()==CREATIVE_LIVE);
+            }else assert(clip.rate==(512u<<((note-48)/12)));
+        }
+        assert(creative_action(CREATIVE_LOOP));
+        /* Slot B audibly modulates the Sample without writing slot A or Vocal. */
+        session_mod[0][9]=127;session_mod[0][10]=127;session_mod[0][11]=64;
+        assert(creative_action(CREATIVE_LOOP));render();assert(!mix[510]);
+        assert(!session_mod[0][5] && !session_mod[1][9]);
+        session_mod[0][9]=0;
+        /* Optional mono 44.1 kHz signed 16-bit little-endian recording. */
+        const char *path=getenv("MDMA_SAMPLE_PCM");
+        if(path){
+            listening=primed=1;
+            FILE *file=fopen(path,"rb");assert(file);
+            assert(creative_capture_setup(bar_take?240:0,0,0));
+            for(unsigned i=0;i<frames;i++){
+                int lo=fgetc(file),hi=fgetc(file);assert(lo>=0 && hi>=0);
+                int l=(int16_t)(lo|(hi<<8)),r=l;
+                clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+            }
+            fclose(file);
+        }
+        assert(creative_ready() && creative_action(CREATIVE_LOOP));
+        unsigned recorded=creative_wave_revision();
+        for(unsigned slot=0;slot<4;slot++){
+            session_mod[0][4+4*slot]=20+slot*13;
+            session_mod[0][5+4*slot]=35+slot*8;
+        }
+        for(unsigned second=0;second<22;second++){
+            uint64_t energy=0;
+            unsigned phase[4];
+            memcpy(phase,clip_env.phase,sizeof phase);
+            for(unsigned b=0;b<173;b++){
+                render();
+                for(unsigned j=0;j<512;j++)energy+=(int64_t)mix[j]*mix[j];
+            }
+            assert(energy && creative_wave_revision()==recorded && creative_playing(creative_state()));
+            for(unsigned slot=0;slot<4;slot++){
+                assert(phase[slot]!=clip_env.phase[slot]);
+                assert(!session_mod[1][5+4*slot]);
+            }
+        }
+        const uint8_t defaults[]=SESSION_MOD_DEFAULTS;
+        for(unsigned j=0;j<SESSION_MOD_BYTES;j++)session_mod[0][j]=defaults[j];
+        sample_playback=SAMPLE_BEAT;sample_beat_mode=SAMPLE_USER;sample_pattern.mode=SAMPLE_USER;sample_pattern.hits=1;
+        creative_step(0,0,0,0,0,0);render();assert(clip.gate);
+        creative_step(0,1,0,0,0,0);render();assert(!clip.gate);
+        assert(creative_action(CREATIVE_CLEAR));
+    }
+    sample_playback=SAMPLE_LOOP;sample_pattern=(SamplePattern)SAMPLE_DEFAULTS;
+    puts("Sample PUNCH one-shot, LOOP and BEAT gate passed on short and bar takes");
+}
+
 int main(void)
 {
     assert(!creative_ready() && creative_state()==CREATIVE_LIVE);
@@ -527,4 +619,5 @@ int main(void)
     test_replacement_replay();
     test_external_takes();
     test_treatment_and_loop_gate();
+    test_common_playback_modes();
 }

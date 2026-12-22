@@ -98,7 +98,6 @@ static void vocal_knobs(int select)
         if(!d)continue;
         if(vocal_typing)continue;
         if(page!=PAGE_VOCAL_SEQ){
-            session_edit_tap=0;
             if(edit_held){edit_used=true;continue;}
         }
         if(session_fx_state==SESSION_FX_PENDING)session_fx_commit();

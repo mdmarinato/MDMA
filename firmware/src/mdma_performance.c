@@ -67,7 +67,7 @@ static void mix_snapshot(unsigned slot,bool recall)
 static void performance_knobs(int select)
 {
     int length=fm1_enc_take(ENC_ALGORITHM),preset=fm1_enc_take(ENC_PRESETS);
-    if(select && !arp_target)panel_select_layer(panel_layer_turn(selected_layer,select));
+    if(select)arp_strip_turn(select);
     if(length)fill_length=groove_adjust(fill_length,length,1,16);
     if(preset)panel_turn_city(preset);
     if(length || preset || select){
@@ -92,6 +92,8 @@ static bool arp_waiting(void)
     return arp_on && qa_source && !qa_running;
 }
 
+static bool arp_resume_voice,arp_sample_hit;
+static unsigned arp_resume_sample;
 static void arp_session_note(unsigned degree)
 {
     int semitones=(int)lead_scale_degree(degree,harmonic_controls)-
@@ -99,10 +101,17 @@ static void arp_session_note(unsigned degree)
     if(semitones>12)semitones=12;
     if(semitones< -12)semitones=-12;
     if(arp_target==ARP_SAMPLE){
-        if(creative_ready() && !creative_bar() && creative_state()!=CREATIVE_CAPTURE)
-            creative_midi_chop((unsigned)(60+semitones),100);
-    }else if(arp_target==ARP_VOCAL && !vocal_beat_on)
-        vocal_send(SAY_WORD,(unsigned)(12+semitones));
+        if(creative_ready() && creative_state()!=CREATIVE_CAPTURE){
+            unsigned state=creative_state();
+            if(arp_on && !arp_sample_hit && sample_playback!=SAMPLE_PUNCH && creative_playing(state))
+                arp_resume_sample=state;
+            if(creative_arp((unsigned)(60+semitones)))arp_sample_hit=true;
+        }
+    }else if(arp_target==ARP_VOCAL){
+        if(arp_on && vocal_mode==VOCAL_LOOP && vocal_active==SAY_TEXT)arp_resume_voice=true;
+        vocal_arp_held=arp_on;
+        vocal_send(SAY_WORD|VOCAL_ARP_HIT,(unsigned)(12+semitones));
+    }
 }
 
 static void arp_poll(void)
@@ -138,7 +147,17 @@ static void arp_poll(void)
         melody_midi_step(4,STEP_REST);
         arp_note=0;
     }
-    if(!play){arp_step=0;arp_due=fm1_ms;return;}
+    if(!play){
+        vocal_arp_held=false;
+        if(active_city==arp_city && !qa_save_pending && page!=PAGE_SAVE){
+            if(arp_resume_voice && vocal_mode==VOCAL_LOOP && (vocal_command&3)==SAY_WORD)
+                vocal_send(SAY_TEXT,12);
+            if(arp_resume_sample && creative_ready() && creative_state()!=CREATIVE_CAPTURE)
+                creative_action(arp_resume_sample);
+        }
+        arp_resume_voice=arp_sample_hit=false;arp_resume_sample=0;
+        arp_step=0;arp_due=fm1_ms;return;
+    }
     if((int32_t)(fm1_ms-arp_due)<0)return;
     unsigned notes[16],count=0;
     for(unsigned k=0;k<16;k++)if(arp_keys&(1u<<k))notes[count++]=k;

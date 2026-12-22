@@ -5,7 +5,7 @@ typedef struct { const char *control, *action; } ControlHint;
 static const char *session_knob_help(void)
 {
     if(knob_bank==BANK_ENV)return "ATTACK DECAY SUSTAIN RELEASE";
-    if(knob_bank==BANK_LFO)return "RATE DEPTH SHAPE PHASE";
+    if(knob_bank==BANK_LFO)return "SHAPE PHASE DEPTH RATE";
     if(knob_bank==BANK_FX)return "REVERB DELAY PHASER DRIVE";
     if(knob_bank==BANK_EQ)return "LOW LOW-MID HIGH-MID HIGH";
     if(knob_bank==BANK_SOUND)return vocal_list()?"PITCH SPEED CLARITY LEVEL":"LEVEL TONE LOW EQ HIGH EQ";
@@ -29,11 +29,18 @@ static void panel_help(void)
     }else switch(page){
     case PAGE_PERF:
         title="ARP";
-        TIP("WHITE KEYS",arp_on?"HOLD A CHORD":"PLAY NOTES");
-        TIP("SEL / BLACK 11",arp_on?"PLAY DIRECT":"ENABLE ARP");
+        if(arp_target && arp_session_blocked){
+            const char *reason=session_arp_block_reason(arp_target==ARP_SAMPLE);
+            TIP("WHITE KEYS","BLOCKED");
+            TIP("SEL / BLACK 11",reason?reason:"ENABLE ARP");
+        }else{
+            TIP("WHITE KEYS",arp_on?"HOLD A CHORD":"PLAY NOTES");
+            TIP("SEL / BLACK 11",arp_on?"PLAY DIRECT":"ENABLE ARP");
+        }
         TIP("KNOBS 1 / 2","ORDER / RATE");
         if(arp_target){
             TIP("KNOB 3","OCTAVES");
+            TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
             TIP("ARP","BACK / FINISH LAST HIT");
         }else{
             TIP("KNOBS 3 / 4","OCTAVES / GATE");
@@ -53,6 +60,7 @@ static void panel_help(void)
         }else TIP("BEAT ONLY","EDIT WORD STEPS");
         TIP("SEL","VOCAL ON / OFF");
         TIP("PLAY","TOGGLE DRUMS AND BASS");
+        TIP("SEQ + SELECT","CHOOSE LAYER");
         TIP("SEQ / OCT-","BACK TO LIST");
         TIP("ARP","PLAY ONE WORD PER HIT");
         break;
@@ -105,10 +113,9 @@ static void panel_help(void)
             }
             const bool other=page==PAGE_STAGE || page==PAGE_MIX;
             TIP("K1-K4",session_knob_help());
-            TIP("EDIT TAP","SOUND / BACK");
-            TIP("EDIT X2 / EDIT + FX",voice?"OPEN PHRASE":creative_ready()?"OPEN CLIP":"OPEN CAPTURE");
-            TIP("ALGORITHM",voice?"PUNCH / LOOP / BEAT":"NEXT TAKE: LOOP / CHOP");
-            TIP("ENV / LFO","ENVELOPE / TREMOLO");
+            TIP("EDIT / EDIT + FX",voice?"OPEN PHRASE":creative_ready()?"OPEN CLIP":"OPEN CAPTURE");
+            TIP("ALGORITHM",knob_bank==BANK_LFO?"LFO SLOT A-D":"PUNCH / LOOP / BEAT");
+            TIP("ENV / LFO","ENVELOPE / LFO");
             if(other){
                 TIP("SEL",page==PAGE_MIX?"MIX MENU":"STATIC / LIVE VIEW");
                 TIP("REC",page==PAGE_MIX?"STORE MENU":"SCOPE / HOLD MOTION");
@@ -240,6 +247,7 @@ static void panel_help(void)
                     TIP("KNOB 4","DERIVE VARIATION");
                 }else TIP("FREE","NO STEP GATE");
                 TIP("SEL","PLAY / MUTE SAMPLE");
+                TIP("SEQ + SELECT","CHOOSE LAYER");
                 TIP("SEQ","RETURN TO CHOP");
             }else{
                 TIP("EDIT","CHOP / SOUND");
@@ -401,10 +409,9 @@ static void panel_help(void)
         }else if(global_row==GLO_ADVANCED)TIP("OCT+","OPEN ADVANCED");
         else if(global_row==GLO_MIDI)TIP("OCT+","LEARN MIDI KNOB");
         else if(global_row==GLO_SYSTEM)TIP("OCT+","OPEN SYSTEM");
-        else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE && global_row!=GLO_FACTORY_RESET)
+        else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
             TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");
         if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW CHANGE");
-        if(global_row==GLO_FACTORY_RESET)TIP("OCT+","REVIEW FULL ERASE");
         TIP("DOUBLE TAP GLO","OPEN ADVANCED");
         TIP("GLO","RETURN TO LIST");
         break;
@@ -438,6 +445,11 @@ static void panel_help(void)
             TIP("KNOBS 3 / 4","DEPTH / RATE");
         }else if(lab_tab==LAB_ENV){
             TIP("KNOBS 1 TO 4","SHAPE ENVELOPE");
+            if(env_post){
+                TIP("OCT- OCT+","CHOOSE LAYER");
+                TIP("SEL / ENV","BACK");
+                break;
+            }
             TIP("SELECT KNOB","CHANGE CURVE");
             TIP("ALGORITHM","CHANGE AMOUNT");
             TIP("SEL","LINK / VIEW ROUTE");

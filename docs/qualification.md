@@ -1,6 +1,10 @@
-# Software checks · MDMA 1.0.0
+# Software checks · MDMA 1.2.0
 
 [Installation](install.md) · [Release manifest](../firmware/release.sha256) · [Build instructions](build.md) · [Device checklist](hardware.md)
+
+[1.2.0 image and test details](rc/1.2.0-layer-unification.md). The firmware passed 27 quick tests and 17 focused panel scenarios in software. Physical validation of this release remains open.
+
+## Earlier results · MDMA 1.0.0
 
 `mdma-1.0.0.fwsc` · SHA-256 `905905979f85efb011b5a5a7af06a7c058af980ff7bd9d2470228353bb62a2e6`
 
