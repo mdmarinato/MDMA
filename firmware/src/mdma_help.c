@@ -4,6 +4,7 @@
 typedef struct { const char *control, *action; } ControlHint;
 static const char *session_knob_help(void)
 {
+    if(session_mod_bank())return "SYNTH ONLY / NO CHANGE";
     if(knob_bank==BANK_FX)return "REVERB DELAY PHASER DRIVE";
     if(knob_bank==BANK_EQ)return "LOW LOW-MID HIGH-MID HIGH";
     if(knob_bank==BANK_SOUND)return vocal_list()?"PITCH SPEED CLARITY LEVEL":"LEVEL TONE LOW EQ HIGH EQ";
@@ -87,21 +88,9 @@ static void panel_help(void)
         }
         break;
     case PAGE_HOME: case PAGE_STAGE: case PAGE_MIX: case PAGE_FX:
-        if((vocal_list() || sample_list()) && !vocal_typing && (page==PAGE_STAGE || page==PAGE_MIX)){
-            title=vocal_list()?"VOCAL":"SAMPLE";
-            TIP("SELECT","CHOOSE LAYER");
-            TIP("SEL",page==PAGE_MIX?"MIX MENU":"STATIC / LIVE VIEW");
-            TIP("REC",page==PAGE_MIX?"STORE MENU":"SCOPE / HOLD MOTION");
-            TIP("ENV","SOUND / MIX");
-            TIP("OCT- OCT+",sound_bank()?"CHOOSE LAYER":"TEMPO");
-            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
-            TIP("K1-K4",session_knob_help());
-            TIP("EDIT",vocal_list()?"TYPE A PHRASE":creative_state()==CREATIVE_CAPTURE?
-                "RETURN TO CAPTURE":creative_ready()?"OPEN SAMPLER":"OPEN RADIO");
-            break;
-        }
-        if(vocal_list()){
-            title="VOCAL";
+        if(vocal_list() || sample_list()){
+            const bool voice=vocal_list();
+            title=voice?"VOCAL":"SAMPLE";
             if(vocal_typing){
                 TIP("SELECT","CHOOSE A LETTER");
                 TIP("OCT+","INSERT OR CONFIRM");
@@ -113,48 +102,22 @@ static void panel_help(void)
                 TIP("PRESETS","CITY AND DRAFT");
                 break;
             }
-            TIP("EDIT OR REC","TYPE A PHRASE");
-            TIP("SEL","VOCAL ON / OFF");
+            const bool other=page==PAGE_STAGE || page==PAGE_MIX;
             TIP("K1-K4",session_knob_help());
-            TIP("KEYS","PITCH THE PHRASE");
-            TIP("SEQ","OPEN VOCAL PATTERN");
-            TIP("PLAY","TOGGLE DRUMS AND BASS");
-            TIP("ARP","PLAY ONE WORD PER HIT");
-            TIP("ALGORITHM","PLAYBACK MODE");
-            footer="ENV SOUND / MIX    PRESETS CITY";
-            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
-            TIP("HOLD FX + KNOBS","LIVE MASTER FX");
-            break;
-        }
-        if(sample_list()){
-            title="SAMPLE";
-            if(!creative_ready()){
-                if(creative_state()==CREATIVE_CAPTURE){
-                    TIP("SAMPLE",creative_bar_waiting()?"WAITING FOR DOWNBEAT":"RECORDING");
-                    TIP("SEL / EDIT / REC","RETURN TO CAPTURE");
-                }else{
-                    TIP("SEL / EDIT","OPEN RADIO");
-                    TIP("REC","CAPTURE / DECK");
-                    TIP("IN RADIO","REC TO CAPTURE AUDIO");
-                }
-                TIP("ENV","SOUND / MIX");
-                TIP("K1-K4",session_knob_help());
-                TIP("SELECT","CHOOSE A LAYER");
-                TIP("DOUBLE GLO / FX","ADVANCED / TOOLS");
-                break;
+            TIP("EDIT TAP","SOUND / BACK");
+            TIP("EDIT X2 / EDIT + FX",voice?"OPEN PHRASE":creative_ready()?"OPEN CLIP":"OPEN CAPTURE");
+            TIP("ALGORITHM",voice?"PUNCH / LOOP / BEAT":"NEXT TAKE: LOOP / CHOP");
+            TIP("ENV / LFO","SYNTH ONLY");
+            if(other){
+                TIP("SEL",page==PAGE_MIX?"MIX MENU":"STATIC / LIVE VIEW");
+                TIP("REC",page==PAGE_MIX?"STORE MENU":"SCOPE / HOLD MOTION");
+            }else{
+                TIP("SEL",voice?"VOCAL ON / OFF":creative_state()==CREATIVE_CAPTURE?
+                    "RETURN TO CAPTURE":creative_ready()?"MUTE / RESUME":"OPEN RADIO");
+                TIP("REC",voice?"OPEN PHRASE":"OPEN CAPTURE");
             }
-            TIP("ENV","SOUND / MIX");
-            TIP("REC","OPEN CAPTURE");
-            TIP("EDIT","OPEN SAMPLER");
-            if(creative_bar())TIP("SEQ","OPEN LOOP GATE");
-            else TIP("SEQ / ARP","CHOP PATTERN / ONE SHOTS");
-            TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
-            TIP("SEL","MUTE / RESUME");
             TIP("PLAY","TOGGLE DRUMS AND BASS");
-            TIP("K1-K4",session_knob_help());
-            TIP("HOLD FX + KNOBS","LIVE MASTER FX");
-            if(!creative_bar())TIP("ALGORITHM","FREE / DERIVE / USER");
-            TIP("PRESETS","CITY SETTINGS");
+            if(voice || creative_ready())TIP("SEQ",voice?"VOCAL PATTERN":creative_bar()?"LOOP GATE":"CHOP PATTERN");
             break;
         }
         if(page==PAGE_MIX && mix_calibration){
@@ -254,8 +217,10 @@ static void panel_help(void)
                 TIP("BLACK KEYS","SCENES / MUTES");
                 TIP("PLAY","TOGGLE DRUMS AND BASS");
                 TIP("REC","RECORD / CONFIRM");
+                TIP("ALGORITHM","NEXT TAKE: LOOP / CHOP");
                 if(creative_ready())TIP("EDIT","OPEN RECORDED CLIP");
             }else if(creative_bar() && sample_bank!=SAMPLE_STEPS){
+                TIP("ALGORITHM","NEXT TAKE: LOOP / CHOP");
                 TIP("KNOB 1","SAMPLE LEVEL");
                 TIP("KNOB 2","TONE");
                 TIP("KNOBS 3 / 4","LOW / HIGH EQ");
@@ -277,6 +242,7 @@ static void panel_help(void)
                 TIP("SEQ","RETURN TO CHOP");
             }else{
                 TIP("EDIT","CHOP / SOUND");
+                TIP("ALGORITHM","NEXT TAKE: LOOP / CHOP");
                 TIP("SOUND SELECT","NORMAL/GRAIN/LORENZ");
                 TIP("KNOBS 1 TO 4","EDIT LABELLED VALUES");
                 TIP("SEL","PLAY / MUTE");

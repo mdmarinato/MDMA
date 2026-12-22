@@ -36,3 +36,5 @@ RC3 `3e81c370e6d28cf62e52bb5cdb27e7f9a7cebda1b1df5435fbd29a403f240c55`: reteste 
 RC4 `e7607291a6351ee32d55c2ae839f66ba31af4b88d4e3b45e7d213a7a30bf0dfc`: Release por origem em host e MIDI RELEASE no painel emulado. ARP de Vocal não emite a nota MIDI do synth no teste de host. [Evidência e limites](../../rc/1.0.0-rc4.md), sem aparelho.
 
 RC5 `0b47c7984d8fa94a455bd47660e32efedf43532c1181686ecae1724307379d43`: host e comparação de ELF sem mudanças na rotina MIDI. Reader e notas físicas seguem pendentes. [Consolidação](../../rc/1.0.0-rc5.md).
+
+RC8 `a0ca0518d43f608e790f891d6e1975f80c461cfbff7d3f49af28cb56003429d6`: Liberação de portas no host e Reader alinhado com o banco exibido. MIDI e Reader físicos seguem abertos. [Relatório](../../rc/1.0.0-rc8.md).

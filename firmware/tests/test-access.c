@@ -127,7 +127,7 @@ static void sample_capture_feedback(void)
         sample_focus=true;vocal_focus=false;mix_calibration=false;
         knob_bank=BANK_MIX;
         access_request(hello,sizeof hello);
-        press(BTN_ENV);release(BTN_ENV);
+        press(BTN_EDIT);release(BTN_EDIT);
         assert(knob_bank==BANK_SOUND);
         creative_set(CREATIVE_MIX,100);
         enc[ENC_KNOB1]=-20;panel_scan_knobs();
@@ -148,12 +148,16 @@ static void sample_capture_feedback(void)
             assert(strstr(spoken,"Waiting for downbeat") && !strstr(spoken,"Empty"));
             creative_mock_waiting=false;
             assert(strstr(spoken,"Deck") && strstr(spoken,"100"));
-            press(BTN_EDIT);release(BTN_EDIT);
+            press(BTN_EDIT);press(BTN_FX);release(BTN_FX);release(BTN_EDIT);
             assert(sample_editor() && sample_bank==SAMPLE_CAPTURE);
             assert(creative_state()==CREATIVE_CAPTURE && creative_deck()==101);
         }
         creative_mock_state=CREATIVE_LIVE;
         creative_deck_set(0);
+        press(BTN_HOME);assert(sample_list());
+        press(BTN_ENV);release(BTN_ENV);
+        access_request(where,sizeof where);draw();
+        assert(strstr(spoken,"ENV") && strstr(spoken,"Synth only"));
     }
 }
 
@@ -169,7 +173,7 @@ static void empty_sample_shortcuts(void)
                 panel_skin=skin;
                 page=views[i];stage_enabled=page==PAGE_STAGE;
                 sample_focus=true;vocal_focus=false;mix_calibration=false;
-                map_static=false;
+                session_edit_tap=0;knob_bank=BANK_MIX;map_static=false;
                 assert(sample_list() && !creative_ready());
                 access_request(hello,sizeof hello);access_request(where,sizeof where);draw();
                 assert(strstr(spoken,"Empty"));
@@ -188,8 +192,13 @@ static void empty_sample_shortcuts(void)
                     enc[ENC_KNOB4]=51;panel_scan_knobs();draw();
                     assert(!strcmp(spoken,"K4 BT FADE LOCAL 50 BT 50"));
                     creative_input_set(0);creative_deck_set(0);
-                }else if(i==0 || key==BTN_EDIT){
-                    assert(strstr(spoken,i?"Edit opens Radio":"Sel or Edit opens Radio"));
+                }else if(key==BTN_EDIT){
+                    assert(sample_list() && knob_bank==BANK_SOUND);
+                    assert(strstr(spoken,"Double edit opens Capture"));
+                    fm1_ms+=110;press(BTN_EDIT);release(BTN_EDIT);
+                    assert(sample_editor() && sample_bank==SAMPLE_CAPTURE);
+                }else if(i==0){
+                    assert(strstr(spoken,"Sel opens Radio"));
                     assert(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_RADIO);
                 }else if(i==1){
                     assert(strstr(spoken,rec?"record opens Scope":"Sel toggles static"));

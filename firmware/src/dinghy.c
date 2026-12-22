@@ -522,7 +522,7 @@ static void app_main(void)
             if(touched)splash=false;
             /* The knob scan precedes the button edges. Treat EDIT and a
              * detent sampled together before routing either one. */
-            if(!vocal_list() && !sample_list() && mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
+            if(!vocal_typing && mix_page() && (fm1_in.buttons&(1u<<BTN_EDIT)))panel_begin_edit();
             static bool fx_down;
             if(!vocal_typing && !fx_down && (fm1_in.buttons&(1u<<BTN_FX)) &&
                !(fm1_in.buttons&(1u<<BTN_GLO)))panel_begin_fx();

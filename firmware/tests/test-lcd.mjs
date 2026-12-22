@@ -159,8 +159,8 @@ if(process.env.MDMA_LIST_SMOKE){
     turn(0,1);
     const vocal=cards();
     assert.notDeepEqual(vocal,sparks,view+' missing Vocal focus');
-    tap(4);assert.notDeepEqual(cards(),vocal,view+' missing Voice SOUND');
-    tap(4);assert.deepEqual(cards(),vocal,view+' Vocal MIX return');
+    tap(6);assert.notDeepEqual(cards(),vocal,view+' missing Voice SOUND');
+    level(.36);tap(6);assert.deepEqual(cards(),vocal,view+' Vocal MIX return');
     turn(0,1);
     const sample=cards();
     assert.notDeepEqual(sample,vocal,view+' missing Sample focus');
@@ -265,6 +265,16 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   turn(0,-2);
   const empty=area(6,154,228,36), title=area(8,5,35,9);
   capture('sample-empty');
+  const mode=()=>area(87,173,67,17),status=()=>area(154,173,34,17);
+  const chop=mode(),stillEmpty=status();
+  turn(1,1);assert.notDeepEqual(mode(),chop,'Sample ALGORITHM did not change the next format');
+  assert.deepEqual(status(),stillEmpty,'Choosing next format changed the take status');
+  turn(1,-1);assert.deepEqual(mode(),chop);
+  tap(6);assert.deepEqual(title,area(8,5,35,9),'First EDIT left the LIST');
+  tap(6);assert.notDeepEqual(title,area(8,5,35,9),'Second EDIT did not open Capture');
+  tap(8);assert.deepEqual(title,area(8,5,35,9));
+  detail();assert.notDeepEqual(title,area(8,5,35,9),'EDIT+FX did not open Capture');
+  tap(8);assert.deepEqual(title,area(8,5,35,9));
   tap(3);assert.notDeepEqual(title,area(8,5,35,9));capture('sample-radio');
   tap(13);const captureTitle=area(8,5,35,9);
   assert.notDeepEqual(title,captureTitle);tap(0);tap(0);
@@ -283,14 +293,14 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   assert(lights()[24]<.02 && lights()[12]>.04,'Black drum key did not toggle in Capture');
   tap(24);tap(12);assert(lights()[12]<.02,'PLAY in Capture did not stop drums/bass');
   tap(8);assert.deepEqual(empty,area(6,154,228,36));
-  tap(4); // SOUND can be adjusted before the first recording.
+  tap(6); // SOUND can be adjusted before the first recording.
   const levelCard=()=>area(8,210,55,26);
   const original=levelCard();
   turn(2,-40);
   assert.notDeepEqual(levelCard(),original,'Empty SAMPLE ignored SOUND level');
   capture('sample-sound');
   x.fm1_key(7,1);level(.7);capture('sample-sound-help');
-  x.fm1_key(7,0);level(.3);tap(4);
+  x.fm1_key(7,0);level(.3);tap(6);
 
   // Start the groove on a synth strip, then move the deck to Bluetooth
   // with no receiver. HOME must keep the balance and its visible warning.
@@ -376,7 +386,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   assert(pixel(106,5) && pixel(106,20),'Prism waves must reach Fractal bounds');
   assert.equal(pixel(66,63),0,'Missing prism wave on the selected strip');
   turn(0,-3);capture('vocal');
-  tap(6);capture('vocal-editor');
+  tap(6);tap(6);capture('vocal-editor');
   tap(13);tap(1);turn(0,1);tap(1);capture('vocal-ab');
   x.fm1_key(3,1);assert(level(.10)>.0001,'Applying text did not play the phrase');
   x.fm1_key(3,0);level(.8);assert(level(.2)<.0001);

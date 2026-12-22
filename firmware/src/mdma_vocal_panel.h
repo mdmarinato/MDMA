@@ -97,6 +97,10 @@ static void vocal_knobs(int select)
         int d=fm1_enc_take(ENC_KNOB1+k);
         if(!d)continue;
         if(vocal_typing)continue;
+        if(page!=PAGE_VOCAL_SEQ){
+            session_edit_tap=0;
+            if(edit_held){edit_used=true;continue;}
+        }
         if(session_fx_state==SESSION_FX_PENDING)session_fx_commit();
         reader_knob(k);
         if(page==PAGE_VOCAL_SEQ && vocal_mode==VOCAL_BEAT && !k)

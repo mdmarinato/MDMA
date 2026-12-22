@@ -77,9 +77,23 @@ static void sample_play(void)
     }
 }
 
+static const char *sample_format_label(void)
+{
+    if(creative_ready() && (bool)creative_bar()!=sample_capture_loop)
+        return sample_capture_loop?"<NEXT LOOP>":"<NEXT CHOP>";
+    return sample_capture_loop?"<LOOP>":"<CHOP>";
+}
+
+static void sample_choose_format(int32_t turn)
+{
+    if(creative_state()==CREATIVE_CAPTURE || !turn)return;
+    if((unsigned)turn&1u)sample_capture_loop=!sample_capture_loop;
+    clear_armed=false;panel_event=0;panel_show();
+}
+
 static void sample_change_mode(int32_t turn)
 {
-    if(!creative_ready() || (sample_editor() && sample_bank==SAMPLE_CAPTURE))return;
+    if(!creative_ready() || !sample_editor() || sample_bank!=SAMPLE_STEPS)return;
     clear_armed=false;
     panel_event=0;
     sample_pattern.mode=panel_cycle(sample_pattern.mode,turn,3);
