@@ -1,8 +1,16 @@
-# FM-1 visual guide · MDMA 0.9.9
+# FM-1 visual guide · MDMA 1.0.0
 
-[0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Verification](qualification.md)
+[1.0.0](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-City-Designer-1.0.0.html) · [Verification](qualification.md)
 
 [Skin controls](skins.md) · [Vocal and sample controls](creative-tools.md) · [Advanced](advanced.md)
+
+## Current panel
+
+In LIST, VOCAL shows PUNCH, LOOP or BEAT before ON/OFF. SAMPLE shows the format of the next take when it differs from the current clip. Tap EDIT once for SOUND. Double EDIT or EDIT + FX opens the editor. ENV displays ADSR and LFO displays TREMOLO for both session strips. See [Playing 1.0.0](production.md#playing-100) before pressing PLAY with an empty slot.
+
+Use the [hardware checklist](hardware.md) to check the display on an FM-1. The images below are archived emulator captures. They predate these controls.
+
+## Archived 0.9.9 screens
 
 | Prisma | Classic | Fractal |
 | --- | --- | --- |
@@ -17,7 +25,7 @@ The eight rows stay fixed as SELECT moves. The Vocal and Sample modes appear bes
 
 ## Navigation and Help
 
-The images below come from the [verified package](qualification.md) at 240 × 240. Hold GLO on a detail page for its controls. Release it to return. Use OCT− to go back one level.
+These 240 × 240 images show the [0.9.9 beta](qualification.md). Hold GLO on a detail page for its controls. Release it to return. Use OCT− to go back one level.
 
 | GLO | Double GLO | Double FX |
 | --- | --- | --- |
@@ -28,7 +36,7 @@ The images below come from the [verified package](qualification.md) at 240 × 24
 | ![MAP](screens/v0.9.9/stage.png) | ![Mixer](screens/v0.9.9/mixer.png) | ![Edit](screens/v0.9.9/edit.png) |
 | ![Sequence](screens/v0.9.9/seq.png) | ![Scale](screens/v0.9.9/scl.png) | ![Save](screens/v0.9.9/save.png) |
 
-From LIST, scroll past SPARKS to SAMPLE. SEL on an empty slot opens Radio. Press REC and turn SELECT to choose CHOP or LOOP.
+In 0.9.9, SEL on an empty SAMPLE opened Radio. In 1.0.0, REC opens Capture and ALGORITHM chooses the next format.
 
 | Empty slot | Radio | One bar |
 | --- | --- | --- |
@@ -64,7 +72,7 @@ Captured from the numbered 0.9.2 package in FM-1 Emu at native resolution. The c
 
 ## Archived 0.8.6-rc1 screens
 
-The following images and gestures describe RC1. Use the [current controls](controls.md) for 0.9.9.
+The following images and gestures describe RC1. Use the [current controls](controls.md) for 1.0.0.
 
 Each row pairs the two skins at the native FM-1 resolution. Hold GLO to see controls and release to return. [RC1 control guide](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) · [Skins](skins.md)
 

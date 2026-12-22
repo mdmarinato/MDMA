@@ -1,8 +1,29 @@
-# Software checks · MDMA 0.9.9
+# Software checks · MDMA 1.0.0
 
-## Beta · maintainer approval
+[Installation](install.md) · [Release manifest](../firmware/release.sha256) · [Build instructions](build.md) · [Device checklist](hardware.md)
 
-The [manifest](../firmware/preview.sha256) identifies `73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55`. Reproduce with the PR #38 FM-1 preview build. Check the matching run and its evidence before using measurements. The [RC1 audit](ux/Auditoria-099.md) covers the [frozen package](../downloads/v0.9.9-rc1/README.md). Use the [device checklist](hardware.md) and the eight-layer tour in the [user protocol](ux/Protocolo-UX.md) on this new build. The maintainer has approved 0.9.9 Beta.
+`mdma-1.0.0.fwsc` · SHA-256 `905905979f85efb011b5a5a7af06a7c058af980ff7bd9d2470228353bb62a2e6`
+
+The release build identifies itself as `FM-1_63770001` and occupies 612,252 bytes in the package. The linker reports 508,012 of 581,564 application bytes, 23,856 of 24,576 RAM code and loop bytes, 96,248 of 98,304 data and BSS bytes and 298,436 of 344,064 pool bytes. These figures exclude physical stack measurements.
+
+Use the matching image for each result. Rebuild with `make verify`. With FM-1 Emu configured, run `make panel` and `make bench`. Keep the timing logs and memory report with the hash. Run `make rc-host` for the optional host tools. The [RC9 measurements](rc/1.0.0-rc9.md) apply to that candidate only.
+
+Physical validation of 1.0.0 remains open. Check replacement takes and recovery, display and Reader, USB audio and MIDI, Bluetooth, Radio and long sessions on a backed-up unit. The [LINK bridge](rc/deck-link.md) needs separate tests with each destination.
+
+## Release comparison
+
+The direct baseline is [1.0.0-rc9 at 88b6b03](https://github.com/mdmarinato/MDMA/tree/88b6b031500915bc725fa4f3256e365faf8118e5), SHA-256 `f026491741e9dd9909a07fa2225fcacc2adc252083c2b7883ad0cad1d320b6f4`. The release has its own updater identity and links to its matching companions.
+
+| FM-1 Emu | PLAY | Six layers |
+| --- | --- | --- |
+| 60 MHz | 363,520 stereo frames identical | 406,528 identical |
+| 100 MHz | 363,520 stereo frames identical | 406,528 identical |
+
+These are raw PCM comparisons from PLAY before gain matching. Reproduce using `node firmware/tests/compare-audio.mjs "$EMU_DIR" "$RC9" build/mdma-1.0.0.fwsc build/vs-rc9 exact 100` and repeat with 60. The [RC9 record](rc/1.0.0-rc9.md) explains the earlier SIX divergence at 100 MHz against RC5 and RC8. A separate read-only trace is available with `MDMA_TRACE_GUARD=1` and both matching symbol directories.
+
+## Archived 0.9.9 Beta · maintainer approval
+
+The [manifest](../firmware/history/preview.sha256) identifies `73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55`. Reproduce with the PR #38 FM-1 preview build. Check the matching run and its evidence before using measurements. The [RC1 audit](ux/Auditoria-099.md) covers the [frozen package](../downloads/v0.9.9-rc1/README.md). Use the [device checklist](hardware.md) and the eight-layer tour in the [user protocol](ux/Protocolo-UX.md) on this new build. The maintainer has approved 0.9.9 Beta.
 
 ## Historical results for the previous image only
 

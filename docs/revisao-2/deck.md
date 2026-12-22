@@ -43,7 +43,7 @@ Armar → confirmar substituição volátil → esperar fonte válida → acumul
 
 ### Três orçamentos de histórico
 
-O [job da beta](https://github.com/mdmarinato/MDMA/actions/runs/50893774750/job/157096420286) em “Run make build” registra o SHA-256 de [preview.sha256](../../firmware/preview.sha256). Para reproduzir a consulta, usar `gh run view 50893774750 --log`. As sobras estáticas são **720 B** em RAMTEXT (24.576 − 23.856), **2.584 B** em dados/BSS (98.304 − 95.720) e **5.692 B** no pool (344.064 − 338.372). As regiões são distintas. O relatório em `docs/qualification.md:7–17` refere-se à imagem anterior. `firmware/memory_report.py` mede reserva de pilha e não seu pico.
+O [job da beta](https://github.com/mdmarinato/MDMA/actions/runs/50893774750/job/157096420286) em “Run make build” registra o SHA-256 de [preview.sha256](../../firmware/history/preview.sha256). Para reproduzir a consulta, usar `gh run view 50893774750 --log`. As sobras estáticas são **720 B** em RAMTEXT (24.576 − 23.856), **2.584 B** em dados/BSS (98.304 − 95.720) e **5.692 B** no pool (344.064 − 338.372). As regiões são distintas. O relatório em `docs/qualification.md:7–17` refere-se à imagem anterior. `firmware/memory_report.py` mede reserva de pilha e não seu pico.
 
 Cálculos para 4/4 a 132 BPM, 80.182 frames a 44.100 Hz. Em cada alternativa, preservar o take atual. Os números excluem metadados, alinhamento, proteção contra sobrescrita e filas.
 

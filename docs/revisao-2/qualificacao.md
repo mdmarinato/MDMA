@@ -39,7 +39,7 @@ Use apenas o recorte necessário na triagem. O segundo `make quick` remove o fil
 
 ## Identidade da imagem
 
-No PR 41 a ordem em [build.py](../../firmware/build.py) é `development`, `preview`, `candidate`, `release`. O [manifesto de desenvolvimento](../../firmware/development.sha256) identifica a imagem interna e [preview.sha256](../../firmware/preview.sha256) identifica a v0.9.9 Beta. O nome `mdma-0.9.9-rc2.fwsc` se repete entre revisões. Compare os bytes pelo SHA-256.
+No PR 41 a ordem em [build.py](../../firmware/build.py) é `development`, `preview`, `candidate`, `release`. O [manifesto de desenvolvimento](../../firmware/history/development.sha256) identifica a imagem interna e [preview.sha256](../../firmware/history/preview.sha256) identifica a v0.9.9 Beta. O nome `mdma-0.9.9-rc2.fwsc` se repete entre revisões. Compare os bytes pelo SHA-256.
 
 **Referência A.** Antes de reconstruir, preserve fora dos destinos sobrescritos a imagem conhecida, seu manifesto, a memória e as provas que precisar reutilizar. Se faltar A, este exemplo recupera o lado anterior da auditoria `950a121` → `25415b9`. Troque a revisão pela base da correção em exame, com manifesto de desenvolvimento próprio. O exemplo requer o objeto Git local e compila em outra árvore.
 

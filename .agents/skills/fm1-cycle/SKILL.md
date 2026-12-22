@@ -7,11 +7,7 @@ description: Retome a Revisão 2 do MDMA, escolha uma tarefa, coordene exploraç
 
 ## Sincronizar
 
-Leia [RETOMADA.md](../../../RETOMADA.md). Confira `git status -sb`, `make resume REMOTE=1` e o [PR #41](https://github.com/mdmarinato/MDMA/pull/41). Se fechado, identifique a continuação autorizada antes de enviar mudanças. Sem rede use `make resume` e registre o que não pôde verificar.
-
-Para a integração 1.0, use `feature/mdma-1.0-rc` nos comandos abaixo e trate o PR #41 como histórico. Confira a branch de destino antes de enviar mudanças.
-
-Se o checkout divergir, confirme a URL de origin. Execute `git fetch origin refs/heads/feature/mdma-revisao-2` e `git log --left-right --oneline HEAD...FETCH_HEAD`. Faça avanço rápido apenas na branch correta e limpa com `git merge --ff-only FETCH_HEAD`. Havendo trabalho local, preserve-o e use outra pasta. Sem checkout, clone com `git clone -b feature/mdma-revisao-2 https://github.com/mdmarinato/MDMA.git`.
+Leia [RETOMADA.md](../../../RETOMADA.md). Confira `git status -sb`, `make resume`, a main remota e os PRs ativos. Preserve as mudanças locais. A integração 1.0 inclui o PR #41. Para uma nova rodada, parta da main atual e use uma branch específica. Na main, `make resume REMOTE=1` confirma se HEAD e o remoto coincidem. Em uma branch de trabalho, compare com a ponta correspondente antes do push.
 
 ## Loop
 

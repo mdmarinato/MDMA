@@ -1,6 +1,6 @@
 # Revisão 2 · dois bancos e continuidade de áudio
 
-[PR 41](https://github.com/mdmarinato/MDMA/pull/41) · [Estado e próxima bancada](README.md) · [Imagem de desenvolvimento](../../firmware/development.sha256)
+[PR 41](https://github.com/mdmarinato/MDMA/pull/41) · [Estado e próxima bancada](README.md) · [Imagem de desenvolvimento](../../firmware/history/development.sha256)
 
 A v0.9.9 Beta continua sendo a referência pública. O sufixo `0.9.9-rc2` identifica a imagem interna de ensaio da Revisão 2. O empacotador aceita um dígito por componente da versão. Não instalar como atualização pública. Os resultados de [E0–E8](investigacao.md) descrevem a beta anterior.
 

@@ -6,7 +6,7 @@
 
 ## O que já existe
 
-Referência pública [v0.9.9, `631b4bc`](medicoes.md). O recorte abaixo descreve o firmware experimental `25415b9` do PR 41. Confira o [SHA-256 da imagem](../../firmware/development.sha256) e a [auditoria dessa revisão](auditoria-native.md) antes de reutilizar um resultado. Os estudos de DECK, LINK e clock partem da beta. As observações antigas sobre banco único e ausência de seletor foram superadas no PR.
+Referência pública [v0.9.9, `631b4bc`](medicoes.md). O recorte abaixo descreve o firmware experimental `25415b9` do PR 41. Confira o [SHA-256 da imagem](../../firmware/history/development.sha256) e a [auditoria dessa revisão](auditoria-native.md) antes de reutilizar um resultado. Os estudos de DECK, LINK e clock partem da beta. As observações antigas sobre banco único e ausência de seletor foram superadas no PR.
 
 | Situação | Evidência e alcance |
 | --- | --- |

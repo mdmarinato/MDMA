@@ -1,20 +1,20 @@
 # MDMA for M-VAVE FM-1
 
-**[0.9.9 Beta · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) · [Physical test checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
+**[1.0.0 · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/mdma-1.0.0.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/SHA256SUMS) · [Physical test checklist](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/CHECKLIST-FM1.md)
 
-**[1.0.0-rc9 · integration build](docs/rc/1.0.0-rc9.md)** · Independent Vocal and Sample envelopes and tremolo · [Optional MIDI bridge](docs/rc/deck-link.md) · [Scope and acceptance record](docs/rc/1.0.md) · [Native SAMPLE inputs and DECK](docs/revisao-2/native-input.md)
+**[1.0.0 · release notes](downloads/v1.0.0/README.md)** · Independent Vocal and Sample envelopes and tremolo · [Optional MIDI bridge](docs/rc/deck-link.md) · [Scope and acceptance record](docs/rc/1.0.md) · [Native SAMPLE inputs and DECK](docs/revisao-2/native-input.md)
 
-Build a groove on the FM-1 with six instruments, a synthesized voice and a sampled loop. Back up your cities before installing the beta. The maintainer has approved 0.9.9 Beta.
+Build a groove on the FM-1 with six instruments, a synthesized voice and a sampled loop. Back up your cities before updating. Begin with low monitoring levels. [Device checks](docs/hardware.md) remain open.
 
 - **[Bluetooth](docs/advanced.md#connecting-external-audio)** — Choose phone audio input, BLE MIDI input or headphone output. Stop Bluetooth before switching to Wi-Fi.
 - **[Wi-Fi and Radio](docs/advanced.md#radio)** — Join a trusted private network, choose OPEN RADIO and enter the displayed address and code in your browser. Play a station or local file and capture a loop into SAMPLE.
 - **[FM-1 Reader](https://charlesvestal.github.io/fm1-reader/)** — Connect over USB MIDI for spoken navigation on your computer. Wireless details stay private. [English accessibility guide](docs/accessibility.md) · [Guia em português](docs/leitor-pt-BR.md)
 
-## New in the beta
+## Start with the eight layers
 
-Turn **SELECT** through SPARKS → VOCAL → SAMPLE → DRUMS in LIST, MAP and MIXER. **HOME** keeps your selection. All eight MIX strips start with **Volume, Pan, Filter, Resonance**. On VOCAL and SAMPLE, tap **ENV** to switch between MIX and SOUND. Clips and vocal phrases last for the session only.
+Turn **SELECT** through SPARKS → VOCAL → SAMPLE → DRUMS in LIST, MAP and MIXER. **HOME** keeps your selection. All eight MIX strips start with **Volume, Pan, Filter, Resonance**. On VOCAL and SAMPLE, press **EDIT** once for SOUND or twice for the editor. **ENV** shapes the amplitude and **LFO** controls tremolo. Each city keeps its settings until power off. PLAY can start the drums with an empty SAMPLE selected. Clips and vocal phrases last for the session only.
 
-[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-City-Designer-0.9.9.html) · [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-Live-Visual-0.9.9.html) · [Changes](CHANGELOG.md) · [Panel guide](docs/screens.md)
+[City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-City-Designer-1.0.0.html) · [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-Live-Visual-1.0.0.html) · [Changes](CHANGELOG.md) · [Panel guide](docs/screens.md)
 
 | LIST · SAMPLE | MAP · VOCAL | MIXER · Eight strips |
 | --- | --- | --- |
@@ -31,9 +31,9 @@ Turn **SELECT** through SPARKS → VOCAL → SAMPLE → DRUMS in LIST, MAP and M
 
 **[Archived test 0.9.6](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/downloads/v0.9.6/mdma-0.9.6.fwsc)** · [Test notes](downloads/v0.9.6/README.md) · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html) · [SHA-256](downloads/v0.9.6/SHA256SUMS)
 
-**[Download mdma-0.8.5.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · Stable 0.8.5 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [Verify and install via USB](docs/install.md)
+**[Download mdma-0.8.5.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc)** · Previous stable 0.8.5 · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS) · [Verify and install via USB](docs/install.md)
 
-**Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities on 0.9.6 can convert an older set to MGR7. Read the [rollback steps](docs/production.md#step-memory-and-migration) if you plan to return to 0.8.2.
+**Before updating**, [back up your cities](docs/backup.md) and keep the original JSON. Saving all cities on 1.0.0 can convert an older set to MGR7. Read the [rollback steps](docs/production.md#step-memory-and-migration) if you plan to return to 0.8.2.
 
 Capture network audio into **Sample** or type a phrase into **Vocal**. Choose **GLO → Skin** to switch skins. Under **GLO → Display**, set the moving logo and choose whether to hear “MDMA. Make music, not projects.” at startup.
 
@@ -54,7 +54,7 @@ Capture network audio into **Sample** or type a phrase into **Vocal**. Choose **
 
 | Task | Guide |
 | --- | --- |
-| Update the FM-1 | [Install and recover](docs/install.md) · [Downloads](downloads/README.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) |
+| Update the FM-1 | [Install and recover](docs/install.md) · [Downloads](downloads/README.md) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0) |
 | Find a control | [Keys and knobs](docs/controls.md) · [Screens](docs/screens.md) · [Prisma, Classic and Fractal](docs/skins.md) |
 | Play live | [Performance and MIDI](docs/performance.md) · [Modulation](docs/lab.md) |
 | Edit and restore cities | [Backup and restore](docs/backup.md) · [Studio and projects](docs/production.md) |
@@ -62,7 +62,7 @@ Capture network audio into **Sample** or type a phrase into **Vocal**. Choose **
 
 ## City Designer
 
-**Stable 0.8.5** · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [Verify the editor](docs/install.md#verify-city-designer)
+**Previous stable 0.8.5** · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/MDMA-City-Designer-0.8.5.html) · [Verify the editor](docs/install.md#verify-city-designer)
 
 ## Advanced audio and accessibility
 

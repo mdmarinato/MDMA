@@ -1,14 +1,22 @@
 # FM-1 device checklist
 
-For the integration candidate, use the [grouped bench](revisao-2/bancada-unica.md), [native INPUT](revisao-2/native-input.md) and the CSV from `make device-kit` tied to the exact candidate hash. The SAMPLE routes below apply to the public beta.
+## MDMA 1.0.0
 
-## 0.9.9 Beta device checks
+Physical validation is open. [Verify the package](install.md) and [back up your cities](backup.md) before testing. Use disposable material, keep MASTER low and record the hardware revision and SHA-256. Stop on a crash, lost take, stuck control or unexpected gain change. Preserve the last good backup.
+
+- [ ] From LIST, check PLAY with empty SAMPLE at low volume. The drums can start. Check EDIT for SOUND, double EDIT and EDIT + FX for the editor or Capture. Verify that ALGORITHM changes the next format without altering the current take.
+- [ ] On VOCAL and SAMPLE, test ENV and LFO separately. Compare LCD, Help and Reader. Restore ENV to 0 / 0 / 127 / 0 and LFO depth to zero. Turn attack down during a long attack, wait and raise depth one step. Listen for a sudden level drop. Switch cities and back.
+- [ ] Use the [grouped bench](revisao-2/bancada-unica.md) for T09 and T10. Interrupt a replacement in WAIT, early and late in REC and at READY. Check for a complete take, correct speech and local control. Repeat with Bluetooth, USB and Radio separately.
+- [ ] Start with DAW input monitoring disabled and K4 at OFF. Test the Bluetooth balance and return to OFF. Check [LINK](rc/deck-link.md) first with a MIDI monitor, then with each available destination. Report missing equipment as untested.
+- [ ] Test main backup and restore on a spare set. Check that the separate city backup remains intact. Confirm that session audio, phrases and modulation do not return after power-off.
+
+## General device checks
 
 - [ ] Start with MASTER low. Check “MDMA. Make music, not projects.” and listen separately for a click before the first syllable. Try a control to interrupt the intro.
 - [ ] Check Silent Startup and set Idle Time to one minute. Stop audio, turn wireless off, disconnect USB playback and wait for the save hint to clear. Reboot. Check the silent animation, the logo and the first GLO press. Restore the desired options.
 - [ ] Try all three skins and compare the step strip during playback. Check the Radio Hub's color and the selected city. Record any late blocks in System.
 - [ ] Enter HELLO WORLD on Vocal. Play a key, loop, try BEAT and return to PUNCH. Test the Sample clip, reverse, Lorenz and both pattern modes. Confirm the session audio and text clear on reboot.
-- [ ] In LIST, scroll past SPARKS. Select EMPTY SAMPLE and press SEL or REC. Verify Radio opens directly, OCT− returns to SAMPLE, and a completed clip shows the matching MIX, FX and EQ footer. In CHOP SEQ, verify FREE and DERIVE hide the step grid and USER enables all four controls.
+- [ ] In LIST, scroll past SPARKS. Select EMPTY SAMPLE and press REC. Verify Capture opens, K3 changes input, OCT− returns to SAMPLE and a completed clip shows the matching MIX, FX and EQ footer. In CHOP SEQ, verify FREE and DERIVE hide the step grid and USER enables all four controls.
 - [ ] With Radio playing, hold PLAY and tap HOME from LIST and an Advanced page. The groove and current page must not change. Confirm the same source resumes. SAVE should ask for a pause during streaming but accept it after pause, without clearing a finished clip. Reset Cities stops Sample and Vocal without stopping Radio. Test Factory Reset with an expendable project while local audio is active: SEL must stop audio before erasing, without another confirmation.
 - [ ] Open Advanced → Battery on battery power, then connect a data-capable USB cable to a computer and disconnect it. Repeat separately with a wall charger. Verify the status transitions on the physical unit. The displayed percent is an estimate and should not be compared to a calibrated fuel gauge.
 - [ ] Verify MIDI Monitor with an external clock, cable removal and a released note. Check the [mobile mirror](accessibility.md) with a real adapter.
@@ -21,14 +29,14 @@ For the integration candidate, use the [grouped bench](revisao-2/bancada-unica.m
 - [ ] Hold GLO and tap HOME, FX or SEL. Confirm each chord opens the Radio, Wi-Fi or Bluetooth detail without enabling the service. Verify GLO tap, double-tap and hold still work.
 - [ ] Play Radio over a groove. Sweep KNOB1 from full down to zero and back, then search on the FM-1. Check the result count, cancel, choose a result, and confirm audio continues while browsing.
 - [ ] Choose Light, Dark and Custom Wallpaper in each skin. Upload two different photos in the Hub. Verify Wallpaper and Screensaver independently. Clear each without affecting the other, then reboot after saving the choices. Photos intentionally clear at restart.
-- [ ] Open MAP and confirm Vocal is visible and Sample only appears after recording. Make a take in the matching 0.9.9 Live Visual: verify the initial MAP snapshot, Sample and Vocal entries, and subsequent knob or scene changes. With audio selected, make a short hit after silence and inspect the optional cue. Check the actual video/audio offset on the computer.
+- [ ] Open MAP and confirm Vocal is visible and Sample only appears after recording. Make a take in the matching 1.0.0 Live Visual: verify the initial MAP snapshot, Sample and Vocal entries, and subsequent knob or scene changes. With audio selected, make a short hit after silence and inspect the optional cue. Check the actual video/audio offset on the computer.
 - [ ] Try the first Radio command using OCT+ immediately after connecting. Record a [Live Visual](live.md) take and check marker timing, USB audio and protected screens.
 
 ## Wireless and performance
 
-[Printable checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
+[Printable 1.0.0 checklist](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/CHECKLIST-FM1.md) · [Archived beta checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
 
-Use [the matching firmware digest](../firmware/preview.sha256), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
+Use [the matching firmware digest](../firmware/release.sha256), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
 
 A full pass on the numbered package is still unconfirmed. See the [software checks](qualification.md) for test coverage. The separate [archived checklist](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/hardware.md) applies to 0.8.6-rc1.
 
@@ -49,7 +57,7 @@ A full pass on the numbered package is still unconfirmed. See the [software chec
 - [ ] Play all six layers. Switch cities and scenes on the beat. Check ARP and the four manual scene keys.
 - [ ] Hold GLO and release on each page. Tap GLO for settings. Confirm MAP can freeze visually while the sound moves.
 - [ ] In LIST, MAP and MIXER hold FX and turn all four LIVE MASTER FX knobs with all eight layers sounding, including Sample and Vocal. Release FX and confirm the dry settings return. Verify short FX, double FX, FX + SELECT, and EDIT still keep their separate functions. Repeat with Radio and watch System audio peak time and late blocks.
-- [ ] Record CHOP from Radio or a WAV. In Sampler press EDIT to see the waveform and TONE curve. Verify trim, MIDI channel 7 one-shots and that FREE/DERIVE remain read-only. Choose LOOP with SELECT on CAPTURE, record at 120 BPM and 60 BPM, and confirm one full bar starts on the downbeat while the transport is running. Test cancellation and capture with the transport stopped. Change Radio volume, then stop Radio and turn off Wi-Fi. The Sample level and clip playback must remain unchanged.
+- [ ] Record CHOP from Radio or a WAV. In Sampler press EDIT to see the waveform and TONE curve. Verify trim, MIDI channel 7 one-shots and that FREE/DERIVE remain read-only. Choose LOOP with ALGORITHM on CAPTURE, record at 120 BPM and 60 BPM, and confirm one full bar starts on the downbeat while the transport is running. Test cancellation and capture with the transport stopped. Change Radio volume, then stop Radio and turn off Wi-Fi. The Sample level and clip playback must remain unchanged.
 - [ ] With drums off, generate and audition a rhythm in SEQ. Wait two bars, cancel and check silence. Repeat with external MIDI clock and Start.
 - [ ] Arm MIDI LEARN from GLO and again from Advanced. Cancel with OCT-, then assign a controller, move it and clear it with ENV. Confirm the previous menu on return.
 - [ ] Set the USB monitor to zero and turn off host monitoring. Test 44.1 kHz playback and both capture rates. Check left and right channels, no playback echo in the recording, cable reconnect and continued MIDI clock.

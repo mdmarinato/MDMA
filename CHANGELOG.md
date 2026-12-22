@@ -1,6 +1,10 @@
 # Release history
 
-Public beta [0.9.9](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) remains the download for users.
+## 1.0.0 · FM-1
+
+- [Install and verify](docs/install.md) the numbered build. Keep a backup of your original cities.
+- EDIT opens SOUND. Double EDIT or EDIT + FX opens the editor. ALGORITHM selects the next Sample format without altering the current take.
+- Use separate envelopes and tremolo on Vocal and Sample, and route LINK through the optional [MIDI adapter](docs/rc/deck-link.md). See [qualification](docs/qualification.md) for hardware limits.
 
 ## 1.0.0-rc9 · Integration
 

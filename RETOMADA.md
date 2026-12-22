@@ -1,16 +1,12 @@
-# MDMA · Entre Frequências · Revisão 2
+# MDMA · 1.0.0
 
-**Ponto único de retomada para Dot e Codex** · [PR #41](https://github.com/mdmarinato/MDMA/pull/41) · `feature/mdma-revisao-2` → `main` · [Instruções do Dot](docs/revisao-2/dot.txt) · [Prompt de sessão](docs/revisao-2/retomar.md)
+**[Release](downloads/v1.0.0/README.md)** · [PR #42](https://github.com/mdmarinato/MDMA/pull/42) · [Resultados](docs/qualification.md) · [Bancada](docs/revisao-2/bancada-unica.md)
 
-**Branch de integração 1.0 RC** · [matriz de entrega, testes e limites](docs/rc/1.0.md). O PR #41 é a fonte histórica da Revisão 2; este checkout não é a branch de release.
+A integração incorpora a Revisão 2 do PR #41. Preserve a RC9 como referência direta. RC8 e RC5 são controles históricos. Não marque as provas físicas como concluídas a partir dos resultados de software.
 
-[Roteiro físico agrupado para a visita de bancada](docs/revisao-2/bancada-unica.md) · Não iniciar flash ou ensaios físicos automaticamente.
+## Prompt de retomada
 
-**Decisão atual** — qualificar a [imagem de integração 1.0.0-rc9](docs/rc/1.0.0-rc9.md), sem promovê-la a Stable. Os resultados históricos abaixo são das imagens indicadas. [Incrementos Labs apenas no host](docs/rc/host-labs.md) e [extras de bancada](docs/rc/bancada-extras.md). Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.
-
-## Prompt de retomada da integração
-
-> Trabalhe em `feature/mdma-1.0-rc`. Confira a ponta com `make resume REMOTE=1` e preserve alterações locais. Use fm1-cycle e fm1-qualification. Leia a [última prova](docs/rc/1.0.0-rc9.md) e o [roteiro LINK](docs/rc/deck-link.md). Reproduza o menor gesto que falha, proteja takes e níveis de saída e teste também com o recurso desligado. Compare PCM com a RC5 a 60 e 100 MHz. Atualize juntos firmware, Reader, Help, testes, manifesto de desenvolvimento e guias. Registre hash e resultado separado por host, emulador e aparelho. Priorize T09 e T10 na bancada autorizada. Preserve a beta e a imagem de recuo. Não faça flash, merge ou publicação sem autorização.
+> Confira a main, a tag publicada e o SHA-256 do download. Preserve o trabalho local e abra uma branch por correção. Use fm1-cycle e fm1-qualification. Reproduza o gesto mínimo antes de alterar o código. Teste primeiro com a imagem imediatamente anterior e separe comparações históricas. Verifique PLAY, seis camadas, Vocal, Sample, Reader e LINK. Registre host, emulador e aparelho em linhas distintas. Antes de testar com hardware, confirme a autorização, faça backup e reduza o volume. Priorize T09 e T10. Atualize documentação, manifestos e testes sem alterar versões históricas.
 
 ## Comece aqui
 
@@ -21,7 +17,7 @@
 
 ## O que já foi comprovado
 
-[Base pública v0.9.9](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) em `631b4bc` · [manifesto da beta](firmware/preview.sha256) · [manifesto de desenvolvimento](firmware/development.sha256). O nome do arquivo se repete entre builds. Identifique cada imagem pelo SHA-256 completo.
+[Base pública v0.9.9](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) em `631b4bc` · [manifesto da beta](firmware/history/preview.sha256) · [manifesto de desenvolvimento](firmware/history/development.sha256). O nome do arquivo se repete entre builds. Identifique cada imagem pelo SHA-256 completo.
 
 | Marcos da branch | Resultado e fonte |
 | --- | --- |

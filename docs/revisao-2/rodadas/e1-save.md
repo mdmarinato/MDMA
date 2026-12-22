@@ -49,3 +49,5 @@ RC5 `0b47c7984d8fa94a455bd47660e32efedf43532c1181686ecae1724307379d43`: build e 
 RC8 `a0ca0518d43f608e790f891d6e1975f80c461cfbff7d3f49af28cb56003429d6`: Host de projetos e três skins. No Sample, girar ALGORITHM não apaga clips nem deixa confirmação CLEAR armada. [Relatório](../../rc/1.0.0-rc8.md).
 
 RC9 `f026491741e9dd9909a07fa2225fcacc2adc252083c2b7883ad0cad1d320b6f4` · SAVE com Vocal LOOP, cancelamento, backup e restauração MGR7 passaram. O banco de modulação de sessão fica em RAM. [Provas e limites](../../rc/1.0.0-rc9.md).
+
+1.0.0 `905905979f85efb011b5a5a7af06a7c058af980ff7bd9d2470228353bb62a2e6` · Prova de software no conjunto de host de `make verify`. [Registro por imagem e limites](../../qualification.md). A validação no aparelho segue aberta.

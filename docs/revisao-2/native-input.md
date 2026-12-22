@@ -1,6 +1,6 @@
 # FM-1 native SAMPLE input and DECK
 
-This development image belongs to [PR 41](https://github.com/mdmarinato/MDMA/pull/41). Check [the development hash](../../firmware/development.sha256) before testing. The public beta has different controls.
+This development image belongs to [PR 41](https://github.com/mdmarinato/MDMA/pull/41). Check [the development hash](../../firmware/history/development.sha256) before testing. The public beta has different controls.
 
 ## Record a take
 
