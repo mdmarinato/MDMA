@@ -30,3 +30,16 @@ A primeira tentativa City a 60 MHz com LCD temporizado foi rejeitada antes de me
 **Diagnóstico independente.** A 100 MHz, a janela Dry de bateria+baixo ainda estava em modo econômico (stride 2, sem sala) e +AMB já tinha retornado à qualidade normal (stride 1, sala ligada). Assim, o salto não mede o custo isolado de AMB. Ativar o SPI de LCD muda o alinhamento de entrada e blocos; não usar comparação PCM entre configurações diferentes como prova de regressão. A 60 MHz, os picos City e Stress ocorreram com proteções máximas e sala desligada. Roll estava ativo no Stress, não em City. Sala e roll não explicam os dois picos.
 
 **Próxima prova.** Repetir na candidata exata e medir seções do pior bloco em uma imagem diagnóstica: agenda de eventos, hits/roll, mixer/FX e entrega da saída. Compare o mesmo estado, fase e qualidade com e sem AMB. Antes de aceitar qualquer otimização, repita os piores cenários na imagem normal e compare PCM exato nas mesmas condições. Sem medição física de latência, RF ou pico de pilha.
+
+## RC1: controle pareado do custo de LCD
+
+A imagem `54fce131170905c90286d061f292efaeebadce4c48da145bdf22cc814269ee4a` foi validada contra o manifesto antes de medir. No mesmo emulador, mudamos apenas `MDMA_LCD_TIMED` e reiniciamos a máquina para cada caso. O JavaScript coincide com a rodada anterior; o WASM hospedado desta rodada é diferente (`46a47ec9…eddb`). Não misturar as duas distribuições ou atribuir uma revisão Git ao WASM hospedado. Os hashes completos e as 24 janelas estão na [evidência](../evidencias/e1-perf-rc1-lcd.json).
+
+| Cenário | MHz | Folga mínima sem LCD temporizado | Folga mínima com LCD temporizado | Atrasos nos dois |
+| --- | ---: | ---: | ---: | ---: |
+| City | 60 | 17,05% | 16,61% | 0 |
+| Stress | 60 | 17,71% | 17,71% | 0 |
+| Dry, pior janela | 100 | 38,18% | 38,39% | 0 |
+| Stress | 100 | 42,10% | 41,98% | 0 |
+
+A validação dos 56 controles de City passou com e sem o custo SPI. As janelas superam os pisos de 10% e 20%, mas as piores ficam abaixo das metas experimentais. Mudar a temporização pode deslocar o pico no tempo; não é prova de ganho de CPU nem de equivalência PCM. Esta rodada não edita o DSP e não mede aparelho ou pilha física. Para isolar bateria de vozes e FX, ainda falta instrumentar um mesmo bloco e confirmar fase e qualidade iguais antes de comparar.

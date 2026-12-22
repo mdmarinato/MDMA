@@ -1,0 +1,321 @@
+{
+  "firmwareSha256": "54fce131170905c90286d061f292efaeebadce4c48da145bdf22cc814269ee4a",
+  "emulator": {
+    "distribution": "FM-1 Emu hosted web build",
+    "commit": null,
+    "sha256": {
+      "jit.js": "0ed468667f668f3c471038ce6ba5cb4ac10bff51cb05b3b459552210e5d531d1",
+      "fm1_web.wasm": "46a47ec952a75825e5f1aac87e8f9b3a2e30fdfcaa94f15debdd8a130398eddb"
+    }
+  },
+  "modes": {
+    "untimed": {
+      "100-dry": [
+        {
+          "label": "drums",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3553.5416666666665,
+          "marginPercent": 38.76,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 21,
+          "goal": 45,
+          "firstBelowGoal": 20
+        },
+        {
+          "label": "drums+bass",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 1936.2083333333333,
+          "marginPercent": 66.63,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 15,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "+amb",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3587,
+          "marginPercent": 38.18,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 125,
+          "goal": 45,
+          "firstBelowGoal": 117
+        },
+        {
+          "label": "+pluck",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 2689.875,
+          "marginPercent": 53.64,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 492,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "+lead",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3119.9583333333335,
+          "marginPercent": 46.23,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 268,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "all six",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3320.125,
+          "marginPercent": 42.78,
+          "blocks": 689,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 144,
+          "goal": 45,
+          "firstBelowGoal": 107
+        },
+        {
+          "label": "GROOVE",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3190.75,
+          "marginPercent": 45.01,
+          "blocks": 689,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 106,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "TENSION",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3179.8333333333335,
+          "marginPercent": 45.2,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 574,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "PEAK",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3329.4166666666665,
+          "marginPercent": 42.62,
+          "blocks": 689,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 278,
+          "goal": 45,
+          "firstBelowGoal": 144
+        }
+      ],
+      "100-stress": [
+        {
+          "label": "stress",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3359.75,
+          "marginPercent": 42.1,
+          "blocks": 6891,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 1214,
+          "goal": 45,
+          "firstBelowGoal": 39
+        }
+      ],
+      "60-city": [
+        {
+          "label": "city",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 4813.083333333333,
+          "marginPercent": 17.05,
+          "blocks": 5512,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 4913,
+          "goal": 25,
+          "firstBelowGoal": 214
+        }
+      ],
+      "60-stress": [
+        {
+          "label": "stress",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 4774.833333333333,
+          "marginPercent": 17.71,
+          "blocks": 6891,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 2279,
+          "goal": 25,
+          "firstBelowGoal": 36
+        }
+      ]
+    },
+    "timed": {
+      "100-dry": [
+        {
+          "label": "drums",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3553.5416666666665,
+          "marginPercent": 38.76,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 22,
+          "goal": 45,
+          "firstBelowGoal": 21
+        },
+        {
+          "label": "drums+bass",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 1936.5833333333333,
+          "marginPercent": 66.63,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 16,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "+amb",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3575.2916666666665,
+          "marginPercent": 38.39,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 126,
+          "goal": 45,
+          "firstBelowGoal": 118
+        },
+        {
+          "label": "+pluck",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 2709.2083333333335,
+          "marginPercent": 53.31,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 393,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "+lead",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3138.9583333333335,
+          "marginPercent": 45.9,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 369,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "all six",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3315.0416666666665,
+          "marginPercent": 42.87,
+          "blocks": 689,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 367,
+          "goal": 45,
+          "firstBelowGoal": 224
+        },
+        {
+          "label": "GROOVE",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3181.125,
+          "marginPercent": 45.18,
+          "blocks": 689,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 300,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "TENSION",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3173.125,
+          "marginPercent": 45.32,
+          "blocks": 690,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 656,
+          "goal": 45,
+          "firstBelowGoal": null
+        },
+        {
+          "label": "PEAK",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3326.375,
+          "marginPercent": 42.68,
+          "blocks": 689,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 265,
+          "goal": 45,
+          "firstBelowGoal": 7
+        }
+      ],
+      "100-stress": [
+        {
+          "label": "stress",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 3366.9166666666665,
+          "marginPercent": 41.98,
+          "blocks": 6891,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 3972,
+          "goal": 45,
+          "firstBelowGoal": 46
+        }
+      ],
+      "60-city": [
+        {
+          "label": "city",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 4839,
+          "marginPercent": 16.61,
+          "blocks": 5513,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 322,
+          "goal": 25,
+          "firstBelowGoal": 165
+        }
+      ],
+      "60-stress": [
+        {
+          "label": "stress",
+          "budgetUs": 5802.666666666667,
+          "maxUs": 4775.25,
+          "marginPercent": 17.71,
+          "blocks": 6891,
+          "editing": 0,
+          "overruns": 0,
+          "peakAt": 1597,
+          "goal": 25,
+          "firstBelowGoal": 75
+        }
+      ]
+    }
+  }
+}
