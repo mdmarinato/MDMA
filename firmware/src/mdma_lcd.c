@@ -623,7 +623,7 @@ static void panel_home(void)
             muted=mdma_session_muted || !post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
             on=sample?creative_playing(shown_sample):shown_vocal;
             state=sample && shown_sample==CREATIVE_CAPTURE?(shown_sample_waiting?"WAIT":"REC"):
-                sample && !shown_sample_ready?"OFF":muted?"MUTE":on?"ON":"OFF";
+                on && !muted && (!sample || shown_sample_ready)?"ON":"OFF";
             static const char *const vocal_list_modes[]={"PUNCH","LOOP","BEAT"};
             mode=sample?sample_playback_label():vocal_list_modes[vocal_mode];
         }
@@ -652,7 +652,7 @@ static void panel_home(void)
         else {key[0]=layer==LAYER_COUNT+POST_SAMPLE?'S':'V';key[1]=0;}
         if(panel_skin==SKIN_CLASSIC)panel_text(20,y+12,1,accent,ALIGN_CENTER,key);
         if(mode)panel_text(88,y+12,1,selected?accent:ink,ALIGN_LEFT,mode);
-        const bool show_mute=muted && (!mode || state[0]=='M');
+        const bool show_mute=muted && !mode;
         panel_text(128,y+12,1,show_mute?ALERT:ink,ALIGN_LEFT,show_mute?"MUTE":state);
         cv_rect(LIST_VU_X,y+7,LIST_VU_WIDTH,6,PANEL_DIM);
         cv_rect(LIST_VU_X,y+7,visible_levels[layer],6,panel_skin!=SKIN_CLASSIC || selected?accent:C_WHITE);

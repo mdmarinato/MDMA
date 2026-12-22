@@ -27,13 +27,23 @@ static void performance(void)
     }
     press(BTN_HOME);press(BTN_HOME);press(BTN_REC);
     assert(page==PAGE_MIX_TOOLS && mix_tool==MIX_STORE_A);
+    post_controls[POST_SAMPLE].mix[MIX_PAN]=31;
+    post_controls[POST_VOCAL].fx[FX_REV]=91;
     press(BTN_OCT_UP);assert(snapshots[0].ready);
+    post_controls[POST_SAMPLE].mix[MIX_PAN]=70;
+    post_controls[POST_VOCAL].fx[FX_REV]=17;
     panel_mix[0][2][0]=85;drum_mutes=47;panel_set_layers(5);
     enc[ENC_SELECT]=2;panel_scan_knobs();press(BTN_OCT_UP);
+    const unsigned voice_mode=vocal_mode, voice_command=vocal_command;
+    const unsigned sample_state=creative_state();
     enc[ENC_SELECT]=-1;panel_scan_knobs();press(BTN_OCT_UP);
+    assert(post_controls[POST_SAMPLE].mix[MIX_PAN]==31 && post_controls[POST_VOCAL].fx[FX_REV]==91);
+    assert(vocal_mode==voice_mode && vocal_command==voice_command && creative_state()==sample_state);
     assert(drum_mutes==21 && groove_enabled==3 && panel_mix[0][2][0]==102);
     enc[ENC_SELECT]=2;panel_scan_knobs();press(BTN_OCT_UP);
     assert(drum_mutes==47 && groove_enabled==5 && panel_mix[0][2][0]==85);
+    assert(post_controls[POST_SAMPLE].mix[MIX_PAN]==70 && post_controls[POST_VOCAL].fx[FX_REV]==17);
+    assert(vocal_mode==voice_mode && vocal_command==voice_command && creative_state()==sample_state);
     press(BTN_REC);assert(page==PAGE_MIX);
     press(BTN_ARP);assert(page==PAGE_PERF && arp_on);
     panel_key(1);panel_key(5);panel_key(8);
@@ -58,10 +68,10 @@ static void performance(void)
     qa_running=1;arp_poll();assert(arp_note && key_gate[1]);
     qa_running=0;arp_poll();assert(!arp_note && !key_gate[1]);
     qa_running=1;arp_poll();assert(arp_note && key_gate[1]);
-    panel_key(25);arp_poll();
+    press(BTN_SEL);arp_poll();
     assert(!arp_on && !arp_keys && !arp_note && !key_gate[1]);
     assert(!(melody_midi_event[4]&127));
-    panel_key(25);assert(arp_on);
+    press(BTN_SEL);assert(arp_on);
     arp_keys=5;arp_poll();
     assert(arp_note==57 && key_gate[1] && (melody_midi_event[4]&127)==57);
     fm1_ms=arp_off;arp_poll();assert(!key_gate[1] && !arp_note);
@@ -70,7 +80,7 @@ static void performance(void)
     press(BTN_ARP);arp_poll();
     assert(!arp_keys && !arp_note && !key_gate[1]);
     press(BTN_ARP);assert(arp_on);
-    panel_key(25);assert(!arp_on);
+    press(BTN_SEL);assert(!arp_on);
     press(BTN_ARP);press(BTN_ARP);assert(arp_on);
     press(BTN_HOME);arp_poll();assert(!arp_on);
     puts("Skin switch, A/B recall, manual scenes and ARP gate passed");

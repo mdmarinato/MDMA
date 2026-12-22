@@ -133,7 +133,7 @@ int main(int argc,char **argv)
     tap(BTN_SEQ);
     panel_key(10);assert(drum_mutes==1);
     snapshot(PAGE_SEQ);
-    panel_key(25);assert(!drum_mutes);
+    panel_key(10);assert(!drum_mutes);
     tap(BTN_HOME);
     tap(BTN_ARP);snapshot(PAGE_PERF);
     tap(BTN_HOME);

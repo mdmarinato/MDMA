@@ -120,7 +120,7 @@ The official 0.8.5 download does not include this menu. Use a backed-up test pro
 
 ## Enter and return
 
-1. Stop the layers, release the keys and wait for any pending save or restore. From LIST, black key 11 silences active layers. PLAY reverses Drums and Bass separately. For unsaved changes use SAVE → MAIN SAVE → ALL CITIES and wait for verification.
+1. Stop the layers, release the keys and wait for any pending save or restore. From LIST, black key 11 silences active layers. PLAY stops both Drums and Bass if either is active, or starts both if stopped. For unsaved changes use SAVE → MAIN SAVE → ALL CITIES and wait for verification.
 2. Tap **GLO**, turn **SELECT** to **ADVANCED** and press **SEL**. The list has eight destinations. Turning SELECT only moves the highlight. Hold GLO on a row to read its controls.
 3. Press **SEL** to review. **OCT-** cancels. **OCT+** confirms the restart. A blocked request leaves the instrument running and shows the reason. HOME returns to LIST before launch.
 4. In either additional mode, hold **HOME + GLO** together for one second, then **release both** to restart the instrument. Save router preferences and edited presets first. Expect USB to disconnect and reconnect. Session choices such as the skin, temporary city colors and RECORD MONITOR reset. Saved projects stay on the device.

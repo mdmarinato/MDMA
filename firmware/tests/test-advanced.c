@@ -389,33 +389,25 @@ static void city_sessions(void)
         enc[ENC_SELECT]=-1;panel_scan_knobs();assert(router_layer()==LAYER_COUNT+POST_SAMPLE);
     }
     const unsigned strips[]={ADV_MIXER,ADV_FX,ADV_EQ};
+    const unsigned sample_mode=sample_pattern.mode,voice_mode=vocal_mode;
+    const unsigned playback=sample_playback,voice_cmd=vocal_command;
     for(unsigned strip=0;strip<3;strip++){
         advanced_row=strips[strip];
-        for(unsigned loop=0;loop<2;loop++){
-            creative_mock_ready=creative_mock_bar=loop;
-            unsigned previous=sample_playback;
-            enc[ENC_ALGORITHM]=1;panel_scan_knobs();
-            assert(sample_playback==(previous+1)%SAMPLE_PLAYBACK_COUNT && active_city==2);
-            assert((sample_pattern.mode!=SAMPLE_FREE)==(sample_playback==SAMPLE_BEAT));
+        panel_select_layer(list_layer(0));
+        for(unsigned row=0;row<LIST_COUNT;row++){
+            assert(router_layer()==list_layer(row));
             panel_show();fm1_ms+=120;used=0;help=0;panel_render();++frames;
-            char wanted[20];snprintf(wanted,sizeof wanted,"SAMPLE %s",loop?sample_playback_label():"EMPTY");
-            bool found=false;
-            for(unsigned i=0;i<used;i++)found|=!strcmp(labels[i],wanted);
-            assert(found);
-            enc[ENC_ALGORITHM]=-1;panel_scan_knobs();assert(sample_playback==previous);
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+            assert(active_city==2 && queued_city==CITY_COUNT && vocal_mode==voice_mode &&
+                   sample_pattern.mode==sample_mode && sample_playback==playback &&
+                   vocal_command==voice_cmd);
         }
+        assert(router_layer()==list_layer(0));
+        enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+        assert(router_layer()==LAYER_COUNT+POST_SAMPLE);
+        enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
+        assert(router_layer()==LAYER_COUNT+POST_VOCAL);
     }
-    creative_mock_bar=false;
-    unsigned previous=sample_playback;
-    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
-    assert(active_city==2 && sample_playback==(previous+1)%SAMPLE_PLAYBACK_COUNT);
-    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
-    const unsigned sample_mode=sample_pattern.mode;
-    router_extra=2;
-    unsigned voice_mode=vocal_mode;
-    enc[ENC_ALGORITHM]=1;panel_scan_knobs();
-    assert(active_city==2 && vocal_mode==(voice_mode+1)%3);
-    enc[ENC_ALGORITHM]=-1;panel_scan_knobs();
     advanced_row=ADV_VISUAL;
     for(unsigned extra=1;extra<=2;extra++){
         router_extra=extra;enc[ENC_ALGORITHM]=1;panel_scan_knobs();
@@ -611,7 +603,6 @@ static void switching(void)
             continue;
         }
         {
-            unsigned layer=selected_layer;
             unsigned mode=sample_pattern.mode;
             enc[ENC_ALGORITHM]=1;panel_scan_knobs();
             if(i==ADV_SAMPLER){
@@ -620,8 +611,9 @@ static void switching(void)
                 assert(sample_pattern.mode==mode);
             }
             assert(queued_city==CITY_COUNT);
+            const unsigned layer=router_layer();
             enc[ENC_PRESETS]=1;panel_scan_knobs();
-            assert(queued_city==city_turn(active_city,1) && selected_layer==layer);
+            assert(queued_city==city_turn(active_city,1) && router_layer()==layer);
             enc[ENC_PRESETS]=-1;panel_scan_knobs();
             assert(queued_city==CITY_COUNT);
         }
@@ -1100,8 +1092,8 @@ static void test_capture_transport(void)
     assert(qa_ready_mask==(GROOVE_DRUMS|GROOVE_BASS) && vocal_command==cmd);
     assert(panel_key(25) && mdma_session_muted && !qa_ready_mask);
     press(BTN_PLAY);
-    assert(mdma_session_muted && qa_ready_mask==(GROOVE_DRUMS|GROOVE_BASS));
-    assert(panel_key(25) && !mdma_session_muted && vocal_command==cmd);
+    assert(mdma_session_muted && !qa_ready_mask && !groove_enabled);
+    assert(panel_key(25) && !mdma_session_muted && !qa_ready_mask && vocal_command==cmd);
     vocal_active=0;vocal_beat_on=false;
     press(BTN_ARP);assert(page==PAGE_PERF && arp_on && arp_target==ARP_VOCAL);
     const unsigned midi=melody_midi_event[4];
@@ -1309,6 +1301,125 @@ static void test_session_navigation(void)
     press(BTN_OCT_DOWN);assert(!vocal_typing);
 }
 
+static void test_global_op11(void)
+{
+    static const unsigned views[]={PAGE_SEQ,PAGE_SEQ,PAGE_LAB,PAGE_PERF,
+        PAGE_HOME,PAGE_HOME,PAGE_HOME,PAGE_HOME,PAGE_VOCAL_SEQ,PAGE_ADVANCED};
+    const unsigned pair=GROOVE_DRUMS|GROOVE_BASS;
+    qa_source=qa_running=0;vocal_typing=false;vocal_mode=VOCAL_BEAT;
+    for(unsigned layer=0;layer<LAYER_COUNT;layer++)panel_mix[active_city][layer][MIX_VOL]=80;
+    post_controls[POST_VOCAL].mix[MIX_VOL]=80;
+    post_controls[POST_SAMPLE].mix[MIX_VOL]=80;
+    creative_mock_ready=true;creative_mock_state=CREATIVE_LOOP;
+    vocal_beat_on=true;
+    const unsigned cmd=vocal_command;
+    for(unsigned i=0;i<sizeof views/sizeof *views;i++){
+        page=views[i];seq_layer=i==1?1:0;lab_tab=LAB_GROUPS;
+        stage_enabled=false;advanced_detail=page==PAGE_ADVANCED;advanced_row=ADV_SAMPLER;
+        vocal_focus=i==6 || page==PAGE_VOCAL_SEQ;sample_focus=i==7 || page==PAGE_ADVANCED;
+        selected_layer=i==4?0:i==5?1:2;
+        arp_target=ARP_SYNTH;arp_on=page==PAGE_PERF;
+        drum_mutes=5;
+        panel_set_layers(pair|GROOVE_PLUCK);
+        assert(panel_key(25) && mdma_session_muted && !qa_ready_mask && !groove_enabled);
+        assert(drum_mutes==5 && arp_on==(page==PAGE_PERF));
+        assert(vocal_beat_on && vocal_command==cmd && creative_state()==CREATIVE_LOOP);
+        assert(panel_key(25) && !mdma_session_muted && qa_ready_mask==(pair|GROOVE_PLUCK));
+        assert(drum_mutes==5 && arp_on==(page==PAGE_PERF));
+        for(unsigned mask=0;mask<=pair;mask++){
+            panel_set_layers(mask|GROOVE_PLUCK);
+            press(BTN_PLAY);
+            assert(qa_ready_mask==(GROOVE_PLUCK|(mask?0:pair)));
+            press(BTN_PLAY);
+            assert(qa_ready_mask==(GROOVE_PLUCK|(mask?pair:0)));
+            assert(vocal_command==cmd && vocal_beat_on && creative_state()==CREATIVE_LOOP);
+        }
+    }
+    qa_source=1;qa_running=0;page=PAGE_HOME;sample_focus=false;vocal_focus=true;
+    panel_set_layers(GROOVE_DRUMS|GROOVE_PLUCK);
+    assert(panel_key(25) && mdma_session_muted);
+    press(BTN_PLAY);
+    assert(!qa_ready_mask && !groove_enabled);
+    assert(panel_key(25) && qa_ready_mask==GROOVE_PLUCK && !groove_enabled);
+    press(BTN_PLAY);
+    assert(qa_ready_mask==(pair|GROOVE_PLUCK) && !groove_enabled);
+    qa_running=1;press(BTN_PLAY);
+    assert(qa_ready_mask==GROOVE_PLUCK && groove_enabled==GROOVE_PLUCK);
+    qa_source=qa_running=0;
+    for(unsigned skin=0;skin<3;skin++){
+        panel_skin=skin;
+        for(unsigned muted=0;muted<2;muted++){
+            used=help=0;panel_home();
+            for(unsigned row=6;row<8;row++){
+                bool present=false;
+                for(unsigned j=0;j<used;j++)if(runs[j].x==128 && runs[j].y==list_y(row)+6){
+                    assert(!strcmp(labels[j],muted?"OFF":"ON"));
+                    present=true;
+                }
+                assert(present);
+            }
+            assert(panel_key(25));
+        }
+    }
+    puts("OP11 global across focus and editors; PLAY pair, external clock and session ON/OFF passed");
+}
+
+static void test_mix_menu_back_and_meters(void)
+{
+    for(unsigned skin=0;skin<3;skin++){
+        panel_skin=skin;page=PAGE_MIX;sample_focus=false;vocal_focus=true;
+        stage_enabled=false;knob_bank=BANK_MIX;mix_calibration=false;
+        const unsigned bpm=groove_edits[active_city].bpm;
+        press(BTN_SEL);
+        assert(page==PAGE_MIX_TOOLS && mix_tool==MIX_LEVELS);
+        for(unsigned item=0;item<MIX_TOOL_COUNT;item++){
+            assert(page==PAGE_MIX_TOOLS && mix_tool==item);
+            tap_key(BTN_OCT_UP);
+            if(item==MIX_LEVELS){
+                assert(page==PAGE_LAB && lab_tab==LAB_LIVE);
+                used=0;panel_lab();
+                for(unsigned i=0;i<LIST_COUNT;i++){
+                    const unsigned l=list_layer(i);
+                    const char *name=l<LAYER_COUNT?layer_label[l]:l==LAYER_COUNT+POST_VOCAL?"VOCAL":"SAMPLE";
+                    bool found=false;
+                    for(unsigned j=0;j<used;j++)found|=!strcmp(labels[j],name) && runs[j].x==12;
+                    assert(found);
+                }
+            }else if(item==MIX_SCOPE){
+                assert(page==PAGE_LAB && lab_tab==LAB_SCOPE);
+                assert(list_layer(scope_strip)==LAYER_COUNT+POST_VOCAL);
+                for(unsigned i=0;i<LIST_COUNT;i++){
+                    const unsigned l=list_layer(scope_strip);
+                    const char *name=l<LAYER_COUNT?layer_label[l]:l==LAYER_COUNT+POST_VOCAL?"VOCAL":"SAMPLE";
+                    bool full_mix=false,meter=false;
+                    used=0;panel_lab();
+                    for(unsigned j=0;j<used;j++){
+                        full_mix|=!strcmp(labels[j],"FULL MIX");
+                        meter|=!strcmp(labels[j],name) && runs[j].x==10;
+                    }
+                    assert(full_mix && meter);
+                    enc[ENC_SELECT]=1;panel_scan_knobs();
+                }
+            }else if(item==MIX_STUDIO){
+                assert(page==PAGE_LAB && lab_tab==LAB_STUDIO && studio_page==10);
+            }else if(item==MIX_TEST){
+                assert(page==PAGE_MIX && mix_calibration);
+                const unsigned city=active_city,layer=selected_layer,variant=layer_variation[city][layer];
+                enc[ENC_SELECT]=enc[ENC_ALGORITHM]=enc[ENC_PRESETS]=enc[ENC_KNOB1]=1;
+                panel_scan_knobs();
+                assert(knob_total[0]==1 && active_city==city && selected_layer==layer &&
+                       layer_variation[city][layer]==variant && vocal_focus);
+            }else assert(page==PAGE_MIX_TOOLS);
+            if(item<=MIX_STUDIO || item==MIX_TEST)tap_key(BTN_OCT_DOWN);
+            assert(page==PAGE_MIX_TOOLS && mix_tool==item && vocal_focus && !mix_calibration);
+            enc[ENC_SELECT]=1;panel_scan_knobs();
+        }
+        tap_key(BTN_OCT_DOWN);
+        assert(page==PAGE_MIX && vocal_list() && groove_edits[active_city].bpm==bpm);
+    }
+    puts("All MIX.MENU entries, OCT- back, focus and eight SCOPE/LEVELS meters passed");
+}
+
 int main(void)
 {
     panel_defaults();groove_publish();
@@ -1347,6 +1458,8 @@ int main(void)
     test_contour_return();
     test_list_session_alignment();
     all_city_reset_factory_skin();
+    test_global_op11();
+    test_mix_menu_back_and_meters();
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;
 }

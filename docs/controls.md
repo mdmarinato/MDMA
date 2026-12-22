@@ -63,14 +63,14 @@ HOME cycles through **LIST → MAP → MIXER → LIST**. From another page, HOME
 | --- | --- |
 | Black keys 1–4, from the left | Select INTRO, GROOVE, TENSION or PEAK for the current city’s drum scene. The LED and LIST follow the key immediately. Playback takes the last selection at the next bar. ARP uses the same four choices. |
 | Black keys 5–10 | Toggle DRUMS, BASS, AMB, PLUCK, LEAD and SPARKS, in that order. In LIST, MAP and MIXER, the key also selects that layer. In EDIT, the selected layer stays in focus. ARP keeps the selected instrument. Drum SEQ uses these keys for lane mutes. |
-| Black key 11 | Silence the active layers. Press again to recall that combination. Layers with volume at zero stay silent. In drum SEQ this key mutes all lanes when none are muted and clears all mutes otherwise. In ARP it toggles the arpeggiator. |
+| Black key 11 | Mute or recall the mix, including Vocal and Sample, without changing the saved drum lane mutes. The action is the same in LIST, drum SEQ and ARP. Layers at zero volume stay silent. Use SEL to enable or disable ARP. |
 | White keys | Play the selected layer in the city's scale. In SCL they select the root note. In SEQ they edit steps except on AMB, where they play the drone. |
-| PLAY/STOP | On an instrument row, reverse the on/off state of DRUMS and BASS independently. If only DRUMS is on, it turns DRUMS off and BASS on. On SAMPLE with a clip, toggle playback. On VOCAL, toggle the voice in PUNCH or LOOP and the rhythm section in BEAT. |
+| PLAY/STOP | Stop both DRUMS and BASS if either is on. If both are off, start both, subject to their volumes and external clock. The selected row makes no difference. While OP11 is off, PLAY changes what will return when OP11 is pressed again. Use SEL to control Vocal or Sample. |
 | PRESETS | Choose a city. During playback **NEXT > city** shows the destination until the next bar, even if you change pages. Turn back to the active city to cancel. In GLO and SAVE the selection takes effect immediately. |
 | ALGORITHM | Cycle through eight variations of the selected layer on stage outside LFO or in SEQ. |
 | Hold EDIT and turn PRESETS | On stage, borrow the selected layer from another city. Hold EDIT briefly before turning. |
 | LFO / ENV | On stage, hold LFO to solo the selected layer or ENV to mute it. Release to return to the mix you had before holding the button. |
-| OCT- / OCT+ | In EDIT, the SOUND bank, ARP, ROUTES, ENVELOPE, TUNING, MUTES, SCOPE and SEQ, step through layers in LIST order. In SEQ release the step first. On other stage banks or in SCL, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in TOOLS → Tempo determines what happens on release. |
+| OCT- / OCT+ | In EDIT, the SOUND bank, ARP, ROUTES, ENVELOPE, TUNING, MUTES and SEQ, step through layers in LIST order. In SEQ release the step first. On other stage banks or in SCL, tap to change tempo by 1 BPM. Hold to sweep toward 60 or 240 BPM. BPM RELEASE in TOOLS → Tempo determines what happens on release. |
 | REC | In LIST, tap during playback to record or cancel a take. In MIXER, tap for mix A/B. |
 | ARP | Open [ARP](screens.md#arpeggiator) ready to play. Hold white keys. Release them to stop, or press ARP again to exit. |
 
@@ -86,11 +86,11 @@ On stage, press FX to cycle through the three banks in the current view. From SO
 
 In MIX and FX, a slow click moves one unit. Fast turns build up to ten units per click. Reversing direction or changing banks resets acceleration. EQ moves in 1 dB steps from −9 to +6 dB. To check the low end of BASS, hold LFO as you adjust LO, then release to hear it with the drums.
 
-**Check audio load.** Choose MIXER → SEL → ENCODER TEST → OCT+ to reset the peak timer and measure movement. REC returns to the mixer. [Processing under pressure](lab.md#processing-under-pressure)
+**Check audio load.** Choose MIXER → SEL → ENCODER TEST → OCT+ to reset the peak timer and measure movement. OCT− returns to MIX.MENU; REC or SEL returns directly to the mixer. [Processing under pressure](lab.md#processing-under-pressure)
 
 ## EDIT · tone controls
 
-In EDIT and ROUTES, OCT- and OCT+ cycle through **DRUMS → BASS → AMB → PLUCK → LEAD → SPARKS → VOCAL → SAMPLE**. In 1.2.3 each session row has a knob number, large value and bar with a zero mark for signed EQ. Session EDIT exposes Vocal pitch, speed, clarity and level or Sample level, tone and low/high EQ. EDIT + LFO opens the session amplitude routes. SELECT chooses A–D and K1–K4 change shape, phase, depth and rate. TUNING, MUTES and SCOPE keep the synth selection. The layer name appears beside the city unless a city change is queued. The selected slot, pitch class, mute group and tempo stay in place. Tuning affects all pitched layers, mute groups affect the drum lanes and Scope displays the full mix.
+In EDIT and ROUTES, OCT- and OCT+ cycle through **DRUMS → BASS → AMB → PLUCK → LEAD → SPARKS → VOCAL → SAMPLE**. In 1.2.3 each session row has a knob number, large value and bar with a zero mark for signed EQ. Session EDIT exposes Vocal pitch, speed, clarity and level or Sample level, tone and low/high EQ. EDIT + LFO opens the session amplitude routes. SELECT chooses A–D and K1–K4 change shape, phase, depth and rate. TUNING and MUTES keep the synth selection. The layer name appears beside the city unless a city change is queued. The selected slot, pitch class, mute group and tempo stay in place. Tuning affects all pitched layers, mute groups affect the drum lanes and Scope displays the full mix.
 
 Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previous view. Use OCT- or OCT+ to switch layers. Each knob adjusts one row. Turn SELECT to highlight a row and ALGORITHM to switch its mode. You can also hold EDIT and turn SELECT to switch layers.
 
@@ -103,9 +103,17 @@ Press EDIT + FX on stage to open the parameters. Tap EDIT to return to the previ
 | LEAD | CUTOFF | RESONANCE | GLIDE · slide between notes | GHOST RATE · ghost speed |
 | SPARKS | CUTOFF | RESONANCE | DECAY | SWEEP |
 
+### MIX.MENU
+
+From MIXER, press SEL. Choose a row with SELECT and open it with OCT+. Use OCT− to return from LEVELS, SCOPE, SPACE / FX or ENCODER TEST to the same row in MIX.MENU; OCT− again returns to MIXER. STORE and RECALL act in the menu without opening a page.
+
+- **LEVELS** lists the eight LIST strips in order. **SCOPE** shows the full-mix waveform, spectrum and stereo peaks. Turn SELECT to inspect the peak meter for one of the eight strips without soloing it or replacing the full-mix trace.
+- **SPACE / FX** opens the shared Space bank. In the dedicated Layer Mixer, Layer EQ and Layer FX pages, SELECT or ALGORITHM cycles all eight layers. This does not change PUNCH, LOOP or BEAT; set those on the corresponding LIST strip.
+- **STORE / RECALL A and B** hold mixer, EQ and FX settings for all eight strips in RAM, plus the instrument layers' on/off mask and the drum lane mutes. Does not copy captured audio, Vocal text, steps, modulation or playback modes. Power-off clears both slots.
+
 ## SEQ · steps and fills
 
-**Mute any drum.** Open SEQ on DRUMS. Tap black keys **5–10** for KICK, HAT, OPEN, CLAP, PERC and NOISE. Hold LFO and tap a key to isolate one lane. Release LFO and tap other keys to add them. Press black key 11 to mute the full kit or, if any lane is muted, restore all six lanes.
+**Mute any drum.** Open SEQ on DRUMS. Tap black keys **5–10** for KICK, HAT, OPEN, CLAP, PERC and NOISE. Hold LFO and tap a key to isolate one lane. Release LFO and tap other keys to add them. Black key 11 is the mix toggle and does not change those lane mutes.
 
 [Step rules, locks and the melodic sequencer](performance.md#edit-a-drum-step)
 
@@ -127,7 +135,7 @@ From LIST, press SEL to open SCALE. Turn the SELECT encoder or knob 1 to choose 
 
 ## GLO · global settings and city management
 
-The 14 panel buttons have a faint backlight. GLO brightens in Global, Advanced, MIDI Learn, System and Help. FX lights in Advanced FX and EQ. PLAY follows playback even when Drums and Bass are silent. The OCT lights follow the buttons while pressed. The raised keys keep separate scene and layer indicators.
+The 14 panel buttons have a faint backlight. GLO brightens in Global, Advanced, MIDI Learn, System and Help. FX lights in Advanced FX and EQ. PLAY lights while Drums or Bass is running. The OCT lights follow the buttons while pressed. The raised keys keep separate scene and layer indicators.
 
 Press GLO to open or close the page. Turn SELECT to scroll through Global settings. The struck-through city name is a scope cue, not a lock: PRESETS still changes the active city and its accent. Headings group the visible rows and take no extra turns. The side rail shows the visible section. The footer stays below the list. For settings, turn ALGORITHM or press OCT- or OCT+ to change the value. PRESETS selects a city. Global groups its 18 rows under Sync, Appearance, Device, City Actions, Recording, Screen Saver, Display and Startup, and Shortcuts. MIDI Learn opens the same assignments as Advanced → MIDI. Generate, Delete and Reset Cities stay here as explicit project actions. Reset Current City restores its controls, stops Vocal and clears the shared Sample clip. Other cities retain their own phrases, steps and edits. Reset All Cities restores the factory cities and clears the shared clip. Radio is a separate global input. **Factory Reset** is separate: choose GLO → Advanced → Maintenance → Factory Reset, press OCT+ to review and SEL to stop playback and wireless, erase user data and restart. OCT− cancels. This clears city records, internal return points, saved Wi-Fi and global preferences, and session clips, voices and images. It does not erase the firmware, stock settings or radio calibration. Back up projects first and keep power connected until restart. Unowned areas are never erased. An unrecognized main save or Wi-Fi area blocks the reset; unowned optional backup slots are preserved. A reset does not delete backups exported to a computer or browser favorites. Double-tap FX for **TOOLS**, ordered Tempo, Sound, Mixer, EQ, FX, Sampler and Meters. In Tempo, KNOB1 edits CITY BPM. KNOB2 selects BPM RELEASE: AUTO returns to the starting BPM after a tempo sweep; MANUAL keeps the tempo reached. KNOB3 sets SWING (0–40%). BPM RELEASE and SWING are global but have no duplicate controls in GLO. In **TOOLS → Sound**, SELECT chooses BASS MODE or LEAD MODE; ALGORITHM switches HOLD / ALIEN for the displayed city. KNOB1 and KNOB2 also edit those two modes directly. LAYER EDIT opens the selected instrument's existing editor. The modes are saved with the city; older global overrides are not copied over existing city settings.
 

@@ -39,10 +39,10 @@ static void panel_help(void)
         if(arp_target && arp_session_blocked){
             const char *reason=session_arp_block_reason(arp_target==ARP_SAMPLE);
             TIP("WHITE KEYS","BLOCKED");
-            TIP("SEL / BLACK 11",reason?reason:"ENABLE ARP");
+            TIP("SEL",reason?reason:"ENABLE ARP");
         }else{
             TIP("WHITE KEYS",arp_on?"HOLD A CHORD":"PLAY NOTES");
-            TIP("SEL / BLACK 11",arp_on?"PLAY DIRECT":"ENABLE ARP");
+            TIP("SEL",arp_on?"PLAY DIRECT":"ENABLE ARP");
         }
         TIP("KNOBS 1 / 2","ORDER / RATE");
         if(arp_target){
@@ -53,6 +53,7 @@ static void panel_help(void)
             TIP("KNOBS 3 / 4","OCTAVES / GATE");
             TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
         }
+        TIP("BLACK 11","ALL LAYERS ON / OFF");
         TIP("BLACK 5 TO 10","TOGGLE LAYERS");
         TIP("ALGORITHM","FILL LENGTH");
         TIP("REC","QUEUE / CANCEL FILL");
@@ -140,6 +141,7 @@ static void panel_help(void)
             TIP("KNOBS 1 TO 4","COUNT CLICKS");
             TIP("AUDIO MAX","PEAK BLOCK TIME");
             TIP("REC / SEL","BACK TO MIXER");
+            TIP("OCT-","BACK TO MIX MENU");
             break;
         }
         title=page==PAGE_STAGE?"MAP":page==PAGE_MIX?"MIXER":"LIST";
@@ -196,7 +198,7 @@ static void panel_help(void)
         TIP("REC / OCT-","BACK TO MIXER");
         TIP("STORE A / B","COPY MIX TO RAM");
         TIP("RECALL A / B","APPLY STORED MIX");
-        TIP("MIX","LEVELS, FX, EQ AND MUTES");
+        TIP("MIX","8 STRIPS: LEVELS, FX, EQ");
         TIP("POWER OFF","CLEARS BOTH MIXES");
         break;
     case PAGE_ADVANCED:
@@ -379,7 +381,7 @@ static void panel_help(void)
                 TIP("CURVE","RECOVERY SHAPE");
                 break;
             }
-            if(advanced_row!=ADV_DYNAMICS)TIP("SELECT","CHOOSE 1 OF 8 LAYERS");
+            TIP(advanced_row==ADV_VISUAL?"SELECT":"SELECT / ALGO","CHOOSE 1 OF 8 LAYERS");
             if(advanced_row==ADV_FX){
                 if(sample_fx_return)TIP("FX / OCT-","BACK TO SAMPLE");
                 TIP("REC","STORE FX FOR SCENE");
@@ -455,7 +457,8 @@ static void panel_help(void)
         break;
     case PAGE_LAB:
         title=lab_names[lab_tab];
-        if(lab_uses_layer())TIP("OCT- OCT+","CHANGE LAYER");
+        if(tool_return==PAGE_MIX_TOOLS)TIP("OCT-","BACK TO MIX MENU");
+        else if(lab_uses_layer() && lab_tab!=LAB_SCOPE)TIP("OCT- OCT+","CHANGE LAYER");
         if(lab_tab==LAB_MATRIX){
             TIP("SELECT KNOB","CHOOSE SLOT");
             if(editor_post){
@@ -508,6 +511,7 @@ static void panel_help(void)
             TIP("GLO","GO BACK");
             break;
         }else{
+            TIP("SELECT","CHOOSE STRIP METER");
             TIP("TRACE","FULL MIX WAVEFORM");
             TIP("BARS","FREQUENCY SPECTRUM");
             TIP("LEFT / RIGHT","PEAK LEVELS");

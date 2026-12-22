@@ -5,6 +5,8 @@
 - Vocal and Sample EDIT show four numbered knobs, values and bars. ARP K4 controls gate from 5% to 95%. Direct hits retain their natural duration.
 - Capture separates format (SELECT) and style (ALGORITHM). FX opened from Sample returns with FX or OCT−.
 - SEQ navigation continues through Vocal and Sample. Dynamics identifies the shared ducking effect.
+- OP11 toggles the mix from LIST, SEQ and ARP without overwriting drum lane mutes. PLAY/STOP controls Drums and Bass as a pair. Vocal and Sample display ON/OFF in LIST.
+- MIX.MENU uses OCT− to return to the same row. LEVELS, the Scope strip meter and Mix A/B cover all eight strips. Layer Mixer, EQ and FX can use ALGORITHM to select a strip without changing playback modes.
 
 ## 1.2.0 · Session layers and live arpeggiation
 

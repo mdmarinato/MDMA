@@ -389,10 +389,9 @@ static void panel_advanced(void)
         unsigned n=panel_text_length(scene);
         memcpy(hint,scene,n);
         memcpy(hint+n,suffix,panel_text_length(suffix)+1);
-        panel_hint(hint,accent);
+        panel_hint_lines("SELECT / ALGORITHM LAYER",hint,accent);
         return;
     }
-    const bool can_change_mode=advanced_row!=ADV_VISUAL &&
-        (router_extra==2 || (router_extra==1 && creative_ready() && !creative_bar()));
-    panel_hint(layer?(can_change_mode?"SELECT LAYER  ALGORITHM MODE  OCT-":"SELECT LAYER  PRESETS CITY  OCT-"):"KNOBS 1 TO 4  OCT- BACK",PANEL_OFF);
+    panel_hint(layer?(advanced_row==ADV_VISUAL?"SELECT LAYER  PRESETS CITY  OCT-":
+        "SELECT / ALGORITHM LAYER  OCT-"):"KNOBS 1 TO 4  OCT- BACK",PANEL_OFF);
 }

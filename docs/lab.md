@@ -21,7 +21,7 @@ Use 100 MHz for interactive play. For physical checks, see the [FM-1 checklist](
 | --- | --- | --- |
 | ![Four drum mute groups](screens/prisma-groups.png) | ![Live stereo meters and spectrum](screens/prisma-scope.png) | ![Firmware and device diagnostics](screens/prisma-system.png) |
 
-**Jump to a tool.** From any of the seven tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. Use OCT- and OCT+ to change the selected layer in ROUTES, ENVELOPE, TUNING, MUTES and SCOPE. PRESETS also works. Changing the layer leaves the tempo and tool selection intact. The header identifies the layer you will play. Tuning still applies across pitched layers, Mutes controls drum lanes and Scope shows the full mix.
+**Jump to a tool.** From any of the seven tools, hold REC for 350 ms. Turn SELECT and release REC to enter the highlighted tool. Use OCT- and OCT+ to change the selected layer in ROUTES, ENVELOPE, TUNING and MUTES. PRESETS also works. Changing the layer leaves the tempo and tool selection intact. The header identifies the layer you will play. Tuning still applies across pitched layers, Mutes controls drum lanes and Scope shows the full mix.
 
 ## Modulation and tuning
 
@@ -50,7 +50,7 @@ In TUNING, SELECT chooses one of twelve pitch classes and knob 1 adjusts it by u
 
 ## Scope and diagnostics
 
-SCOPE takes a 512-frame mono average before the device master control. The audio service publishes a complete snapshot, then stops writing until the panel consumes it. The panel draws 216 samples from a rising zero crossing when available. Twelve triangular-window Goertzel measurements cover selected frequencies from 86 Hz to 11.6 kHz. L and R show the individual channel peaks. These are relative digital indicators. Opposite-polarity channels can cancel in the trace.
+SCOPE takes a 512-frame mono average before the device master control. The audio service publishes a complete snapshot, then stops writing until the panel consumes it. The panel draws 216 samples from a rising zero crossing when available. Twelve triangular-window Goertzel measurements cover selected frequencies from 86 Hz to 11.6 kHz. L and R show the individual channel peaks. SELECT cycles a separate meter through the eight LIST strips, including Vocal and Sample, without changing the mix or the trace. These are relative digital indicators. Opposite-polarity channels can cancel in the trace.
 
 Open **GLO → SYSTEM → OCT+**. Press GLO to return. Press **SEL** to start a new audio measurement. The timer continues on other pages. Opening encoder calibration in MIXER also restarts the measurement.
 

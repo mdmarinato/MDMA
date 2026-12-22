@@ -169,7 +169,7 @@ static void reader_begin(const char *title)
             reader_word("Vocal");
             reader_word(vocal_text);reader_word(vocal_modes[vocal_mode]);
             const bool on=vocal_mode==VOCAL_BEAT?vocal_beat_on:vocal_active==SAY_TEXT;
-            reader_word(mdma_session_muted || !post_controls[POST_VOCAL].mix[MIX_VOL]?"Muted":on?"On":"Off");
+            reader_word(!mdma_session_muted && post_controls[POST_VOCAL].mix[MIX_VOL] && on?"On":"Off");
             reader_session_bank();
         }
         return;
@@ -191,7 +191,7 @@ static void reader_begin(const char *title)
             return;
         }
         reader_word(sample_playback_label());
-        reader_word(mdma_session_muted || !post_controls[POST_SAMPLE].mix[MIX_VOL]?"Muted":
+        reader_word(!mdma_session_muted && post_controls[POST_SAMPLE].mix[MIX_VOL] &&
             creative_playing(creative_state())?"On":"Off");
         reader_session_bank();
         if(panel_event)reader_word(panel_event);

@@ -434,7 +434,7 @@ int main(void){
     page=PAGE_SEQ;seq_layer=0;
     groove_encode(saved);
     for(unsigned mask=0;mask<64;mask++){
-        if(drum_mutes)panel_key(25);
+        for(unsigned lane=0;lane<6;lane++)if(drum_mutes&(1u<<lane))panel_key(mute_keys[lane]);
         assert(!drum_mutes);
         memset(drum_pool,0,sizeof drum_pool);drum_live=0;
         for(unsigned lane=0;lane<6;lane++){
@@ -450,11 +450,12 @@ int main(void){
     panel_key(22);assert(drum_mutes==23);
     drum_hit(5,0,706,900);assert(drum_live);
     panel_key(22);drum_mute_tails();drum_sample_run(false);assert(!drum_live);
-    panel_key(25);assert(!drum_mutes);
-    panel_key(25);assert(drum_mutes==63);
-    panel_key(25);assert(!drum_mutes);
+    const unsigned muted_lanes=drum_mutes;
+    panel_set_layers(GROOVE_DRUMS);
+    panel_key(25);assert(mdma_session_muted && drum_mutes==muted_lanes && !qa_ready_mask);
+    panel_key(25);assert(!mdma_session_muted && drum_mutes==muted_lanes && qa_ready_mask==GROOVE_DRUMS);
     uint8_t after[GROOVE_RECORD];groove_encode(after);assert(!memcmp(saved,after,sizeof after));
-    puts("64 drum mute combinations, solo, restore all, delayed hit cancellation and unchanged save passed");
+    puts("64 drum mute combinations, solo, OP11 preserves lanes, delayed hit cancellation and unchanged save passed");
     /* Every page renders with the stubbed canvas. */
     for(page=PAGE_HOME;page<=PAGE_MIX;++page){panel_notice=0;panel_dirty=true;panel_render();}
     puts("panel: ARP, EDIT layer walk, solo/mute hold, knob feel, SAVE scope, SEQ step edit OK");

@@ -2,6 +2,7 @@
 /* All performance gestures are session-only. Neither skin owns input state. */
 typedef struct {
     uint8_t mix[6][4],fx[6][4],eq[6][4];
+    PostControls session[POST_COUNT];
     unsigned layers,mutes;
     bool ready;
 } MixSnapshot;
@@ -53,14 +54,18 @@ static void mix_snapshot(unsigned slot,bool recall)
         memcpy(s->mix,panel_mix[active_city],sizeof s->mix);
         memcpy(s->fx,panel_fx[active_city],sizeof s->fx);
         memcpy(s->eq,panel_eq[active_city],sizeof s->eq);
-        s->layers=qa_ready_mask;s->mutes=drum_mutes;s->ready=true;
+        memcpy(s->session,post_controls,sizeof s->session);
+        s->layers=panel_recall_layers();s->mutes=drum_mutes;s->ready=true;
         panel_feedback(slot?"MIX B STORED":"MIX A STORED");
     }else if(s->ready){
         memcpy(panel_mix[active_city],s->mix,sizeof s->mix);
         memcpy(panel_fx[active_city],s->fx,sizeof s->fx);
         memcpy(panel_eq[active_city],s->eq,sizeof s->eq);
+        memcpy(post_controls,s->session,sizeof s->session);
         drum_mutes=s->mutes;
-        panel_publish();panel_set_layers(s->layers);
+        panel_publish();
+        if(all_layers_break && mdma_session_muted)panel_edit_live_layers(s->layers);
+        else panel_set_layers(s->layers);
         panel_feedback(slot?"MIX B RECALLED":"MIX A RECALLED");
     }else panel_feedback(slot?"MIX B IS EMPTY":"MIX A IS EMPTY");
 }

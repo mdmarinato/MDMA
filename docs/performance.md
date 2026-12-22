@@ -20,7 +20,7 @@ Start DRUMS in LIST with black key 5. Tap **SEQ** and select **DRUMS** with knob
 
 - Tap a lane to mute or unmute it. The LED is lit for an audible lane. An X marks a mute.
 - Hold **LFO**, tap one lane, then release LFO to keep only that lane. Tap any other lanes to add them. For example, solo CLAP and add PERC and NOISE.
-- Key 11 mutes the whole kit when all lanes are audible. If any lane is muted, it restores all six. The DRUMS layer has its own on/off switch in LIST.
+- Key 11 mutes or recalls the mix, including Vocal and Sample, without changing the six drum mutes. The DRUMS layer has its own on/off switch in LIST.
 - Mutes apply to fills, delayed hits, repeats and manual hits. The extra shaker follows HAT. Reverb and delay already in the returns can decay after a mute.
 - Mutes follow you across pages and cities. With [mute groups](lab.md#live-edits), an assigned mute group recalls the scene mask at the bar boundary. They leave every step in place.
 
