@@ -4,6 +4,10 @@
 
 A integração incorpora a Revisão 2 do PR #41. Preserve a RC9 como referência direta. RC8 e RC5 são controles históricos. Não marque as provas físicas como concluídas a partir dos resultados de software.
 
+## Control correction · 1.2.0 (staged, not published)
+
+Public base: main `a481d366`, release v1.0.0. Work on `fix/latest-controls-1.2.0`; preserve PR #41, historical downloads and the current release manifest. The new checkpoint is [1.2.0 control correction](docs/rc/1.2.0.md). Validate the exact package before promotion; do not infer physical results from host or emulator checks.
+
 ## Prompt de retomada
 
 > Confira a main, a tag publicada e o SHA-256 do download. Preserve o trabalho local e abra uma branch por correção. Use fm1-cycle e fm1-qualification. Reproduza o gesto mínimo antes de alterar o código. Teste primeiro com a imagem imediatamente anterior e separe comparações históricas. Verifique PLAY, seis camadas, Vocal, Sample, Reader e LINK. Registre host, emulador e aparelho em linhas distintas. Antes de testar com hardware, confirme a autorização, faça backup e reduza o volume. Priorize T09 e T10. Atualize documentação, manifestos e testes sem alterar versões históricas.

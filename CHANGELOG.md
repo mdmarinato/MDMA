@@ -1,5 +1,12 @@
 # Release history
 
+## 1.2.0 · Control correction (unreleased)
+
+- ENV and LFO retain the previously selected knob bank rather than returning to each other.
+- A single EDIT tap opens the focused Vocal or Sample editor. FX + SELECT retains direct access to SOUND. ARP opens for inspection but prevents unsupported playback.
+- LIST shows one plain playback-mode label per session strip and distinguishes EMPTY, MUTE, ON and OFF without changing the audio engine.
+- [Validation checkpoint](docs/rc/1.2.0.md). Physical FM-1 checks and publication are pending.
+
 ## 1.0.0 · FM-1
 
 - [Install and verify](docs/install.md) the numbered build. Keep a backup of your original cities.
