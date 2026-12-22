@@ -1,11 +1,13 @@
 # MDMA 1.0.0
 
+The original GitHub Release was removed. The firmware and companion downloads below are pinned to the preserved source commit; their bytes match the previously recorded hashes. The repository checksum uses a path relative to the repository root.
+
 Performance firmware for the M-VAVE FM-1. Back up your cities before updating. Start at low volume. PLAY can start the drums even when SAMPLE is empty.
 
 ## Install
 
-- [Download mdma-1.0.0.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/mdma-1.0.0.fwsc) · [Firmware SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/SHA256SUMS) · [USB installation and recovery](https://github.com/mdmarinato/MDMA/blob/v1.0.0/docs/install.md)
-- [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-City-Designer-1.0.0.html) · [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-Live-Visual-1.0.0.html)
+- [Download mdma-1.0.0.fwsc](https://raw.githubusercontent.com/mdmarinato/MDMA/38ae234bf6821da7e5c70ee6ff15eb1979aafdad/downloads/v1.0.0/mdma-1.0.0.fwsc) · [Firmware SHA-256](SHA256SUMS) · [USB installation and recovery](https://github.com/mdmarinato/MDMA/blob/v1.0.0/docs/install.md)
+- [City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/38ae234bf6821da7e5c70ee6ff15eb1979aafdad/docs/backup.html) · [Live Visual](https://raw.githubusercontent.com/mdmarinato/MDMA/38ae234bf6821da7e5c70ee6ff15eb1979aafdad/docs/live.html)
 
 ## Play
 

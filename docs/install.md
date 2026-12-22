@@ -41,13 +41,13 @@ A key press or encoder turn skips the startup animation. Follow the [device chec
 
 For an earlier MDMA version, use the firmware, checksum, City Designer and instructions from the same release. Keep any new export separate. Restore the original version-compatible JSON only after checking [step memory and migration](production.md#step-memory-and-migration). A main restore replaces the main set and leaves CITY BACKUP separate. For older MGR6 targets, follow the [two-restore procedure](production.md#city-cycles) before downgrading. Stop if verification fails and preserve readable data.
 
-- [1.2.0 release](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.0) · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/mdma-1.2.0.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/SHA256SUMS)
-- [1.0.0 release](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0) · [Installation guide](https://github.com/mdmarinato/MDMA/blob/v1.0.0/docs/install.md)
-- [0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS)
-- [0.8.5 archive](https://github.com/mdmarinato/MDMA/releases/tag/v0.8.5) · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/mdma-0.8.5.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.8.5/SHA256SUMS)
+- [1.2.0 archived firmware and companions](../downloads/v1.2.0/README.md) · [Source tag](https://github.com/mdmarinato/MDMA/tree/v1.2.0)
+- [1.0.0 archived firmware and companions](../downloads/v1.0.0/README.md) · [Source tag](https://github.com/mdmarinato/MDMA/tree/v1.0.0)
+- [0.9.9 Beta source tag](https://github.com/mdmarinato/MDMA/tree/v0.9.9) · [Recorded firmware digest](https://raw.githubusercontent.com/mdmarinato/MDMA/631b4bc4e947cc3ea88745d1c241439ee144cd0a/firmware/preview.sha256). The Release firmware asset was removed; the tagged source does not contain matching firmware bytes.
+- [0.8.5 archived firmware and City Designer](../downloads/v0.8.5/README.md) · [Source tag](https://github.com/mdmarinato/MDMA/tree/v0.8.5)
 - [0.5.7 archive](../downloads/v0.5.7/README.md) · [Controls](https://github.com/mdmarinato/MDMA/blob/v0.5.7/docs/controls.md)
 
-The [1.2.3 archive](../downloads/v1.2.3/README.md) is a historical Git mirror. Its GitHub Release was removed; use the published 1.2.0 release for a near-version rollback if your backup is compatible.
+The [1.2.3 archive](../downloads/v1.2.3/README.md) is a historical Git mirror. Its GitHub Release was removed; use the verified 1.2.0 Git archive for a near-version rollback if your backup is compatible.
 
 Dinghy documents a USB rescue mode. Hold **OCT−** while turning on the FM-1 to enter it. Then select the official M-VAVE firmware package for your device in the updater. Returning to stock V16 and compatibility with stock V15 and V16 still need to be checked on a physical FM-1. [Dinghy recovery reference](https://github.com/zvenson/dinghy/tree/ea1b6bf5973b11f9b4b806d08155602aaa0b505e)
 

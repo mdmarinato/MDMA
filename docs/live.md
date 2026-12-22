@@ -1,8 +1,8 @@
 # MDMA Live · record an FM-1 performance
 
-[Download MDMA-Live-Visual-1.0.0.html](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-Live-Visual-1.0.0.html) · [MDMA 1.0.0 firmware](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
+[Download MDMA-Live-Visual-1.2.5.html](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-Live-Visual-1.2.5.html) · [MDMA 1.2.5 firmware](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
 
-On MDMA 0.9.9 Beta, use the [matching Live Visual companion](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-Live-Visual-0.9.9.html) and [beta firmware](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9).
+If you already have MDMA 0.9.9 Beta, the [matching Live Visual companion from the tagged source](https://raw.githubusercontent.com/mdmarinato/MDMA/631b4bc4e947cc3ea88745d1c241439ee144cd0a/docs/live.html) remains available. The [beta source tag](https://github.com/mdmarinato/MDMA/tree/v0.9.9) is preserved; the old Release firmware asset is no longer available.
 
 Record the instrument's display and optional USB audio together. Download timestamped MIDI, Reader announcements and markers to line up edits after the set. All recording and processing run locally in the browser.
 

@@ -1,6 +1,8 @@
 # FM-1 visual guide · MDMA 1.0.0
 
-[1.0.0](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-City-Designer-1.0.0.html) · [Verification](qualification.md)
+Historical 1.0.0 visual guide; the native captures represent their own firmware version, not a new 1.2.5 capture.
+
+[Current release · MDMA 1.2.5](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [Changes](../CHANGELOG.md) · [Current City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html) · [Verification](qualification.md)
 
 [Skin controls](skins.md) · [Vocal and sample controls](creative-tools.md) · [Advanced](advanced.md)
 

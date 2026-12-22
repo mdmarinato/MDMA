@@ -39,7 +39,7 @@ Public base: main `a481d366`, release v1.0.0. Work on `fix/latest-controls-1.2.0
 
 ## O que já foi comprovado
 
-[Base pública v0.9.9](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) em `631b4bc` · [manifesto da beta](firmware/history/preview.sha256) · [manifesto de desenvolvimento](firmware/history/development.sha256). O nome do arquivo se repete entre builds. Identifique cada imagem pelo SHA-256 completo.
+[Base pública v0.9.9](https://github.com/mdmarinato/MDMA/tree/v0.9.9) em `631b4bc` · [manifesto da beta](firmware/history/preview.sha256) · [manifesto de desenvolvimento](firmware/history/development.sha256). O nome do arquivo se repete entre builds. Identifique cada imagem pelo SHA-256 completo.
 
 | Marcos da branch | Resultado e fonte |
 | --- | --- |
@@ -117,4 +117,4 @@ Use `ABERTO`, `EM_CURSO`, `FALHOU`, `BLOQUEADO`, `ADIADO` ou `PASSOU`. Para muda
 
 Uma correção reabre os testes afetados. O encerramento de software exige uma passagem independente na última imagem sem novo ajuste acionável, ocorrências reproduzidas retestadas e cobertura registrada. Lacunas físicas, ausência de revisor independente ou bloqueios críticos mantêm a qualificação parcial. Não rode o mesmo cenário sem uma hipótese nova. Se só restarem bloqueios, documente o dado que falta e o primeiro comando ou gesto para continuar.
 
-A aprovação de uma versão exige decisão do mantenedor. Ideias além da fila, como transferência de ritmos e favoritos ao vivo, ficam no [roadmap](docs/roadmap.md) até decisão de escopo. [Beta e downloads](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [Qualificação anterior](docs/qualification.md) · [Histórico anterior à beta](https://github.com/mdmarinato/MDMA/blob/0ac273aa611834583e79543ea0084f6d6ee7b25f/RETOMADA.md).
+A aprovação de uma versão exige decisão do mantenedor. Ideias além da fila, como transferência de ritmos e favoritos ao vivo, ficam no [roadmap](docs/roadmap.md) até decisão de escopo. [Tag histórica da beta](https://github.com/mdmarinato/MDMA/tree/v0.9.9) · [Downloads atuais](downloads/README.md) · [Qualificação anterior](docs/qualification.md) · [Histórico anterior à beta](https://github.com/mdmarinato/MDMA/blob/0ac273aa611834583e79543ea0084f6d6ee7b25f/RETOMADA.md).

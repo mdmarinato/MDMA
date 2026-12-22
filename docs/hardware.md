@@ -43,7 +43,7 @@ Operator approved for release. Use this checklist for repeat testing. [Verify th
 
 ## Wireless and performance
 
-[Archived beta checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
+[Tagged beta hardware notes](https://github.com/mdmarinato/MDMA/blob/631b4bc4e947cc3ea88745d1c241439ee144cd0a/docs/hardware.md)
 
 Use [the matching firmware digest](../firmware/release.sha256), a [backup](backup.md) and a copy of a set. Start with the [instrument review](release-review.md). Record the hardware revision, firmware digest and any failure. Remove personal data from reports.
 
@@ -57,7 +57,7 @@ A full pass on the numbered package is still unconfirmed. See the [software chec
 - [ ] Open [Radio](advanced.md#radio) while the login is active. Verify it shows the same session. Test the help buttons, station changes from the FM-1 and USB capture. Check ENV shutdown, wrong code rejection, reconnection, silence after stopping, and recovery from a dropped connection.
 - [ ] Tap GLO once for Global, twice quickly for Advanced and hold for Help. Check dim button lighting in a dark room, brighter active controls, OCT presses, FX and EQ, PLAY with only one melodic layer, scene and layer keys in all three skins.
 - [ ] Select Bass in Mixer and open FX and EQ. Check LAYER BASS in the list and BASS + MIX for Meters. Change the layer in Meters, return to Mixer and check the new selection.
-- [ ] Double-tap FX from LIST and confirm Mixer, FX, EQ, Sampler, Sound, Tempo and Meters are in TOOLS. Verify short FX, held FX, GLO+FX and Sample/Vocal shortcuts still work. Confirm the city name has a strike in GLO and global Advanced pages, but not in TOOLS. Check that HOLD / ALIEN in TOOLS → Sound and CITY BPM affect only the active city and that BPM Release and Swing apply across cities and are edited only in TOOLS → Tempo.
+- [ ] Double-tap FX from LIST and confirm Mixer, FX, EQ, Sampler, Sound, Tempo and Meters are in TOOLS. Verify short FX, held FX, GLO+FX and Sample/Vocal shortcuts still work. Confirm the city name has a strike in GLO and global Advanced pages, but not in TOOLS. Check that HOLD / ALIEN in TOOLS → Sound affect only the active city, and that BPM Release, City BPM and Swing are all independent by city and edited only in TOOLS → Tempo.
 - [ ] Check the session Bluetooth list and 60-second timeout. Confirm that an active connection ends pairing and a power cycle clears the list.
 - [ ] Confirm the [package checksum and device ID](install.md). Boot normally. Check all three skins in GLO → Skin. Confirm that holding REC in LIST does not change the skin or start a take.
 - [ ] In LIST, MAP and MIXER, tap ENV with a free route and again with an active route. Verify the ENV label and unchanged sound. Hold ENV to mute, release and check the previous mix.
