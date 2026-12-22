@@ -1,8 +1,8 @@
 # MDMA Live · record an FM-1 performance
 
-[Download MDMA-Live-Visual-0.9.9.html](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-Live-Visual-0.9.9.html) · [FM-1 firmware](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
+[Download MDMA-Live-Visual-1.0.0.html](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/MDMA-Live-Visual-1.0.0.html) · [MDMA 1.0.0 firmware](https://github.com/mdmarinato/MDMA/releases/tag/v1.0.0) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
 
-Use the matching beta companion for 0.9.9 telemetry.
+On MDMA 0.9.9 Beta, use the [matching Live Visual companion](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/MDMA-Live-Visual-0.9.9.html) and [beta firmware](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9).
 
 Record the instrument's display and optional USB audio together. Download timestamped MIDI, Reader announcements and markers to line up edits after the set. All recording and processing run locally in the browser.
 
@@ -36,7 +36,7 @@ Click **Record**. Keep the tab visible. Press **M** or click **Add marker** duri
 
 The `ms` column measures browser receipt time, with no compensation for USB or audio latency. For `CC`, `a` is the controller and `b` its value. For note events, they hold note number and velocity. Channels are numbered 1–16. A `marker` is a manual cue. A `frame` identifies a display update. Reader descriptions and continuation chunks are in `detail`.
 
-**Rebuild the MAP later.** The 0.9.9 firmware and matching Live Visual save a full MAP state at the start of a take, then send changes in city, scene, tempo, layer state, positions and mix/FX values. The JSON `map` object lists fields and layers in their playback order. Start with the full `values` array; each delta contains pairs of field indices and new values. On a later full record, replace your state. Coordinates ending in `Half` represent two pixels per unit; low/high pairs mean `low + 128 × high`. Flags mark running, moving MAP and static view. A sensitive Bluetooth, Wi-Fi or Radio page interrupts capture of MAP values until it is left; the next packet is a fresh snapshot. Video, audio and the event log remain separate. Older firmware still records video and normal events without a MAP track.
+**Rebuild the MAP later.** MDMA 1.0.0 and 0.9.9 Beta, each with its matching Live Visual companion, save a full MAP state at the start of a take, then send changes in city, scene, tempo, layer state, positions and mix/FX values. The JSON `map` object lists fields and layers in their playback order. Start with the full `values` array; each delta contains pairs of field indices and new values. On a later full record, replace your state. Coordinates ending in `Half` represent two pixels per unit; low/high pairs mean `low + 128 × high`. Flags mark running, moving MAP and static view. A sensitive Bluetooth, Wi-Fi or Radio page interrupts capture of MAP values until it is left; the next packet is a fresh snapshot. Video, audio and the event log remain separate. Older firmware still records video and normal events without a MAP track.
 
 **Align a take.** Use device sample indices at 44,100 Hz for timing differences between MAP changes; they wrap at 32 bits. The separate `ms` field is browser receipt time, useful as a rough anchor, not sample-accurate audio sync. When you select an audio input, the first second can suggest a transient after quiet. An exported `syncCue.ms` is a suggestion, not an applied offset. Leave a little silence, play one short hit near the start, and repeat near the end if audio was recorded separately. Match those hits by ear or by waveform to check the starting offset and drift.
 
