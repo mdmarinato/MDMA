@@ -1,43 +1,50 @@
-# MDMA for M-VAVE FM-1
+# MDMA — Performance Firmware for M-VAVE FM-1
 
-**[Download 1.2.5](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/mdma-1.2.5.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/SHA256SUMS) · [Install and recover](docs/install.md)
+**[Download firmware 1.2.5](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/mdma-1.2.5.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [Install and recovery](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/SHA256SUMS)
 
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/mdmarinato/MDMA?label=version)](https://github.com/mdmarinato/MDMA/releases/latest)
-[![Project license, GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
-[![Firmware download](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/live.yml)
+[![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-Build grooves with six instruments, a synthesized voice and a sampler on the FM-1.
+Performance firmware for the FM-1 with built-in Wi-Fi, Bluetooth audio, live radio, sampling, and FM Reader and Big Screen accessibility.
+
+## Features
+
+- Six instrument layers, synthesized voice, sampler, sequencer and performance tools.
+- Wi-Fi audio streaming, Bluetooth audio, USB audio and MIDI connectivity.
+- City Designer, synchronized live visuals and project management.
+- FM-1 Reader screen-reader support and Big Screen display mirroring.
+- Multiple skins, advanced audio routing, effects and visualizers.
 
 ## First groove
 
-[Back up your cities](docs/backup.md) before updating; keep the original JSON for [rollback](docs/production.md#step-memory-and-migration). Start at low volume. Press **HOME** for LIST, choose a city with **PRESETS**, then **PLAY/STOP** to start. Turn **SELECT** to pick a layer and hold **GLO** for help.
+Back up your cities before updating. Keep the original JSON available for recovery. Start at low volume, press **HOME** for LIST, choose a city with **PRESETS**, then press **PLAY/STOP**. Turn **SELECT** to choose a layer and hold **GLO** for contextual help.
 
 ## Guides
 
-| I want to… | Go to |
+| Task | Documentation |
 | --- | --- |
-| Play or shape a sound | [Controls](docs/controls.md) · [Live performance](docs/performance.md) · [Sample, Vocal and Scenes](docs/creative-tools.md) · [Skins](docs/skins.md) |
-| Connect audio or MIDI | [Wi-Fi Radio](docs/advanced.md#radio) · [Bluetooth and USB](docs/advanced.md#connecting-external-audio) · [MIDI Monitor](docs/midi-monitor.md) |
-| Hear the controls | [Set up FM-1 Reader](docs/accessibility.md#listen-with-fm-1-reader) · [Big Screen](docs/accessibility.md#enlarge-the-display) · [Archived Portuguese tutorial](docs/leitor-pt-BR.md) |
-| Verify or roll back | [Firmware checksum](downloads/v1.2.5/SHA256SUMS) · [FM-1 checklist](docs/hardware.md) · [Software results](docs/qualification.md) · [Rollback instructions](docs/install.md#recovery) · [Version archive](downloads/README.md) |
+| Install, update or recover firmware | [Installation and recovery](docs/install.md) · [Hardware checklist](docs/hardware.md) |
+| Learn controls and perform | [Controls](docs/controls.md) · [Live performance](docs/performance.md) |
+| Create sounds and projects | [Sampling, Vocal and Scenes](docs/creative-tools.md) · [Skins](docs/skins.md) |
+| Connect audio, Bluetooth, Wi-Fi and MIDI | [Advanced connectivity](docs/advanced.md) · [MIDI Monitor](docs/midi-monitor.md) |
+| Use accessibility features | [FM-1 Reader and Big Screen](docs/accessibility.md) |
+| Verify firmware and compatibility | [Qualification report](docs/qualification.md) · [Checksums and archived builds](downloads/README.md) |
 
-## City Designer
+## Companion tools
 
-[City Designer 1.2.5](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html) · [Live Visual 1.2.5](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-Live-Visual-1.2.5.html) · [Live Visual guide](docs/live.md)
-
-## Advanced audio and accessibility
-
-[Advanced guide](docs/advanced.md) · [Vocal and Sample](docs/creative-tools.md) · [Archived interactive panel guide (Portuguese)](docs/ux/Guia-do-painel.html) · [All guides](docs/README.md)
+- [City Designer 1.2.5](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html)
+- [Live Visual 1.2.5](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-Live-Visual-1.2.5.html)
+- [Live Visual guide](docs/live.md)
 
 ## Development
 
-[Build and test](docs/build.md) · [Contribute](.github/CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
+[Build and test](docs/build.md) · [Architecture and roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md)
 
 ## Support and security
 
 [Discussions](https://github.com/mdmarinato/MDMA/discussions) · [Report a bug](https://github.com/mdmarinato/MDMA/issues/new?template=bug_report.md) · [Security and privacy](.github/SECURITY.md)
 
-## Attribution and use
+## Credits and license
 
-By [mdmarinato](https://github.com/mdmarinato), based on [Dinghy](https://github.com/zvenson/dinghy) · [GPL-3.0-only](LICENSE) · [Project credits](docs/licenses.md) · [Third-party notices](firmware/notices/README.md)
+By [mdmarinato](https://github.com/mdmarinato), based on [Dinghy](https://github.com/zvenson/dinghy). Licensed under [GPL-3.0-only](LICENSE). See [project credits](docs/licenses.md) and [third-party notices](firmware/notices/README.md).
