@@ -110,7 +110,14 @@ static void session_detail(void)
 {
     press(BTN_EDIT);press(BTN_FX);release(BTN_FX);release(BTN_EDIT);
 }
-static void spaced_sound_tap(void){fm1_ms+=EDIT_DOUBLE_MS+1;tap_key(BTN_EDIT);}
+static void choose_session_bank(unsigned bank)
+{
+    if(knob_bank==bank)return;
+    press(BTN_FX);
+    enc[ENC_SELECT]=(int)bank-(int)knob_bank;panel_scan_knobs();
+    release(BTN_FX);
+    assert(knob_bank==bank);
+}
 
 static void sample_layer(void)
 {
@@ -233,9 +240,9 @@ static void sample_layer(void)
     assert(!vocal_typing && !strcmp(vocal_text,"AB") && (vocal_command&3)==SAY_TEXT);
     session_detail();press(BTN_REC);press(BTN_OCT_DOWN);assert(!strcmp(vocal_text,"AB"));
     unsigned pitch=vocal_control[0];
-    knob_bank=BANK_MIX;spaced_sound_tap();assert(knob_bank==BANK_SOUND);
+    knob_bank=BANK_MIX;choose_session_bank(BANK_SOUND);assert(knob_bank==BANK_SOUND);
     enc[ENC_KNOB1]=1;panel_scan_knobs();assert(vocal_control[0]==pitch+1);
-    spaced_sound_tap();assert(knob_bank==BANK_MIX);
+    choose_session_bank(BANK_MIX);assert(knob_bank==BANK_MIX);
     vocal_mode=VOCAL_ONCE;vocal_steps=VOCAL_DEFAULT_STEPS;
     press(BTN_SEQ);assert(page==PAGE_VOCAL_SEQ);review();
     press(BTN_OCT_UP);assert(vocal_steps==VOCAL_DEFAULT_STEPS);
@@ -915,10 +922,10 @@ static void map_session_layers(void)
                 }
                 review();
             }
-            spaced_sound_tap();assert(knob_bank==BANK_SOUND && sample_list());
+            choose_session_bank(BANK_SOUND);assert(knob_bank==BANK_SOUND && sample_list());
             press(BTN_OCT_DOWN);assert(vocal_list() && knob_bank==BANK_SOUND);
             press(BTN_OCT_UP);assert(sample_list() && knob_bank==BANK_SOUND);
-            spaced_sound_tap();assert(knob_bank==BANK_MIX);
+            choose_session_bank(BANK_MIX);assert(knob_bank==BANK_MIX);
             enc[ENC_SELECT]=1;panel_scan_knobs();assert(list_selected(layer_order[0]));
             enc[ENC_SELECT]=-1;panel_scan_knobs();assert(sample_list());
             enc[ENC_SELECT]=-1;panel_scan_knobs();assert(vocal_list());
@@ -1065,7 +1072,10 @@ static void test_capture_transport(void)
     press(BTN_SEL);assert(page==PAGE_PERF && !arp_on);
     press(BTN_ARP);assert(sample_list());
     creative_mock_ready=false;
-    press(BTN_ARP);assert(sample_list() && !strcmp(panel_event,"CAPTURE A CHOP FIRST"));
+    press(BTN_ARP);assert(page==PAGE_PERF && !arp_on && arp_target==ARP_SAMPLE &&
+                          !strcmp(panel_event,"CAPTURE A CHOP FIRST"));
+    press(BTN_SEL);assert(!arp_on);
+    press(BTN_ARP);assert(sample_list());
     page=PAGE_GLO;global_row=GLO_FACTORY_RESET;global_confirmation=GLO_FACTORY_RESET+1;
     panel_buttons((1u<<BTN_PLAY)|(1u<<BTN_SEL),0);
     assert(global_confirmation==GLO_FACTORY_RESET+1);
@@ -1129,13 +1139,12 @@ static void test_session_navigation(void)
     enc[ENC_ALGORITHM]=1;panel_scan_knobs();
     assert(sample_capture_loop && sample_pattern.mode==SAMPLE_FREE &&
            sample_pattern.hits==0x8001 && creative_state()==CREATIVE_GRAIN);
-    press(BTN_EDIT);release(BTN_EDIT);
-    assert(page==PAGE_HOME && sample_list() && knob_bank==BANK_SOUND);
-    enc[ENC_KNOB2]=1;panel_scan_knobs();
-    fm1_ms+=50;tap_key(BTN_EDIT);
-    assert(sample_list() && knob_bank==BANK_MIX);
-    fm1_ms+=110;tap_key(BTN_EDIT);
-    assert(sample_editor() && sample_bank==SAMPLE_TRIM);
+    for(unsigned bank=0;bank<=BANK_LFO;bank++){
+        knob_bank=bank;tap_key(BTN_EDIT);
+        assert(sample_editor() && sample_bank==SAMPLE_TRIM);
+        press(BTN_HOME);assert(sample_list());
+    }
+    knob_bank=BANK_MIX;
     press(BTN_HOME);
     press(BTN_ENV);release(BTN_ENV);assert(sample_list() && knob_bank==BANK_ENV);
     const PostControls mix=post_controls[POST_SAMPLE];
@@ -1165,15 +1174,10 @@ static void test_session_navigation(void)
     assert(!vocal_typing && vocal_list());
     session_fx_state=SESSION_FX_IDLE;knob_bank=BANK_MIX;
     vocal_mode=VOCAL_LOOP;
-    const unsigned word=vocal_command;tap_key(BTN_EDIT);
-    enc[ENC_ALGORITHM]=1;panel_scan_knobs();assert(vocal_mode==VOCAL_BEAT && vocal_command!=word);
-    tap_key(BTN_EDIT);assert(!vocal_typing && vocal_list());
-    press(BTN_EDIT);enc[ENC_ALGORITHM]=1;panel_scan_knobs();release(BTN_EDIT);
-    assert(!vocal_typing && vocal_mode==VOCAL_BEAT && knob_bank==BANK_MIX);
-    fm1_ms+=EDIT_DOUBLE_MS+1;
-    press(BTN_EDIT);release(BTN_EDIT);assert(vocal_list() && !vocal_typing && knob_bank==BANK_SOUND);
-    fm1_ms+=110;press(BTN_EDIT);release(BTN_EDIT);assert(vocal_typing);
-    press(BTN_OCT_DOWN);assert(!vocal_typing);
+    for(unsigned bank=0;bank<=BANK_LFO;bank++){
+        knob_bank=bank;tap_key(BTN_EDIT);assert(vocal_typing);
+        press(BTN_OCT_DOWN);assert(!vocal_typing && vocal_list());
+    }
     press(BTN_EDIT);press(BTN_FX);release(BTN_FX);release(BTN_EDIT);assert(vocal_typing);
     press(BTN_OCT_DOWN);assert(!vocal_typing);
 }
