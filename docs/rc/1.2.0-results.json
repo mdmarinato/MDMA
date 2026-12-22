@@ -1,0 +1,274 @@
+{
+  "sha256": "6abe9b2229d69174d8b65bd77c84258da054e6116b1e0101dd43a691a74f8cf0",
+  "host": {
+    "full": "passed",
+    "quick": "27/27",
+    "panelHelpFrames": 10005,
+    "textCollisions": 0,
+    "asanLeakDetection": false
+  },
+  "emulatorBench": {
+    "firmware": "mdma-1.2.0.fwsc",
+    "sha256": "6abe9b2229d69174d8b65bd77c84258da054e6116b1e0101dd43a691a74f8cf0",
+    "emulator": {
+      "jit.js": "0ed468667f668f3c471038ce6ba5cb4ac10bff51cb05b3b459552210e5d531d1",
+      "fm1_web.wasm": "9e9a3fd6cc7ac157ae371cdde752e34dc2ed5d94426fb4bd9cd410f45b568538"
+    },
+    "seconds": 197.5,
+    "exitCodes": {
+      "lcd": 0,
+      "modes": 0,
+      "60-studio": 0,
+      "100-studio": 0,
+      "60-city": 0,
+      "100-city": 0,
+      "60-stress": 0,
+      "100-stress": 0,
+      "60-lab": 0,
+      "100-lab": 0,
+      "60-eq": 0,
+      "100-eq": 0,
+      "60-dry": 0,
+      "100-dry": 0,
+      "60-roll": 0,
+      "100-roll": 0,
+      "60-live": 0,
+      "100-live": 0,
+      "60-profile": 0,
+      "100-profile": 0,
+      "compare": 0,
+      "matrix": 0,
+      "migration": 0
+    },
+    "timing": {
+      "60-studio": {
+        "blocks": 2067,
+        "peakUs": 4813.041666666667,
+        "margin": 17.05,
+        "late": 0
+      },
+      "60-city": {
+        "blocks": 5512,
+        "peakUs": 4825.458333333333,
+        "margin": 16.84,
+        "late": 0
+      },
+      "60-stress": {
+        "blocks": 6891,
+        "peakUs": 4751.708333333333,
+        "margin": 18.11,
+        "late": 0
+      },
+      "60-lab": {
+        "blocks": 2068,
+        "peakUs": 4697,
+        "margin": 19.05,
+        "late": 0
+      },
+      "60-eq": {
+        "blocks": 6207,
+        "peakUs": 3914.625,
+        "margin": 32.54,
+        "late": 0
+      },
+      "60-dry": {
+        "blocks": 6205,
+        "peakUs": 3859.125,
+        "margin": 33.49,
+        "late": 0
+      },
+      "60-roll": {
+        "blocks": 1379,
+        "peakUs": 4241.291666666667,
+        "margin": 26.91,
+        "late": 0
+      },
+      "60-live": {
+        "blocks": 1380,
+        "peakUs": 4279.625,
+        "margin": 26.25,
+        "late": 0
+      },
+      "100-studio": {
+        "blocks": 2068,
+        "peakUs": 3377.6666666666665,
+        "margin": 41.79,
+        "late": 0
+      },
+      "100-city": {
+        "blocks": 5513,
+        "peakUs": 3378.8333333333335,
+        "margin": 41.77,
+        "late": 0
+      },
+      "100-stress": {
+        "blocks": 6891,
+        "peakUs": 3379.9166666666665,
+        "margin": 41.75,
+        "late": 0
+      },
+      "100-lab": {
+        "blocks": 2067,
+        "peakUs": 3084.125,
+        "margin": 46.85,
+        "late": 0
+      },
+      "100-eq": {
+        "blocks": 6208,
+        "peakUs": 3482.5,
+        "margin": 39.98,
+        "late": 0
+      },
+      "100-dry": {
+        "blocks": 6207,
+        "peakUs": 3525.7916666666665,
+        "margin": 39.24,
+        "late": 0
+      },
+      "100-roll": {
+        "blocks": 1379,
+        "peakUs": 3535.0833333333335,
+        "margin": 39.08,
+        "late": 0
+      },
+      "100-live": {
+        "blocks": 1380,
+        "peakUs": 3441.375,
+        "margin": 40.69,
+        "late": 0
+      }
+    },
+    "failed": []
+  },
+  "focusedPanelExitCodes": {
+    "SESSION_MOD": 0,
+    "LIST": 0,
+    "SESSION_ARP": 0,
+    "GLOBAL": 0,
+    "VOCAL_SEQ": 0,
+    "EMPTY_SAMPLE": 0,
+    "MASTER_FX": 0,
+    "CITY_SOUND": 0,
+    "SAVE_WITH_VOCAL": 0,
+    "STAGE": 0,
+    "CLOCK_LOSS": 0,
+    "MIDI_RELEASE": 0,
+    "BACKUP_DURING_PLAY": 0,
+    "FACTORY": 0,
+    "FOREIGN": 0,
+    "DISPLAY": 0
+  },
+  "timedLcdWorkloads": {
+    "100-city": {
+      "label": "city",
+      "budgetUs": 5802.666666666667,
+      "maxUs": 3406.2083333333335,
+      "marginPercent": 41.3,
+      "blocks": 5512,
+      "editing": 0,
+      "overruns": 0,
+      "peakAt": 2283,
+      "goal": 45,
+      "firstBelowGoal": 904
+    },
+    "100-stress": {
+      "label": "stress",
+      "budgetUs": 5802.666666666667,
+      "maxUs": 3360.375,
+      "marginPercent": 42.09,
+      "blocks": 6891,
+      "editing": 0,
+      "overruns": 0,
+      "peakAt": 5351,
+      "goal": 45,
+      "firstBelowGoal": 390
+    },
+    "60-city": {
+      "label": "city",
+      "budgetUs": 5802.666666666667,
+      "maxUs": 4825.958333333333,
+      "marginPercent": 16.83,
+      "blocks": 5513,
+      "editing": 0,
+      "overruns": 0,
+      "peakAt": 4258,
+      "goal": 25,
+      "firstBelowGoal": 8
+    },
+    "60-stress": {
+      "label": "stress",
+      "budgetUs": 5802.666666666667,
+      "maxUs": 4750.708333333333,
+      "marginPercent": 18.13,
+      "blocks": 6891,
+      "editing": 0,
+      "overruns": 0,
+      "peakAt": 6764,
+      "goal": 25,
+      "firstBelowGoal": 78
+    }
+  },
+  "liveSoak": [
+    {
+      "clock": 60,
+      "cycles": 24,
+      "duration": 110.37605442176871,
+      "frames": 4867584,
+      "shortBlocks": 0,
+      "timedBlocks": 19014,
+      "lateBlocks": 0,
+      "minimumRms": 0.07113321784834475,
+      "peak": 0.37603759765625,
+      "margin": 21.994198069852942,
+      "sha256": "6abe9b2229d69174d8b65bd77c84258da054e6116b1e0101dd43a691a74f8cf0"
+    },
+    {
+      "clock": 100,
+      "cycles": 24,
+      "duration": 110.37605442176871,
+      "frames": 4867584,
+      "shortBlocks": 0,
+      "timedBlocks": 19014,
+      "lateBlocks": 0,
+      "minimumRms": 0.07415866822423504,
+      "peak": 0.37615966796875,
+      "margin": 39.25709443933824,
+      "sha256": "6abe9b2229d69174d8b65bd77c84258da054e6116b1e0101dd43a691a74f8cf0"
+    }
+  ],
+  "exactPcmAgainstPublic1.0.0": [
+    {
+      "scenario": "play",
+      "clockMHz": 60,
+      "frames": 363520,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    },
+    {
+      "scenario": "six",
+      "clockMHz": 60,
+      "frames": 406528,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    },
+    {
+      "scenario": "play",
+      "clockMHz": 100,
+      "frames": 363520,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    },
+    {
+      "scenario": "six",
+      "clockMHz": 100,
+      "frames": 406528,
+      "identical": true,
+      "firstChangedFrame": null,
+      "rmsDeltaDb": 0
+    }
+  ],
+  "physicalFM1": "not tested"
+}
