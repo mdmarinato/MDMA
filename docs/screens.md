@@ -114,7 +114,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 
 ## Arpeggiator
 
-In 1.2.0, SELECT and OCT−/OCT+ also reach Vocal and Sample. These strips use one-shot hits in place of the synth gate control. Use SEL to switch between direct and ARP playback.
+In 1.2.0, SELECT and OCT−/OCT+ also reach Vocal and Sample. The 1.2.3 test build replaces ONE SHOT with GATE on these strips. K4 adjusts 5–95% while playing. Use SEL to switch between direct and ARP playback.
 
 | Prisma | Classic | Controls |
 | --- | --- | --- |

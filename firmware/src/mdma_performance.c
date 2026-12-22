@@ -83,7 +83,7 @@ static void performance_knobs(int select)
         if(!k)arp_direction=panel_cycle(arp_direction,v,3);
         if(k==1)arp_rate=groove_adjust(arp_rate,v,0,3);
         if(k==2)arp_octaves=groove_adjust(arp_octaves,v,1,3);
-        if(k==3 && !arp_target)arp_gate=groove_adjust(arp_gate,v,5,95);
+        if(k==3)arp_gate=groove_adjust(arp_gate,v,5,95);
         panel_show();
     }
 }
@@ -93,7 +93,8 @@ static bool arp_waiting(void)
 }
 
 static bool arp_resume_voice,arp_sample_hit;
-static unsigned arp_resume_sample;
+static unsigned arp_resume_sample,arp_voice_cmd;
+static bool arp_sample_gate;
 static void arp_session_note(unsigned degree)
 {
     int semitones=(int)lead_scale_degree(degree,harmonic_controls)-
@@ -105,12 +106,16 @@ static void arp_session_note(unsigned degree)
             unsigned state=creative_state();
             if(arp_on && !arp_sample_hit && sample_playback!=SAMPLE_PUNCH && creative_playing(state))
                 arp_resume_sample=state;
-            if(creative_arp((unsigned)(60+semitones)))arp_sample_hit=true;
+            if(creative_arp((unsigned)(60+semitones),arp_on)){
+                arp_sample_hit=true;
+                arp_sample_gate=arp_on;
+            }
         }
     }else if(arp_target==ARP_VOCAL){
         if(arp_on && vocal_mode==VOCAL_LOOP && vocal_active==SAY_TEXT)arp_resume_voice=true;
         vocal_arp_held=arp_on;
         vocal_send(SAY_WORD|VOCAL_ARP_HIT,(unsigned)(12+semitones));
+        arp_voice_cmd=arp_on?vocal_command:0;
     }
 }
 
@@ -147,10 +152,18 @@ static void arp_poll(void)
         melody_midi_step(4,STEP_REST);
         arp_note=0;
     }
+    if(!play || (int32_t)(fm1_ms-arp_off)>=0){
+        if(arp_sample_gate){creative_arp_release();arp_sample_gate=false;}
+        if(arp_voice_cmd){
+            if(vocal_command==arp_voice_cmd)vocal_send(SAY_STOP,0);
+            else arp_resume_voice=false;
+            arp_voice_cmd=0;
+        }
+    }
     if(!play){
         vocal_arp_held=false;
         if(active_city==arp_city && !qa_save_pending && page!=PAGE_SAVE){
-            if(arp_resume_voice && vocal_mode==VOCAL_LOOP && (vocal_command&3)==SAY_WORD)
+            if(arp_resume_voice && vocal_mode==VOCAL_LOOP && (vocal_command&3)==SAY_STOP)
                 vocal_send(SAY_TEXT,12);
             if(arp_resume_sample && creative_ready() && creative_state()!=CREATIVE_CAPTURE)
                 creative_action(arp_resume_sample);

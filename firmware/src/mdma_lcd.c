@@ -705,8 +705,19 @@ static void panel_edit(void)
             if(value<0)number[0]='-';
             panel_uint(number+(value<0),value<0?-value:value);
             panel_row(y,38,i==edit_row,ink);
-            panel_text(14,y+23,1,C_WHITE,ALIGN_LEFT,voice?vocal_labels[i]:sample[i]);
-            panel_text(222,y+23,1,ink,ALIGN_RIGHT,number);
+            char knob[]="KNOB 1";
+            knob[5]+=(char)i;
+            const bool eq=!voice && i>=2;
+            const unsigned position=eq?value+EQ_FLAT:value;
+            const unsigned limit=eq?15:127;
+            reader_focus(i,true);
+            panel_text(15,y+11,1,ink,ALIGN_LEFT,knob);
+            panel_text(15,y+22,1,C_WHITE,ALIGN_LEFT,voice?vocal_labels[i]:sample[i]);
+            panel_text(225,y+20,2,C_WHITE,ALIGN_RIGHT,number);
+            cv_rect(14,y+27,211,5,PANEL_DIM);
+            cv_rect(14,y+27,(211*position+limit/2)/limit,5,ink);
+            if(eq)cv_rect(14+211*EQ_FLAT/15,y+26,1,7,C_WHITE);
+            reader_focus(i,false);
         }
         panel_hint(voice?vocal_modes[vocal_mode]:sample_playback_label(),ink);
         return;
@@ -1190,10 +1201,6 @@ static void panel_performance(bool header_only)
     const char *values[]={directions[arp_direction],rates[arp_rate],octave,gate};
     for(unsigned i=0;i<4;i++){
         int x=8+114*(i%2),y=102+48*(i/2);
-        if(i==3 && arp_target){
-            panel_text(x+55,y+24,1,ink,ALIGN_CENTER,"ONE SHOT");
-            continue;
-        }
         if(panel_skin!=SKIN_CLASSIC)soft_rect(x,y,110,44,PANEL_ROW);
         else cv_rect(x,y,110,44,PANEL_ROW);
         panel_text(x+55,y+13,1,ink,ALIGN_CENTER,labels[i]);

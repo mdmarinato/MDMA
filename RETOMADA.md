@@ -1,3 +1,9 @@
+# MDMA · PR #47 · teste 1.2.3
+
+[Imagem, SHA e roteiro](downloads/v1.2.3/README.md). Base e08e774. Autoavaliação. EDIT de Vocal e Sample com quatro linhas, número e barra. Atalhos da LIST preservados. ARP usa os quatro knobs, K4 compartilhado de 5 a 95%. A afinação das sessões continua limitada a ±12 semitons.
+
+Host: a base falhou ao ajustar K4 no Vocal. Após a correção, make quick passou 27/27. Teste advanced ampliado passou com os quatro knobs e teclas pressionadas nas duas camadas. Teste creative cobre fim suave de 64 amostras em CHOP e LOOP e disparo direto. Build com python3 firmware/build.py build --stage-release 1.2.3. Emulador e aparelho pendentes. Verificar LCD, recuperação de loops, gate audível e FX após captura. Manter 1.2.0 oficial.
+
 # MDMA · PR #47 · teste 1.2.2
 
 [Retomar aqui](docs/rc/1.2.2.md) · [Firmware e teste físico](downloads/v1.2.2/README.md). Abaixo, histórico.

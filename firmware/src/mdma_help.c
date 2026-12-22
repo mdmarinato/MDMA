@@ -46,9 +46,9 @@ static void panel_help(void)
         }
         TIP("KNOBS 1 / 2","ORDER / RATE");
         if(arp_target){
-            TIP("KNOB 3","OCTAVES");
+            TIP("KNOBS 3 / 4","OCTAVES / GATE");
             TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
-            TIP("ARP","BACK / FINISH LAST HIT");
+            TIP("ARP","BACK / RELEASE HIT");
         }else{
             TIP("KNOBS 3 / 4","OCTAVES / GATE");
             TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");

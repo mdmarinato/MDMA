@@ -34,7 +34,8 @@ int creative_source_lost(void);
 int creative_clock_stopped(void);
 int creative_midi_chop(unsigned note,unsigned velocity);
 int creative_punch(void);
-int creative_arp(unsigned note);
+int creative_arp(unsigned note,int gated);
+void creative_arp_release(void);
 unsigned creative_state(void);
 int creative_ready(void);
 void creative_wave(unsigned column,unsigned columns,int *low,int *high);
@@ -78,7 +79,8 @@ static inline int creative_bar_waiting(void){return 0;}
 static inline int creative_source_lost(void){return 0;}
 static inline int creative_clock_stopped(void){return 0;}
 static inline int creative_midi_chop(unsigned note,unsigned velocity){(void)note;(void)velocity;return 0;}
-static inline int creative_arp(unsigned note){(void)note;return 0;}
+static inline int creative_arp(unsigned note,int gated){(void)note;(void)gated;return 0;}
+static inline void creative_arp_release(void){}
 static inline int creative_punch(void){
 #ifdef MDMA_CREATIVE_UI_TEST
     if(creative_mock_ready){creative_mock_state=CREATIVE_LOOP;return 1;}
@@ -165,6 +167,8 @@ static int capture_sum;
 static unsigned capture_progress, capture_written;
 static unsigned chop_velocity,chop_note;
 static volatile unsigned chop_active;
+/* 65 holds a gated hit. 64..1 fade its dry signal before the post FX. */
+static volatile unsigned arp_fade;
 
 /* Independent companded samples: constant-time random waveform access and
  * no flash traffic. The original CHOP PCM and its render path are unchanged. */
@@ -311,7 +315,7 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait,unsigned 
         bar.frames=bar.follow=bar.count=0;
     }
     bar_armed=bar_frames && wait;
-    bar_start=chop_active=0;
+    bar_start=chop_active=arp_fade=0;
     if(bar.frames)bar_rewind();
     clip_restart();
     /* New playback resets the attractor. Slices and retriggers keep its orbit. */
@@ -335,11 +339,12 @@ int creative_capture_setup(unsigned bpm,int wait,unsigned treatment)
 }
 int creative_capture_bar(unsigned bpm,int wait){return creative_capture_setup(bpm,wait,0);}
 
-int creative_midi_chop(unsigned note,unsigned velocity)
+static int short_hit(unsigned note,unsigned velocity,int gated)
 {
     uint32_t mask=plat_lock();
     if(capture_pending || !clip_valid || bar.frames){plat_unlock(mask);return 0;}
     if(velocity){
+        arp_fade=gated?65:0;
         chop_note=note;
         chop_velocity=velocity;
         chop_active=1;
@@ -358,11 +363,13 @@ static const uint16_t clip_rate[]={512,542,575,609,645,683,724,767,813,861,912,9
 
 /* PUNCH uses the same one-shot reader for a short clip and terminates
  * a bar clip after one complete pass. MIDI remains CHOP-only. */
-static int creative_hit(unsigned note,unsigned velocity)
+int creative_midi_chop(unsigned note,unsigned velocity){return short_hit(note,velocity,0);}
+static int creative_hit(unsigned note,unsigned velocity,int gated)
 {
     uint32_t mask=plat_lock();
     if(capture_pending || !clip_valid){plat_unlock(mask);return 0;}
-    if(!bar.frames){plat_unlock(mask);return creative_midi_chop(note,velocity);}
+    if(!bar.frames){plat_unlock(mask);return short_hit(note,velocity,gated);}
+    arp_fade=gated?65:0;
     bar_rewind();
     bar.rate=clip_rate[note<48?0:note>72?24:note-48];
     clip_restart();
@@ -372,8 +379,14 @@ static int creative_hit(unsigned note,unsigned velocity)
     return 1;
 }
 
-int creative_punch(void){return creative_hit(60,127);}
-int creative_arp(unsigned note){return creative_hit(note,100);}
+int creative_punch(void){return creative_hit(60,127,0);}
+int creative_arp(unsigned note,int gated){return creative_hit(note,100,gated);}
+void creative_arp_release(void)
+{
+    uint32_t mask=plat_lock();
+    if(chop_active && arp_fade==65)arp_fade=64;
+    plat_unlock(mask);
+}
 
 static inline int clip_read(unsigned i)
 {
@@ -472,6 +485,10 @@ static inline void bar_process(unsigned mode,int *l,int *r,int wet)
 
 static inline void clip_process(unsigned mode,int *l,int *r,int wet,int tone)
 {
+    if(chop_active && arp_fade && arp_fade<=64 && mode==CREATIVE_LOOP){
+        wet=wet*(int)arp_fade>>6;
+        if(!--arp_fade){chop_active=0;clip_mode=CREATIVE_LIVE;return;}
+    }
     if(mode==CREATIVE_CAPTURE){
         if(!capture_pending || bar_armed)return;
         capture_sum+=*l+*r;
