@@ -9,7 +9,7 @@
 #include "mdma_background.h"
 
 enum { LOCAL=0xc0000201u, REMOTE=0xc0000202u };
-static uint32_t now,start,end,blocks;
+static uint32_t now,start,end,blocks,resets;
 static struct {uint8_t bytes[544];unsigned size;} wire[128];
 static char response[14500];
 static unsigned received,ready;
@@ -26,7 +26,7 @@ int hub_snapshot(uint8_t *dst,unsigned capacity)
 }
 void hub_audio(const uint8_t *data,uint32_t n)
 {
-    if(!n)return;
+    if(!n){++resets;return;}
     assert(n==8192);
     for(unsigned i=0;i<n;i++)assert(data[i]==(uint8_t)i);
     ++blocks;
@@ -205,9 +205,23 @@ int main(void)
     assert(hub_play_toggle()==2 && !hub_paused() && !strcmp(hub_title(),"FIP"));
     request(buf,n+8192);
     assert(strstr(response,"\r\n\r\n03R2FFA9") && blocks==2049);
+    /* Restarting the same title discards old HTTP PCM. Authentication and
+     * the reset must both be settled before a new block can arrive. */
+    const unsigned before=resets;
+    n=snprintf(buf,sizeof buf,"POST /title HTTP/1.1\r\nX-MDMA: 000000\r\nContent-Length: 3\r\n\r\nFIP");
+    request(buf,n);
+    assert(strstr(response,"403") && resets==before && blocks==2049);
+    n=snprintf(buf,sizeof buf,"POST /title HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 3\r\n\r\nFIP",hub_code());
+    request(buf,n);
+    assert(strstr(response,"200 OK") && resets==before+1 && blocks==2049);
+    assert(!hub_paused() && !strcmp(hub_title(),"FIP"));
+    n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8192\r\n\r\n",hub_code());
+    for(unsigned i=0;i<8192;i++)buf[n+i]=(char)i;
+    request(buf,n+8192);
+    assert(strstr(response,"200 OK") && blocks==2050 && resets==before+1);
     n=snprintf(buf,sizeof buf,"POST /pcm HTTP/1.1\r\nX-MDMA: %s\r\nContent-Length: 8193\r\n\r\n",hub_code());
     request(buf,n);
-    assert(!browser && strstr(response,"403") && blocks==2049);
+    assert(!browser && strstr(response,"403") && blocks==2050);
     now+=6100;
     hub_poll(LOCAL);
     assert(!hub_connected() && hub_active());

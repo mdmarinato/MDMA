@@ -32,7 +32,7 @@ index ae321da..0bad526 100644
 -            UAC_ONLY(uac_tap(o + 2u * b, 32u));   /* the computer records what the speaker plays */
 +            UAC_ONLY(uac_tap(send + 2u * b, 32u));   /* synth capture before host monitor */
 +#if MDMA_PLAYBACK
-+        if (mdma_usb_alt) mdma_usb_mix(o, HALF_FRAMES, level);
++        if (mdma_usb_alt || mdma_usb_taking()) mdma_usb_mix(o, HALF_FRAMES, level);
 +#endif
 +#if MDMA_BT_TX
 +        mdma_source_capture(o, HALF_FRAMES);

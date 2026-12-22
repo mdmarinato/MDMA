@@ -444,8 +444,32 @@ static void recording_and_shortcuts(void)
     puts("LIST takes, overdub, cancellation, undo, full memory, draft isolation and envelope linking passed");
 }
 
+static void midi_channel_release(void)
+{
+    /* Local ARP and a different port both own the same musical layer. */
+    const unsigned usb=2,trs=18,usb_lead=4;
+    key_press(ARP_KEY_ID,3,0,50);
+    key_press(midi_key_id(usb_lead,0),3,0,100);
+    key_release_midi_channel(usb_lead);
+    assert(key_gate[3]==50);
+    key_press(midi_key_id(usb,48),1,48,200);
+    key_press(midi_key_id(trs,48),1,48,300);
+    key_press(midi_key_id(trs,52),1,52,400);
+    key_release_midi_channel(trs+1);
+    assert(key_gate[1]==400 && key_used==4);
+    key_release_midi_channel(trs);
+    assert(key_gate[1]==200 && key_gate[3]==50 && key_used==2);
+    key_release_midi_channel(trs);
+    assert(key_gate[1]==200 && key_used==2);
+    key_release_midi_channel(usb);
+    assert(!key_gate[1] && key_gate[3]==50 && key_used==1);
+    key_release(ARP_KEY_ID);
+    assert(!key_gate[3] && !key_used);
+}
+
 int main(void)
 {
+    midi_channel_release();
     performance();notes();drums();quick_tools();navigation();
     /* Preserve quiet samples and channel balance across the new knee. */
     for(int x=0;x<=65536;x+=32){

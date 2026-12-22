@@ -11,10 +11,13 @@ const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 let x;
 x=(await WebAssembly.instantiate(fs.readFileSync(resolve(dist,'fm1_web.wasm')),{env:jitImports(()=>x)})).instance.exports;
 const bytes=fs.readFileSync(fw),ptr=x.fm1_alloc(bytes.length);new Uint8Array(x.memory.buffer,ptr,bytes.length).set(bytes);
+// This setting is sampled when the emulator boots the next SoC.
+const lcdTimed=process.env.MDMA_LCD_TIMED==='1';
+x.fm1_lcd_timed(Number(lcdTimed));
 if(x.fm1_boot_fwsc(ptr,bytes.length,0,0,+mhz))throw Error('boot');
-x.fm1_jit(1,16);x.fm1_ahead(1024);x.fm1_lcd_timed(1);
+x.fm1_jit(1,16);x.fm1_ahead(1024);
 const budgetUs=256*544/24;
-console.log({mhz,mode,firmware:sha256(bytes),wasm:sha256(fs.readFileSync(resolve(dist,'fm1_web.wasm'))),
+console.log({mhz,mode,lcdTimed,firmware:sha256(bytes),wasm:sha256(fs.readFileSync(resolve(dist,'fm1_web.wasm'))),
   jit:sha256(fs.readFileSync(resolve(dist,'jit.js')))});
 let previousLate=0;
 function measure(label,seconds){
@@ -22,23 +25,46 @@ function measure(label,seconds){
   const before=mem.readUInt32LE(found+12),late=mem.readUInt32LE(found+16);
   const editing=(late-previousLate)>>>0;
   mem.writeUInt32LE(0,found+8);
-  render(seconds,true);
+  // Sample the high-water mark without resetting it between callbacks.
+  // LAB may clear its display counter while the measurement is in progress.
+  const goal=mhz==='60'?25:45;
+  let peakTicks=0,peakAt=null,firstBelowGoal=null;
+  render(seconds,()=>{
+    if(mem.buffer!==x.memory.buffer)mem=Buffer.from(x.memory.buffer);
+    const ticks=mem.readUInt32LE(found+8);
+    if(ticks<=peakTicks)return;
+    peakTicks=ticks;
+    peakAt=(mem.readUInt32LE(found+12)-before)>>>0;
+    if(firstBelowGoal===null && ticks*100>256*544*(100-goal))firstBelowGoal=peakAt;
+  });
   mem=Buffer.from(x.memory.buffer);
   previousLate=mem.readUInt32LE(found+16);
   const overruns=(previousLate-late)>>>0,blocks=(mem.readUInt32LE(found+12)-before)>>>0;
-  const maxUs=mem.readUInt32LE(found+8)/24;
+  if(!peakTicks || !peakAt || peakAt>blocks)throw Error('invalid measured peak');
+  const maxUs=peakTicks/24;
   const marginPercent=Number(((1-maxUs/budgetUs)*100).toFixed(2));
-  console.log('TIMING '+JSON.stringify({label,budgetUs,maxUs,marginPercent,blocks,editing,overruns}));
+  console.log('TIMING '+JSON.stringify({label,budgetUs,maxUs,marginPercent,blocks,editing,overruns,peakAt,goal,firstBelowGoal}));
   if(editing || overruns || blocks<seconds*170)process.exitCode=1;
 }
-function render(sec,measure=false){
-  let energy=0;
+function render(sec,measure=null){
+  let left=0,right=0;
   for(let i=0;i<sec*44100;i+=128){
     const n=x.fm1_render(128,50000000);
     if(x.fm1_halted())throw Error('halted');
-    if(measure)for(const sample of new Float32Array(x.memory.buffer,x.fm1_out_l(),n))energy+=sample*sample;
+    if(!measure)continue;
+    measure();
+    if(n!==128)throw Error('short measured block at frame '+i);
+    const l=new Float32Array(x.memory.buffer,x.fm1_out_l(),n);
+    const r=new Float32Array(x.memory.buffer,x.fm1_out_r(),n);
+    for(let j=0;j<n;j++){
+      left+=l[j]*l[j];
+      right+=r[j]*r[j];
+    }
   }
-  if(measure && (!Number.isFinite(energy) || energy<=0))throw Error('invalid or silent output');
+  if(measure){
+    for(const [channel,energy] of [['L',left],['R',right]])
+      if(!Number.isFinite(energy) || energy<=0)throw Error('invalid or silent output on '+channel);
+  }
 }
 render(1.5);
 function tap(key){x.fm1_key(key,1);render(.12);x.fm1_key(key,0);render(.12)}
@@ -67,7 +93,9 @@ if(mode==='studio' || mode==='city'){
   for(const [i,values] of banks.entries()){
     if(i)turn(0,1);
     values.forEach((v,k)=>{if(v)x.fm1_enc(k+2,v)});
-    render(.15+.004*values.reduce((a,b)=>a+b,0));
+    // Timed LCD slows the panel scan at 60 MHz. Drain this bank before
+    // issuing another SELECT detent; the byte guard below still must pass.
+    render(.15+.004*values.reduce((a,b)=>a+b,0)+(lcdTimed && mhz==='60' ? .8 : 0));
   }
   // Match the populated volatile Studio byte array without a linker address.
   const controls=Buffer.from(banks.flat());

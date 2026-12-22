@@ -197,7 +197,11 @@ if(process.env.MDMA_SAVE_WITH_VOCAL_SMOKE){
   turn(0,-3);turn(1,1);tap(3);
   assert(level(.4)>.0005,'Vocal LOOP was not playing');
   const prior=x.fm1_flash_revision();
-  tap(9);tap(1);tap(1);level(2.3);
+  tap(9);tap(1);capture('save-review-vocal');
+  tap(0);
+  assert.equal(x.fm1_flash_revision(),prior,'Cancel wrote to flash');
+  assert(level(.4)>.0005,'Cancel stopped the Vocal LOOP');
+  tap(1);tap(1);level(2.3);
   assert(x.fm1_flash_revision()>prior && !x.fm1_flash_busy(),'Vocal blocked the save');
   assert.equal(latestSave(flashPair(x),'MGR7').sequence,1);
   assert(level(.5)<.0001,'Local Vocal did not stop for the save');
@@ -265,7 +269,45 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   tap(13);const captureTitle=area(8,5,35,9);
   assert.notDeepEqual(title,captureTitle);tap(0);tap(0);
   assert.deepEqual(empty,area(6,154,228,36));capture('sample-empty-return');
-  console.log('Sample EMPTY row, direct Radio, capture and return passed.');
+  tap(13);assert.deepEqual(area(8,5,35,9),captureTitle,'REC should open Capture directly');
+  const input=()=>area(100,108,125,27), deck=()=>area(10,140,220,30);
+  const radio=input(),off=deck();
+  turn(2,1);const bluetooth=input();assert.notDeepEqual(bluetooth,radio);
+  turn(3,1);assert.notDeepEqual(deck(),off);assert.deepEqual(input(),bluetooth);
+  capture('sample-bluetooth-deck');
+  turn(2,1);assert.notDeepEqual(input(),bluetooth);assert.notDeepEqual(input(),radio);
+  turn(3,-1);assert.deepEqual(deck(),off);capture('sample-usb');
+  turn(2,-1);turn(2,-1);assert.deepEqual(input(),radio);
+  tap(8);assert.deepEqual(empty,area(6,154,228,36));
+  tap(4); // SOUND can be adjusted before the first recording.
+  const levelCard=()=>area(8,210,55,26);
+  const original=levelCard();
+  turn(2,-40);
+  assert.notDeepEqual(levelCard(),original,'Empty SAMPLE ignored SOUND level');
+  capture('sample-sound');
+  x.fm1_key(7,1);level(.7);capture('sample-sound-help');
+  x.fm1_key(7,0);level(.3);tap(4);
+
+  // Start the groove on a synth strip, then move the deck to Bluetooth
+  // with no receiver. HOME must keep the balance and its visible warning.
+  turn(0,1);tap(12);turn(0,-1);
+  assert(level(.5)>.001,'Missing local mix before DECK');
+  const context=()=>area(63,25,64,11);
+  const ordinary=context();
+  tap(13);turn(3,101,1.4);tap(8);level(.3);
+  const warning=context();
+  assert.notDeepEqual(warning,ordinary,'Missing DECK context');
+  for(const view of ['list','map','mixer']){
+    assert.equal(level(.5),0,'HOME changed DECK balance in '+view);
+    assert.deepEqual(context(),warning,'Missing DECK context in '+view);
+    capture('deck-'+view);
+    tap(8);
+  }
+  tap(13);turn(3,-101,1.4);
+  assert(level(.5)>.001,'DECK OFF failed to restore the local mix');
+  tap(8);level(.3);
+  assert.deepEqual(context(),ordinary,'Stale DECK context');
+  console.log('SAMPLE input, SOUND, DECK routing, warning and recovery passed.');
   process.exit(0);
 }
 if(process.env.MDMA_VOCAL_SEQ_SMOKE){
@@ -384,6 +426,66 @@ if(process.env.MDMA_DISPLAY_SMOKE){
 function lights(){
   x.fm1_leds();level(.2);
   return Array.from(new Float32Array(x.memory.buffer,x.fm1_leds(),41));
+}
+if(process.env.MDMA_CLOCK_LOSS_SMOKE){
+  // UART MIDI is the TRS input, not USB. Select TRS from GLO > CLOCK.
+  tap(7);turn(1,-1);tap(7);
+  const pulse=()=>{x.fm1_midi(0xf8);level(.021)};
+  function pulses(){for(let i=0;i<24;i++)pulse()}
+  assert(lights()[12]<.02,'Selecting TRS started playback');
+  pulses();assert(lights()[12]<.02,'Clock pulses started playback without START');
+  x.fm1_midi(0xfa);pulses();
+  assert(lights()[12]>.04,'TRS START did not start playback');
+  // Observe before and after the watchdog without assuming that an
+  // audio sample window and the emulated timer advance at the same rate.
+  const lastPulse=x.fm1_ms();
+  level(.06);assert(lights()[12]>.04,'Transport stopped before 500 ms');
+  assert(x.fm1_ms()-lastPulse<475,'Early observation window exceeded');
+  level(.25);assert(lights()[12]<.02,'Transport did not stop after losing TRS clock');
+  pulses();assert(lights()[12]<.02,'Bare F8 restarted transport after loss');
+  x.fm1_midi(0xfb);pulses();
+  assert(lights()[12]>.04,'Explicit CONTINUE did not restart transport');
+  x.fm1_midi(0xfc);pulses();
+  assert(lights()[12]<.02,'Explicit STOP did not hold with ongoing clock');
+  assert(lights()[13]<.02,'Clock actions armed REC');
+  console.log('TRS pulses, timeout, bare F8, explicit CONTINUE/STOP and REC isolation passed.');
+  process.exit(0);
+}
+if(process.env.MDMA_MIDI_RELEASE_SMOKE){
+  function midi(...bytes){for(const b of bytes)x.fm1_midi(b);level(.08)}
+  level(3.8);
+  const idle=level(.2);
+  midi(0x91,48,105);
+  const held=level(.5);
+  midi(0xb2,123,0);
+  const wrong=level(.35);
+  midi(0xb1,123,0);
+  level(.8);
+  const cleared=level(.25);
+  midi(0x81,48,0);
+  level(.8);
+  const noteOff=level(.25);
+  console.log(JSON.stringify({idle,held,wrong,cleared,noteOff}));
+  assert(held>idle+.003,'held bass note is not distinguishable from idle');
+  assert(wrong>held*.5,'wrong channel released bass prematurely');
+  assert(noteOff<held*.05,'explicit Note Off did not release bass');
+  assert(cleared<held*.05,'CC123 failed to release held bass');
+  process.exit(0);
+}
+if(process.env.MDMA_BACKUP_DURING_PLAY_SMOKE){
+  tap(12);
+  assert(lights()[12]>.04,'Transport failed to start');
+  tap(9);turn(0,1);tap(1);capture('city-backup-review-playing');
+  assert(lights()[12]>.04,'Review stopped playback');
+  const prior=x.fm1_flash_revision();
+  tap(0);
+  assert(x.fm1_flash_revision()===prior && lights()[12]>.04,'Cancel stopped playback or wrote flash');
+  tap(1);tap(1);level(2.3);
+  assert(lights()[12]<.02,'Confirmed backup left playback active');
+  assert(x.fm1_flash_revision()>prior && !x.fm1_flash_busy(),'Backup did not finish');
+  assert.equal(latestSave(flashPair(x,2),'MGR7',2).sequence,1);
+  console.log('City backup review and cancel preserve playback; confirmation stops and verifies flash.');
+  process.exit(0);
 }
 const idleLeds=lights();
 assert(idleLeds.slice(0,14).every(n=>n>0),'Missing button backlight');

@@ -1,5 +1,7 @@
 # FM-1 device checklist
 
+For the integration candidate, use the [grouped bench](revisao-2/bancada-unica.md), [native INPUT](revisao-2/native-input.md) and the CSV from `make device-kit` tied to the exact candidate hash. The SAMPLE routes below apply to the public beta.
+
 ## 0.9.9 Beta device checks
 
 - [ ] Start with MASTER low. Check “MDMA. Make music, not projects.” and listen separately for a click before the first syllable. Try a control to interrupt the intro.

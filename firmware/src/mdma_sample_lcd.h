@@ -87,12 +87,32 @@ static void panel_sample(uint16_t ink)
         for(unsigned i=0;i<2;i++){
             int y=44+32*i;
             panel_row(y,27,i==sample_capture_loop,ink);
+            if(i==sample_capture_loop)reader_word("Selected");
             panel_text(15,y+16,1,C_WHITE,ALIGN_LEFT,labels[i]);
             panel_text(224,y+16,1,ink,ALIGN_RIGHT,details[i]);
         }
-        panel_text(15,132,1,PANEL_OFF,ALIGN_LEFT,
+        const unsigned input=creative_input(),deck=creative_deck();
+        reader_focus(0,true);
+        panel_row(108,27,false,ink);
+        panel_text(15,124,1,C_WHITE,ALIGN_LEFT,recording?"K1 LOCKED":"K1 INPUT");
+        panel_text(224,124,1,ink,ALIGN_RIGHT,input==1?"BLUETOOTH":input==2?"USB":"RADIO / UDP");
+        reader_focus(0,false);
+        reader_focus(1,true);
+        panel_row(140,30,false,ink);
+        panel_text(15,156,1,C_WHITE,ALIGN_LEFT,"K2 DECK");
+        char balance[16]="FM ";
+        if(deck){
+            char *end=panel_uint(balance+3,101-deck);
+            memcpy(end,"  BT ",5);
+            panel_uint(end+5,deck-1);
+            cv_rect(15,163,208,2,PANEL_DIM);
+            cv_rect(15+204*(deck-1)/100,161,4,6,ink);
+        }
+        panel_text(224,156,1,ink,ALIGN_RIGHT,deck?balance:"OFF");
+        reader_focus(1,false);
+        panel_text(15,192,1,PANEL_OFF,ALIGN_LEFT,
             creative_bar_waiting()?"WAITING FOR DOWNBEAT":recording?"RECORDING":
-            creative_source_lost()?"CAPTURE LOST SOURCE":ready?(bar?"LOOP READY":"CHOP READY"):"SOURCE: RADIO OR UDP");
+            creative_source_lost()?"CAPTURE LOST SOURCE":ready?(bar?"LOOP READY":"CHOP READY"):"FM LOCAL MIX   BT BLUETOOTH");
         hint=clear_armed?"REC AGAIN TO REPLACE":creative_bar_waiting()?"OCT- CANCEL":recording?"OCT- DISCARD RECORDING":
             ready?"REC RECORD   EDIT CLIP":"SELECT FORMAT   REC RECORD";
     }else{

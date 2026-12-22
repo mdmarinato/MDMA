@@ -1,0 +1,166 @@
+{
+  "sha256": "4f093216d301de0a866dbacf2d63dca2667346b592d2776e8ece6fab5cccac6f",
+  "reference": "73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55",
+  "regions": {
+    "Application": {
+      "bytes": 496512,
+      "limit": 581564
+    },
+    "RAM code and Loop buffer": {
+      "bytes": 23856,
+      "limit": 24576
+    },
+    "Data and BSS": {
+      "bytes": 95752,
+      "limit": 98304
+    },
+    "Pool": {
+      "bytes": 336836,
+      "limit": 344064
+    }
+  },
+  "emulator": {
+    "jit.js": "0ed468667f668f3c471038ce6ba5cb4ac10bff51cb05b3b459552210e5d531d1",
+    "fm1_web.wasm": "46a47ec952a75825e5f1aac87e8f9b3a2e30fdfcaa94f15debdd8a130398eddb"
+  },
+  "measurements": {
+    "60": {
+      "stress": {
+        "label": "stress",
+        "budgetUs": 5802.666666666667,
+        "maxUs": 4799.416666666667,
+        "marginPercent": 17.29,
+        "blocks": 6891,
+        "editing": 0,
+        "overruns": 0
+      },
+      "baseline": [
+        {
+          "scenario": "play",
+          "clockMHz": 60,
+          "frames": 352768,
+          "identical": true,
+          "firstChangedFrame": null,
+          "rmsDeltaDb": 0
+        },
+        {
+          "scenario": "play",
+          "label": "reference",
+          "sha256": "73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55",
+          "rmsDbFS": -23.79,
+          "peakDbFS": -8.52,
+          "dc": 0.00021,
+          "clipped": 0,
+          "matchDb": 0
+        },
+        {
+          "scenario": "play",
+          "label": "candidate",
+          "sha256": "4f093216d301de0a866dbacf2d63dca2667346b592d2776e8ece6fab5cccac6f",
+          "rmsDbFS": -23.79,
+          "peakDbFS": -8.52,
+          "dc": 0.00021,
+          "clipped": 0,
+          "matchDb": 0
+        },
+        {
+          "scenario": "six",
+          "clockMHz": 60,
+          "frames": 352768,
+          "identical": true,
+          "firstChangedFrame": null,
+          "rmsDeltaDb": 0
+        },
+        {
+          "scenario": "six",
+          "label": "reference",
+          "sha256": "73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55",
+          "rmsDbFS": -22.27,
+          "peakDbFS": -8.51,
+          "dc": 0.000197,
+          "clipped": 0,
+          "matchDb": 0
+        },
+        {
+          "scenario": "six",
+          "label": "candidate",
+          "sha256": "4f093216d301de0a866dbacf2d63dca2667346b592d2776e8ece6fab5cccac6f",
+          "rmsDbFS": -22.27,
+          "peakDbFS": -8.51,
+          "dc": 0.000197,
+          "clipped": 0,
+          "matchDb": 0
+        }
+      ]
+    },
+    "100": {
+      "stress": {
+        "label": "stress",
+        "budgetUs": 5802.666666666667,
+        "maxUs": 3406.875,
+        "marginPercent": 41.29,
+        "blocks": 6891,
+        "editing": 0,
+        "overruns": 0
+      },
+      "baseline": [
+        {
+          "scenario": "play",
+          "clockMHz": 100,
+          "frames": 352768,
+          "identical": true,
+          "firstChangedFrame": null,
+          "rmsDeltaDb": 0
+        },
+        {
+          "scenario": "play",
+          "label": "reference",
+          "sha256": "73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55",
+          "rmsDbFS": -23.77,
+          "peakDbFS": -8.54,
+          "dc": 0.000266,
+          "clipped": 0,
+          "matchDb": 0
+        },
+        {
+          "scenario": "play",
+          "label": "candidate",
+          "sha256": "4f093216d301de0a866dbacf2d63dca2667346b592d2776e8ece6fab5cccac6f",
+          "rmsDbFS": -23.77,
+          "peakDbFS": -8.54,
+          "dc": 0.000266,
+          "clipped": 0,
+          "matchDb": 0
+        },
+        {
+          "scenario": "six",
+          "clockMHz": 100,
+          "frames": 352768,
+          "identical": true,
+          "firstChangedFrame": null,
+          "rmsDeltaDb": 0
+        },
+        {
+          "scenario": "six",
+          "label": "reference",
+          "sha256": "73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55",
+          "rmsDbFS": -22.06,
+          "peakDbFS": -8.83,
+          "dc": 0.000156,
+          "clipped": 0,
+          "matchDb": 0
+        },
+        {
+          "scenario": "six",
+          "label": "candidate",
+          "sha256": "4f093216d301de0a866dbacf2d63dca2667346b592d2776e8ece6fab5cccac6f",
+          "rmsDbFS": -22.06,
+          "peakDbFS": -8.83,
+          "dc": 0.000156,
+          "clipped": 0,
+          "matchDb": 0
+        }
+      ]
+    }
+  }
+}

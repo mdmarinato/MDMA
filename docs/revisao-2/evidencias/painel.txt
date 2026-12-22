@@ -1,0 +1,31 @@
+mdma-0.9.9.fwsc: OK
+Bluetooth opened and returned. Five save pairs unchanged.
+Wi-Fi opened and returned. Five save pairs unchanged.
+Radio opened and returned. Five save pairs unchanged.
+USB audio opened and returned. Five save pairs unchanged.
+Dynamics opened and returned. Five save pairs unchanged.
+MIDI opened and returned. Five save pairs unchanged.
+Scenes opened and returned. Five save pairs unchanged.
+MIDI Monitor opened and returned. Five save pairs unchanged.
+Battery opened and returned. Five save pairs unchanged.
+Tempo opened and returned. Five save pairs unchanged.
+Sound and Layer Edit returned to TOOLS. Five save pairs checked.
+Mixer opened and returned. Five save pairs unchanged.
+EQ opened and returned. Five save pairs unchanged.
+FX opened and returned. Five save pairs unchanged.
+Sampler opened and returned. Five save pairs unchanged.
+Meters opened and returned. Five save pairs unchanged.
+Eight fixed LIST rows and SPARKS, VOCAL, SAMPLE focus passed on all three skins.
+19 GLO rows, contextual Help return and wrap passed.
+FM-1 button backlight, scene, layer, PLAY and GLO lights passed.
+Animated boot, silent exit and early GLO input passed.
+SEQ + OCT drum and melody transfers, undo and redo passed on both skins.
+FM-1 timed DMA display checks passed for HOME, FX, Stage Map, EDIT, GLO, SCL, SEQ, SAVE A/B and PLAY.
+Sample EMPTY row, direct Radio, capture and return passed.
+Vocal SEQ entry, read-only PUNCH, BEAT hit editing and return passed.
+LIVE MASTER FX hold, movement and release passed on synth and Vocal focus.
+Native city Sound menu keeps HOLD / ALIEN local to the selected city.
+Manual SAVE stopped Vocal LOOP and verified the project write.
+Voice, display preferences, silent reboot, logo, wallpaper, wake and steps passed.
+Factory Reset confirmation, cancellation, user sectors and firmware protection passed.
+Factory reset refused an unowned sector without writing to flash.

@@ -1,0 +1,145 @@
+--- a/firmware/src/usb.c
++++ b/firmware/src/usb.c
+@@ -161,6 +161,16 @@
+ #define MQ 64u
+ static uint32_t midi_in_q[MQ], midi_out_q[MQ];
+ static volatile uint32_t mi_w, mi_r, mo_w, mo_r;
++#ifdef MDMA_TARGET
++#include "mdma_usb_midi_session.h"
++static UsbMidiSession usb_midi_session;
++static uint8_t usb_midi_drop_pending;
++static void usb_midi_session_end(void)              /* USB timer ISR */
++{
++    usb_midi_end(&usb_midi_session,mi_w);
++    usb_midi_drop_pending=1;
++}
++#endif
+ static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
+ {
+     if (usb.config && mo_w - mo_r < MQ) {
+@@ -577,13 +587,20 @@
+     case 0x0009:                                        /* SET_CONFIGURATION: 0 or 1 only */
+         if (s[2] > 1u)
+             goto stall;
++#ifdef MDMA_TARGET
++        if (usb.config) usb_midi_session_end();
++#endif
+         usb.config = s[2];
+ #if MDMA_PLAYBACK
+         mdma_usb_stream(0);
+ #endif
+-        if (usb.config == 1u)
++        if (usb.config == 1u) {
+             ep1_config();
+-        else
++#ifdef MDMA_TARGET
++            /* Configuration flushed the old endpoint FIFO. */
++            usb_midi_drop_pending=usb.rx_pend=0;
++#endif
++        } else
+             sie_wr(S_INTRRX1E, 0);
+ #if FELUCCA_UAC
+         if (usb.config != 1u)
+@@ -776,6 +793,9 @@
+ static void midi_in_event(uint32_t pkt)
+ {
+     uint32_t cin = pkt & 15u, st = (pkt >> 8) & 0xFFu;
++#ifdef MDMA_TARGET
++    pkt &= ~0xf0u; /* EP1 is USB, not the separately enqueued TRS input. */
++#endif
+     if (cin >= 4u && cin <= 7u) {                      /* SysEx */
+         uint32_t k, nb = cin == 4u || cin == 7u ? 3u : cin == 6u ? 2u : 1u;
+         for (k = 0; k < nb; k++)
+@@ -832,6 +852,12 @@
+     uint32_t csr, n;
+     sie_wr(S_INDEX, 1);
+     csr = sie_rd(S_RXCSR1) | (sie_rd(S_RXCSR2) << 8);
++#ifdef MDMA_TARGET
++    const int discard=usb_midi_drop_pending || !usb.config || usb.suspended;
++    usb_midi_drop_pending=0;
++#else
++    const int discard=0;
++#endif
+     if (!(csr & 1u)) {
+         usb.rx_pend = 0;
+         return;
+@@ -840,7 +866,7 @@
+     if (n > 64u)
+         n = 64u;
+     fm1_usb_rx_sync();
+-    if (!ep1_take(ep1rx, n)) {
++    if (!discard && !ep1_take(ep1rx, n)) {
+         usb.rx_held++;
+         return;                                         /* rx_pend stays: taken on a later poll */
+     }
+@@ -1245,6 +1271,9 @@
+                 usb.frame_same = 0;
+                 usb.suspended = 0;
+             } else if (++usb.frame_same >= 10u && !usb.suspended) {   /* 100 ms frozen: unplugged / host asleep */
++#ifdef MDMA_TARGET
++                usb_midi_session_end();
++#endif
+                 usb.suspended = 1;
+                 usb.frame_stalls++;
+             }
+@@ -1260,6 +1289,9 @@
+ #endif
+     if (iu & 0x01u) {                                   /* suspend: the bus went idle */
+         usb.suspends++;
++#ifdef MDMA_TARGET
++        if (usb.config && !usb.suspended) usb_midi_session_end();
++#endif
+         usb.suspended = 1;
+     }
+     if (iu & 0x02u)                                     /* resume */
+@@ -1267,6 +1299,9 @@
+     if (iu & 0x04u) {                                   /* bus reset */
+         usb.resets++;
+         sie_wr(S_FADDR, 0);
++#ifdef MDMA_TARGET
++        if (usb.config) usb_midi_session_end();
++#endif
+         usb.config = 0;
+ #if MDMA_PLAYBACK
+         mdma_usb_stream(0);
+@@ -1300,7 +1335,11 @@
+         ep0_service();
+     if (ir & 0x02u)
+         usb.rx_pend = 1;                                /* (the flag reads once: remember the packet) */
++#ifdef MDMA_TARGET
++    if (usb.rx_pend || usb_midi_drop_pending)
++#else
+     if (usb.rx_pend)
++#endif
+         ep1_rx();
+     if (usb.config)
+         ep1_tx();
+--- a/firmware/src/platform.c
++++ b/firmware/src/platform.c
+@@ -295,14 +295,25 @@
+ static int midi_get(uint8_t *st, uint8_t *d1, uint8_t *d2)   /* 1 (USB) or 2 (TRS): a message; 0: none */
+ {
+     uint32_t pk;
++#ifdef MDMA_TARGET
++    int source;
++    do {
++        uint32_t flags=irq_save();
++        source=usb_midi_step(&usb_midi_session,midi_in_q,MQ,&mi_r,mi_w,&pk);
++        irq_restore(flags);
++    } while (source==USB_MIDI_DISCARD);
++    if (source<=0) return source;
++#else
+     if (mi_r == mi_w)
+         return 0;
+     pk = midi_in_q[mi_r % MQ];
+     mi_r++;
++    const int source=pk & 0xF0u ? 2 : 1;
++#endif
+     *st = (uint8_t)(pk >> 8);
+     *d1 = (uint8_t)(pk >> 16);
+     *d2 = (uint8_t)(pk >> 24);
+-    return pk & 0xF0u ? 2 : 1;
++    return source;
+ }
+ static void midi_send(uint32_t st, uint32_t d1, uint32_t d2)   /* USB out, from the main loop only; F8 FA FB FC too */
+ {

@@ -1,0 +1,31 @@
+# E1-RADIO · preservar o primeiro ataque do arquivo local
+
+Base `608c24e`, firmware anterior `53591f6690e1f04127d9739cadcab09fb9e2a467b6dfaff0a0af5ad5d9edf207`. Imagem com a correção: `cf44cc84bc8a719b61f1dece378ca1b993f9fb586c1789906748740406c80125`, identidade `FM-1_63900001`.
+
+## Falha e contraprova
+
+O player do Hub começava o arquivo enquanto aguardava a resposta de `/title`, com o callback de PCM ainda desinstalado. Na prova Node do código distribuído, o primeiro bloco tinha marcadores estéreo +32767/−32767 e o segundo +16383/−16383. Na base só o segundo entrou no pedido `/pcm`. Isso pode esconder o primeiro ataque de uma faixa mesmo sem saturar a fila do aparelho.
+
+Agora o player aguarda a resposta de título e instala o callback antes de iniciar a mídia. Confere o token após cada espera; se a seleção for cancelada antes da resposta, não inicia nem publica PCM. Não muda o limite de um pedido em trânsito e um bloco recente. A contraprova recebe os dois blocos uma vez e na ordem correta. O teste de cancelamento recebe zero.
+
+## Reteste e limites
+
+- **HOST, passou:** `make quick TESTS="radio-player network-native creative access"`, 4/4. O agente independente repetiu o novo teste na candidata, conferiu o manifesto e não encontrou outro defeito demonstrado no primeiro bloco ou cancelamento.
+- **Chromium local, passou:** `CHROMIUM=/caminho/chrome-headless-shell python3 firmware/tests/browser-radio.py`, com HTTP simulado. Pareamento, OCT+ do painel simulado, falha e retry, WAV, PCM estéreo, pausa, retomada e Stop em desktop e viewport móvel. Não equivale à política de reprodução do Safari ou à rede/dispositivo reais.
+- **EMU, passou:** E1-SAVE (Vocal, cancelar/confirmar), E7-CLOCK (pulsos TRS, perda/retorno), 1.540.096 frames estéreo exatos contra a base em play/six a 60 e 100 MHz. Regiões de memória inalteradas.
+- Na etapa seguinte, a [contraprova de reinício](#reinício-com-blocos-antigos) cobre a fila antiga no host. Ainda não comprova entrega no aparelho.
+
+## Reinício com blocos antigos
+
+Imagem atual `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`. Em reinício do mesmo WAV, o navegador descarta callbacks da geração antiga, mas a base conservava 3.841 quadros antigos no receptor. Em prova independente, o primeiro quadro após o novo título ainda continha o tom antigo (+11000/−11000 sobre um groove independente de +123/−123).
+
+Cada `TITLE` autenticado inicia agora uma sessão HTTP limpa, inclusive para o mesmo título. Reutiliza o reset existente do stream HTTP, sem derrubar UDP. Não adiciona pedido extra e ocorre antes do ACK que libera o primeiro bloco novo. O controle remoto de pausa/retomada continua separado.
+
+- A/B independente com a pilha TCP: título incorreto retorna 403 sem reset; título idêntico válido faz exatamente um reset antes de aceitar o novo bloco. A base falhou na asserção de reset. Pause/Resume e limites de TCP foram preservados.
+- `make quick TESTS="network-native creative radio-player"`: 3/3. No mixer real, a faixa local não muda enquanto o primeiro bloco novo prepara a fila. Na saída seguinte aparecem só o sample novo e o groove. O reset preserva a cauda de UDP e a interpolação de fronteira. Os testes existentes cruzam fila cheia, wraparound, silêncio e reconexão.
+- Emulação da imagem: 1.540.096 frames estéreo play/six idênticos à revisão de primeiro uso em 60/100 MHz; retestes focados SAVE, backup, CC123 e clock aprovados. Aplicação 500.432 B (+8); regiões RAM e pool iguais.
+- RF, cliques reais, latência e saída física após reiniciar o WAV ainda pendentes na [bancada agrupada](../bancada-unica.md).
+
+Cobertura na imagem posterior `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e470daa3c7cbe2e5`: Reteste de PLAY/six exato, sem alterações no rádio ou em USB. Ver [descoberta da ajuda GLO](e1-uso.md#descobrir-a-ajuda-glo).
+
+Cobertura na imagem combinada `f0557c4cf493a7baafff7b8059357ce6723df3bc78af39601a60ce33774e91d5`: PCM interno em PLAY/six e testes de host. Ver [fim da sessão USB MIDI](e1-midi.md#fim-da-sessão-usb-midi).

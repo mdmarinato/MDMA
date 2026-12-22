@@ -13,6 +13,10 @@ static int plat_net_udp_open(uint16_t port,void (*cb)(void *,uint32_t,uint16_t,c
     assert(port==49152 && cb && !ctx);
     return 0;
 }
+#define MDMA_CLIP_INSERT
+static unsigned inserted;
+static int mdma_clip_post_begin(int playing){return playing;}
+static void mdma_clip_post_frame(int *l,int *r){(void)l;(void)r;++inserted;}
 #include "mdma_network_listen.h"
 
 static uint8_t block[8192];
@@ -99,13 +103,16 @@ static void test_radio_bar(void)
     creative_set(CREATIVE_MIX,127);creative_set(CREATIVE_TONE,127);
     render();
     assert(creative_capture_bar(240,1));
-    render();assert(creative_bar_waiting() && !bar.progress);
-    creative_step(31,0,0,0,0,0);render();assert(!creative_bar_waiting() && bar.progress==225);
+    render();assert(creative_bar_waiting() && !capture_progress);
+    creative_step(31,0,0,0,0,0);render();assert(!creative_bar_waiting() && capture_progress==225);
+    inserted=0;
     for(unsigned i=0;i<175 && !creative_ready();i++){
         if((i&7u)==0)hub_audio(block,sizeof block);
         render();
     }
     assert(creative_ready() && bar.frames==44100);
+    /* The insert must start at the exact commit, even mid-block. */
+    assert(inserted==256-(44100-225)%256);
     hub_audio(0,0);
     const unsigned offset=bar.offset;
     render();assert(bar.offset==(offset+256)%44100);
@@ -116,6 +123,108 @@ static void test_radio_bar(void)
     render();assert(!mix[511]);
     assert(creative_action(CREATIVE_LOOP));render();assert(mix[511]==audible);
     assert(creative_action(CREATIVE_CLEAR) && !creative_ready());
+}
+
+static void test_loop_banks(void)
+{
+    /* v0.9.9 periods, including both sides of the 130 BPM rate change. */
+    static const unsigned cases[][3]={{60,176400,9},{120,88200,5},{130,81415,4},{240,44100,4}};
+    uint8_t expected[BAR_CAPACITY];
+    listening=primed=1;
+    for(unsigned k=0;k<sizeof cases/sizeof *cases;k++){
+        unsigned frames=cases[k][1],period=cases[k][2],count=0;
+        assert(creative_capture_bar(cases[k][0],0));
+        for(unsigned i=0;i<frames;i+=period){
+            unsigned n=frames-i<period?frames-i:period;
+            int sum=0;
+            for(unsigned j=i;j<i+n;j++){
+                int l=(int)((j*997u)&65535u)-32768,r=(int)((j*227u)&65535u)-32768;
+                sum+=l+r;
+                clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+            }
+            /* Compute the companding segment independently by threshold. */
+            int x=sum/(2*(int)n);
+            unsigned v=(x<0?-x:x)+132,e=0;
+            if(v>32767)v=32767;
+            while(v>=(256u<<e))++e;
+            expected[count++]=(x<0?128:0)+16*e+((v/(8u<<e))%16);
+        }
+        assert(creative_ready() && bar.frames==frames && bar.count==count);
+        assert(!memcmp(clip_bar_pcm,expected,count));
+        int l=0,r=0;
+        clip_process(CREATIVE_LOOP,&l,&r,128,128);
+        const unsigned revision=creative_wave_revision();
+        assert(creative_capture_bar(120,0));
+        for(unsigned i=0;i<44100;i++)clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+        if(k&1)capture_source_lost();
+        else assert(creative_action(CREATIVE_CANCEL));
+        assert(creative_ready() && creative_state()==CREATIVE_LOOP);
+        assert(creative_wave_revision()==revision && bar.frames==frames && bar.offset==1);
+        assert(bar.count==count && !memcmp(clip_bar_pcm,expected,count));
+    }
+}
+
+/* T09. Keep a complete cycle of the audible take, starting away from its
+ * seam. Compare every returned sample, including the exact starvation frame. */
+static void test_replacement_replay(void)
+{
+    enum { cycle=44100 };
+    static int32_t expected[cycle*2];
+    listen_set(0);
+    mdma_radio_level=0;
+    creative_set(CREATIVE_MIX,127);
+    creative_set(CREATIVE_TONE,127);
+    constant(-12000,-8000);
+    hub_audio(block,sizeof block);hub_audio(block,sizeof block);
+    render();
+    assert(creative_capture_bar(240,0));
+    for(unsigned i=0;i<cycle;i++){
+        int l=4000+i%12000,r=8000+i%8000;
+        clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+    }
+    assert(creative_ready() && bar.frames==cycle);
+    const unsigned revision=creative_wave_revision();
+    Take *original=active_take;
+    enum { cancel_waiting, disconnect_recording, starve_recording };
+    for(unsigned trial=cancel_waiting;trial<=starve_recording;trial++){
+        hub_audio(0,0);
+        hub_audio(block,sizeof block);hub_audio(block,sizeof block);
+        render();
+        const unsigned offset=bar.offset;
+        assert(primed && offset>BAR_FADE);
+        for(unsigned i=0;i<cycle;i++){
+            int l=0,r=0;
+            clip_process(CREATIVE_LOOP,&l,&r,128,128);
+            expected[2*i]=l;expected[2*i+1]=r;
+        }
+        assert(bar.offset==offset && expected[0]>0);
+        assert(creative_capture_bar(120,1));
+        creative_step(31,0,0,0,0,0);
+        if(trial==cancel_waiting){
+            assert(creative_action(CREATIVE_CANCEL));
+            assert(!bar_start && !capture_progress);
+        }else{
+            render();
+            assert(capture_progress==225);
+            if(trial==disconnect_recording)hub_audio(0,0);
+        }
+        unsigned heard=0;
+        for(unsigned calls=0;heard<cycle && calls<200;calls++){
+            const unsigned before=capture_progress;
+            const unsigned n=cycle-heard<256?cycle-heard:256;
+            memset(mix,0,sizeof mix);
+            mdma_network_mix(mix,n,4096);
+            const unsigned recorded=capture_progress-before;
+            assert(recorded<=n);
+            for(unsigned i=0;i<2*recorded;i++)assert(!mix[i]);
+            assert(!memcmp(mix+2*recorded,expected+2*heard,2*(n-recorded)*sizeof *mix));
+            heard+=n-recorded;
+        }
+        assert(heard==cycle && creative_ready() && !creative_bar_waiting());
+        assert(creative_source_lost()==(trial!=cancel_waiting));
+        assert(original==active_take && revision==creative_wave_revision());
+        assert(bar.offset==offset);
+    }
 }
 
 static void test_bar_capture(void)
@@ -157,6 +266,29 @@ static void test_bar_capture(void)
     assert(creative_ready() && !creative_bar());
     for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==15000);
     const unsigned take=creative_wave_revision();
+    /* Abort one frame before completion, including the longest period. */
+    for(unsigned loop=0;loop<=1;loop++){
+        for(unsigned loss=0;loss<=1;loss++){
+            sample_pattern.mode=SAMPLE_USER;
+            sample_pattern.solo=1;
+            assert(loop?creative_capture_bar(60,0):creative_action(CREATIVE_CAPTURE));
+            for(unsigned j=1;j<(loop?176400u:4u*CLIP_LEN);j++){
+                int l=-14000,r=-6000;
+                clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+            }
+            event.at=0;
+            creative_step(3,1,0,0,0,0);
+            assert(!event.at);
+            if(loss)capture_source_lost();
+            else assert(creative_action(CREATIVE_CANCEL));
+            assert(creative_ready() && creative_state()==CREATIVE_LOOP && !creative_bar());
+            assert(sample_pattern.mode==SAMPLE_USER && sample_pattern.solo);
+            assert(creative_wave_revision()==take);
+            for(unsigned j=0;j<CLIP_LEN;j++)assert(clip_pcm[j]==15000);
+        }
+    }
+    sample_pattern.mode=SAMPLE_FREE;
+    sample_pattern.solo=0;
     assert(creative_capture_bar(120,1));
     assert(creative_action(CREATIVE_CANCEL));
     assert(creative_ready() && !creative_bar() && creative_state()==CREATIVE_LOOP);
@@ -185,6 +317,76 @@ static void test_bar_capture(void)
     }
     assert(i>=2u*CLIP_LEN-2 && i<=2u*CLIP_LEN+2);
     puts("CHOP MIDI one-shot, unchanged short PCM and 181 exact 4/4 Loop lengths passed");
+}
+
+static void tap(unsigned source,int16_t l,int16_t r)
+{
+    /* Both producers can run in one block. Only the chosen one writes. */
+    mdma_bt_input_frame(1,source==1?l:-11000,source==1?r:-13000);
+    mdma_usb_input_frame(72,1,source==2?l:17000,source==2?r:19000);
+}
+
+static void test_external_takes(void)
+{
+    listen_set(0);
+    assert(!creative_input());
+    for(unsigned source=1;source<=2;source++){
+        creative_input_set(source);
+        assert(creative_input()==source);
+        assert(creative_action(CREATIVE_CAPTURE));
+        assert(mdma_bt_taking()==(source==1) && mdma_usb_taking()==(source==2));
+        if(source==2){
+            render();render(); /* muted monitor waits for its startup queue */
+            assert(mdma_usb_taking() && capture_progress==0);
+        }
+        for(unsigned i=0;i<4*CLIP_LEN;i+=256){
+            render();
+            for(unsigned j=0;j<256;j++)tap(source,4000,8000);
+        }
+        assert(creative_ready() && !creative_bar());
+        for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==6000);
+        unsigned revision=creative_wave_revision();
+        assert(creative_capture_bar(240,1));
+        render();
+        for(unsigned i=0;i<256;i++)tap(source,11000,12000);
+        assert(creative_bar_waiting() && !capture_progress);
+        /* Unrelated network traffic and its disconnect must not change B. */
+        constant(-20000,-20000);
+        hub_audio(block,sizeof block);hub_audio(block,sizeof block);
+        creative_step(31,0,0,0,0,0);
+        render();
+        hub_audio(0,0);
+        for(unsigned i=0;i<256;i++)tap(source,0,0);
+        assert(!creative_bar_waiting() && capture_progress==225);
+        if(source==1)mdma_bt_input_frame(0,0,0);
+        else mdma_usb_input_frame(73,1,32000,32000);
+        assert(creative_source_lost() && creative_ready());
+        assert(creative_wave_revision()==revision && !creative_bar());
+        for(unsigned i=0;i<CLIP_LEN;i++)assert(clip_pcm[i]==6000);
+
+        assert(creative_capture_bar(240,1));
+        for(unsigned i=0;i<5;i++)render(); /* selected transport never ran */
+        assert(creative_source_lost() && !creative_bar_waiting() && creative_ready());
+        assert(creative_capture_bar(240,0));
+        render();tap(source,-9000,-9000);
+        creative_input_set(0);
+        assert(creative_ready() && creative_wave_revision()==revision);
+        creative_input_set(source);
+        assert(creative_capture_bar(240,0));
+        for(unsigned i=0;i<44100;i+=256){
+            render();
+            for(unsigned j=0;j<256;j++)tap(source,3000,9000);
+        }
+        assert(creative_ready() && creative_bar() && bar.frames==44100);
+        assert(creative_wave_revision()==revision+1);
+        for(unsigned i=0;i<bar.count;i++)assert(clip_bar_pcm[i]==bar_encode(6000));
+        mdma_bt_input_frame(0,0,0);
+        mdma_usb_input_frame(73,0,0,0);
+        render();
+        assert(mix[510]==bar_decode(bar_encode(6000)) && mix[511]==mix[510]);
+    }
+    creative_input_set(0);
+    assert(!creative_action(CREATIVE_CAPTURE));
 }
 
 int main(void)
@@ -251,4 +453,7 @@ int main(void)
     puts("Radio sampler, loop, Lorenz grains, trim, slices, user/derived gates, UDP cancellation and clearing passed");
     test_radio_bar();
     test_bar_capture();
+    test_loop_banks();
+    test_replacement_replay();
+    test_external_takes();
 }

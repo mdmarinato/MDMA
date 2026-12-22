@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#define MDMA_CREATIVE_UI_TEST 1
 #define main panel_suite
 #include "test-panel.c"
 #undef main
@@ -12,6 +13,67 @@ static bool fail_read(void *ctx,uint32_t addr,void *dest,uint32_t len)
 {
     (void)ctx;(void)addr;(void)dest;(void)len;
     return false;
+}
+
+static void session_save_round_trip(void)
+{
+    for(unsigned sample=0;sample<2;sample++){
+        panel_defaults();
+        memset(flash,255,sizeof flash);
+        save_probe_boot();groove_autosave_boot();
+        page=PAGE_HOME;active_city=0;
+        panel_reset_city(0);panel_reset_city(1);
+        groove_edits[0].lead=(uint8_t)lead_cutoff_position;
+        const unsigned step=step_key(0,0,0,3),neighbor=step_key(1,0,0,5);
+        assert(shape_set(neighbor,0,2));
+        save_kind=RETURN_POINT_KIND;save_action=0;
+        save_probe_poll(true);finish_write();
+        save_kind=0;save_probe_poll(true);finish_write();
+
+        uint8_t base[GROOVE_RECORD],live[GROOVE_RECORD],saved[GROOVE_RECORD],copy[GROOVE_RECORD];
+        uint32_t n;
+        assert(mdma_store_load(&groove_store,0,base,sizeof base,&n) && n==sizeof base);
+        assert(mdma_store_load(&groove_store,RETURN_POINT_KIND,copy,sizeof copy,&n) && n==sizeof copy);
+        const unsigned neighbor_bpm=groove_edits[1].bpm,bpm=groove_edits[0].bpm;
+        sample_focus=sample;vocal_focus=!sample;
+        if(sample){creative_mock_ready=true;creative_mock_state=CREATIVE_LOOP;}
+        else{strcpy(vocal_text,"HELLO WORLD");vocal_compile(vocal_text);vocal_mode=VOCAL_LOOP;}
+        assert(project_encode(live) && !memcmp(live,base,sizeof live));
+        ++groove_edits[0].bpm;
+        assert(shape_set(step,0,3));
+        assert(project_encode(live) && memcmp(live,base,sizeof live));
+
+        press(BTN_SAVE);release(BTN_SAVE);
+        const unsigned erase_before=erases;
+        press(BTN_OCT_UP);assert(save_confirm);
+        assert(!panel_buttons(1u<<BTN_OCT_DOWN,0) && !save_confirm);
+        assert(!mdma_store_pending(&groove_store) && erases==erase_before);
+        assert(mdma_store_load(&groove_store,0,saved,sizeof saved,&n) && !memcmp(saved,base,sizeof saved));
+        assert(project_encode(saved) && !memcmp(saved,live,sizeof saved));
+        assert(sample?creative_ready():vocal_mode==VOCAL_LOOP && !strcmp(vocal_text,"HELLO WORLD"));
+
+        press(BTN_OCT_UP);assert(save_confirm);
+        assert(panel_buttons(1u<<BTN_OCT_UP,0) && !save_confirm);
+        /* Mirror the session stop performed by the target caller. */
+        if(sample)creative_action(CREATIVE_LIVE);
+        else{vocal_beat_on=false;vocal_send(SAY_STOP,0);}
+        save_probe_poll(true);finish_write();
+        assert(mdma_store_load(&groove_store,0,saved,sizeof saved,&n) && !memcmp(saved,live,sizeof saved));
+        assert(sample?creative_ready():!strcmp(vocal_text,"HELLO WORLD"));
+
+        /* Model the cold-session state separately: boot only reloads flash. */
+        creative_action(CREATIVE_CLEAR);vocal_mode=VOCAL_ONCE;
+        strcpy(vocal_text,VOCAL_DEFAULT_TEXT);vocal_compile(vocal_text);
+        clear_live_steps();groove_edits[0].bpm=bpm;
+        save_probe_boot();
+        assert(groove_edits[0].bpm==bpm+1 && shape_index(step)>=0);
+        assert(!creative_ready() && !strcmp(vocal_text,VOCAL_DEFAULT_TEXT));
+        assert(point_restore(RETURN_POINT_KIND));
+        assert(groove_edits[0].bpm==bpm && shape_index(step)<0);
+        assert(groove_edits[1].bpm==neighbor_bpm && shape_index(neighbor)>=0);
+        assert(mdma_store_load(&groove_store,RETURN_POINT_KIND,saved,sizeof saved,&n) && !memcmp(saved,copy,sizeof saved));
+        sample_focus=vocal_focus=false;
+    }
 }
 
 int main(void)
@@ -243,6 +305,7 @@ int main(void)
         flash_ok=true;
     }
     puts("Reset resumes city autosave after silence without migrating a pending project");
+    session_save_round_trip();
     puts("MGR7 migration, eight cities, 64 edits, POINT, boot, partial save, invalid records and downgrade passed");
     return 0;
 }

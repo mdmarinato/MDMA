@@ -363,6 +363,10 @@ async function play(attempt=0){
   try{
     await enableAudio();
     if(token!==generation)return;
+    const label=name.normalize('NFKD').replace(/[^ -~]/g,'').slice(0,28)||'Radio';
+    // Clear the control request before consuming the file's first PCM block.
+    await send('title',label);
+    if(token!==generation)return;
     player=new Audio();
     player.crossOrigin='anonymous';
     player.src=file.files[0]?(local=URL.createObjectURL(file.files[0])):list.value;
@@ -377,14 +381,6 @@ async function play(attempt=0){
     node=ctx.createScriptProcessor(2048,2,2);
     node.connect(ctx.destination);
     src.connect(node);
-    watch();
-    await player.play();
-    if(token!==generation)return;
-    clearTimeout(opening);
-    const label=name.normalize('NFKD').replace(/[^ -~]/g,'').slice(0,28)||'Radio';
-    await send('title',label);
-    if(token!==generation)return;
-    say('Sending audio to FM-1');
     node.onaudioprocess=e=>{
       if(token!==generation||!paired||radioPaused)return;
       const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.getChannelData(1);
@@ -400,6 +396,12 @@ async function play(attempt=0){
       if(busy)waiting=pcm.buffer;
       else send('pcm',pcm.buffer);
     };
+    if(radioPaused)return;
+    watch();
+    await player.play();
+    if(token!==generation)return;
+    clearTimeout(opening);
+    if(!radioPaused)say('Sending audio to FM-1');
   }catch(e){if(e.name==="NotAllowedError"&&token===generation)stop("Press Play to enable audio.");else lost()}
 }
 $('play').onclick=()=>play();$('stop').onclick=()=>stop('Stopped.');

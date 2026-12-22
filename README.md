@@ -2,6 +2,8 @@
 
 **[0.9.9 Beta · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) · [Physical test checklist](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/CHECKLIST-FM1.md)
 
+**1.0 RC integration branch · not a public release** · [Scope and acceptance record](docs/rc/1.0.md) · [Native SAMPLE inputs and DECK](docs/revisao-2/native-input.md)
+
 Build a groove on the FM-1 with six instruments, a synthesized voice and a sampled loop. Back up your cities before installing the beta. The maintainer has approved 0.9.9 Beta.
 
 - **[Bluetooth](docs/advanced.md#connecting-external-audio)** — Choose phone audio input, BLE MIDI input or headphone output. Stop Bluetooth before switching to Wi-Fi.

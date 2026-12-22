@@ -12,6 +12,11 @@
 
 City Designer is a single HTML file. It runs locally and has no dependencies. Keep a copy of your original JSON before changing any city, installing a new version or returning to an earlier release.
 
+**Session material.** Project SAVE, CITY BACKUP and USB project exports do not
+include SAMPLE audio or VOCAL phrases. A completed take or phrase can still be
+available in the current session after SAVE, but it will not return from a
+project backup or survive turning the FM-1 off.
+
 ## Reset warning for 0.6.2
 
 On the older 0.6.2 pre-release, avoid **GLO → FACTORY RESET → ALL CITIES** after editing steps in a generated city. Leftover step records can cause **SAVE VERIFY FAIL**. On restart the previous save may load and further writes may be blocked. Export a backup before making changes. If writes are blocked, preserve the original backup and report the message and firmware version. Do not erase flash.

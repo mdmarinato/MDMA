@@ -5,6 +5,7 @@
 #include <string.h>
 #include <assert.h>
 #define MDMA_ACCESS_TEST 1
+#define MDMA_CREATIVE_UI_TEST 1
 #define APP_VER "test"
 static bool access_send(const uint8_t *,unsigned);
 #define main panel_suite
@@ -114,6 +115,145 @@ static void capture_map(void)
     page=PAGE_HOME;active_city=playing_city=live_scene=0;
 }
 
+static void sample_capture_feedback(void)
+{
+    const uint8_t hello[]={125,'S','R',1,1},where[]={125,'S','R',3};
+    const unsigned views[]={PAGE_HOME,PAGE_STAGE,PAGE_MIX};
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_defaults();
+        panel_skin=skin;
+        advanced_detail=false;
+        page=PAGE_HOME;
+        sample_focus=true;vocal_focus=false;mix_calibration=false;
+        knob_bank=BANK_MIX;
+        access_request(hello,sizeof hello);
+        press(BTN_ENV);release(BTN_ENV);
+        assert(knob_bank==BANK_SOUND);
+        creative_set(CREATIVE_MIX,100);
+        enc[ENC_KNOB1]=-20;panel_scan_knobs();
+        assert(creative_get(CREATIVE_MIX)==80);
+        press(BTN_GLO);fm1_ms+=HELP_HOLD_MS+1;
+        access_request(where,sizeof where);draw();
+        assert(strstr(spoken,"LEVEL TONE LOW EQ HIGH EQ"));
+        release(BTN_GLO);
+        creative_deck_set(101);
+        creative_mock_state=CREATIVE_CAPTURE;
+        for(unsigned i=0;i<3;i++){
+            page=views[i];stage_enabled=page==PAGE_STAGE;
+            sample_focus=true;advanced_detail=false;
+            access_request(where,sizeof where);draw();
+            assert(strstr(spoken,"Recording") && !strstr(spoken,"Empty"));
+            creative_mock_waiting=true;
+            access_request(where,sizeof where);draw();
+            assert(strstr(spoken,"Waiting for downbeat") && !strstr(spoken,"Empty"));
+            creative_mock_waiting=false;
+            assert(strstr(spoken,"Deck") && strstr(spoken,"100"));
+            press(BTN_EDIT);release(BTN_EDIT);
+            assert(sample_editor() && sample_bank==SAMPLE_CAPTURE);
+            assert(creative_state()==CREATIVE_CAPTURE && creative_deck()==101);
+        }
+        creative_mock_state=CREATIVE_LIVE;
+        creative_deck_set(0);
+    }
+}
+
+static void empty_sample_shortcuts(void)
+{
+    const uint8_t hello[]={125,'S','R',1,1},where[]={125,'S','R',3};
+    const unsigned views[]={PAGE_HOME,PAGE_STAGE,PAGE_MIX};
+    const unsigned keys[]={BTN_SEL,BTN_REC,BTN_EDIT};
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++)
+        for(unsigned i=0;i<3;i++)
+            for(unsigned k=0;k<3;k++){
+                panel_defaults();
+                panel_skin=skin;
+                page=views[i];stage_enabled=page==PAGE_STAGE;
+                sample_focus=true;vocal_focus=false;mix_calibration=false;
+                map_static=false;
+                assert(sample_list() && !creative_ready());
+                access_request(hello,sizeof hello);access_request(where,sizeof where);draw();
+                assert(strstr(spoken,"Empty"));
+                if(i)assert(!strstr(spoken,"Record opens Capture"));
+                unsigned key=keys[k];
+                bool rec=key==BTN_REC;
+                press(key);release(key);
+                if(!i && rec){
+                    assert(strstr(spoken,"Record opens Capture"));
+                    assert(sample_editor() && sample_bank==SAMPLE_CAPTURE);
+                    access_request(where,sizeof where);draw();
+                    assert(strstr(spoken,"Selected CHOP") && strstr(spoken,"K1 INPUT RADIO") &&
+                           strstr(spoken,"K2 DECK OFF"));
+                    enc[ENC_KNOB1]=1;panel_scan_knobs();draw();
+                    assert(!strcmp(spoken,"K1 INPUT BLUETOOTH"));
+                    enc[ENC_KNOB2]=51;panel_scan_knobs();draw();
+                    assert(!strcmp(spoken,"K2 DECK FM 50 BT 50"));
+                    creative_input_set(0);creative_deck_set(0);
+                }else if(i==0 || key==BTN_EDIT){
+                    assert(strstr(spoken,i?"Edit opens Radio":"Sel or Edit opens Radio"));
+                    assert(page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_RADIO);
+                }else if(i==1){
+                    assert(strstr(spoken,rec?"record opens Scope":"Sel toggles static"));
+                    if(rec)assert(page==PAGE_LAB && lab_tab==LAB_SCOPE);
+                    else assert(page==PAGE_STAGE && map_static);
+                }else{
+                    assert(strstr(spoken,rec?"record opens Store":"Sel opens Mix"));
+                    assert(page==PAGE_MIX_TOOLS && mix_tool==(rec?MIX_STORE_A:MIX_LEVELS));
+                }
+            }
+}
+
+static void save_session_warning(void)
+{
+    const uint8_t where[]={125,'S','R',3};
+    memset(flash,255,sizeof flash);
+    save_probe_boot();groove_autosave_boot();
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;
+        page=PAGE_HOME;sample_focus=true;vocal_focus=false;
+        creative_mock_ready=true;creative_mock_state=CREATIVE_LOOP;
+        press(BTN_SAVE);release(BTN_SAVE);
+        press(BTN_OCT_UP);release(BTN_OCT_UP);
+        assert(save_confirm);
+        assert(access_request(where,sizeof where));draw();
+        assert(strstr(spoken,"SAVE ALL CITIES?") && strstr(spoken,"SAMPLE / VOCAL NOT SAVED"));
+        press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+        assert(!save_confirm && creative_ready());
+        press(BTN_GLO);fm1_ms+=HELP_HOLD_MS+1;
+        assert(access_request(where,sizeof where));draw();
+        assert(strstr(spoken,"SAMPLE / VOCAL NOT SAVED"));
+        release(BTN_GLO);
+    }
+    creative_mock_ready=false;creative_mock_state=CREATIVE_LIVE;
+    page=PAGE_HOME;sample_focus=false;
+}
+
+static void backup_transport_warning(void)
+{
+    const uint8_t where[]={125,'S','R',3},hello[]={125,'S','R',1,1};
+    memset(flash,255,sizeof flash);
+    save_probe_boot();groove_autosave_boot();
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_skin=skin;page=PAGE_HOME;groove_enabled=GROOVE_ALL;
+        assert(access_request(hello,sizeof hello));
+        const unsigned before=erases;
+        press(BTN_SAVE);release(BTN_SAVE);
+        enc[ENC_SELECT]=1;panel_scan_knobs();
+        assert(save_row==SAVE_POINT);
+        press(BTN_OCT_UP);release(BTN_OCT_UP);
+        assert(save_confirm);
+        assert(access_request(where,sizeof where));draw();
+        assert(strstr(spoken,"CREATE BACKUP?") && strstr(spoken,"PLAYBACK WILL STOP"));
+        press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+        assert(!save_confirm && groove_enabled==GROOVE_ALL && erases==before);
+        groove_enabled=0;
+        press(BTN_OCT_UP);release(BTN_OCT_UP);
+        assert(access_request(where,sizeof where));draw();
+        assert(strstr(spoken,"CREATE BACKUP?") && !strstr(spoken,"PLAYBACK WILL STOP"));
+        press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+    }
+    page=PAGE_HOME;
+}
+
 int main(void)
 {
     capture_map();
@@ -144,6 +284,13 @@ int main(void)
         access_request(hello,sizeof hello);
         global_row=GLO_CLOCK;draw();
         assert(strstr(spoken,"CLOCK") && !strstr(spoken,"SOUND"));
+        const char *help_tip=strstr(spoken,"HOLD GLO FOR HELP");
+        assert(strstr(spoken,"SELECT ROW ALGORITHM VALUE") && help_tip);
+        assert(!strstr(help_tip+1,"HOLD GLO FOR HELP"));
+        unsigned global_said=speech;draw();assert(speech==global_said);
+        display_error=true;draw();
+        assert(strstr(spoken,"STORAGE ERROR") && !strstr(spoken,"HOLD GLO FOR HELP"));
+        display_error=false;
         global_row=GLO_SYSTEM;draw();
         assert(strstr(spoken,"Octave plus OPEN SYSTEM") && !strstr(spoken,"CITIES"));
         global_row=GLO_MIDI;draw();
@@ -180,7 +327,8 @@ int main(void)
     for(unsigned i=0;i<240*240;i++)cv_px[i]=(uint16_t)(i*46337u);
     /* Deliberately overflow the staging buffer and complete successive redraws. */
     for(unsigned pass=0;pass<20;pass++){
-        mirror_region(0,0,240,240,cv_px);drain();
+        for(unsigned y=0;y<240;y+=80)mirror_region(0,y,240,80,cv_px+240*y);
+        drain();
         if(!mirror.redraw)break;
     }
     assert(!mirror.redraw);
@@ -224,5 +372,9 @@ int main(void)
     fm1_ms+=2000;access_poll(true);assert(!reader.active);
     access_request(hello,sizeof hello);access_request(view,sizeof view);
     access_poll(false);assert(!reader.active && !mirror.active);
+    empty_sample_shortcuts();
+    sample_capture_feedback();
+    save_session_warning();
+    backup_transport_warning();
     puts("Reader v1, Big Screen v2, backpressure, pixel recovery, privacy and expiry passed");
 }

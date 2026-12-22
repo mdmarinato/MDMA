@@ -2,9 +2,10 @@
 #pragma once
 #include <stdint.h>
 #include "mdma_sample.h"
+#include "mdma_deck.h"
 #include "mdma_lorenz.h"
 
-/* One RAM clip shared by Radio and UDP. Capture replaces the old take.
+/* One RAM clip shared by network, Bluetooth and USB. Only a full take replaces it.
  * LIVE bypasses the clip without discarding it. */
 enum { CREATIVE_LIVE, CREATIVE_CAPTURE, CREATIVE_LOOP, CREATIVE_GRAIN, CREATIVE_LORENZ, CREATIVE_CLEAR, CREATIVE_CANCEL };
 enum { CREATIVE_MIX, CREATIVE_POSITION, CREATIVE_SIZE, CREATIVE_TONE,
@@ -17,6 +18,13 @@ static inline unsigned creative_limit(unsigned k)
     return k==CREATIVE_REVERSE?1:k==CREATIVE_PITCH?24:127;
 }
 #if MDMA_NETWORK || defined(MDMA_CREATIVE_IMPLEMENTATION)
+unsigned creative_input(void);
+void creative_input_set(unsigned source);
+int mdma_bt_taking(void);
+int mdma_bt_begin_block(int primed);
+int mdma_usb_taking(void);
+void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r);
+void mdma_usb_input_frame(uint32_t epoch,unsigned valid,int16_t l,int16_t r);
 int creative_action(unsigned action);
 int creative_capture_bar(unsigned bpm,int wait);
 int creative_bar(void);
@@ -31,9 +39,12 @@ unsigned creative_get(unsigned knob);
 void creative_set(unsigned knob,unsigned value);
 #else
 /* The offline panel harness has no radio source or audio ISR. */
+static unsigned creative_preview_input;
+static inline unsigned creative_input(void){return creative_preview_input;}
+static inline void creative_input_set(unsigned source){if(source<=2)creative_preview_input=source;}
 static unsigned creative_preview[CREATIVE_KNOBS]=CLIP_DEFAULTS;
 #ifdef MDMA_CREATIVE_UI_TEST
-static bool creative_mock_ready,creative_mock_bar;
+static bool creative_mock_ready,creative_mock_bar,creative_mock_waiting;
 static unsigned creative_mock_state;
 static inline int creative_action(unsigned action)
 {
@@ -54,10 +65,11 @@ static inline int creative_action(unsigned action){return action==CREATIVE_LIVE 
 static inline int creative_capture_bar(unsigned bpm,int wait){(void)bpm;(void)wait;return 0;}
 #ifdef MDMA_CREATIVE_UI_TEST
 static inline int creative_bar(void){return creative_mock_bar;}
+static inline int creative_bar_waiting(void){return creative_mock_waiting;}
 #else
 static inline int creative_bar(void){return 0;}
-#endif
 static inline int creative_bar_waiting(void){return 0;}
+#endif
 static inline int creative_source_lost(void){return 0;}
 static inline int creative_midi_chop(unsigned note,unsigned velocity){(void)note;(void)velocity;return 0;}
 #ifdef MDMA_CREATIVE_UI_TEST
@@ -79,23 +91,65 @@ static inline void creative_set(unsigned i,unsigned v){if(i<CREATIVE_KNOBS)creat
 
 #ifdef MDMA_CREATIVE_IMPLEMENTATION
 enum { CLIP_LEN=4096, CLIP_FADE=64, BAR_CAPACITY=20480, BAR_FADE=64 };
-/* One take is valid at a time. Overlay the unchanged short PCM with the
- * longer encoding instead of reserving both working buffers. */
-static union {
+/* Write to the inactive bank until a complete take can be published.
+ * Both banks use the original encodings, without copying in the audio ISR. */
+typedef union {
     int16_t chop[CLIP_LEN];
     uint8_t loop[BAR_CAPACITY];
-} clip_store __attribute__((aligned(4),section(".loop_audio")));
-#define clip_pcm clip_store.chop
-#define clip_bar_pcm clip_store.loop
+} Take;
+static Take clip_store __attribute__((aligned(4),section(".loop_audio")));
+static Take clip_second __attribute__((aligned(4),section(".pool")));
+static Take *volatile active_take=&clip_store;
+static Take *next_take=&clip_second;
+#define clip_pcm (active_take->chop)
+#define clip_bar_pcm (active_take->loop)
 static struct {
-    unsigned frames,period,count,progress,offset,sub,index,inverse,follow;
-    int total,at_a,at_b;
+    unsigned frames,period,count,offset,sub,index,inverse,follow;
+    int at_a,at_b;
 } bar;
 static volatile unsigned bar_armed;
 static volatile unsigned capture_pending;
-static unsigned capture_frames, capture_follow;
 static volatile unsigned capture_lost;
 static unsigned bar_start;
+static volatile unsigned capture_input;
+static unsigned input_remaining, input_started, input_preroll;
+static uint32_t input_epoch;
+unsigned creative_input(void){return capture_input;}
+void creative_input_set(unsigned source)
+{
+    if(source>2)return;
+    uint32_t mask=plat_lock();
+    if(source!=capture_input){
+        if(capture_pending)capture_pending=bar_armed=bar_start=0;
+        capture_lost=0;
+        capture_input=source;
+    }
+    plat_unlock(mask);
+}
+int mdma_bt_taking(void){return capture_pending && capture_input==1;}
+static void capture_source_lost(void)
+{
+    if(!capture_pending)return;
+    capture_lost=1;
+    capture_pending=bar_armed=bar_start=0;
+}
+
+/* A new arm owns its own continuity state, even if it happened between
+ * two mixer callbacks. A receiver reset only invalidates an ongoing take. */
+int mdma_bt_begin_block(int primed)
+{
+    if(!mdma_bt_taking())return 0;
+    if(input_started && !primed){
+        capture_source_lost();
+        return 0;
+    }
+    input_started=1;
+    return 1;
+}
+int mdma_usb_taking(void){return capture_pending && capture_input==2;}
+static unsigned capture_frames, capture_follow, capture_period, capture_count;
+static int capture_sum;
+static unsigned capture_progress, capture_written;
 static unsigned chop_velocity,chop_note;
 static volatile unsigned chop_active;
 
@@ -131,7 +185,7 @@ static volatile unsigned clip_mode,clip_valid,clip_revision;
 static volatile uint8_t clip_control[CREATIVE_KNOBS]=CLIP_DEFAULTS;
 static struct {
     unsigned cursor,sub,half,shift,start[2],voice,ramp;
-    int sum,a,b,tone[2],scan,pan,bend;
+    int a,b,tone[2],scan,pan,bend;
     unsigned base,length,reverse,rate,mod_count,trigger,gate,slice,pitch,level,sequenced;
     Lorenz orbit;
 } clip;
@@ -173,7 +227,7 @@ void creative_step(unsigned frame,unsigned step,unsigned city,unsigned scene,uin
 {
     if(!step && (bar_armed || bar.follow))bar_start=frame+1;
     unsigned mode=sample_pattern.mode;
-    if(bar.frames || chop_active || !mode || step>=16)return;
+    if(capture_pending || bar.frames || chop_active || !mode || step>=16)return;
     unsigned turn=sample_pattern.variation&7u;
     unsigned mask=kick;
     if(turn&4u)mask|=accents;
@@ -199,22 +253,25 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait)
 {
     uint32_t mask=plat_lock();
     if(action==CREATIVE_CANCEL){
-        if(capture_pending){capture_pending=bar_armed=bar_start=0;}
-        else if(clip_mode==CREATIVE_CAPTURE){
-            clip_mode=CREATIVE_LIVE;
-            bar.frames=bar.follow=0;
-        }
+        capture_pending=bar_armed=bar_start=0;
         plat_unlock(mask);
         return 1;
     }
-    if(action>CREATIVE_CLEAR || (action==CREATIVE_CAPTURE && (!listening || !primed)) ||
+    if(action>CREATIVE_CLEAR || (action==CREATIVE_CAPTURE && !capture_input && (!listening || !primed)) ||
        (creative_playing(action) && !clip_valid) ||
        (bar.frames && (action==CREATIVE_GRAIN || action==CREATIVE_LORENZ))){
         plat_unlock(mask);
         return 0;
     }
     if(action==CREATIVE_CAPTURE){
+        input_remaining=input_started=0;
+        /* A muted USB monitor starts with an empty two-block jitter queue. */
+        input_preroll=capture_input==2?4:0;
         capture_frames=bar_frames;
+        capture_period=(bar_frames+BAR_CAPACITY-1)/BAR_CAPACITY;
+        if(capture_period<4)capture_period=4;
+        capture_count=capture_progress=capture_written=0;
+        capture_sum=0;
         capture_follow=bar_frames && wait;
         bar_armed=capture_follow;
         bar_start=capture_lost=0;
@@ -225,7 +282,7 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait)
     capture_pending=0;
     if(action==CREATIVE_CLEAR){
         clip_valid=0;
-        bar.frames=bar.follow=bar.count=bar.progress=0;
+        bar.frames=bar.follow=bar.count=0;
     }
     bar_armed=bar_frames && wait;
     bar_start=chop_active=0;
@@ -234,12 +291,14 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait)
     /* New playback resets the attractor. Slices and retriggers keep its orbit. */
     clip.scan=clip.pan=clip.bend=clip.mod_count=0;
     clip.orbit=(Lorenz){512,512,20*512};
-    clip.gate=clip.sum=0;
+    clip.gate=0;
     event.at=0;
     clip_mode=action==CREATIVE_CLEAR?CREATIVE_LIVE:action;
     plat_unlock(mask);
     /* Once invalid, the ISR cannot touch the clip until the next capture. */
-    if(action==CREATIVE_CLEAR)for(unsigned i=0;i<BAR_CAPACITY;i++)clip_bar_pcm[i]=0;
+    if(action==CREATIVE_CLEAR)for(unsigned i=0;i<BAR_CAPACITY;i++){
+        clip_store.loop[i]=clip_second.loop[i]=0;
+    }
     return 1;
 }
 int creative_action(unsigned action){return creative_apply(action,0,0);}
@@ -334,22 +393,7 @@ static inline int clip_next(unsigned mode)
 
 static inline void bar_process(unsigned mode,int *l,int *r,int wet)
 {
-    if(mode==CREATIVE_CAPTURE){
-        if(bar_armed)return;
-        bar.total+=*l+*r;
-        ++bar.sub;
-        if(++bar.progress==bar.frames || bar.sub==bar.period){
-            if(bar.count<BAR_CAPACITY)
-                clip_bar_pcm[bar.count++]=bar_encode(bar.total/(int)(2*bar.sub));
-            bar.total=bar.sub=0;
-            if(bar.progress==bar.frames){
-                bar_rewind();
-                ++clip_revision;
-                clip_valid=1;
-                clip_mode=CREATIVE_LOOP;
-            }
-        }
-    }else if(mode==CREATIVE_LOOP){
+    if(mode==CREATIVE_LOOP){
         int a=bar.at_a+((bar.at_b-bar.at_a)*(int)(bar.sub*bar.inverse)>>12);
         unsigned edge=bar.frames-1-bar.offset;
         if(edge>bar.offset)edge=bar.offset;
@@ -367,39 +411,40 @@ static inline void bar_process(unsigned mode,int *l,int *r,int wet)
 
 static inline void clip_process(unsigned mode,int *l,int *r,int wet,int tone)
 {
-    if(mode==CREATIVE_CAPTURE && capture_pending){
-        if(bar_armed)return;
-        capture_pending=clip_valid=chop_active=0;
+    if(mode==CREATIVE_CAPTURE){
+        if(!capture_pending || bar_armed)return;
+        capture_sum+=*l+*r;
+        ++capture_count;
+        ++capture_progress;
+        const unsigned length=capture_frames?capture_frames:4u*CLIP_LEN;
+        if(capture_count<capture_period && capture_progress<length)return;
+        if(capture_frames)
+            next_take->loop[capture_written++]=bar_encode(capture_sum/(int)(2*capture_count));
+        else
+            next_take->chop[capture_written++]=(int16_t)(capture_sum>>3);
+        capture_count=0;
+        capture_sum=0;
+        if(capture_progress<length)return;
+
+        Take *previous=active_take;
+        active_take=next_take;
+        next_take=previous;
         bar.frames=capture_frames;
         bar.follow=capture_follow;
-        bar.period=bar.frames?(bar.frames+BAR_CAPACITY-1)/BAR_CAPACITY:4;
-        if(bar.period<4)bar.period=4;
+        bar.period=capture_period;
         bar.inverse=(4096u+bar.period/2)/bar.period;
-        bar.count=bar.progress=bar.total=0;
+        bar.count=bar.frames?capture_written:0;
         bar_rewind();
         clip_restart();
-        clip.sum=0;
-        sample_pattern.solo=0;
+        chop_active=sample_pattern.solo=0;
         sample_pattern.mode=SAMPLE_FREE;
-        clip_mode=CREATIVE_CAPTURE;
-    }
-    if(bar.frames)bar_process(mode,l,r,wet);
-    else if(mode==CREATIVE_CAPTURE){
-        /* Average both channels and four adjacent input frames. */
-        clip.sum+=*l+*r;
-        if(++clip.sub==4){
-            clip_pcm[clip.cursor++]=(int16_t)(clip.sum>>3);
-            clip.sub=0;
-            clip.sum=0;
-            if(clip.cursor==CLIP_LEN){
-                clip.cursor=0;
-                ++clip_revision;
-                clip_valid=1;
-                clip_restart();
-                clip_region(sample_pattern.mode);
-                clip_mode=CREATIVE_LOOP;
-            }
-        }
+        if(!bar.frames)clip_region(SAMPLE_FREE);
+        ++clip_revision;
+        clip_valid=1;
+        clip_mode=CREATIVE_LOOP;
+        capture_pending=0;
+    }else if(bar.frames){
+        bar_process(mode,l,r,wet);
     }else if(creative_playing(mode) && (!clip.sequenced || clip.gate)){
         if(mode==CREATIVE_LORENZ && !(clip.mod_count++&127u)){
             lorenz_advance(&clip.orbit,clip_control[CREATIVE_SPEED]);

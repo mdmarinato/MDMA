@@ -88,6 +88,7 @@ static void soft_rect(int x,int y,int w,int h,uint16_t colour)
     /* Clip each span before taking a canvas address. Partial redraws
      * also use this path with a small, non-square canvas. */
     if(w<=0 || h<=0 || w>240 || h>240)return;
+    if(y+cv_oy+h<=0 || y+cv_oy>=(int)cv_h)return;
     const int radius=h>=12?4:2;
     for(int row=0;row<h;row++){
         int edge=row<h-1-row?row:h-1-row;

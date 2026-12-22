@@ -1,6 +1,10 @@
 # Project status
 
+[RETOMADA · fila atual, skills e próxima rodada](../RETOMADA.md) · `make resume`
+
 ## Resume
+
+- PR 41 · [Native capture audit](revisao-2/auditoria-native.md) · 25415b9 · physical tests pending.
 
 - [0.9.9 handoff](../RETOMADA.md) · [Creative Tools](creative-tools.md) · [Bluetooth OUT study](bluetooth-out.md) · [Radio](stations.md)
 - Public test archive [MDMA 0.9.6](../downloads/v0.9.6/README.md). Follow the [branch workflow](../.github/CONTRIBUTING.md) and run `make quick` after changes.
