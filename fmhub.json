@@ -1,5 +1,5 @@
 {
-  "what": "Performance firmware for the M-VAVE FM-1",
+  "what": "FM-1 groovebox with synth, sequencer and sampler, Wi-Fi radio, Bluetooth audio and MIDI, USB connectivity, and spoken controls via FM-1 Reader.",
   "author": "mdmarinato",
   "kinds": ["groove"],
   "image": "docs/screens/boot.png",
