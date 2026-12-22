@@ -39,7 +39,7 @@ Com volume físico baixo e retorno USB começando mudo: `start a`, `start b`,
 `status`, `gain a 0.2`, `gain b 0.2`, `cross 0.5`. Depois de confirmar
 as rotas, vá aos extremos (`cross 0` e `cross 1`). `stop a` deve deixar B
 intacto na posição atual, sem reequilibrar. `start a` começa novamente
-mudo. `quit` termina. Em qualquer pico ou retorno inesperado, mute o USB
+mudo. Para trocar só A sem fechar a saída, use `station a URL_HTTP_NOVA`: a URL é validada, A para, o ganho de A volta a zero e B não muda. Use `start a` após o encerramento do decoder anterior e suba o ganho deliberadamente. Caminho e parâmetros da URL preservam maiúsculas. `quit` termina. Em qualquer pico ou retorno inesperado, mute o USB
 no próprio FM-1 antes de seguir; em falha de formato/XRUN, rearme manual.
 
 A soma digital dos decks não ultrapassa 25% da escala PCM (aprox. −12 dBFS)

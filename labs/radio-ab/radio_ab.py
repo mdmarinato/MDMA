@@ -193,6 +193,91 @@ class Inbox:
                 owners[1] if started[1] >= stop_b else None)
 
 
+def command_words(line):
+    words = line.split()
+    if words:
+        words[0] = words[0].lower()
+        if words[0] in ("start", "stop", "gain", "station") and len(words) > 1:
+            words[1] = words[1].lower()
+    return words
+
+
+class Transport:
+    """Control thread owns decoders; the callback sees one coherent snapshot."""
+    def __init__(self, urls, decoder):
+        self.urls = list(map(radio_url, urls))
+        self.decoder = decoder
+        self.inbox = Inbox()
+        self.closing = [None, None]
+        self.controls = (None, None), .5, (0., 0.), (0, 0)
+
+    def active(self):
+        owners, cross, trims, started = self.controls
+        return self.inbox.active(owners, started), cross, trims
+
+    def _detach(self, i, generation):
+        owners, cross, trims, started = self.controls
+        entries, values, tickets = list(owners), list(trims), list(started)
+        old = entries[i]
+        entries[i], values[i], tickets[i] = None, 0., generation
+        # Publish the detach, mute and new generation before touching the old
+        # decoder. The other decoder, trim, and crossfader never change here.
+        self.controls = tuple(entries), cross, tuple(values), tuple(tickets)
+        if old is not None:
+            self.closing[i] = Thread(target=old.close)
+            self.closing[i].start()
+
+    def service_stop(self):
+        for i, cutoff in enumerate(tuple(self.inbox.stop_at)):
+            if self.controls[3][i] < cutoff:
+                self._detach(i, cutoff)
+
+    def command(self, ticket, words):
+        owners, cross, trims, started = self.controls
+        kind = words[0]
+        if kind == "cross" and len(words) == 2:
+            self.controls = owners, number(words[1]), trims, started
+            return None
+        if len(words) < 2 or words[1] not in ("a", "b"):
+            raise ValueError("comando inválido")
+        i = int(words[1] == "b")
+        if ticket < self.inbox.stop_at[i] or self.inbox.done.is_set():
+            return None
+        if kind == "station" and len(words) == 3:
+            # Invalid input leaves the sounding deck and generation untouched.
+            url = radio_url(words[2])
+            self._detach(i, ticket)
+            self.urls[i] = url
+            return f"{words[1].upper()} selecionado e parado; use start {words[1]}."
+        if kind == "gain" and len(words) == 3:
+            values = list(trims)
+            values[i] = number(words[2])
+            self.controls = owners, cross, tuple(values), started
+            return None
+        if kind == "start" and len(words) == 2:
+            if owners[i] is not None:
+                raise ValueError("pare o deck antes de reiniciar")
+            if self.closing[i] is not None and self.closing[i].is_alive():
+                raise ValueError("aguarde o decoder anterior encerrar")
+            entries, values, tickets = list(owners), list(trims), list(started)
+            entries[i] = self.decoder(self.urls[i])
+            values[i], tickets[i] = 0., ticket
+            self.controls = tuple(entries), cross, tuple(values), tuple(tickets)
+            if ticket < self.inbox.stop_at[i] or self.inbox.done.is_set():
+                self._detach(i, self.inbox.stop_at[i])
+                return None
+            return f"{words[1].upper()} iniciado mudo; confira status antes de subir."
+        raise ValueError("comando inválido")
+
+    def close(self):
+        self.inbox.done.set()
+        for i in range(2):
+            self._detach(i, self.controls[3][i])
+        for worker in self.closing:
+            if worker is not None:
+                worker.join()
+
+
 def live(args):
     import sounddevice as sd
 
@@ -206,29 +291,13 @@ def live(args):
     sd.check_output_settings(device=args.output, channels=CHANNELS, dtype="int16",
                              samplerate=RATE, extra_settings=wasapi)
     mixer = Mixer()
-    owners = (None, None)
-    urls = (args.a, args.b)
-    cross, trims = 0.5, (0.0, 0.0)
-    started = (0, 0)
-    controls = owners, cross, trims, started
-    inbox = Inbox()
-    closing = [None, None]
-
-    def stop(i):
-        nonlocal owners, trims, controls
-        old = owners[i]
-        entries, values = list(owners), list(trims)
-        entries[i], values[i] = None, 0.0
-        owners, trims = tuple(entries), tuple(values)
-        controls = owners, cross, trims, started
-        if old is not None:
-            closing[i] = Thread(target=old.close)
-            closing[i].start()
+    transport = Transport((args.a, args.b), lambda url: Decoder(executable, url))
+    inbox = transport.inbox
 
     def keyboard():
         try:
             for line in sys.stdin:
-                words = line.strip().lower().split()
+                words = command_words(line)
                 if words and not inbox.submit(words):
                     print("Fila cheia; comando recusado. STOP permanece disponível.", file=sys.stderr, flush=True)
                 if inbox.done.is_set():
@@ -238,9 +307,8 @@ def live(args):
 
     def callback(destination, frames, timestamp, status):
         del timestamp
-        sources, position, gains, generations = controls
-        if not mixer.render(inbox.active(sources, generations), position, gains,
-                            destination, frames, bool(status)):
+        sources, position, gains = transport.active()
+        if not mixer.render(sources, position, gains, destination, frames, bool(status)):
             raise sd.CallbackAbort
 
     stream = sd.RawOutputStream(device=args.output, samplerate=RATE, channels=CHANNELS,
@@ -251,71 +319,40 @@ def live(args):
             raise RuntimeError("Host did not open the required output format.")
         print(f"Saída [{args.output}] {device['name']} · ambos os decks começam mudos.",
               flush=True)
-        print("Comandos: start a|b, stop a|b, gain a|b 0..1, cross 0..1, status, quit.", flush=True)
+        print("Comandos: start a|b, stop a|b, station a|b URL, gain a|b 0..1, cross 0..1, status, quit.", flush=True)
         Thread(target=keyboard, daemon=True).start()
         stream.start()
         while not inbox.done.is_set() and stream.active:
-            for i, cutoff in enumerate(tuple(inbox.stop_at)):
-                if owners[i] is not None and started[i] < cutoff:
-                    stop(i)
+            transport.service_stop()
             try:
                 ticket, words = inbox.commands.popleft()
             except IndexError:
                 time.sleep(0.01)
                 continue
             try:
-                command = words[0]
                 if words == ["status"]:
+                    _, cross, trims, _ = transport.controls
                     print(f"A={mixer.decks[0].state} B={mixer.decks[1].state} "
                           f"ganhos={trims} cross={cross:.2f}", flush=True)
-                elif command == "cross" and len(words) == 2:
-                    cross = number(words[1])
-                elif len(words) >= 2 and words[1] in ("a", "b"):
-                    i = int(words[1] == "b")
-                    if ticket < inbox.stop_at[i]:
-                        continue
-                    if command == "gain" and len(words) == 3:
-                        values = list(trims)
-                        values[i] = number(words[2])
-                        trims = tuple(values)
-                    elif command == "start" and len(words) == 2:
-                        if owners[i] is not None:
-                            raise ValueError("pare o deck antes de reiniciar")
-                        if closing[i] is not None and closing[i].is_alive():
-                            raise ValueError("aguarde o decoder anterior encerrar")
-                        entries = list(owners)
-                        values = list(trims)
-                        generations = list(started)
-                        entries[i] = Decoder(executable, urls[i])
-                        values[i], generations[i] = 0.0, ticket
-                        trims, started, owners = tuple(values), tuple(generations), tuple(entries)
-                        print(f"{words[1].upper()} iniciado mudo; confira status antes de subir.", flush=True)
-                    else:
-                        raise ValueError("comando inválido")
                 else:
-                    raise ValueError("comando inválido")
-            except (OSError, ValueError) as e:
+                    notice = transport.command(ticket, words)
+                    if notice:
+                        print(notice, flush=True)
+            except (argparse.ArgumentTypeError, OSError, ValueError) as e:
                 print(f"Comando recusado: {e}", file=sys.stderr, flush=True)
-            controls = owners, cross, trims, started
         if mixer.fault or not stream.active:
             raise RuntimeError(f"Saída interrompida ({mixer.fault or 'dispositivo'}). Não há rearme automático.")
     except KeyboardInterrupt:
         pass
     finally:
         inbox.done.set()
-        controls = (None, None), cross, (0., 0.), started
         try:
             stream.abort()
         finally:
             try:
                 stream.close()
             finally:
-                for decoder in owners:
-                    if decoder is not None:
-                        decoder.close()
-                for worker in closing:
-                    if worker is not None:
-                        worker.join()
+                transport.close()
 
 
 def main(argv=None):

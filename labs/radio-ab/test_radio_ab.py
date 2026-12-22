@@ -8,14 +8,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import shutil
 import struct
-from threading import Thread
+from threading import Event, Thread
 import time
 from types import SimpleNamespace
 import unittest
 import wave
 
 from radio_ab import (BLOCK_BYTES, CAPACITY, Decoder, FRAMES, Inbox, Mixer, PRIME, RATE,
-                      SILENCE, decoder_command, radio_url)
+                      SILENCE, Transport, command_words, decoder_command, radio_url)
 
 
 def pcm(left, right):
@@ -83,6 +83,86 @@ class RadioTests(unittest.TestCase):
         self.assertTrue(i.submit(["quit"]))
         self.assertEqual(i.active((one, two), (0, 0)), (None, None))
 
+    def test_station_detaches_before_close_and_never_autostarts(self):
+        a, b, c = "http://local.test/A", "http://local.test/B", "http://local.test/New?ID=MiXeD"
+        release, closing = Event(), Event()
+        old = fake(*[A]*9)
+        other = fake(*[B]*12)
+        replacement = fake(*[C]*9)
+        other.close = replacement.close = lambda: None
+        opened = []
+
+        def close_old():
+            closing.set()
+            release.wait(2)
+            old.queue.clear()
+
+        old.close = close_old
+        choices = dict(zip((a, b, c), (old, other, replacement)))
+
+        def open_fake(url):
+            opened.append(url)
+            return choices[url]
+
+        t = Transport((a, b), open_fake)
+
+        def send(line):
+            self.assertTrue(t.inbox.submit(command_words(line)))
+            if t.inbox.commands:
+                return t.command(*t.inbox.commands.popleft())
+            t.service_stop()
+
+        try:
+            for line in ("start a", "start b", "cross .6", "gain a .8", "gain b .75"):
+                send(line)
+            self.emit(*t.active())
+            self.assertEqual(self.emit(*t.active()), pcm(510, 1160))
+            with self.assertRaises(argparse.ArgumentTypeError):
+                send("station a file:///tmp/x")
+            self.assertIs(t.active()[0][0], old)
+            send(" StAtIoN A " + c)
+            self.assertTrue(closing.wait(1))
+            self.assertEqual(t.active(), ((None, other), .6, (0., .75)))
+            self.assertEqual(opened, [a, b])
+            fade = self.emit(*t.active())
+            self.assertEqual(fade[-4:], struct.pack("<hh", -450, 1800))
+            self.assertEqual(self.emit(*t.active()), pcm(-450, 1800))
+            with self.assertRaisesRegex(ValueError, "decoder anterior"):
+                send("start a")
+            release.set()
+            t.closing[0].join(1)
+
+            self.assertTrue(t.inbox.submit(["start", "a"]))
+            self.assertTrue(t.inbox.submit(["stop", "a"]))
+            t.service_stop()
+            t.command(*t.inbox.commands.popleft())
+            self.assertEqual(opened, [a, b])  # STOP fences a queued older START
+            send("start a")
+            self.assertEqual(opened, [a, b, c])
+            self.assertEqual(t.active(), ((replacement, other), .6, (0., .75)))
+            self.assertEqual(self.emit(*t.active()), pcm(-450, 1800))
+        finally:
+            release.set()
+            t.close()
+
+    def test_stop_during_decoder_creation_masks_stale_generation(self):
+        stopped = Event()
+        decoder = fake(*[A]*PRIME)
+        decoder.close = stopped.set
+
+        def open_and_stop(url):
+            t.inbox.submit(["stop", "a"])
+            return decoder
+
+        t = Transport(("http://x/A", "http://x/B"), open_and_stop)
+        try:
+            self.assertTrue(t.inbox.submit(["start", "a"]))
+            self.assertIsNone(t.command(*t.inbox.commands.popleft()))
+            self.assertEqual(t.active()[0], (None, None))
+            self.assertTrue(stopped.wait(1))
+        finally:
+            t.close()
+
     def test_levels_ramp_and_latched_fault(self):
         full = pcm(32767, -32768)
         a, b = fake(*[full]*9), fake(*[full]*9)
@@ -122,7 +202,7 @@ def ffmpeg_loopback():
             w.setparams((2, 2, RATE, 0, "NONE", "not compressed"))
             w.writeframes(block * 20)
         return output.getvalue()
-    files = {"/a": wav(A), "/b": wav(B)}
+    files = {"/a": wav(A), "/b": wav(B), "/New?ID=MiXeD": wav(C)}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -140,31 +220,63 @@ def ffmpeg_loopback():
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    owners = []
-    try:
-        root = f"http://127.0.0.1:{server.server_port}"
-        for path in ("/a", "/b"):
-            owners.append(Decoder(ffmpeg, root + path))
+    root = f"http://127.0.0.1:{server.server_port}"
+    t = Transport((root + "/a", root + "/b"), lambda url: Decoder(ffmpeg, url))
+
+    def command(line):
+        assert t.inbox.submit(command_words(line))
+        if t.inbox.commands:
+            t.command(*t.inbox.commands.popleft())
+        t.service_stop()
+
+    def prime(*decoders):
         deadline = time.monotonic() + 8
-        while any(len(d.queue) < PRIME for d in owners):
-            if time.monotonic() > deadline or any(d.finished and len(d.queue) < PRIME for d in owners):
+        while any(len(d.queue) < PRIME for d in decoders):
+            if time.monotonic() > deadline or any(d.finished and len(d.queue) < PRIME for d in decoders):
                 raise AssertionError("One decoder did not prime.")
             time.sleep(.01)
-        assert owners[0].queue[0] == A and owners[1].queue[0] == B
+
+    try:
+        for line in ("start a", "start b", "gain a 1", "gain b 1"):
+            command(line)
+        a, b = t.active()[0]
+        prime(a, b)
+        assert a.queue[0] == A and b.queue[0] == B
         out = bytearray(BLOCK_BYTES)
         m = Mixer()
-        for _ in range(2):
-            assert m.render(tuple(owners), 0.5, (1., 1.), out, FRAMES)
+
+        def render():
+            assert m.render(*t.active(), out, FRAMES)
+
+        render()
+        render()
         assert out == pcm(1000, 1000)
-        owners[0].close()
-        assert m.render((None, owners[1]), .5, (0., 1.), out, FRAMES)
+        command("station a " + root + "/New?ID=MiXeD")
+        assert t.active() == ((None, b), .5, (0., 1.))
+        render()
         assert out[-4:] == struct.pack("<hh", -500, 2000)
-        assert m.render((None, owners[1]), .5, (0., 1.), out, FRAMES)
+        render()
         assert out == pcm(-500, 2000)
-        print("FFmpeg × 2 HTTP loopback: independent stereo decode and stop A without interrupting B.")
+        t.closing[0].join(3)
+        command("start a")
+        c, unchanged = t.active()[0]
+        assert unchanged is b and c is not a
+        prime(c)
+        assert c.queue[0] == C
+        render()
+        assert out == pcm(-500, 2000)
+        command("gain a 1")
+        render()
+        render()
+        assert out == pcm(-250, 1750)
+        command("stop a")
+        assert t.active() == ((None, b), .5, (0., 1.))
+        render()
+        render()
+        assert out == pcm(-500, 2000)
+        print("FFmpeg HTTP loopback: case-sensitive station swap, explicit muted start, and STOP leave B uninterrupted.")
     finally:
-        for decoder in owners:
-            decoder.close()
+        t.close()
         server.shutdown()
         server.server_close()
         thread.join()

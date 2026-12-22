@@ -33,3 +33,41 @@ Rode `make rc-host` no checkout. Com FFmpeg instalado, rode
 Use os [48 casos de base](../revisao-2/bancada-unica.md) na ordem prevista.
 Os [extras da integração](bancada-extras.md) não substituem T09/T10 e não
 bastam para promover a Stable. Nenhum desses casos foi executado no FM-1.
+
+## Comandos novos na RC3
+
+- **Rádio A/B**: `station a URL` (ou `station b URL`) troca só o deck
+  escolhido sem reabrir o AUX. URL inválida não corta a estação atual.
+  Uma troca válida desliga o deck, preserva o outro e exige novo `start`
+  com ganho a zero. Teste: `make radio-ab-loopback` com três fontes de
+  loopback e sem acesso a estações externas.
+- **LINK**: `python -B tools/e5_link_stdio_host.py --self-test` testa dois
+  processos. `--serve --allow-local-control` ativa um peer JSON Lines
+  local com no máximo 512 bytes por mensagem e 4.096 requisições, sem
+  socket nem dispositivo. Exemplo em uma sessão recém-iniciada:
+
+```json
+{"op":"hello","major":1,"minor":0,"capabilities":["control","state"]}
+{"op":"snapshot","session":"s1"}
+{"op":"control","session":"s1","seq":1,"target":"deckB.gain","delta":1}
+```
+
+Use o ID da resposta READY e um cliente que processe as respostas; o
+timeout é de 1 s por padrão e a vida da sessão é mantida por heartbeat.
+Nenhum comando afeta o FM-1, USB ou gravação. O contrato não é SysEx e
+não deve ser exposto à rede.
+
+- **STUDIO**: `python -B tools/e6_studio_cli.py --self-test` verifica cue,
+  loop, captura explícita e destino novo por subprocesso. Em Windows ou
+  Linux com Python, use cópias PCM16 estéreo 44,1 kHz; no PowerShell obtenha
+  o SHA com `(Get-FileHash .\origem.wav -Algorithm SHA256).Hash.ToLower()`.
+  Saída deve ser um WAV novo em filesystem que aceite hard links.
+
+```text
+python -B tools/e6_studio_cli.py render --source origem.wav --sha256 SHA_MINUSCULO --start 0 --end 2048 --cue 0 --frames 44100 --output loop.wav
+python -B tools/e6_studio_cli.py record --source captura.wav --sha256 SHA_CAPTURA --output take.wav
+```
+
+O primeiro exemplo requer uma origem com pelo menos 2.048 frames. O modo
+`record` recebe um arquivo de captura descartável, não abre microfone, e
+não soma saída de monitor. Não é player ao vivo, looper nativo ou app.

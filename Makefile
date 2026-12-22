@@ -63,7 +63,9 @@ rc-host:
 	  python3 -B labs/radio-ab/test_radio_ab.py; \
 	  python3 -B tools/e4_local_resample_host.py --self-test; \
 	  python3 -B tools/e5_link_session_host.py --self-test; \
+	  python3 -B tools/e5_link_stdio_host.py --self-test; \
 	  python3 -B tools/e6_studio_session_host.py --self-test; \
+	  python3 -B tools/e6_studio_cli.py --self-test; \
 	  python3 -B tools/e7_follow_host.py --self-test
 
 .PHONY: radio-ab-loopback
