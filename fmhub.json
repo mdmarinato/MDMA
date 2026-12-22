@@ -1,5 +1,5 @@
 {
-  "what": "FM-1 groovebox with synth, sequencer and sampler, Wi-Fi radio, Bluetooth audio and MIDI, USB connectivity, and spoken controls via FM-1 Reader.",
+  "what": "Performance firmware for FM-1 with built-in Wi-Fi, Bluetooth, live radio, sampling, and FM Reader accessibility.",
   "author": "mdmarinato",
   "kinds": ["groove"],
   "image": "docs/screens/boot.png",
