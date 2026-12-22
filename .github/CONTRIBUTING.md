@@ -29,4 +29,4 @@ For a [feature request](https://github.com/mdmarinato/MDMA/issues/new?template=f
 3. For firmware changes, run `make test` and follow the [build guide](../docs/build.md) for package and emulator checks. For changes to the panel, repeat the same gestures on Prisma and Classic. In the pull request, list the commands or controls you used and identify the test environment for each result.
 4. When contributing work from another project, identify the source, license and any required notices.
 
-See the [MDMA license](../LICENSE) and the [project credits](../README.md#attribution-and-use).
+See the [MDMA license](../LICENSE) and the [project credits](../README.md#credits-and-license).
