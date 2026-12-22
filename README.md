@@ -25,7 +25,7 @@ Build grooves with six instruments, a synthesized voice and a sampler on the FM-
 | --- | --- |
 | Play or shape a sound | [Controls](docs/controls.md) · [Live performance](docs/performance.md) · [Sample, Vocal and Scenes](docs/creative-tools.md) · [Skins](docs/skins.md) |
 | Connect audio or MIDI | [Wi-Fi Radio](docs/advanced.md#radio) · [Bluetooth and USB](docs/advanced.md#connecting-external-audio) · [MIDI Monitor](docs/midi-monitor.md) |
-| Hear the controls | [FM-1 Reader](https://charlesvestal.github.io/fm1-reader/) · [Accessibility and Big Screen](docs/accessibility.md) · [Guia em português](docs/leitor-pt-BR.md) |
+| Hear the controls | [Set up FM-1 Reader](docs/accessibility.md#listen-with-fm-1-reader) · [Big Screen](docs/accessibility.md#enlarge-the-display) · [Archived Portuguese tutorial](docs/leitor-pt-BR.md) |
 | Verify or roll back | [Checksums for all files](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/SHA256SUMS-ALL.txt) · [FM-1 checklist](docs/hardware.md) · [Software results](docs/qualification.md) · [Previous versions](downloads/README.md) |
 
 ## City Designer
@@ -34,7 +34,7 @@ Build grooves with six instruments, a synthesized voice and a sampler on the FM-
 
 ## Advanced audio and accessibility
 
-[Advanced guide](docs/advanced.md) · [Vocal and Sample](docs/creative-tools.md) · [Guia interativo do painel](docs/ux/Guia-do-painel.html) · [All guides](docs/README.md)
+[Advanced guide](docs/advanced.md) · [Vocal and Sample](docs/creative-tools.md) · [Archived interactive panel guide (Portuguese)](docs/ux/Guia-do-painel.html) · [All guides](docs/README.md)
 
 ## Development
 
