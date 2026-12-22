@@ -71,3 +71,13 @@ python -B tools/e6_studio_cli.py record --source captura.wav --sha256 SHA_CAPTUR
 O primeiro exemplo requer uma origem com pelo menos 2.048 frames. O modo
 `record` recebe um arquivo de captura descartável, não abre microfone, e
 não soma saída de monitor. Não é player ao vivo, looper nativo ou app.
+
+### Prova LINK → Deck B (host, offline)
+
+`python3 -B tools/e5_deck_bridge_test.py --self-test` encadeia o
+`LinkSession` ao mixer Rádio A/B existente, com dois streams PCM sintéticos
+e um encoder virtual. Antes do opt-in e snapshot, nenhum detente altera B.
+Lacuna ou timeout derruba B a zero após a rampa; só uma nova sessão armada
+localmente volta a controlá-lo. Quando B fica mudo, o PCM de A bate com o
+mixer de referência isolado. Essa prova não lê mídia externa, não abre
+dispositivos e não implementa MDJ, FM Sampler ou SysEx.
