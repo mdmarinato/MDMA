@@ -19,6 +19,7 @@ help:
 	  'make emulator  Build and run the full suite with EMU_DIR=/path/to/web/dist'
 
 check:
+	@python3 -B firmware/tests/test-linked-memory.py
 	@python3 .github/check-references.py
 	@sha256sum -c downloads/v*/SHA256SUMS firmware/tests/fixtures/SHA256SUMS
 

@@ -6,7 +6,7 @@
 
 [Roteiro físico agrupado para a visita de bancada](docs/revisao-2/bancada-unica.md) · Não iniciar flash ou ensaios físicos automaticamente.
 
-**Decisão atual** — qualificar a [imagem de integração 1.0.0-rc4](docs/rc/1.0.0-rc4.md), sem promovê-la a Stable. Os resultados históricos abaixo são das imagens indicadas. [Incrementos Labs apenas no host](docs/rc/host-labs.md) e [extras de bancada](docs/rc/bancada-extras.md). Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.
+**Decisão atual** — qualificar a [imagem de integração 1.0.0-rc5](docs/rc/1.0.0-rc5.md), sem promovê-la a Stable. Os resultados históricos abaixo são das imagens indicadas. [Incrementos Labs apenas no host](docs/rc/host-labs.md) e [extras de bancada](docs/rc/bancada-extras.md). Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.
 
 ## Comece aqui
 

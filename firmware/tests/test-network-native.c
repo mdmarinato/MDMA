@@ -45,8 +45,19 @@ int mdma_network_audio(void){return listening;}
 int mdma_network_listen(void){listen_set(!listening);return 0;}
 void mdma_network_start(void){starts++;radio=NET_START;}
 void mdma_network_disconnect(void){listen_set(0);if(radio==NET_CONNECTED)radio=NET_READY;}
+static unsigned scan_fixture, scan_reads;
 int mdma_network_found(int i,char *s)
 {
+    if(scan_fixture){
+        ++scan_reads;
+        assert(i>=0 && i<12);
+        if(i==0 || i==3){memset(s,'X',32);s[32]='!';return 1;}
+        if(i==1){strcpy(s,"ignored");return 0;} /* rejected by driver */
+        if(i==2){strcpy(s,"kept");return 1;} /* saved duplicate */
+        if(scan_fixture==2 && i==5)return -1; /* end of scan */
+        snprintf(s,33,"ap-%d",i);
+        return 1;
+    }
     if(i>1)return -1;
     strcpy(s,"example");
     return 1;
@@ -107,8 +118,36 @@ static void test_stereo_stream(void)
     }
     hub_audio(0,0);
 }
+static void scan_result_boundaries(void)
+{
+    scan_fixture=1;
+    scan_reads=0;
+    network_refresh();
+    assert(scan_reads==12 && net.count==10);
+    assert(!strcmp(net.items[0].ssid,"kept") && net.items[0].slot==0);
+    assert(strlen(net.items[1].ssid)==32 && net.items[1].ssid[31]=='X' &&
+           net.items[1].ssid[32]==0 && net.items[1].slot==-1);
+    assert(!strcmp(net.items[2].ssid,"ap-4"));
+    assert(!strcmp(net.items[9].ssid,"ap-11"));
+
+    scan_fixture=2;
+    net.active=1;
+    scan_reads=0;
+    net.scan=2;
+    net.sweep=scans;
+    radio=NET_FAILED;
+    network_poll();
+    assert(!net.scan && net.state==NET_FAILED && scan_reads==6 && net.count==3);
+    assert(!strcmp(net.items[2].ssid,"ap-4"));
+
+    scan_fixture=0;
+    radio=NET_OFF;
+    memset(&net,0,sizeof net);
+}
+
 int main(void)
 {
+    scan_result_boundaries();
     network_enter();
     safe_boot=1;accept();assert(!starts);
     safe_boot=0;bt=2;accept();assert(!starts && !net.active && !strcmp(net.notice,"RADIO POWER CHECK FAILED"));

@@ -28,6 +28,17 @@ def check_buffers(addresses, sizes, sections):
             raise ValueError(f"Overlapping buffers {current[2]} and {following[2]}")
 
 
+def melody_flash(sizes, sections):
+    """The runtime uses only seven pointers per pattern, never a RAM expansion."""
+    rows = sorted(name for name in sections if name.startswith("melody_row_"))
+    if not rows or any(sections[name] != ".text" or sizes[name] != 16 for name in rows):
+        raise ValueError("Expected deduplicated 16-byte melody rows in XIP flash")
+    pointers = 19 * 4 * 8 * 7 * 4
+    if sections.get("melody_patterns") != ".text" or sizes.get("melody_patterns") != pointers:
+        raise ValueError("Expected the compact melody pointer table in XIP flash")
+    return {"rows": len(rows), "rows_bytes": 16 * len(rows), "pointer_table_bytes": pointers}
+
+
 def measure(compiler, build):
     table = subprocess.check_output(
         [compiler / "common/bin/objdump", "-t", build / "dinghy.elf"], text=True)
@@ -40,6 +51,7 @@ def measure(compiler, build):
             sizes[fields[-1]] = int(fields[-2], 16)
 
     check_buffers(addresses, sizes, sections)
+    melody = melody_flash(sizes, sections)
     # Catch a host-only stub or a discarded radio interrupt handler before
     # promoting the package. Both mixers must be reachable in this same ELF.
     required = {"isr_bti_bt", "isr_bti_slot", "mdma_bt_mix", "mdma_network_mix", "hub_open", "hub_input", "mdma_network_idle", "mdma_radio_power_ready"}
@@ -82,6 +94,7 @@ def measure(compiler, build):
     }
     return {
         "regions": {k: {"bytes": v, "limit": limit} for k, (v, limit) in regions.items()},
+        "melody_xip": melody,
         "selected_symbols": {group: {k: sizes[k] for k in keys} for group, keys in groups.items()},
         "stack_reserved": {s: span(s + "_top", s + "_lo") for s in ("ustack", "sstack")},
     }

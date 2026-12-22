@@ -12,7 +12,9 @@
 - macOS — `shasum -a 256 mdma-0.9.9.fwsc`
 - Linux — `sha256sum mdma-0.9.9.fwsc`
 
-The full manifest checks all five downloads. [Install over USB](#install-over-usb) after verifying the firmware.
+The full manifest checks all five downloads. After putting the files from the
+same release in one folder, run `sha256sum -c SHA256SUMS` on Linux or
+`shasum -a 256 -c SHA256SUMS` on macOS. Never use a different release’s manifest. [Install over USB](#install-over-usb) after verifying the firmware.
 
 ## Archived test MDMA 0.9.6
 

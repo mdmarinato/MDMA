@@ -43,3 +43,5 @@ Na RC2 `1cdd3492a47cdfc064c107d58d552a6728b054352b16728b14356e7f96bab905`, o ret
 RC3 `3e81c370e6d28cf62e52bb5cdb27e7f9a7cebda1b1df5435fbd29a403f240c55`: reteste de Vocal/SAVE, backup e proteção da flash no painel. [Registro por ambiente](../../rc/1.0.0-rc3.md), sem aparelho.
 
 RC4 `e7607291a6351ee32d55c2ae839f66ba31af4b88d4e3b45e7d213a7a30bf0dfc`: SAVE com Vocal ativo, cancelamento e backup na imagem; ALL CITIES em teste de host com os três presets originais. [Evidência e limites](../../rc/1.0.0-rc4.md), sem aparelho.
+
+RC5 `0b47c7984d8fa94a455bd47660e32efedf43532c1181686ecae1724307379d43`: build e testes de host; seção de dados idêntica à RC4, sem mudanças no codec de SAVE. [Consolidação](../../rc/1.0.0-rc5.md).

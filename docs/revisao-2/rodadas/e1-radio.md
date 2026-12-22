@@ -37,3 +37,5 @@ Na RC2 `1cdd3492a47cdfc064c107d58d552a6728b054352b16728b14356e7f96bab905`, o ret
 RC3 `3e81c370e6d28cf62e52bb5cdb27e7f9a7cebda1b1df5435fbd29a403f240c55`: reteste de testes offline de rede/Rádio e comparação PCM local. [Registro por ambiente](../../rc/1.0.0-rc3.md), sem aparelho.
 
 RC4 `e7607291a6351ee32d55c2ae839f66ba31af4b88d4e3b45e7d213a7a30bf0dfc`: PCM A isolado com LINK de B e captura/recuperação por fonte no host. Comparação PLAY/SIX de duas imagens não mede a estação no aparelho. [Evidência e limites](../../rc/1.0.0-rc4.md), sem aparelho.
+
+RC5 `0b47c7984d8fa94a455bd47660e32efedf43532c1181686ecae1724307379d43`: teste offline adicional de resultados de Wi-Fi; sem troca de driver ou alteração do código de rádio. [Consolidação](../../rc/1.0.0-rc5.md).
