@@ -586,13 +586,18 @@ function lights(){
   return Array.from(new Float32Array(x.memory.buffer,x.fm1_leds(),41));
 }
 if(process.env.MDMA_CLOCK_LOSS_SMOKE){
+  // The PLAY lamp follows the Drums/Bass pair; both are off at boot.
+  // Arm a groove before selecting external clock so this lamp can test
+  // transport, rather than treating an intentionally empty mix as stopped.
+  tap(12);level(.4);
+  assert(lights()[12]>.04,'Could not arm Drums/Bass for the TRS test');
   // UART MIDI is the TRS input, not USB. Select TRS from GLO > CLOCK.
-  tap(7);turn(1,-1);tap(7);
+  tap(7);turn(1,-1);tap(7);capture('clock-wait');
   const pulse=()=>{x.fm1_midi(0xf8);level(.021)};
   function pulses(){for(let i=0;i<24;i++)pulse()}
   assert(lights()[12]<.02,'Selecting TRS started playback');
   pulses();assert(lights()[12]<.02,'Clock pulses started playback without START');
-  x.fm1_midi(0xfa);pulses();
+  x.fm1_midi(0xfa);pulses();capture('clock-start');
   assert(lights()[12]>.04,'TRS START did not start playback');
   // Observe before and after the watchdog without assuming that an
   // audio sample window and the emulated timer advance at the same rate.

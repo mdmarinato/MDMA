@@ -5,7 +5,7 @@
 ## Qual imagem foi examinada
 
 - Tag remota e local `v0.9.9` em `631b4bc4e947cc3ea88745d1c241439ee144cd0a`. A branch começou esta investigação em `206e8b97685135934cdbdfb9a46d4b40fba805f9`. O diff desde a tag continha exclusivamente Markdown e a cópia textual do anexo.
-- O [pacote publicado](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) tem 612.252 bytes. SHA-256 `73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55`. Comparação com [preview.sha256](../../firmware/history/preview.sha256) e com a compilação da tag. Não usar a RC1 nem os números da imagem anterior `328557…` em [qualification.md](../qualification.md).
+- O [pacote publicado](https://github.com/mdmarinato/MDMA/tree/v0.9.9) tem 612.252 bytes. SHA-256 `73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55`. Comparação com [preview.sha256](../../firmware/history/preview.sha256) e com a compilação da tag. Não usar a RC1 nem os números da imagem anterior `328557…` em [qualification.md](../qualification.md).
 - Testes em clones temporários separados da branch, Linux x86-64, Node 24.22.3, GCC 14.2, toolchain JieLi 20260730.1 e SDK `d179b4484759423312073f5fbb232501aa491047`. Dois avisos de inicialização com chaves no receptor Bluetooth externo, em `bt_receiver_page.c:39` e `bt_receiver_reconnect.c:102`.
 - O [job oficial](https://github.com/mdmarinato/MDMA/actions/runs/50893774750/job/157096420286) usa FM-1 Emu `59842cab93571ad73a763165e5e730c0c946f928`. Consultei o log desse commit. O download do arquivo de artefatos do CI respondeu 403. A release pública, a compilação local e o log possibilitaram o confronto. O [emulador hospedado](https://joakimeriksson.github.io/fm1-emu/) usado localmente é identificado pelos hashes abaixo, sem inferir versão pela URL.
 

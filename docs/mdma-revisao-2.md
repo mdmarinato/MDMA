@@ -3,7 +3,7 @@
 [Baixar o Markdown original](revisao-2/original.md.txt) · [Plano e acompanhamento](revisao-2/README.md)
 
 **Arquitetura, roadmap e caderno de execução para agentes · revisão 2**\
-Base de comparação [MDMA 0.9.9 Beta](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) · M-VAVE FM-1 · proposta para discussão
+Base de comparação [MDMA 0.9.9 Beta](https://github.com/mdmarinato/MDMA/tree/v0.9.9) · M-VAVE FM-1 · proposta para discussão
 
 > Este documento não autoriza execução. Cada etapa requer um pedido futuro do mantenedor. Os nomes, atalhos e números de versão são propostas. Nenhuma etapa deste plano foi implementada durante a elaboração do documento.
 
@@ -40,7 +40,7 @@ O primeiro produto útil é menor que essa visão. **Receber áudio do celular, 
 | [fm1-sampler](https://github.com/ferluht/fm1-sampler) descreve processamento no telefone, USB Audio, MIDI e LCD por SysEx | Referência de arquitetura. Requer firmware correspondente. O README consultado ressalva a validação física do redesign |
 | [Sloppyloops](https://sloppyloops.io/hub/m-vave/fm-1/mdj) e [Piano and Synth](https://pianoandsynth.com/m-vave-fm-1-custom-firmware-collection/) descrevem o MDJ como firmware DJ para FM-1 | Usar como referência de interação. Não presumir aplicativo móvel, API aberta ou execução simultânea de dois firmwares |
 
-**Identidade da base** — commit `631b4bc4e947cc3ea88745d1c241439ee144cd0a`. SHA-256 do firmware `73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55`. Conferir o [manifesto publicado](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) antes de qualquer ensaio. A RC1 usa o mesmo nome de arquivo. A aprovação do mantenedor refere-se à beta existente.
+**Identidade da base** — commit `631b4bc4e947cc3ea88745d1c241439ee144cd0a`. SHA-256 do firmware `73f0a8ca62c257fe4d45bc111c621584ab7d1989ec1dd95abfd8a8b200bbff55`. Conferir o [digest histórico do firmware](https://raw.githubusercontent.com/mdmarinato/MDMA/631b4bc4e947cc3ea88745d1c241439ee144cd0a/firmware/preview.sha256) antes de qualquer ensaio. A RC1 usa o mesmo nome de arquivo. A aprovação do mantenedor refere-se à beta existente.
 
 ## 3. Arquitetura de áudio
 
