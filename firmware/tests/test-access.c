@@ -181,12 +181,12 @@ static void empty_sample_shortcuts(void)
                     assert(strstr(spoken,"Record opens Capture"));
                     assert(sample_editor() && sample_bank==SAMPLE_CAPTURE);
                     access_request(where,sizeof where);draw();
-                    assert(strstr(spoken,"Selected CHOP") && strstr(spoken,"K1 INPUT RADIO") &&
-                           strstr(spoken,"K2 DECK OFF"));
-                    enc[ENC_KNOB1]=1;panel_scan_knobs();draw();
-                    assert(!strcmp(spoken,"K1 INPUT BLUETOOTH"));
-                    enc[ENC_KNOB2]=51;panel_scan_knobs();draw();
-                    assert(!strcmp(spoken,"K2 DECK FM 50 BT 50"));
+                    assert(strstr(spoken,"Selected CHOP") && strstr(spoken,"K3 INPUT RADIO") &&
+                           strstr(spoken,"K4 BT FADE OFF"));
+                    enc[ENC_KNOB3]=1;panel_scan_knobs();draw();
+                    assert(!strcmp(spoken,"K3 INPUT BLUETOOTH"));
+                    enc[ENC_KNOB4]=51;panel_scan_knobs();draw();
+                    assert(!strcmp(spoken,"K4 BT FADE LOCAL 50 BT 50"));
                     creative_input_set(0);creative_deck_set(0);
                 }else if(i==0 || key==BTN_EDIT){
                     assert(strstr(spoken,i?"Edit opens Radio":"Sel or Edit opens Radio"));

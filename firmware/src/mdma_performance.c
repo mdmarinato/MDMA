@@ -9,6 +9,8 @@ static MixSnapshot snapshots[2];
 static unsigned arp_key_index;
 static enum {PERF_PLAY,PERF_FILL} perf_focus;
 static bool arp_on;
+static enum { ARP_SYNTH, ARP_VOCAL, ARP_SAMPLE } arp_target;
+static unsigned arp_return,arp_city;
 static uint32_t perf_until;
 static unsigned direct_keys;
 static uint8_t arp_direction,arp_rate=2,arp_octaves=1,arp_gate=65;
@@ -65,7 +67,7 @@ static void mix_snapshot(unsigned slot,bool recall)
 static void performance_knobs(int select)
 {
     int length=fm1_enc_take(ENC_ALGORITHM),preset=fm1_enc_take(ENC_PRESETS);
-    if(select)panel_select_layer(panel_layer_turn(selected_layer,select));
+    if(select && !arp_target)panel_select_layer(panel_layer_turn(selected_layer,select));
     if(length)fill_length=groove_adjust(fill_length,length,1,16);
     if(preset)panel_turn_city(preset);
     if(length || preset || select){
@@ -81,13 +83,26 @@ static void performance_knobs(int select)
         if(!k)arp_direction=panel_cycle(arp_direction,v,3);
         if(k==1)arp_rate=groove_adjust(arp_rate,v,0,3);
         if(k==2)arp_octaves=groove_adjust(arp_octaves,v,1,3);
-        if(k==3)arp_gate=groove_adjust(arp_gate,v,5,95);
+        if(k==3 && !arp_target)arp_gate=groove_adjust(arp_gate,v,5,95);
         panel_show();
     }
 }
 static bool arp_waiting(void)
 {
     return arp_on && qa_source && !qa_running;
+}
+
+static void arp_session_note(unsigned degree)
+{
+    int semitones=(int)lead_scale_degree(degree,harmonic_controls)-
+        (int)lead_scale_degree(7,harmonic_controls);
+    if(semitones>12)semitones=12;
+    if(semitones< -12)semitones=-12;
+    if(arp_target==ARP_SAMPLE){
+        if(creative_ready() && !creative_bar() && creative_state()!=CREATIVE_CAPTURE)
+            creative_midi_chop((unsigned)(60+semitones),100);
+    }else if(arp_target==ARP_VOCAL && !vocal_beat_on)
+        vocal_send(SAY_WORD,(unsigned)(12+semitones));
 }
 
 static void arp_poll(void)
@@ -106,6 +121,10 @@ static void arp_poll(void)
      * released. A fresh key outside ARP remains a direct performance. */
     if(page!=PAGE_PERF && (!arp_keys || !(page==PAGE_EDIT || page==PAGE_MIX ||
        (page==PAGE_LAB && lab_uses_layer()))))arp_on=false;
+    if(arp_target && (page!=PAGE_PERF || active_city!=arp_city || qa_save_pending)){
+        arp_on=false;arp_keys=0;
+        if(page!=PAGE_PERF)arp_target=ARP_SYNTH;
+    }
     if(qa_save_pending)direct_keys=0;
     if(!arp_on || qa_save_pending)arp_keys=0;
     /* Keep physically held keys while waiting for external transport.
@@ -131,11 +150,14 @@ static void arp_poll(void)
     }
     arp_key_index=notes[pos%count];
     unsigned degree=arp_key_index+7*(pos/count);
-    unsigned pitch=lead_scale_degree(degree,harmonic_controls);
-    arp_note=pitch+24;
-    arp_channel=selected_layer;
-    key_press(ARP_KEY_ID,selected_layer,degree,groove_inc(pitch));
-    melody_midi_step(4,arp_note);
+    if(arp_target)arp_session_note(degree);
+    else{
+        unsigned pitch=lead_scale_degree(degree,harmonic_controls);
+        arp_note=pitch+24;
+        arp_channel=selected_layer;
+        key_press(ARP_KEY_ID,selected_layer,degree,groove_inc(pitch));
+        melody_midi_step(4,arp_note);
+    }
     unsigned bpm=qa_source?qa_external_bpm:groove_edits[active_city].bpm;
     unsigned interval=(60000u/(bpm?bpm:132))>>arp_rate;
     arp_off=fm1_ms+interval*arp_gate/100;

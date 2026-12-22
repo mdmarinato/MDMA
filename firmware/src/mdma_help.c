@@ -30,8 +30,13 @@ static void panel_help(void)
         TIP("WHITE KEYS",arp_on?"HOLD A CHORD":"PLAY NOTES");
         TIP("SEL / BLACK 11",arp_on?"PLAY DIRECT":"ENABLE ARP");
         TIP("KNOBS 1 / 2","ORDER / RATE");
-        TIP("KNOBS 3 / 4","OCTAVES / GATE");
-        TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
+        if(arp_target){
+            TIP("KNOB 3","OCTAVES");
+            TIP("ARP","BACK / FINISH LAST HIT");
+        }else{
+            TIP("KNOBS 3 / 4","OCTAVES / GATE");
+            TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
+        }
         TIP("BLACK 5 TO 10","TOGGLE LAYERS");
         TIP("ALGORITHM","FILL LENGTH");
         TIP("REC","QUEUE / CANCEL FILL");
@@ -42,10 +47,12 @@ static void panel_help(void)
         if(vocal_mode==VOCAL_BEAT){
             TIP("SELECT","CHOOSE BEAT STEP");
             TIP("OCT+ / WHITE KEY","TOGGLE BEAT HIT");
+            TIP("KNOB 1","STEP PITCH -12 TO +12");
         }else TIP("BEAT ONLY","EDIT WORD STEPS");
         TIP("SEL","VOCAL ON / OFF");
-        TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"VOCAL ON / OFF");
+        TIP("PLAY","TOGGLE DRUMS AND BASS");
         TIP("SEQ / OCT-","BACK TO LIST");
+        TIP("ARP","PLAY ONE WORD PER HIT");
         break;
     case PAGE_SEQ:
         title="SEQ";
@@ -111,7 +118,8 @@ static void panel_help(void)
             TIP("K1-K4",session_knob_help());
             TIP("KEYS","PITCH THE PHRASE");
             TIP("SEQ","OPEN VOCAL PATTERN");
-            TIP("PLAY",vocal_mode==VOCAL_BEAT?"TOGGLE DRUMS AND BASS":"PLAY OR STOP VOICE");
+            TIP("PLAY","TOGGLE DRUMS AND BASS");
+            TIP("ARP","PLAY ONE WORD PER HIT");
             TIP("ALGORITHM","PLAYBACK MODE");
             footer="ENV SOUND / MIX    PRESETS CITY";
             TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
@@ -138,9 +146,11 @@ static void panel_help(void)
             TIP("ENV","SOUND / MIX");
             TIP("REC","OPEN CAPTURE");
             TIP("EDIT","OPEN SAMPLER");
-            if(!creative_bar())TIP("SEQ","OPEN CHOP PATTERN");
+            if(creative_bar())TIP("SEQ","OPEN LOOP GATE");
+            else TIP("SEQ / ARP","CHOP PATTERN / ONE SHOTS");
             TIP("FX TAP / DOUBLE","MIX FX EQ / TOOLS");
-            TIP("SEL / PLAY","MUTE / RESUME");
+            TIP("SEL","MUTE / RESUME");
+            TIP("PLAY","TOGGLE DRUMS AND BASS");
             TIP("K1-K4",session_knob_help());
             TIP("HOLD FX + KNOBS","LIVE MASTER FX");
             if(!creative_bar())TIP("ALGORITHM","FREE / DERIVE / USER");
@@ -229,23 +239,23 @@ static void panel_help(void)
             title="SAMPLE";
             if(creative_state()==CREATIVE_CAPTURE){
                 TIP("SAMPLE",creative_bar_waiting()?"WAITING FOR DOWNBEAT":"RECORDING");
-                TIP("K1 INPUT","LOCKED DURING TAKE");
-                TIP("K2 DECK","OFF / FM TO BT");
+                TIP("K1 TO K3","LOCKED DURING TAKE");
+                TIP("K4 BT FADE","LOCAL / BLUETOOTH MONITOR");
+                TIP("BLACK KEYS","SCENES / MUTES");
                 TIP("OCT-","CANCEL TAKE");
                 TIP("HOME","LEAVE CAPTURE RUNNING");
                 break;
             }
             if(sample_bank==SAMPLE_CAPTURE || !creative_ready()){
-                TIP("SELECT","CHOP OR LOOP");
-                TIP("CHOP","0.37 SEC / MIDI CH 7");
-                TIP("LOOP","ONE BAR 4/4");
-                TIP("K1 INPUT","RADIO UDP / BT / USB");
-                TIP("K2 DECK","OFF / FM TO BT");
-                TIP("FM","SYNTH SAMPLE RADIO");
-                TIP("BT","BLUETOOTH");
+                TIP("K1 CHOP","0.37S / NORMAL GRAIN LORENZ");
+                TIP("K2 LOOP","ONE BAR / AS IS WARM DARK");
+                TIP("K3 INPUT","RADIO UDP / BT / USB");
+                TIP("K4 BT FADE","LOCAL / BLUETOOTH MONITOR");
+                TIP("BLACK KEYS","SCENES / MUTES");
+                TIP("PLAY","TOGGLE DRUMS AND BASS");
                 TIP("REC","RECORD / CONFIRM");
                 if(creative_ready())TIP("EDIT","OPEN RECORDED CLIP");
-            }else if(creative_bar()){
+            }else if(creative_bar() && sample_bank!=SAMPLE_STEPS){
                 TIP("KNOB 1","SAMPLE LEVEL");
                 TIP("KNOB 2","TONE");
                 TIP("KNOBS 3 / 4","LOW / HIGH EQ");
@@ -257,7 +267,8 @@ static void panel_help(void)
                 if(sample_pattern.mode==SAMPLE_USER){
                     TIP("SELECT","STEP 1 TO 16");
                     TIP("K1 / OCT+ / KEYS","HIT ON / OFF");
-                    TIP("KNOBS 2 TO 4","SLICE PITCH LEVEL");
+                    if(creative_bar())TIP("KNOB 4","STEP LEVEL / NO RETRIGGER");
+                    else TIP("KNOBS 2 TO 4","SLICE PITCH LEVEL");
                 }else if(sample_pattern.mode==SAMPLE_DERIVE){
                     TIP("DERIVE","DRUM PATTERN GATE");
                     TIP("KNOB 4","DERIVE VARIATION");

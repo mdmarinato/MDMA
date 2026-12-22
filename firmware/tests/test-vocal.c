@@ -25,6 +25,33 @@ static unsigned render(int seconds,FILE *out)
     return peak;
 }
 
+static void beat_pcm(int32_t *mix,int pitched,int scheduled)
+{
+    vox=(VocalVoice){0};
+    vocal_mode=VOCAL_BEAT;
+    vocal_active=0;
+    vocal_at=0;
+    vocal_command=0;
+    vocal_step_pitch[5]=(int8_t)pitched;
+    if(scheduled)vocal_beat_schedule(1,5);
+    else vocal_word(12); /* The pre-pitch BEAT always began a word at 12. */
+    vocal_render(mix,1024);
+    assert(vox.note==12+pitched);
+}
+
+static void test_beat_pitch(void)
+{
+    int32_t neutral[2048]={0},baseline[2048]={0},raised[2048]={0},lowered[2048]={0};
+    vocal_compile("AAAAAAAA");
+    beat_pcm(baseline,0,0);
+    beat_pcm(neutral,0,1);
+    beat_pcm(raised,12,1);
+    beat_pcm(lowered,-12,1);
+    assert(!memcmp(baseline,neutral,sizeof neutral));
+    assert(memcmp(raised,neutral,sizeof neutral));
+    assert(memcmp(lowered,neutral,sizeof neutral));
+}
+
 int main(int argc,char **argv)
 {
     display_load(MDMA_DISPLAY_UNSET);
@@ -76,5 +103,6 @@ int main(int argc,char **argv)
     assert(render(1,NULL)>1000 && vox.word==5);
     vocal_compile("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
     assert(strlen((const char *)vocal_score[vocal_bank])==80);
+    test_beat_pitch();
     printf("Vocal intro peak %u, release, loop, beat and 40-character expansion passed.\n",peak);
 }

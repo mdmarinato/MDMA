@@ -609,10 +609,10 @@ static void panel_home(void)
         }else{
             bool sample=layer==LAYER_COUNT+POST_SAMPLE;
             name=sample?"SAMPLE":"VOCAL";
-            muted=!post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
+            muted=mdma_session_muted || !post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
             on=sample?creative_playing(shown_sample):shown_vocal;
             state=sample && shown_sample==CREATIVE_CAPTURE?(shown_sample_waiting?"WAIT":"REC"):
-                sample && !shown_sample_ready?"EMPTY":on && !muted?"ON":"OFF";
+                sample && !shown_sample_ready?"EMPTY":mdma_session_muted?"MUTE":on && !muted?"ON":"OFF";
             variation=!sample?vocal_mode:!shown_sample_ready?8u:creative_bar()?0u:sample_pattern.mode;
         }
         const uint16_t accent=list_ink(layer), ink=on && !muted?C_WHITE:PANEL_OFF;
@@ -820,7 +820,7 @@ static void panel_global(void)
             create?"USE ONE FREE SLOT":remove || !reset_all_cities?panel_city_name(active_city):
             custom?detail:"DISCARD ALL CITY EDITS");
         if(!notice && !create)panel_text(120,140,1,PANEL_OFF,ALIGN_CENTER,remove?"REMOVE CITY AND EDITS":
-            reset_all_cities?"CLEAR CLIP AND ALL VOCAL PHRASES":"RESTORE CITY DEFAULTS");
+            reset_all_cities?"SET FRACTAL / CLEAR CLIP AND VOCALS":"RESTORE CITY DEFAULTS");
         if(!notice && !create && !remove && !reset_all_cities)
             panel_text(120,157,1,accent,ALIGN_CENTER,"CLEAR SESSION CLIP");
         if(!notice && !create && !remove && reset_all_cities && groove_save_ready)
@@ -1054,7 +1054,7 @@ static void panel_mix_page(void)
             if(focus)soft_rect(x+1,59,24,139,PANEL_ROW);
         }else panel_box(x,58,26,141,focus?ink:PANEL_DIM);
         panel_text(x+13,72,1,ink,ALIGN_CENTER,tags[strip]);
-        bool muted=l<LAYER_COUNT?!(listen_mask&(1u<<l)):!post_controls[l-LAYER_COUNT].mix[MIX_VOL];
+        bool muted=l<LAYER_COUNT?!(listen_mask&(1u<<l)):(mdma_session_muted || !post_controls[l-LAYER_COUNT].mix[MIX_VOL]);
         bool on=l<LAYER_COUNT?!!(qa_ready_mask&(1u<<l)):
             l==LAYER_COUNT+POST_VOCAL?shown_vocal:creative_playing(shown_sample);
         cv_rect(x+3,76,20,2,muted?ALERT:on?ink:PANEL_DIM);
@@ -1072,7 +1072,7 @@ static void panel_mix_page(void)
 static unsigned arp_display;
 static unsigned arp_activity(void)
 {
-    return arp_keys | (arp_note ? (arp_key_index+1u)<<16 : 0u);
+    return arp_keys | ((arp_note || (arp_target && arp_keys && arp_step)) ? (arp_key_index+1u)<<16 : 0u);
 }
 
 static void panel_arp_keys(int x,int y)
@@ -1152,10 +1152,10 @@ static void panel_performance(bool header_only)
 {
     const uint16_t ink=layer_ink[selected_layer];
     panel_header("ARP",ink);
-    panel_context(layer_label[selected_layer],ink);
+    panel_context(arp_target==ARP_VOCAL?"VOCAL":arp_target==ARP_SAMPLE?"SAMPLE":layer_label[selected_layer],ink);
     if(header_only)return;
     const char *state=!arp_on?"DIRECT":arp_waiting()?"MIDI WAIT":
-        !panel_mix[active_city][selected_layer][MIX_VOL]?"VOLUME OFF":arp_keys?"PLAYING":"READY";
+        !arp_target && !panel_mix[active_city][selected_layer][MIX_VOL]?"VOLUME OFF":arp_keys?"PLAYING":"READY";
     panel_text(120,62,2,arp_on?ink:PANEL_OFF,ALIGN_CENTER,state);
     panel_arp_keys(10,70);
 
@@ -1168,6 +1168,10 @@ static void panel_performance(bool header_only)
     const char *values[]={directions[arp_direction],rates[arp_rate],octave,gate};
     for(unsigned i=0;i<4;i++){
         int x=8+114*(i%2),y=102+48*(i/2);
+        if(i==3 && arp_target){
+            panel_text(x+55,y+24,1,ink,ALIGN_CENTER,"ONE SHOT");
+            continue;
+        }
         if(panel_skin!=SKIN_CLASSIC)soft_rect(x,y,110,44,PANEL_ROW);
         else cv_rect(x,y,110,44,PANEL_ROW);
         panel_text(x+55,y+13,1,ink,ALIGN_CENTER,labels[i]);

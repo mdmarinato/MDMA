@@ -113,10 +113,11 @@ void hub_audio(const uint8_t *data,uint32_t size)
 
 static unsigned prepare_clip_block(int playing)
 {
-    unsigned sequence=capture_pending || bar.frames || chop_active?0:sample_pattern.mode;
-    if(playing && !bar.frames){
+    unsigned sequence=capture_pending || chop_active?0:sample_pattern.mode;
+    if(playing){
         if(clip.sequenced!=sequence)clip.gate=0;
-        clip_region(sequence);
+        if(bar.frames)clip.sequenced=sequence;
+        else clip_region(sequence);
     }
     return sequence;
 }
@@ -147,7 +148,9 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     int process=mdma_clip_post_begin(playing);
 #endif
     if(!listening && !playing)return;
-    const int tone=clip_control[CREATIVE_TONE]+1;
+    static unsigned sample_gain=64,bar_level=128;
+    const unsigned sample_target=mdma_session_muted?0:64;
+    int tone=clip_control[CREATIVE_TONE]+1;
     int wet=clip_control[CREATIVE_MIX];
     if(wet==127)wet=128;
     if(gain>4096)gain=4096;
@@ -213,9 +216,12 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         if(at==i+1 && sequence && creative_playing(clip_mode)){
             clip.gate=event.hit;
             if(clip.gate){
-                clip.slice=event.slice;clip.pitch=event.pitch;clip.level=event.level;
-                clip_restart();
-                clip_region(sequence);
+                clip.level=event.level;
+                if(!bar.frames){
+                    clip.slice=event.slice;clip.pitch=event.pitch;
+                    clip_restart();
+                    clip_region(sequence);
+                }
             }
         }
         /* Capture the source before Radio gain. The finished clip is a
@@ -232,15 +238,27 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
             /* The take can complete inside a block. Apply its inserts from sample one. */
             if(!playing){
                 playing=1;
+                tone=clip_control[CREATIVE_TONE]+1;
 #ifdef MDMA_CLIP_INSERT
                 process=mdma_clip_post_begin(1);
 #endif
             }
             int clip_l=0,clip_r=0;
-            clip_process(mode,&clip_l,&clip_r,wet,tone);
+            int clip_wet=wet;
+            if(bar.frames && (sequence || bar_level!=128)){
+                const unsigned target=sequence?(clip.gate?clip.level+(clip.level==127):0):128;
+                bar_level=session_mute_step(bar_level,target);
+                clip_wet=clip_wet*(int)bar_level>>7;
+            }
+            clip_process(mode,&clip_l,&clip_r,clip_wet,tone);
 #ifdef MDMA_CLIP_INSERT
             if(process)mdma_clip_post_frame(&clip_l,&clip_r);
 #endif
+            if(sample_gain!=64 || sample_target!=64){
+                sample_gain=session_mute_step(sample_gain,sample_target);
+                clip_l=clip_l*(int)sample_gain>>6;
+                clip_r=clip_r*(int)sample_gain>>6;
+            }
             l+=clip_l;right+=clip_r;
         }
         l=lr[2*i]+((l*(int)gain)>>12);

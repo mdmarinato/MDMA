@@ -705,8 +705,9 @@ static void app_main(void)
         static const uint8_t scene_keys[] = {1,3,5,8};
         static const uint8_t layer_keys[] = {10,13,15,17,20,22};
         const bool drum_page=(page==PAGE_SEQ && !seq_layer) || (page==PAGE_LAB && lab_tab==LAB_GROUPS);
-        fm1_led_key(KEY_LED(25), drum_page?!drum_mutes:qa_ready_mask != 0);
-        if(page==PAGE_PERF)fm1_led_key(KEY_LED(25),arp_on);
+        fm1_led_key(KEY_LED(25), drum_page?!drum_mutes:qa_ready_mask ||
+            (!mdma_session_muted && (vocal_active || vocal_beat_on || creative_playing(creative_state()))));
+        if(page==PAGE_PERF && !arp_target)fm1_led_key(KEY_LED(25),arp_on);
         fm1_led_key(KEY_LED(scene_keys[panel_scene()]),1);
         for (unsigned i = 0; i < LAYER_COUNT; ++i)
             fm1_led_key(KEY_LED(layer_keys[i]), drum_page?!drum_muted(i):(qa_ready_mask >> layer_order[i]) & 1u);

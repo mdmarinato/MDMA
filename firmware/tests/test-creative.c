@@ -389,6 +389,44 @@ static void test_external_takes(void)
     assert(!creative_action(CREATIVE_CAPTURE));
 }
 
+static void test_treatment_and_loop_gate(void)
+{
+    creative_action(CREATIVE_CLEAR);
+    creative_set(CREATIVE_TONE,127);
+    creative_input_set(1);
+    assert(creative_capture_setup(0,0,1));
+    for(unsigned i=0;i<64;i++){
+        render();
+        for(unsigned j=0;j<256;j++)tap(1,7000,7000);
+    }
+    assert(creative_ready() && creative_state()==CREATIVE_GRAIN);
+    const unsigned revision=creative_wave_revision();
+    assert(creative_capture_setup(240,1,2));
+    creative_transport(0);
+    assert(creative_clock_stopped() && !creative_source_lost() &&
+           creative_state()==CREATIVE_GRAIN && creative_get(CREATIVE_TONE)==127 &&
+           creative_wave_revision()==revision);
+    assert(creative_capture_setup(240,0,2));
+    for(unsigned i=0;i<44100;i+=256){
+        render();
+        for(unsigned j=0;j<256;j++)tap(1,6000,6000);
+    }
+    assert(creative_ready() && creative_bar() && creative_get(CREATIVE_TONE)==74);
+    creative_set(CREATIVE_TONE,127);
+    sample_pattern.mode=SAMPLE_USER;sample_pattern.hits=1;
+    const unsigned pos=bar.offset;
+    creative_step(0,1,0,0,0,0);render();
+    assert(mix[510]==0 && bar.offset==pos+256);
+    creative_step(0,0,0,0,0,0);render();
+    assert(mix[510]==bar_decode(bar_encode(6000)) && bar.offset==pos+512);
+    mdma_session_muted=1;render();
+    assert(mix[510]==0 && bar.offset==pos+768);
+    mdma_session_muted=0;render();
+    assert(mix[510]==bar_decode(bar_encode(6000)) && bar.offset==pos+1024);
+    creative_action(CREATIVE_CLEAR);
+    sample_pattern=(SamplePattern)SAMPLE_DEFAULTS;
+}
+
 int main(void)
 {
     assert(!creative_ready() && creative_state()==CREATIVE_LIVE);
@@ -456,4 +494,5 @@ int main(void)
     test_loop_banks();
     test_replacement_replay();
     test_external_takes();
+    test_treatment_and_loop_gate();
 }

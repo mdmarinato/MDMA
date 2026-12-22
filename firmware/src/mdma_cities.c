@@ -114,6 +114,10 @@ static void panel_factory_reset(void)
     creative_action(CREATIVE_CLEAR);
     sample_focus=false;
     if (reset_all_cities) {
+        /* Single-city reset keeps the currently selected skin.
+         * Save it via the normal global preferences path. */
+        panel_skin=SKIN_FRACTAL;
+        mdma_session_muted=false;
         /* There are no other city edits left to protect. A format change
          * still needs an explicit full save, even after a city reset. */
         if(autosave_suspended==AUTO_CITY_ONLY)autosave_suspended=AUTO_ON;

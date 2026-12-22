@@ -13,10 +13,20 @@ typedef struct {
     .level={127,127,127,127,127,127,127,127,127,127,127,127,127,127,127,127}, .playhead=16 }
 #ifdef MDMA_CREATIVE_IMPLEMENTATION
 volatile SamplePattern sample_pattern=SAMPLE_DEFAULTS;
+volatile uint8_t mdma_session_muted;
 #elif MDMA_NETWORK
 extern volatile SamplePattern sample_pattern;
+extern volatile uint8_t mdma_session_muted;
 #else
 static volatile SamplePattern sample_pattern=SAMPLE_DEFAULTS;
+static volatile uint8_t mdma_session_muted;
 #endif
 void creative_transport(int running);
 void creative_step(unsigned frame,unsigned step,unsigned city,unsigned scene,uint16_t kick,uint16_t accents);
+
+/* Independent ramps for the two session strips. A mute changes only their
+ * post-insert contribution, not the source, take, note or reader. */
+static inline unsigned session_mute_step(unsigned gain,unsigned target)
+{
+    return gain<target?gain+1:gain>target?gain-1:gain;
+}

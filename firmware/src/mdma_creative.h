@@ -27,9 +27,11 @@ void mdma_bt_input_frame(unsigned valid,int16_t l,int16_t r);
 void mdma_usb_input_frame(uint32_t epoch,unsigned valid,int16_t l,int16_t r);
 int creative_action(unsigned action);
 int creative_capture_bar(unsigned bpm,int wait);
+int creative_capture_setup(unsigned bpm,int wait,unsigned treatment);
 int creative_bar(void);
 int creative_bar_waiting(void);
 int creative_source_lost(void);
+int creative_clock_stopped(void);
 int creative_midi_chop(unsigned note,unsigned velocity);
 unsigned creative_state(void);
 int creative_ready(void);
@@ -62,7 +64,8 @@ static inline int creative_action(unsigned action)
 #else
 static inline int creative_action(unsigned action){return action==CREATIVE_LIVE || action==CREATIVE_CLEAR;}
 #endif
-static inline int creative_capture_bar(unsigned bpm,int wait){(void)bpm;(void)wait;return 0;}
+static inline int creative_capture_setup(unsigned bpm,int wait,unsigned treatment)
+{(void)bpm;(void)wait;(void)treatment;return 0;}
 #ifdef MDMA_CREATIVE_UI_TEST
 static inline int creative_bar(void){return creative_mock_bar;}
 static inline int creative_bar_waiting(void){return creative_mock_waiting;}
@@ -71,6 +74,7 @@ static inline int creative_bar(void){return 0;}
 static inline int creative_bar_waiting(void){return 0;}
 #endif
 static inline int creative_source_lost(void){return 0;}
+static inline int creative_clock_stopped(void){return 0;}
 static inline int creative_midi_chop(unsigned note,unsigned velocity){(void)note;(void)velocity;return 0;}
 #ifdef MDMA_CREATIVE_UI_TEST
 static inline unsigned creative_state(void){return creative_mock_state;}
@@ -147,7 +151,7 @@ int mdma_bt_begin_block(int primed)
     return 1;
 }
 int mdma_usb_taking(void){return capture_pending && capture_input==2;}
-static unsigned capture_frames, capture_follow, capture_period, capture_count;
+static unsigned capture_frames, capture_follow, capture_period, capture_count, capture_treatment;
 static int capture_sum;
 static unsigned capture_progress, capture_written;
 static unsigned chop_velocity,chop_note;
@@ -171,7 +175,8 @@ static int bar_decode(uint8_t x)
 }
 int creative_bar(void){return bar.frames!=0;}
 int creative_bar_waiting(void){return bar_armed!=0;}
-int creative_source_lost(void){return capture_lost!=0;}
+int creative_source_lost(void){return capture_lost==1;}
+int creative_clock_stopped(void){return capture_lost==2;}
 
 static void bar_rewind(void)
 {
@@ -219,7 +224,7 @@ void creative_transport(int running)
     event.at=0;
     if(!running){
         clip.gate=0;sample_pattern.playhead=16;
-        if(bar_armed){bar_armed=capture_pending=bar_start=0;}
+        if(bar_armed){capture_lost=2;bar_armed=capture_pending=bar_start=0;}
     }
 }
 
@@ -227,7 +232,7 @@ void creative_step(unsigned frame,unsigned step,unsigned city,unsigned scene,uin
 {
     if(!step && (bar_armed || bar.follow))bar_start=frame+1;
     unsigned mode=sample_pattern.mode;
-    if(capture_pending || bar.frames || chop_active || !mode || step>=16)return;
+    if(capture_pending || chop_active || !mode || step>=16)return;
     unsigned turn=sample_pattern.variation&7u;
     unsigned mask=kick;
     if(turn&4u)mask|=accents;
@@ -249,7 +254,7 @@ static void clip_restart(void)
     clip.trigger=1;
 }
 
-static int creative_apply(unsigned action,unsigned bar_frames,int wait)
+static int creative_apply(unsigned action,unsigned bar_frames,int wait,unsigned treatment)
 {
     uint32_t mask=plat_lock();
     if(action==CREATIVE_CANCEL){
@@ -268,6 +273,7 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait)
         /* A muted USB monitor starts with an empty two-block jitter queue. */
         input_preroll=capture_input==2?4:0;
         capture_frames=bar_frames;
+        capture_treatment=treatment;
         capture_period=(bar_frames+BAR_CAPACITY-1)/BAR_CAPACITY;
         if(capture_period<4)capture_period=4;
         capture_count=capture_progress=capture_written=0;
@@ -301,12 +307,13 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait)
     }
     return 1;
 }
-int creative_action(unsigned action){return creative_apply(action,0,0);}
-int creative_capture_bar(unsigned bpm,int wait)
+int creative_action(unsigned action){return creative_apply(action,0,0,0);}
+int creative_capture_setup(unsigned bpm,int wait,unsigned treatment)
 {
-    if(bpm<60 || bpm>240)return 0;
-    return creative_apply(CREATIVE_CAPTURE,(44100u*240u+bpm/2)/bpm,wait);
+    if(treatment>2 || (bpm && (bpm<60 || bpm>240)))return 0;
+    return creative_apply(CREATIVE_CAPTURE,bpm?(44100u*240u+bpm/2)/bpm:0,wait,treatment);
 }
+int creative_capture_bar(unsigned bpm,int wait){return creative_capture_setup(bpm,wait,0);}
 
 int creative_midi_chop(unsigned note,unsigned velocity)
 {
@@ -441,7 +448,9 @@ static inline void clip_process(unsigned mode,int *l,int *r,int wet,int tone)
         if(!bar.frames)clip_region(SAMPLE_FREE);
         ++clip_revision;
         clip_valid=1;
-        clip_mode=CREATIVE_LOOP;
+        if(bar.frames && capture_treatment)
+            clip_control[CREATIVE_TONE]=capture_treatment==1?100:74;
+        clip_mode=CREATIVE_LOOP+(bar.frames?0:capture_treatment);
         capture_pending=0;
     }else if(bar.frames){
         bar_process(mode,l,r,wet);

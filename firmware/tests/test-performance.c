@@ -18,9 +18,9 @@ static void performance(void)
     page=PAGE_HOME;panel_set_layers(3);drum_mutes=21;
     for(unsigned elapsed=599;elapsed<=650;elapsed+=1+(elapsed==600?49:0)){
         press(BTN_REC);fm1_ms+=elapsed;panel_buttons(0,0);release(BTN_REC);
-        assert(panel_skin==SKIN_PRISMA && page==PAGE_HOME && !take_active);
+        assert(panel_skin==SKIN_FRACTAL && page==PAGE_HOME && !take_active);
     }
-    const unsigned ordered[]={SKIN_CLASSIC,SKIN_FRACTAL,SKIN_PRISMA};
+    const unsigned ordered[]={SKIN_PRISMA,SKIN_CLASSIC,SKIN_FRACTAL};
     for(unsigned i=0;i<sizeof ordered/sizeof *ordered;i++){
         page=PAGE_GLO;global_row=GLO_SKIN;enc[ENC_ALGORITHM]=-1;panel_scan_knobs();page=PAGE_HOME;
         assert(panel_skin==ordered[i] && groove_enabled==3 && drum_mutes==21);

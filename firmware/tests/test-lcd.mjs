@@ -172,8 +172,8 @@ if(process.env.MDMA_LIST_SMOKE){
     turn(0,-1);assert.deepEqual(cards(),vocal,view+' reverse to Vocal');
     turn(0,3);
   }
-  for(const skin of ['prisma','classic','fractal']){
-    if(skin!=='prisma')changeSkin();
+  for(const skin of ['fractal','prisma','classic']){
+    if(skin!=='fractal')changeSkin();
     const rows=()=>Array.from({length:8},(_,index)=>area(6,40+19*index,228,17));
     const initial=rows();
     capture(skin+'-home');
@@ -272,12 +272,16 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   tap(13);assert.deepEqual(area(8,5,35,9),captureTitle,'REC should open Capture directly');
   const input=()=>area(100,108,125,27), deck=()=>area(10,140,220,30);
   const radio=input(),off=deck();
-  turn(2,1);const bluetooth=input();assert.notDeepEqual(bluetooth,radio);
-  turn(3,1);assert.notDeepEqual(deck(),off);assert.deepEqual(input(),bluetooth);
+  turn(4,1);const bluetooth=input();assert.notDeepEqual(bluetooth,radio);
+  turn(5,1);assert.notDeepEqual(deck(),off);assert.deepEqual(input(),bluetooth);
   capture('sample-bluetooth-deck');
-  turn(2,1);assert.notDeepEqual(input(),bluetooth);assert.notDeepEqual(input(),radio);
-  turn(3,-1);assert.deepEqual(deck(),off);capture('sample-usb');
-  turn(2,-1);turn(2,-1);assert.deepEqual(input(),radio);
+  turn(4,1);assert.notDeepEqual(input(),bluetooth);assert.notDeepEqual(input(),radio);
+  turn(5,-1);assert.deepEqual(deck(),off);capture('sample-usb');
+  turn(4,-1);turn(4,-1);assert.deepEqual(input(),radio);
+  tap(12);assert(lights()[12]>.04,'PLAY in Capture did not start the groove');
+  tap(24);  // black 5: drums, with Capture still open
+  assert(lights()[24]<.02 && lights()[12]>.04,'Black drum key did not toggle in Capture');
+  tap(24);tap(12);assert(lights()[12]<.02,'PLAY in Capture did not stop drums/bass');
   tap(8);assert.deepEqual(empty,area(6,154,228,36));
   tap(4); // SOUND can be adjusted before the first recording.
   const levelCard=()=>area(8,210,55,26);
@@ -290,11 +294,11 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
 
   // Start the groove on a synth strip, then move the deck to Bluetooth
   // with no receiver. HOME must keep the balance and its visible warning.
-  turn(0,1);tap(12);turn(0,-1);
+  tap(12);
   assert(level(.5)>.001,'Missing local mix before DECK');
   const context=()=>area(63,25,64,11);
   const ordinary=context();
-  tap(13);turn(3,101,1.4);tap(8);level(.3);
+  tap(13);turn(5,101,1.4);tap(8);level(.3);
   const warning=context();
   assert.notDeepEqual(warning,ordinary,'Missing DECK context');
   for(const view of ['list','map','mixer']){
@@ -303,7 +307,7 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
     capture('deck-'+view);
     tap(8);
   }
-  tap(13);turn(3,-101,1.4);
+  tap(13);turn(5,-101,1.4);
   assert(level(.5)>.001,'DECK OFF failed to restore the local mix');
   tap(8);level(.3);
   assert.deepEqual(context(),ordinary,'Stale DECK context');
@@ -328,6 +332,12 @@ if(process.env.MDMA_VOCAL_SEQ_SMOKE){
   const locked=grid();tap(1);assert.deepEqual(grid(),locked);
   turn(1,2);
   const first=grid();turn(0,1);tap(1);assert.notDeepEqual(grid(),first);
+  tap(10);
+  const arp=box(42,166);assert.notDeepEqual(arp,once,'Vocal SEQ did not open ARP');
+  x.fm1_key(14,1);
+  assert(level(.6)>.0005,'Vocal ARP did not generate audible words');
+  x.fm1_key(14,0);level(.4);
+  tap(10);assert.notDeepEqual(box(42,166),arp,'ARP did not return to Vocal SEQ');
   tap(11);assert.notDeepEqual(box(42,166),once);
   console.log('Vocal SEQ entry, read-only PUNCH, BEAT hit editing and return passed.');
   process.exit(0);
@@ -357,6 +367,9 @@ if(process.env.MDMA_MASTER_FX_SMOKE){
 if(process.env.MDMA_DISPLAY_SMOKE){
   // The 15-pixel mark follows INTRO and repeats on the selected BASS row.
   const mark=()=>area(92,5,15,16);
+  const factory=mark();
+  assert(factory.some(Boolean) && new Set(factory).size!==4,'Fresh boot did not show Fractal');
+  changeSkin();
   const prism=mark();
   assert(!prism.includes(0xffff) && new Set(prism).size===4,'Missing three prism waves');
   assert.equal(pixel(92,5),0,'Unexpected prism triangle');
@@ -508,6 +521,7 @@ assert.deepEqual(box(0,238),initialHome,'Splash returned after GLO');
 console.log('Animated boot, silent exit and early GLO input passed.');
 // Compare all six rows. Scene variations use different base patterns, so
 // copying XOR masks alone would fail to reproduce these cells.
+changeSkin();
 for (const skin of ['prisma', 'classic']) {
   if (skin === 'classic') changeSkin();
   tap(11); tap(14);
@@ -842,7 +856,7 @@ shortEdit();
 assert.deepEqual(box(0,21),homeTitle,'Second EDIT press did not return to HOME');
 
 // Run identical gestures through the real panel scanner and the audio ISR.
-boot();level(2);tap(24);
+boot();level(2);changeSkin();tap(24);
 for(const skin of ['prisma','classic']){
   const header=area(8,3,128,19);
   capture(skin+'-list');
@@ -869,7 +883,7 @@ console.log('Prisma and Classic passed live skin changes, mute, solo, custom sub
 // Use the same menu tour and compare the readouts across display skins.
 const readings = new Map();
 for (const skin of ['prisma', 'classic']) {
-  boot(); level(1.8);
+  boot(); level(1.8);changeSkin();
   if (skin==='classic') changeSkin();
   const shot = name => capture(skin+'-'+name);
   const reading = (name,left,top,width,height) => {

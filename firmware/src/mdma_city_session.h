@@ -5,6 +5,7 @@ typedef struct {
     char phrase[VOCAL_CHARS+1],draft[VOCAL_CHARS+1];
     uint8_t controls[4],mode,pick,editing;
     uint16_t voice_steps;
+    int8_t voice_step_pitch[16];
     PostControls post[POST_COUNT];
     SamplePattern steps;
     uint8_t knobs[CREATIVE_KNOBS],last;
@@ -32,8 +33,9 @@ static void session_recall(unsigned city)
     memcpy(vocal_text,used?s->phrase:initial,sizeof vocal_text);
     vocal_compile(vocal_text);
     for(unsigned i=0;i<4;i++)vocal_control[i]=used?s->controls[i]:voice[i];
-    vocal_steps=used?s->voice_steps:VOCAL_DEFAULT_STEPS;
     vocal_beat_on=false;
+    vocal_steps=used?s->voice_steps:VOCAL_DEFAULT_STEPS;
+    for(unsigned i=0;i<16;i++)vocal_step_pitch[i]=s->voice_step_pitch[i];
     vocal_mode=s->mode;
     if(vocal_typing)vocal_load_draft(city);
 
@@ -62,6 +64,7 @@ static void session_change(unsigned city)
     for(unsigned i=0;i<4;i++)s->controls[i]=vocal_control[i];
     s->mode=vocal_mode;
     s->voice_steps=vocal_steps;
+    for(unsigned i=0;i<16;i++)s->voice_step_pitch[i]=vocal_step_pitch[i];
     if(vocal_typing){
         memcpy(s->draft,vocal_draft,sizeof s->draft);
         s->pick=vocal_pick;
