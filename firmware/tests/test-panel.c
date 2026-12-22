@@ -204,7 +204,9 @@ int main(void){
     press(BTN_OCT_DOWN);assert(selected_layer==4);
     press(BTN_OCT_DOWN);assert(selected_layer==1);
     press(BTN_OCT_DOWN);assert(selected_layer==0);
-    press(BTN_OCT_DOWN);assert(selected_layer==5);
+    press(BTN_OCT_DOWN);assert(editor_post==POST_SAMPLE+1);panel_edit();
+    press(BTN_OCT_DOWN);assert(editor_post==POST_VOCAL+1);panel_edit();
+    press(BTN_OCT_DOWN);assert(!editor_post && selected_layer==5);
     release(BTN_OCT_DOWN);fm1_ms+=4000;press(BTN_OCT_UP);release(BTN_OCT_UP);
     assert(groove_edits[active_city].bpm==bpm && tempo_direction==0 && page==PAGE_EDIT);
     /* Outside EDIT the OCT buttons still change the tempo. */

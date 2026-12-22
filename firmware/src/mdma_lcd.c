@@ -692,6 +692,25 @@ static void panel_edit(void)
     const unsigned layer = selected_layer;
     const uint16_t colour = layer_ink[layer];
 
+    if(editor_post){
+        bool voice=editor_post==POST_VOCAL+1;
+        static const char *const sample[]={"LEVEL","TONE","LOW EQ","HIGH EQ"};
+        uint16_t ink=list_ink(LAYER_COUNT+editor_post-1);
+        panel_header("EDIT",ink);
+        panel_context(voice?"VOCAL":"SAMPLE",ink);
+        for(unsigned i=0;i<4;i++){
+            int y=44+42*i;
+            int value=voice?vocal_control[i]:sample_mix_value(i);
+            char number[8];
+            if(value<0)number[0]='-';
+            panel_uint(number+(value<0),value<0?-value:value);
+            panel_row(y,38,i==edit_row,ink);
+            panel_text(14,y+23,1,C_WHITE,ALIGN_LEFT,voice?vocal_labels[i]:sample[i]);
+            panel_text(222,y+23,1,ink,ALIGN_RIGHT,number);
+        }
+        panel_hint(voice?vocal_modes[vocal_mode]:sample_playback_label(),ink);
+        return;
+    }
     panel_header("EDIT",colour);
     panel_context(layer_label[layer],colour);
     const unsigned count = panel_edit_count(layer);
@@ -1101,7 +1120,7 @@ static void panel_live(void)
             cv_rect(0,0,width,6,panel_skin!=SKIN_CLASSIC || list_selected(layer)?list_ink(layer):C_WHITE);
             panel_blit(LIST_VU_X,list_y(i)+7);
         }
-    } else if(page==PAGE_VOCAL_SEQ && vocal_mode==VOCAL_BEAT && vocal_grid_at!=panel_beat()){
+    } else if(!seq_browse && page==PAGE_VOCAL_SEQ && vocal_mode==VOCAL_BEAT && vocal_grid_at!=panel_beat()){
         cv_begin(224,23,PANEL_BG);
         vocal_grid(0,0,list_ink(LAYER_COUNT+POST_VOCAL));
         panel_blit(10,88);
@@ -1258,6 +1277,18 @@ static void draw_bank_picker(void)
 
 static void panel_draw_page(bool header_only)
 {
+    if(seq_browse && (page==PAGE_VOCAL_SEQ || sample_editor())){
+        bool voice=page==PAGE_VOCAL_SEQ;
+        uint16_t ink=list_ink(LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE));
+        panel_header("SEQ",ink);
+        panel_context(voice?"VOCAL":"SAMPLE",ink);
+        panel_text(120,78,2,ink,ALIGN_CENTER,voice?vocal_modes[vocal_mode]:creative_ready()?sample_playback_label():"EMPTY");
+        unsigned hits=voice?vocal_steps:sample_mask();
+        for(unsigned i=0;i<16;i++)cv_rect(10+14*i,102,10,24,hits&(1u<<i)?ink:PANEL_DIM);
+        panel_text(120,161,1,C_WHITE,ALIGN_CENTER,voice || creative_ready()?"SEL EDIT STEPS":"SEL OPEN CAPTURE");
+        panel_hint("SELECT LAYER   ALGO MODE   SEQ BACK",PANEL_OFF);
+        return;
+    }
     switch (page) {
     case PAGE_HOME: case PAGE_FX: panel_home(); break;
     case PAGE_STAGE: panel_stage(); break;

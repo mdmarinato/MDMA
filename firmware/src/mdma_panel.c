@@ -280,8 +280,14 @@ static void panel_feedback(const char *message)
     panel_show();
 }
 
-static unsigned env_post; /* zero for synth, otherwise POST index plus one */
-static void env_strip_turn(int32_t);
+static bool seq_browse;
+static unsigned editor_post; /* zero for synth, otherwise POST index plus one */
+static void editor_strip_turn(int32_t);
+static unsigned session_lfo_index(unsigned knob)
+{
+    static const uint8_t order[]={2,3,1,0};
+    return 4+4*lab_slot+order[knob];
+}
 #include "mdma_lab.c"
 static void arp_strip_turn(int32_t);
 #include "mdma_performance.c"
@@ -301,8 +307,7 @@ static bool session_mod_bank(void){return knob_bank==BANK_ENV || knob_bank==BANK
 
 static volatile uint8_t *session_mod_value(unsigned layer,unsigned knob)
 {
-    static const uint8_t order[]={2,3,1,0};
-    return &session_mod[layer][knob_bank==BANK_LFO?4+4*lab_slot+order[knob]:knob];
+    return &session_mod[layer][knob_bank==BANK_LFO?session_lfo_index(knob):knob];
 }
 
 static bool session_effect_turn(unsigned layer,unsigned knob,int detents)
@@ -422,6 +427,7 @@ static int panel_key(unsigned key)
             }
             return 1;
         }
+        if(seq_browse)return 1;
         if(page==PAGE_VOCAL_SEQ){vocal_seq_hit(i);return 1;}
         if(vocal_list()){vocal_send(SAY_TEXT,key<25?key:24);return 1;}
         if(page==PAGE_GLO && i==15){panel_all_layers();panel_show();return 1;}
@@ -634,11 +640,12 @@ static unsigned strip_next(unsigned current,int32_t delta)
     return list_layer(panel_cycle(row,delta,LIST_COUNT));
 }
 
-static void env_strip_turn(int32_t delta)
+static void editor_strip_turn(int32_t delta)
 {
-    unsigned next=strip_next(env_post?LAYER_COUNT+env_post-1:selected_layer,delta);
-    env_post=next<LAYER_COUNT?0:next-LAYER_COUNT+1;
-    if(!env_post)panel_select_layer(next);
+    unsigned next=strip_next(editor_post?LAYER_COUNT+editor_post-1:selected_layer,delta);
+    editor_post=next<LAYER_COUNT?0:next-LAYER_COUNT+1;
+    if(!editor_post)panel_select_layer(next);
+    if(page==PAGE_EDIT)edit_row=0;
     panel_event=0;
 }
 
@@ -653,6 +660,7 @@ static void seq_strip_turn(int32_t delta)
     draft.ready=draft.preview=drum_solo=false;
     clear_armed=false;panel_event=0;
     if(sample_editor()){advanced_detail=advanced_fx_menu=sample_return_radio=false;}
+    seq_browse=next>=LAYER_COUNT;
     vocal_focus=next==LAYER_COUNT+POST_VOCAL;
     sample_focus=next==LAYER_COUNT+POST_SAMPLE;
     if(vocal_focus){page=PAGE_VOCAL_SEQ;vocal_step=0;}
@@ -686,6 +694,24 @@ static void panel_scan_knobs(void)
                 fx_tapped=false;session_fx_state=SESSION_FX_IDLE;
                 reader_knob(k);gesture_turn(k,motion);
             }
+        }
+        return;
+    }
+    if(seq_browse && page!=PAGE_VOCAL_SEQ && !sample_editor())seq_browse=false;
+    if(seq_browse){
+        if(select){
+            if(session_seq_hold)session_seq_moved=true;
+            seq_strip_turn(select);
+        }
+        int mode=fm1_enc_take(ENC_ALGORITHM);
+        if(mode && seq_browse){
+            if(vocal_focus)vocal_change_mode(mode);
+            else sample_choose_playback(mode);
+        }
+        panel_preset_only();
+        for(unsigned k=0;k<4;k++){
+            int d=fm1_enc_take(ENC_KNOB1+k);
+            if(k==3 && d && !select && seq_browse)seq_strip_turn(d);
         }
         return;
     }
@@ -891,9 +917,9 @@ static void panel_scan_knobs(void)
         case PAGE_EDIT:
             if (edit_held) {
                 edit_used = true;
-                panel_select_layer(panel_layer_turn(selected_layer, select));
+                editor_strip_turn(select);
             } else {
-                const unsigned count = panel_edit_count(selected_layer);
+                const unsigned count = editor_post?4:panel_edit_count(selected_layer);
                 if (count) edit_row = panel_cycle(edit_row, select, count);
             }
             break;
@@ -906,6 +932,23 @@ static void panel_scan_knobs(void)
             break;
         }
         panel_show();
+    }
+    if(page==PAGE_EDIT && editor_post){
+        int mode=fm1_enc_take(ENC_ALGORITHM);
+        if(mode){
+            if(editor_post==POST_VOCAL+1)vocal_change_mode(mode);
+            else sample_choose_playback(mode);
+        }
+        panel_preset_only();
+        for(unsigned k=0;k<4;k++){
+            int d=fm1_enc_take(ENC_KNOB1+k);
+            if(!d)continue;
+            edit_row=k;
+            if(editor_post==POST_VOCAL+1)vocal_control[k]=groove_adjust(vocal_control[k],d,0,127);
+            else sample_mix_turn(k,d);
+            panel_show();
+        }
+        return;
     }
     if(vocal_list()){
         int32_t mode=fm1_enc_take(ENC_ALGORITHM);
@@ -1078,7 +1121,8 @@ static void panel_scan_knobs(void)
 
 static void open_lab(unsigned tab,unsigned back)
 {
-    env_post=0;tool_return=back;lab_tab=tab;page=PAGE_LAB;
+    if((page!=PAGE_EDIT && page!=PAGE_LAB) || (tab!=LAB_ENV && tab!=LAB_MATRIX))editor_post=0;
+    tool_return=back;lab_tab=tab;page=PAGE_LAB;
     tempo_cancel();stage_enabled=false;
     panel_event=0;panel_show();
 }
@@ -1298,7 +1342,7 @@ static void panel_advanced_buttons(uint32_t b)
             }
         }else if(advanced_row==ADV_CITY_SOUND && city_sound_row==SOUND_EDIT){
             panel_select_layer(selected_layer);
-            detail_return=PAGE_ADVANCED;
+            detail_return=PAGE_ADVANCED;editor_post=0;
             page=PAGE_EDIT;
         }else if(advanced_row==ADV_SCENES){
             flow_mode=scene_choice;
@@ -1604,6 +1648,26 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         /* Do not manufacture an isolated confirmation from a chord. */
         return false;
     }
+    if(page==PAGE_LAB && lab_tab==LAB_SYSTEM && b==(1u<<BTN_OCT_DOWN)){
+        tempo_cancel();page=PAGE_GLO;global_row=GLO_SYSTEM;system_details=false;panel_show();return false;
+    }
+    if(seq_browse && (page==PAGE_VOCAL_SEQ || sample_editor())){
+        if(b==(1u<<BTN_OCT_DOWN) || b==(1u<<BTN_OCT_UP)){
+            seq_strip_turn(b==(1u<<BTN_OCT_DOWN)?-1:1);return false;
+        }
+        if(b==(1u<<BTN_SEL)){
+            seq_browse=false;panel_event=0;panel_show();return false;
+        }
+        if(b==(1u<<BTN_SEQ)){
+            session_seq_hold=true;session_seq_moved=false;return false;
+        }
+        if(b==(1u<<BTN_HOME) || (session_seq_hold && !session_seq_moved && (released&(1u<<BTN_SEQ)))){
+            seq_browse=session_seq_hold=seq_held=seq_fill_gesture=false;
+            advanced_detail=advanced_fx_menu=false;
+            page=PAGE_HOME;stage_enabled=false;panel_event=0;panel_show();return false;
+        }
+        if(b)seq_browse=false;
+    }
     /* In step editors a tap keeps its original action. A held SEQ
      * reserves SELECT for changing strips instead of editing a step. */
     if(b)session_seq_hold=false;
@@ -1641,10 +1705,10 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     const bool session_layer=sample_list() || vocal_list();
     const uint32_t contour_keys=(1u<<BTN_ENV)|(1u<<BTN_LFO);
     if(session_layer && session_edit_input(b,released))return false;
-    if(session_layer && edit_held && b==(1u<<BTN_ENV)){
+    if(session_layer && edit_held && (b==(1u<<BTN_ENV) || b==(1u<<BTN_LFO))){
         edit_used=true;edit_held=false;session_edit_focus=0;
-        open_lab(LAB_ENV,page);
-        env_post=1+(vocal_focus?POST_VOCAL:POST_SAMPLE);
+        open_lab(b==(1u<<BTN_ENV)?LAB_ENV:LAB_MATRIX,page);
+        editor_post=1+(vocal_focus?POST_VOCAL:POST_SAMPLE);
         return false;
     }
     if(session_layer && (b&contour_keys) && !(b&~contour_keys)){
@@ -1743,7 +1807,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
        (b&(fx_key|(1u<<BTN_ENV)|(1u<<BTN_LFO)))){
         gesture_end();live_ready=false;edit_used=true;
         if(released&edit_key)edit_held=false;
-        if(b&fx_key){detail_return=page;page=PAGE_EDIT;panel_show();}
+        if(b&fx_key){detail_return=page;editor_post=0;page=PAGE_EDIT;panel_show();}
         else open_lab((b&(1u<<BTN_ENV))?LAB_ENV:LAB_MATRIX,page);
         return false;
     }
@@ -1802,17 +1866,18 @@ static bool panel_buttons(uint32_t b, uint32_t released)
         }
         return false;
     }
-    if(page==PAGE_LAB && lab_tab==LAB_ENV && env_post && !tool_menu &&
-       (b==(1u<<BTN_SEL) || b==(1u<<BTN_ENV))){
-        page=tool_return==PAGE_EDIT?PAGE_HOME:tool_return;
+    if(page==PAGE_LAB && (lab_tab==LAB_ENV || lab_tab==LAB_MATRIX) && editor_post && !tool_menu &&
+       (b==(1u<<BTN_SEL) || b==(1u<<(lab_tab==LAB_ENV?BTN_ENV:BTN_LFO)))){
+        page=tool_return;
+        if(page==PAGE_EDIT){panel_show();return false;}
         if(mix_page()){
-            vocal_focus=env_post==POST_VOCAL+1;
-            sample_focus=env_post==POST_SAMPLE+1;
+            vocal_focus=editor_post==POST_VOCAL+1;
+            sample_focus=editor_post==POST_SAMPLE+1;
         }
-        env_post=0;panel_show();return false;
+        editor_post=0;panel_show();return false;
     }
     if(page==PAGE_LAB && lab_tab!=LAB_SYSTEM && !tool_menu && (b&(1u<<BTN_SEL))){
-        if(lab_tab==LAB_ENV && !env_post)envelope_link();
+        if(lab_tab==LAB_ENV && !editor_post)envelope_link();
         else {page=tool_return;panel_show();}
         return false;
     }
@@ -1849,7 +1914,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             panel_show();
         }
         if(rec_gesture==REC_TOOL){
-            panel_event=0;env_post=0;lab_tab=tool_menu?tool_choice:(lab_tab+1u)%LAB_COUNT;
+            panel_event=0;editor_post=0;lab_tab=tool_menu?tool_choice:(lab_tab+1u)%LAB_COUNT;
             tool_menu=false;
             panel_show();
         }
@@ -1940,8 +2005,12 @@ static bool panel_buttons(uint32_t b, uint32_t released)
     if(released&edit_key){
         if(edit_held && !edit_used && !panel_modal() && fm1_ms-edit_at<(mix_page()?250u:500u)){
             if(mix_page() && !mix_calibration)toggle_bank(BANK_SOUND);
-            else if(page==PAGE_EDIT)page=detail_return;
-            else {detail_return=PAGE_HOME;page=PAGE_EDIT;}
+            else if(page==PAGE_EDIT){
+                page=detail_return;
+                if(editor_post && mix_page()){vocal_focus=editor_post==POST_VOCAL+1;sample_focus=!vocal_focus;}
+                editor_post=0;
+            }
+            else {detail_return=PAGE_HOME;editor_post=0;page=PAGE_EDIT;}
             panel_show();
         }
         edit_held=false;
@@ -2057,7 +2126,7 @@ static bool panel_buttons(uint32_t b, uint32_t released)
             if (page == PAGE_PERF) {
                 learn_armed=false;perf_focus=PERF_PLAY;panel_event=0;
             }
-            if(page==PAGE_LAB && lab_tab==LAB_ENV)env_strip_turn(direction);
+            if(page==PAGE_EDIT || (page==PAGE_LAB && (lab_tab==LAB_ENV || lab_tab==LAB_MATRIX)))editor_strip_turn(direction);
             else if(page==PAGE_PERF)arp_strip_turn(direction);
             else panel_select_layer(panel_layer_turn(selected_layer, direction));
         }

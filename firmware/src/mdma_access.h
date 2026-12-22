@@ -148,7 +148,7 @@ static void reader_begin(const char *title)
     if(page==PAGE_SEQ && !help_visible)reader_word("Sequencer");
     else reader_word(title);
     if(page==PAGE_ADVANCED && advanced_detail && !help_visible)
-        reader_word(advanced_row==ADV_DYNAMICS?"Master":advanced_row==ADV_USB || advanced_row>=ADV_SAMPLER?"":router_name());
+        reader_word(advanced_row==ADV_DYNAMICS?"Ducking":advanced_row==ADV_USB || advanced_row>=ADV_SAMPLER?"":router_name());
     if(page==PAGE_LAB && lab_tab==LAB_TUNE && !help_visible){
         reader_word("Selected pitch");reader_number(lab_pitch+1);
         reader_number(cents[lab_pitch]);reader_word("cents");
@@ -199,7 +199,7 @@ static void reader_begin(const char *title)
     }
     if(page==PAGE_HOME || page==PAGE_MIX || page==PAGE_STAGE || page==PAGE_FX ||
        page==PAGE_EDIT || page==PAGE_SEQ || page==PAGE_PERF || page==PAGE_LAB){
-        if(page==PAGE_LAB && lab_tab==LAB_ENV && env_post)reader_word(env_post==1?"Sample":"Vocal");
+        if((page==PAGE_EDIT || (page==PAGE_LAB && (lab_tab==LAB_ENV || lab_tab==LAB_MATRIX))) && editor_post)reader_word(editor_post==1?"Sample":"Vocal");
         else if(page==PAGE_PERF && arp_target)reader_word(arp_target==ARP_SAMPLE?"Sample":"Vocal");
         else reader_word(layer_label[page==PAGE_SEQ?seq_layer:selected_layer]);
     }

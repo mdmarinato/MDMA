@@ -234,7 +234,7 @@ static void panel_advanced(void)
             [ADV_BT]=bt_status(),[ADV_WIFI]=net.state==NET_CONNECTED?"CONNECTED":net.active?"ON":"OFF",
             [ADV_RADIO]=hub_active()?hub_connected()?"LINKED":"OPEN":"OFF",
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
-            [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters,
+            [ADV_DYNAMICS]="DUCKING",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters,
             [ADV_SAMPLER]=creative_state()==CREATIVE_LIVE?(creative_ready()?"STOPPED":"EMPTY"):sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode],[ADV_MONITOR]="INPUT",
             [ADV_CITY_SOUND]=layer,[ADV_CITY_TEMPO]=tempo,[ADV_BATTERY]="STATUS",[ADV_FACTORY]="REVIEW"
         };
@@ -349,7 +349,7 @@ static void panel_advanced(void)
     }
     bool layer=advanced_row!=ADV_DYNAMICS;
     uint16_t accent=layer?list_ink(router_layer()):ink;
-    const char *context=layer?router_name():"MASTER";
+    const char *context=layer?router_name():"DUCKING";
     char session_label[16];
     if(layer && router_extra){
         const char *mode=router_extra==1?

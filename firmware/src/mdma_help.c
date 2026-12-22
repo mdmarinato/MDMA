@@ -26,6 +26,13 @@ static void panel_help(void)
         TIP("RELEASE FX","END LIVE EFFECT");
         TIP("KNOBS","PAUSED WHILE IN HELP");
         TIP("RELEASE GLO","RETURN TO CONTROLS");
+    }else if(seq_browse){
+        title="SEQ";
+        TIP("SELECT / KNOB 4","CHOOSE LAYER");
+        TIP("OCT- OCT+","CHOOSE LAYER");
+        TIP("ALGORITHM","PUNCH / LOOP / BEAT");
+        TIP("SEL",sample_editor() && !creative_ready()?"OPEN CAPTURE":"EDIT STEPS");
+        TIP("SEQ / HOME","RETURN TO LIST");
     }else switch(page){
     case PAGE_PERF:
         title="ARP";
@@ -363,6 +370,14 @@ static void panel_help(void)
             TIP("KNOB 3","CLOCKWISE ARM / LEFT DISARM");
             if(deck_link.armed)TIP("LEAVE USB AUDIO","DISARM DECK B");
         }else{
+            if(advanced_row==ADV_DYNAMICS){
+                TIP("DUCK","DRUM HIT DIPS THE MIX");
+                TIP("DEPTH","HOW MUCH TO LOWER");
+                TIP("ATTACK","TIME TO DIP");
+                TIP("RELEASE","TIME TO RECOVER");
+                TIP("CURVE","RECOVERY SHAPE");
+                break;
+            }
             if(advanced_row!=ADV_DYNAMICS)TIP("SELECT","CHOOSE 1 OF 8 LAYERS");
             if(advanced_row==ADV_FX){
                 TIP("REC","STORE FX FOR SCENE");
@@ -441,11 +456,17 @@ static void panel_help(void)
         if(lab_uses_layer())TIP("OCT- OCT+","CHANGE LAYER");
         if(lab_tab==LAB_MATRIX){
             TIP("SELECT KNOB","CHOOSE SLOT");
+            if(editor_post){
+                TIP("KNOBS 1 / 2","SHAPE / PHASE");
+                TIP("KNOBS 3 / 4","DEPTH / RATE");
+                TIP("OCT- OCT+","CHANGE LAYER");
+                break;
+            }
             TIP("KNOBS 1 / 2","SOURCE / TARGET");
             TIP("KNOBS 3 / 4","DEPTH / RATE");
         }else if(lab_tab==LAB_ENV){
             TIP("KNOBS 1 TO 4","SHAPE ENVELOPE");
-            if(env_post){
+            if(editor_post){
                 TIP("OCT- OCT+","CHOOSE LAYER");
                 TIP("SEL / ENV","BACK");
                 break;
@@ -471,6 +492,7 @@ static void panel_help(void)
             TIP("METERS","LAYER LEVELS");
             TIP("PEAK","MASTER LIMITER");
         }else if(lab_tab==LAB_SYSTEM){
+            TIP("OCT-","BACK TO GLOBAL");
             TIP("SELECT KNOB",system_details?"AUDIO TEST":"DEVICE DETAILS");
             TIP("SEL","RESET AUDIO METERS");
             if(!system_details && !project_mode && !safe_boot){

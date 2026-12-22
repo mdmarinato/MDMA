@@ -144,12 +144,12 @@ static void edit_modulation(unsigned tab,unsigned k,int motion)
 static void lab_knobs(int sel)
 {
     int bank=fm1_enc_take(ENC_PRESETS),opt=fm1_enc_take(ENC_ALGORITHM);
-    if(bank && lab_tab==LAB_ENV)env_strip_turn(bank);
+    if(bank && (lab_tab==LAB_ENV || lab_tab==LAB_MATRIX))editor_strip_turn(bank);
     else if(bank && lab_uses_layer())panel_select_layer(panel_layer_turn(selected_layer,bank));
     const unsigned l=selected_layer;
     volatile ModContour *c=contours+l;
     if(lab_tab==LAB_MATRIX)lab_slot=panel_cycle(lab_slot,sel,4);
-    if(lab_tab==LAB_ENV && !env_post){
+    if(lab_tab==LAB_ENV && !editor_post){
         c->curve=groove_adjust(c->curve,sel,0,127);
         c->amount=groove_adjust(c->amount,opt,0,127);
     }
@@ -162,8 +162,8 @@ static void lab_knobs(int sel)
         int motion=fm1_enc_take(ENC_KNOB1+k);
         if(!motion)continue;
         if(lab_tab==LAB_MATRIX || lab_tab==LAB_ENV){
-            if(lab_tab==LAB_ENV && env_post){
-                volatile uint8_t *value=&session_mod[env_post-1][k];
+            if(editor_post){
+                volatile uint8_t *value=&session_mod[editor_post-1][lab_tab==LAB_ENV?k:session_lfo_index(k)];
                 *value=groove_adjust(*value,motion,0,127);
             }else edit_modulation(lab_tab,k,motion);
         }else if(lab_tab==LAB_TUNE && !k){
