@@ -22,7 +22,7 @@ Host: a base falhou ao ajustar K4 no Vocal. Após a correção, make quick passo
 
 A integração incorpora a Revisão 2 do PR #41. Preserve a RC9 como referência direta. RC8 e RC5 são controles históricos. Não marque as provas físicas como concluídas a partir dos resultados de software.
 
-## Control correction · 1.2.0 (staged, not published)
+## Historical checkpoint · 1.2.0 (before its publication)
 
 Public base: main `a481d366`, release v1.0.0. Work on `fix/latest-controls-1.2.0`; preserve PR #41, historical downloads and the current release manifest. The latest checkpoint is [1.2.0 layer unification](docs/rc/1.2.0-layer-unification.md); earlier observations remain in [control correction](docs/rc/1.2.0.md). Validate the exact package before promotion; do not infer physical results from host or emulator checks.
 
@@ -68,7 +68,9 @@ Firmware `25415b9`, identidade `FM-1_63900001`. [Dados da rodada](docs/revisao-2
 
 ## Fila de trabalho
 
-**Stable** prepara a 1.0 a partir da base aprovada. **Labs** investiga expansões na imagem de desenvolvimento. A [proposta, §§7 e 11](docs/mdma-revisao-2.md) separa as duas linhas. Não condicione a 1.0 à conclusão de Labs. Se a candidata à 1.0 contiver recursos experimentais, qualifique cada um ou isole as mudanças antes da promoção. Refaça os testes na imagem exata escolhida. E8 ocorre a cada rodada.
+**Stable** mantém a versão pública atual e qualifica a próxima candidata. **Labs** investiga expansões na imagem de desenvolvimento. A [proposta, §§7 e 11](docs/mdma-revisao-2.md) separa as duas linhas. Não condicione a versão estável à conclusão de Labs. Se uma candidata contiver recursos experimentais, qualifique cada um ou isole as mudanças antes da promoção. Refaça os testes na imagem exata escolhida. E8 ocorre a cada rodada.
+
+**Checkpoint de continuidade · MDMA 1.2.5:** a revisão de 2026-12-22 encontrou resultados de fila vinculados somente a imagens anteriores. Reabertas E1-SAVE, E1-MIDI, E1-RADIO, E5-MIDI e E7-CLOCK (anteriormente PASSOU), e E1-USO e E1-PERF (anteriormente EM_CURSO), preservando os caminhos dos registros. Esses resultados são históricos, não provas da imagem atual. A referência ativa é 25af7b97c4fa69b33f0fe393e4731537a5526d04dc85537502ced7fc2785e403; os testes físicos permanecem abertos.
 
 Cada linha tem um critério de saída. O primeiro ID elegível por ambiente aparece em `make resume`. A ordem define a prioridade entre tarefas com dependências satisfeitas. Um pré-requisito só libera a tarefa quando está em `PASSOU`. A disponibilidade de equipamento e autorização deve ser confirmada separadamente.
 
@@ -77,11 +79,11 @@ Cada linha tem um critério de saída. O primeiro ID elegível por ambiente apar
 | --- | --- | --- | --- | --- | --- | --- |
 | E1-T09 | FM1 | ABERTO | - | fm1-qualification | Cancelar e perder a fonte em WAIT, início, meio e READY. Ouvir A ou B íntegro e recuperar controle local. | - |
 | E1-T10 | FM1 | ABERTO | - | fm1-first-use | Conferir fala real, Big Screen, Help, foco e privacidade nas três skins, com usuário de Reader. | - |
-| E1-SAVE | HOST | PASSOU | - | fm1-recovery | Comparar o que SAVE promete com o que persiste em SAMPLE e VOCAL. Testar cancelamento e restauração em cópia. | docs/revisao-2/rodadas/e1-save.md |
-| E1-USO | EMU | EM_CURSO | - | fm1-first-use | Repetir exploração independente por famílias e validar fala e ajuda em uso real. | docs/revisao-2/rodadas/e1-uso.md |
-| E1-MIDI | HOST | PASSOU | - | fm1-recovery | Confirmar no host a soltura por origem; reservar USB, TRS e BLE reais para a bancada física. | docs/revisao-2/rodadas/e1-midi.md |
-| E1-PERF | EMU | EM_CURSO | - | fm1-realtime | Instrumentar os piores blocos com LCD temporizado e separar custo de agenda, vozes, FX e entrega sem alterar o PCM. | docs/revisao-2/rodadas/e1-perf.md |
-| E1-RADIO | HOST | PASSOU | - | fm1-realtime | Validar primeiro ataque, reinício sem PCM antigo e preservação do groove local. | docs/revisao-2/rodadas/e1-radio.md |
+| E1-SAVE | HOST | ABERTO | - | fm1-recovery | Comparar o que SAVE promete com o que persiste em SAMPLE e VOCAL. Testar cancelamento e restauração em cópia. | docs/revisao-2/rodadas/e1-save.md |
+| E1-USO | EMU | ABERTO | - | fm1-first-use | Repetir exploração independente por famílias e validar fala e ajuda em uso real. | docs/revisao-2/rodadas/e1-uso.md |
+| E1-MIDI | HOST | ABERTO | - | fm1-recovery | Confirmar no host a soltura por origem; reservar USB, TRS e BLE reais para a bancada física. | docs/revisao-2/rodadas/e1-midi.md |
+| E1-PERF | EMU | ABERTO | - | fm1-realtime | Instrumentar os piores blocos com LCD temporizado e separar custo de agenda, vozes, FX e entrega sem alterar o PCM. | docs/revisao-2/rodadas/e1-perf.md |
+| E1-RADIO | HOST | ABERTO | - | fm1-realtime | Validar primeiro ataque, reinício sem PCM antigo e preservação do groove local. | docs/revisao-2/rodadas/e1-radio.md |
 | E1-FISICO | FM1 | ABERTO | - | fm1-qualification | Verificar partidas, Rádio, Wi-Fi, USB, BLE, TRS, MIDI Learn, notas, comandos, LEDs, pilhas, latência e sessão prolongada. | - |
 | E1-DADOS | FM1 | ABERTO | E1-SAVE | fm1-recovery | Em cópias descartáveis, conferir backup, SAVE, reinício e recuperação com áudio em curso. | - |
 | E8-STABLE | REVISAO | ABERTO | E1-T09,E1-T10,E1-SAVE,E1-USO,E1-MIDI,E1-PERF,E1-RADIO,E1-FISICO,E1-DADOS | fm1-cycle | Sobre a candidata exata, revisar regressões, documentação, créditos, compatibilidade, recuo e decisão humana de versão. | - |
@@ -90,10 +92,10 @@ Cada linha tem um critério de saída. O primeiro ID elegível por ambiente apar
 | E3-DECK | FM1 | ABERTO | E2-BT,E2-USB | fm1-labs | T06 OFF, extremos, centro, EQ e FX. Medir picos, duplicação, custo e retorno do áudio local. | - |
 | E4-LOCAL | HOST | ABERTO | E2-BT,E2-USB,E1-FISICO | fm1-labs | Recapturar SYNTH sem feedback, duplicação ou perda de A. Verificar RAM simultânea e T09 antes de integrar. | - |
 | E4-RETRO | HOST | ABERTO | E4-LOCAL | fm1-labs | T07 nos limites do anel. Se faltar reserva, manter histórico no host ou adiar com justificativa. | - |
-| E5-MIDI | HOST | PASSOU | - | fm1-labs | Prova isolada de detente e WAV: saída do deck B sem alterar o ganho local. T03 físico continua em E5-LINK. | docs/rc/1.0.md |
+| E5-MIDI | HOST | ABERTO | - | fm1-labs | Prova isolada de detente e WAV: saída do deck B sem alterar o ganho local. T03 físico continua em E5-LINK. | docs/rc/1.0.md |
 | E5-LINK | FM1 | ABERTO | E3-DECK,E5-MIDI | fm1-labs | T03–T05 e T09 por cabo e plataforma. Negociar sessão, medir 100 eventos por condição e rejeitar comandos vencidos. | - |
 | E6-STUDIO | HOST | ABERTO | E5-LINK | fm1-labs | Player, cue, biblioteca, mídia ausente, gravação e looper em incrementos. Verificar reabertura e custo por pista. | - |
-| E7-CLOCK | HOST | PASSOU | - | fm1-labs | Validar analisador e política de perda de mestre sem alterar transporte por inferência. Documentar alternativa e teste com pulsos. | docs/revisao-2/rodadas/e7-clock.md |
+| E7-CLOCK | HOST | ABERTO | - | fm1-labs | Validar analisador e política de perda de mestre sem alterar transporte por inferência. Documentar alternativa e teste com pulsos. | docs/revisao-2/rodadas/e7-clock.md |
 | E7-SET | FM1 | ABERTO | E3-DECK,E4-LOCAL,E5-LINK,E6-STUDIO,E7-CLOCK | fm1-labs | Com confirmação do músico, T08 por 30 minutos e ensaio FOLLOW e TRANSFORM. Remover o telefone e desfazer cada decisão. | - |
 | E8-LABS | REVISAO | ABERTO | E7-SET | fm1-cycle | Avaliar por recurso, ligado e desligado, com revisão independente, reversão e decisão sobre RETRO opcional. | - |
 <!-- fila-fim -->

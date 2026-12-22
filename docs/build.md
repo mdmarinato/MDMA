@@ -52,7 +52,7 @@ Browser tests use Python Playwright, Chromium and Firefox. Set CHROMIUM to use a
 
 | Command | What it checks or creates |
 | --- | --- |
-| `make check` | Offline checks for local links, GitHub headings, the Firmware Hub cover, the emulator URL and package checksums. |
+| `make check` | Offline checks for the work queue and evidence against the selected manifest, local links, GitHub headings, the Firmware Hub cover, the emulator URL and package checksums. |
 | `make doctor` | Local tools, sanitizers and cached dependencies. No downloads. |
 | `make test` | Host tests for controls, audio, MIDI and saves. No JieLi compiler or SDK required. |
 | `make build` | A new firmware package, SHA-256 manifest and memory report in `build/`. |

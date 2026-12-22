@@ -11,7 +11,7 @@ help:
 	  'make panel     Verify menus and gestures with EMU_DIR=/path/to/web/dist' \
 	  'make report    Print a verified Markdown timing table for the current firmware' \
 	  'make device-kit  Verify and bundle the active image and hardware checklist' \
-	  'make check     Check documentation, emulator link and package checksums offline' \
+	  'make check     Check documentation, work queue and package checksums offline' \
 	  'make doctor    Check the Linux build environment without downloading anything' \
 	  'make build     Compile the FM-1 firmware into build/' \
 	  'make test      Run the host tests without the JieLi compiler or SDK' \
@@ -19,6 +19,7 @@ help:
 	  'make emulator  Build and run the full suite with EMU_DIR=/path/to/web/dist'
 
 check:
+	@python3 -B tools/retomar.py
 	@python3 -B firmware/tests/test-linked-memory.py
 	@python3 .github/check-references.py
 	@sha256sum -c downloads/v*/SHA256SUMS firmware/tests/fixtures/SHA256SUMS
