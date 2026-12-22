@@ -21,7 +21,7 @@ sha256sum docs/revisao-2/original.md.txt
 
 - O mantenedor escolheu explicitamente a [v0.9.9 Beta](https://github.com/mdmarinato/MDMA/tree/v0.9.9) após a criação inicial sobre v0.8.5. A branch avançou até a beta sem commit de merge. A referência de firmware é [preview.sha256](../../firmware/history/preview.sha256).
 - [Original](original.md.txt) — preserve os bytes de “MDMA — Entre Frequências · Revisão 2.md”. SHA-256 `78c80d433ea3b7efac2971efbf3ae79396954aecb69857f8c0c5eabe1f925658`. O commit `ea3890a` contém o arquivo com a extensão original. A cópia textual evita que o verificador interprete o endereço privado de exportação.
-- [Edição de leitura](../mdma-revisao-2.md) — somente a linha 3 mudou. Leia §§1–6 para produto, §§7–8 para etapas e testes, §11 para contratos. Os prompts dos §§9 e 12 são material para uso futuro. A investigação original ficou preservada. A imagem de desenvolvimento tem manifesto próprio.
+- [Edição de leitura](../mdma-revisao-2.md) — inicialmente somente a linha 3 mudou; após a retirada da Release 0.9.9, os links de referência da edição de leitura passaram a apontar para a tag e o digest histórico. O original continua intacto. Leia §§1–6 para produto, §§7–8 para etapas e testes, §11 para contratos. Os prompts dos §§9 e 12 são material para uso futuro. A investigação original ficou preservada. A imagem de desenvolvimento tem manifesto próprio.
 
 ## Escopo original da investigação
 

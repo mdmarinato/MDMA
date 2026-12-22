@@ -2,7 +2,7 @@
 
 [MDMA 1.2.5](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html) · [Verification](qualification.md)
 
-[Install and recover MDMA 1.0.0](install.md) · [Back up your cities](backup.md)
+[Install and recover MDMA 1.2.5](install.md) · [Back up your cities](backup.md)
 
 [Home](../README.md) · [Source and licenses](licenses.md) · [Downloads](../downloads/README.md) · [Security and privacy](../.github/SECURITY.md)
 
