@@ -488,6 +488,20 @@ static void test_common_playback_modes(void)
             int l=0,r=0;clip_process(creative_state(),&l,&r,128,128);
         }
         assert(creative_playing(creative_state()) && creative_wave_revision()==revision);
+        /* ARP takes over a running loop and transposes either capture size. */
+        for(unsigned note=48;note<=72;note+=12){
+            assert(creative_arp(note));render();
+            assert(creative_playing(creative_state()) && creative_wave_revision()==revision);
+            if(bar_take){
+                assert(bar.offset==(128u<<((note-48)/12)));
+                unsigned duration=44100u*2u>>((note-48)/12);
+                for(unsigned i=256;i<duration;i++){
+                    int l=0,r=0;clip_process(creative_state(),&l,&r,128,128);
+                }
+                assert(!chop_active && creative_state()==CREATIVE_LIVE);
+            }else assert(clip.rate==(512u<<((note-48)/12)));
+        }
+        assert(creative_action(CREATIVE_LOOP));
         /* Slot B audibly modulates the Sample without writing slot A or Vocal. */
         session_mod[0][9]=127;session_mod[0][10]=127;session_mod[0][11]=64;
         assert(creative_action(CREATIVE_LOOP));render();assert(!mix[510]);

@@ -13,7 +13,8 @@ enum { SAY_STOP, SAY_BOOT, SAY_TEXT, SAY_WORD };
 static char vocal_text[VOCAL_CHARS+1]=VOCAL_DEFAULT_TEXT;
 static uint8_t vocal_score[2][VOCAL_PHONES];
 static volatile uint8_t vocal_bank,vocal_mode,vocal_active;
-static volatile bool vocal_beat_on;
+static volatile bool vocal_beat_on,vocal_arp_held;
+#define VOCAL_ARP_HIT 128u
 static volatile uint8_t vocal_control[4]=VOCAL_DEFAULT_CONTROLS;
 static volatile uint32_t vocal_command;
 static const char intro_phones[]="em di em Ei  mEik myuzik  nat prajekts";
@@ -217,7 +218,11 @@ static void vocal_render(int32_t *lr,unsigned n)
         vox.command=cmd;
         if((cmd&3)==SAY_STOP){
             vox.release=64;vox.kind=0;vox.word=0;vocal_active=0;vocal_at=0;
-        }else if((cmd&3)==SAY_WORD)vocal_word((cmd>>2)&31);
+        }else if((cmd&3)==SAY_WORD){
+            /* Only a deliberate ARP key can interrupt a manual phrase. */
+            if((cmd&VOCAL_ARP_HIT) && vox.kind==SAY_TEXT)vox.kind=0;
+            vocal_word((cmd>>2)&31);
+        }
         else vocal_start(cmd&3,(cmd>>2)&31);
     }
     int idle=!vox.kind && !vox.release && !vocal_at && !vox.out && !vox.old;
@@ -232,7 +237,7 @@ static void vocal_render(int32_t *lr,unsigned n)
     static unsigned gain=64;
     const unsigned target=mdma_session_muted?0:64;
     for(unsigned i=0;i<n;i++){
-        if(vocal_at==i+1)vocal_word(vocal_beat_note);
+        if(!vocal_arp_held && vocal_at==i+1)vocal_word(vocal_beat_note);
         if(vox.delay && vox.kind){--vox.delay;continue;}
         if(!vox.sub){
             vox.old=vox.out;

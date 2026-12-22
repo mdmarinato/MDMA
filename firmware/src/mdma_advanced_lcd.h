@@ -204,13 +204,13 @@ static const char *advanced_name(unsigned row)
         [ADV_MIXER]="MIXER",[ADV_FX]="FX",[ADV_EQ]="EQ",
         [ADV_DYNAMICS]="DYNAMICS",[ADV_MIDI]="MIDI",[ADV_VISUAL]="METERS",
         [ADV_SAMPLER]="SAMPLER",[ADV_SCENES]="SCENES",[ADV_MONITOR]="MIDI MONITOR",
-        [ADV_CITY_SOUND]="SOUND",[ADV_CITY_TEMPO]="TEMPO",[ADV_BATTERY]="BATTERY"
+        [ADV_CITY_SOUND]="SOUND",[ADV_CITY_TEMPO]="TEMPO",[ADV_BATTERY]="BATTERY",[ADV_FACTORY]="FACTORY RESET"
     };
     return names[row];
 }
 static const char *advanced_heading(void)
 {
-    return advanced_row==ADV_BT?"BT":advanced_row==ADV_USB?"USB":advanced_name(advanced_row);
+    return advanced_row==ADV_FACTORY?"RESET":advanced_row==ADV_BT?"BT":advanced_row==ADV_USB?"USB":advanced_name(advanced_row);
 }
 
 static void panel_advanced(void)
@@ -219,7 +219,7 @@ static void panel_advanced(void)
     if(!advanced_detail){
         panel_header(advanced_fx_menu?"TOOLS":"ADVANCED",ink);
         static const char *const titles[ADV_COUNT]={
-            [ADV_BT]="CONNECTIONS",[ADV_DYNAMICS]="PERFORMANCE",[ADV_MONITOR]="DIAGNOSTICS",
+            [ADV_BT]="CONNECTIONS",[ADV_DYNAMICS]="PERFORMANCE",[ADV_MIDI]="MIDI",[ADV_BATTERY]="DEVICE",[ADV_FACTORY]="MAINTENANCE",
             [ADV_CITY_TEMPO]="CITY CONTROLS",[ADV_MIXER]="LAYER MIX",[ADV_SAMPLER]="CAPTURE AND METERS"
         };
         /* SELECT changes a shared strip. Meters also show the synth bus. */
@@ -236,7 +236,7 @@ static void panel_advanced(void)
             [ADV_USB]=mdma_usb_status(),[ADV_MIXER]=layer,[ADV_FX]=layer,[ADV_EQ]=layer,
             [ADV_DYNAMICS]="MASTER",[ADV_MIDI]="LEARN",[ADV_VISUAL]=meters,
             [ADV_SAMPLER]=creative_state()==CREATIVE_LIVE?(creative_ready()?"STOPPED":"EMPTY"):sample_names[creative_state()],[ADV_SCENES]=flow_names[flow_mode],[ADV_MONITOR]="INPUT",
-            [ADV_CITY_SOUND]=layer,[ADV_CITY_TEMPO]=tempo,[ADV_BATTERY]="STATUS"
+            [ADV_CITY_SOUND]=layer,[ADV_CITY_TEMPO]=tempo,[ADV_BATTERY]="STATUS",[ADV_FACTORY]="REVIEW"
         };
         const uint8_t *rows=advanced_menu_rows();
         const unsigned count=advanced_menu_count();
@@ -249,6 +249,15 @@ static void panel_advanced(void)
         }
         panel_settings(items,details,groups,advanced_menu_index(),count,ink,false);
         panel_hint(panel_event?panel_event:"PRESETS CITY   OCT+ OPEN   OCT- BACK",panel_event?ink:PANEL_OFF);
+        return;
+    }
+    if(advanced_row==ADV_FACTORY){
+        panel_header("RESET",ALERT);
+        panel_row(67,132,true,ALERT);
+        panel_text(120,96,2,ALERT,ALIGN_CENTER,"FACTORY RESET?");
+        panel_text(120,122,1,C_WHITE,ALIGN_CENTER,"ERASE ALL MDMA USER DATA");
+        panel_text(120,143,1,PANEL_OFF,ALIGN_CENTER,"KEEP POWER ON UNTIL RESTART");
+        panel_hint("SEL ERASE   OCT- CANCEL",PANEL_OFF);
         return;
     }
     if(advanced_row==ADV_CITY_SOUND){

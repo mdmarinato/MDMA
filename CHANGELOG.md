@@ -3,7 +3,9 @@
 ## 1.2.0 · Control correction (unreleased)
 
 - ENV and LFO retain the previously selected knob bank rather than returning to each other.
-- A single EDIT tap opens the focused Vocal or Sample editor. FX + SELECT retains direct access to SOUND. ARP opens for inspection but prevents unsupported playback.
+- A single EDIT tap opens the focused Vocal or Sample editor. FX + SELECT retains direct access to SOUND. ARP plays Vocal words and pitched short or bar Sample hits by default, including during playback. An empty or recording Sample still requires a finished take.
+- ARP, full ENV and SEQ use the eight LIST strips. Hold SEQ and turn SELECT to change strips without editing steps.
+- Factory Reset is now the final item under Advanced → Maintenance. Global keeps city resets separate from device erasure.
 - LIST aligns all eight state labels and VU bars, uses ON/OFF for both session strips, and removes the duplicate context labels. An empty Sample stays OFF, with capture details in its editor.
 - Vocal and Sample share PUNCH, LOOP and BEAT controls. Sample supports single-pass playback of short and bar takes, repeated playback and pattern gates; capture length remains separate.
 - Sample and Vocal LFO banks have four independent amplitude slots A–D, common DEPTH/RATE knob positions, and no accidental playback-mode changes. Neutral parameters preserve the legacy signal path.

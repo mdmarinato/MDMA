@@ -12,7 +12,7 @@ static const char *const sample_playback_modes[]={"PUNCH","LOOP","BEAT"};
 static bool sample_list(void){return sample_focus && (page==PAGE_FX || (mix_page() && !mix_calibration));}
 static bool sample_editor(void){return page==PAGE_ADVANCED && advanced_detail && advanced_row==ADV_SAMPLER;}
 
-enum { LIST_COUNT=LAYER_COUNT+2 };
+enum { LIST_COUNT=LAYER_COUNT+POST_COUNT };
 
 static unsigned sample_sound_mode(void)
 {

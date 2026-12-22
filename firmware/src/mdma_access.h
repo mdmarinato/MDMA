@@ -199,7 +199,9 @@ static void reader_begin(const char *title)
     }
     if(page==PAGE_HOME || page==PAGE_MIX || page==PAGE_STAGE || page==PAGE_FX ||
        page==PAGE_EDIT || page==PAGE_SEQ || page==PAGE_PERF || page==PAGE_LAB){
-        reader_word(layer_label[page==PAGE_SEQ?seq_layer:selected_layer]);
+        if(page==PAGE_LAB && lab_tab==LAB_ENV && env_post)reader_word(env_post==1?"Sample":"Vocal");
+        else if(page==PAGE_PERF && arp_target)reader_word(arp_target==ARP_SAMPLE?"Sample":"Vocal");
+        else reader_word(layer_label[page==PAGE_SEQ?seq_layer:selected_layer]);
     }
     if(page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX || page==PAGE_FX){
         reader_word((groove_enabled || qa_running)?"Playing":"Stopped");

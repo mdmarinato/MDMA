@@ -40,6 +40,7 @@ static void panel_help(void)
         TIP("KNOBS 1 / 2","ORDER / RATE");
         if(arp_target){
             TIP("KNOB 3","OCTAVES");
+            TIP("SELECT OR OCT- OCT+","CHOOSE LAYER");
             TIP("ARP","BACK / FINISH LAST HIT");
         }else{
             TIP("KNOBS 3 / 4","OCTAVES / GATE");
@@ -59,6 +60,7 @@ static void panel_help(void)
         }else TIP("BEAT ONLY","EDIT WORD STEPS");
         TIP("SEL","VOCAL ON / OFF");
         TIP("PLAY","TOGGLE DRUMS AND BASS");
+        TIP("SEQ + SELECT","CHOOSE LAYER");
         TIP("SEQ / OCT-","BACK TO LIST");
         TIP("ARP","PLAY ONE WORD PER HIT");
         break;
@@ -245,6 +247,7 @@ static void panel_help(void)
                     TIP("KNOB 4","DERIVE VARIATION");
                 }else TIP("FREE","NO STEP GATE");
                 TIP("SEL","PLAY / MUTE SAMPLE");
+                TIP("SEQ + SELECT","CHOOSE LAYER");
                 TIP("SEQ","RETURN TO CHOP");
             }else{
                 TIP("EDIT","CHOP / SOUND");
@@ -406,10 +409,9 @@ static void panel_help(void)
         }else if(global_row==GLO_ADVANCED)TIP("OCT+","OPEN ADVANCED");
         else if(global_row==GLO_MIDI)TIP("OCT+","LEARN MIDI KNOB");
         else if(global_row==GLO_SYSTEM)TIP("OCT+","OPEN SYSTEM");
-        else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE && global_row!=GLO_FACTORY_RESET)
+        else if(global_row!=GLO_CREATE && global_row!=GLO_DELETE)
             TIP("ALGORITHM",global_row==GLO_RESET?"CHOOSE RESET SCOPE":"CHANGE VALUE");
         if(global_row>=GLO_CREATE && global_row<=GLO_RESET)TIP("OCT+","REVIEW CHANGE");
-        if(global_row==GLO_FACTORY_RESET)TIP("OCT+","REVIEW FULL ERASE");
         TIP("DOUBLE TAP GLO","OPEN ADVANCED");
         TIP("GLO","RETURN TO LIST");
         break;
@@ -443,6 +445,11 @@ static void panel_help(void)
             TIP("KNOBS 3 / 4","DEPTH / RATE");
         }else if(lab_tab==LAB_ENV){
             TIP("KNOBS 1 TO 4","SHAPE ENVELOPE");
+            if(env_post){
+                TIP("OCT- OCT+","CHOOSE LAYER");
+                TIP("SEL / ENV","BACK");
+                break;
+            }
             TIP("SELECT KNOB","CHANGE CURVE");
             TIP("ALGORITHM","CHANGE AMOUNT");
             TIP("SEL","LINK / VIEW ROUTE");

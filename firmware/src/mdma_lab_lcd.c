@@ -197,10 +197,11 @@ static void live_draw(uint16_t ink)
 static void panel_lab(void)
 {
     const unsigned l=selected_layer;
-    const uint16_t ink=lab_tab==LAB_STUDIO?display_palette->accent:layer_ink[l];
+    bool session=lab_tab==LAB_ENV && env_post;
+    const uint16_t ink=lab_tab==LAB_STUDIO?display_palette->accent:layer_ink[session?LAYER_COUNT+env_post-1:l];
     if(tool_menu){panel_tool_menu();return;}
     panel_header(lab_names[lab_tab],ink);
-    if(lab_uses_layer())panel_context(layer_label[l],ink);
+    if(lab_uses_layer())panel_context(session?(env_post==POST_SAMPLE+1?"SAMPLE":"VOCAL"):layer_label[l],ink);
     if(lab_tab==LAB_STUDIO){panel_context("GLOBAL",PANEL_OFF);studio_draw(ink);return;}
     if(lab_tab==LAB_LIVE){live_draw(ink);return;}
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}
@@ -229,6 +230,10 @@ static void panel_lab(void)
     }
     if(lab_tab==LAB_ENV){
         ModContour c=contours[l];
+        if(session){
+            const volatile uint8_t *p=session_mod[env_post-1];
+            c=(ModContour){p[0],p[1],p[2],p[3],64,127};
+        }
         cv_rect(8,50,224,96,PANEL_ROW);
         int x=12,y=140;
         const int levels[]={127,c.s,c.s,0};
@@ -247,6 +252,11 @@ static void panel_lab(void)
             static const char *const tags[]={"ATTACK","DECAY","SUSTAIN","RELEASE"};
             panel_text(12+i*56,160,1,ink,ALIGN_LEFT,tags[i]);
             lab_value(38+i*56,176,i==2?c.s:lengths[i],1,C_WHITE);
+        }
+        if(session){
+            panel_text(120,197,1,PANEL_OFF,ALIGN_CENTER,"AMPLITUDE");
+            panel_hint("OCT- OCT+ LAYER    ENV BACK",ink);
+            return;
         }
         panel_hint(panel_event?panel_event:envelope_slot(l)==4?
             "SEL LINK TO FILTER":"SEL VIEW ROUTE    ENV BACK",ink);

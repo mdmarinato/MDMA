@@ -157,6 +157,7 @@ static void panel_factory_user_reset(void)
     if(qa_save_pending || mdma_store_pending(&groove_store)){
         panel_feedback("WAIT FOR SAVE");return;
     }
+    arp_resume_voice=arp_sample_hit=vocal_arp_held=false;arp_resume_sample=0;
     factory_reset_pending=true;
     factory_reset_at=fm1_ms;
     panel_quiet_city_change();

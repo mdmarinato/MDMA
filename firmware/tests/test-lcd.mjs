@@ -134,7 +134,7 @@ if(process.env.MDMA_GLOBAL_SMOKE){
   tap(7);level(.4);
   const rows=new Set();
   const first=box(40,170);
-  for(let i=0;i<19;i++){
+  for(let i=0;i<18;i++){
     const row=box(40,170);
     rows.add(row.join(','));
     capture('global-'+i);
@@ -144,9 +144,9 @@ if(process.env.MDMA_GLOBAL_SMOKE){
     assert.deepEqual(box(40,170),row,'GLO help lost row '+i);
     turn(0,1,.15);
   }
-  assert.equal(rows.size,19);
+  assert.equal(rows.size,18);
   assert.deepEqual(box(40,170),first,'GLO did not wrap to Clock');
-  console.log('19 GLO rows, contextual Help return and wrap passed.');
+  console.log('18 GLO rows, contextual Help return and wrap passed.');
   process.exit(0);
 }
 if(process.env.MDMA_SESSION_ARP_SMOKE){
@@ -175,11 +175,11 @@ if(process.env.MDMA_SESSION_ARP_SMOKE){
     tap(10);level(.3);
     const active=level(.5);
     assert(active>.0005,'ARP inspection stopped active vocal');
-    const vocalBlocker=area(6,215,228,20);
+    const vocalReady=area(6,215,228,20);
     turn(2,1);level(.3);
-    assert.deepEqual(area(6,215,228,20),vocalBlocker,'knob turn lost Vocal ARP blocker');
+    assert.deepEqual(area(6,215,228,20),vocalReady,'knob turn lost Vocal ARP controls');
     capture('active-vocal-arp-after-knob-'+mhz);turn(2,-1);level(.3);
-    tap(3);x.fm1_key(14,1);assert(level(.5)>.0005,'blocked ARP interrupted established Vocal');
+    x.fm1_key(14,1);assert(level(.5)>.0005,'active Vocal ARP silent');
     x.fm1_key(14,0);level(.3);
     tap(10);level(.3);tap(3);
     assert(level(.7)<.0001,'Vocal did not stop following ARP return');
@@ -323,7 +323,7 @@ if(process.env.MDMA_FACTORY_SMOKE){
   tap(7);turn(0,15);turn(1,1);level(2);
   const block=(at,n)=>Buffer.from(new Uint8Array(x.memory.buffer,x.fm1_flash()+at,n));
   assert(!block(0xd2000,8192).every(b=>b===255),'No preferences to erase');
-  turn(0,-8); // Factory Reset.
+  turn(0,2);tap(1);turn(0,-1); // Advanced, last row: Factory Reset.
   const before=x.fm1_flash_revision();
   const firmwareBefore=block(0x200,4096);
   tap(1);tap(1);assert.equal(x.fm1_flash_revision(),before,'OCT+ erased without SEL');
@@ -341,7 +341,7 @@ if(process.env.MDMA_FACTORY_SMOKE){
   }
   const protectedTail=block(0xfa000,8192);
   tap(8);tap(12);assert(level(.35)>.001,'Test expected the groove still playing');
-  tap(7);tap(1);capture('factory-confirm');
+  tap(7);tap(1);tap(1);capture('factory-confirm');
   x.fm1_key(3,1);level(.18);capture("factory-after-sel");x.fm1_key(3,0);level(3.8);capture("factory-after-reboot");
   for(const [at,n] of [[0xb1000,8192],[0xf4000,24576],[0xd2000,8192]])
     assert(block(at,n).every(b=>b===255),'MDMA user area not erased: '+at.toString(16));
@@ -510,7 +510,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   changeSkin();capture('fractal-home');
   assert(mark().some(Boolean) && !mark().includes(0xffff),'Missing Fractal icon');
   const fractalHome=box(0,238);
-  tap(7);turn(0,-4);capture('fractal-display');
+  tap(7);turn(0,-3);capture('fractal-display');
   const flashBefore=x.fm1_flash_revision();
   turn(1,1,.2); // Silent startup.
   turn(0,-3,.2);turn(1,1,.2); // Saver Style: LOGO.
@@ -533,7 +533,7 @@ if(process.env.MDMA_DISPLAY_SMOKE){
   assert(logo.includes(0x581e),'Splash background did not survive a reboot');
   level(.4);assert.notDeepEqual(box(0,238),logo,'Logo did not move');
   tap(7);capture('wake');assert.notDeepEqual(box(0,238),fractalHome,'GLO lost during wake');
-  turn(0,-6);tap(1);level(.2);
+  turn(0,-5);tap(1);level(.2);
   const preview=box(0,238);
   level(.35);assert.notDeepEqual(box(0,238),preview,'Manual preview did not move');
   tap(8);level(.3);assert.deepEqual(box(0,238),fractalHome);
@@ -720,11 +720,11 @@ const global = box(46, 185);
 capture('glo');
 turn(0, 2);
 assert.notDeepEqual(box(46,185), global, 'SELECT did not change the GLO row');
-const highlighted = box(116,17);
+const highlighted = area(124,102,104,19);
 turn(1, 1);
-assert.notDeepEqual(box(116,17), highlighted, 'ALGORITHM did not change the GLO setting');
+assert.notDeepEqual(area(124,102,104,19), highlighted, 'ALGORITHM did not change the GLO setting');
 turn(1,-1); // Restore the city palette before checking the drum meter.
-assert.deepEqual(box(116,17), highlighted);
+assert.deepEqual(area(124,102,104,19), highlighted);
 tap(7);
 
 tap(3);
@@ -1058,14 +1058,14 @@ for (const skin of ['prisma', 'classic']) {
   const top=box(40,168);
   const rail=()=>area(235,40,3,168);
   const start=rail();
-  for(let row=0;row<19;row++){
+  for(let row=0;row<18;row++){
     if(row)turn(0,1,.18);
     assert(!box(210,5).some(Boolean),skin+' GLOBAL row touches footer '+row);
     assert(box(221,10).some(p=>p>0x8000),skin+' missing hint '+row);
     // The first title always belongs to the visible group. The others
     // precede group boundaries, never a separate selectable row.
-    const first=Math.min(13,Math.max(0,row-2));
-    const groups=[1,4,7,8,16,17];
+    const first=Math.min(12,Math.max(0,row-2));
+    const groups=[1,3,4,7,8,14,16];
     const headings=1+groups.filter(i=>i>first && i<first+6).length;
     const heading=Math.min(14,Math.floor(42/headings));
     let y=40;
@@ -1079,7 +1079,7 @@ for (const skin of ['prisma', 'classic']) {
     }
     assert(y<=208 && !box(y,215-y).some(Boolean),skin+' settings extend past viewport');
     if(row===5)shot('scroll');
-    if(row===18){
+    if(row===17){
       const settings=box(40,168);
       tap(1);shot('advanced');
       const wireless=box(40,168);assert.notDeepEqual(wireless,settings);
@@ -1087,7 +1087,7 @@ for (const skin of ['prisma', 'classic']) {
       assert.notDeepEqual(box(40,168),wireless);
       tap(0);assert.deepEqual(box(40,168),settings);
     }
-    if(row===16){
+    if(row===7){
       const on=box(40,168);turn(1,1);shot('record-monitor');
       assert.notDeepEqual(box(40,168),on,'Record monitor did not change');
       turn(1,-1);assert.deepEqual(box(40,168),on);
@@ -1296,7 +1296,7 @@ if(captureDir)for(const skin of ['prisma','classic']){
   turn(2,1);shot('draft');turn(3,1);shot('preview');turn(3,-1);
   turn(5,1);help('melody');turn(5,1);shot('drone');help('drone');tap(8);
   // RESET CITIES to MIDI LEARN, skipping DISPLAY and RECORD MONITOR.
-  tap(7);turn(0,11);tap(1);tap(1);shot('learn');tap(4);shot('unassigned');tap(8);
+  tap(7);turn(0,10);tap(1);tap(1);shot('learn');tap(4);shot('unassigned');tap(8);
   tap(10);turn(1,-2);shot('fill');tap(10);
   tap(8);tap(8);tap(13);tap(1);shot('snapshot');tap(8);
   tap(11);turn(5,-2);

@@ -127,6 +127,14 @@ int main(int argc,char **argv)
     }
     vocal_mode=VOCAL_BEAT;vocal_at=1;
     assert(render(1,NULL)>1000 && vox.word==5);
+    vocal_mode=VOCAL_LOOP;vocal_send(SAY_TEXT,12);
+    int32_t arp_mix[256]={0};
+    vocal_render(arp_mix,128);assert(vocal_active==SAY_TEXT);
+    vocal_arp_held=true;vocal_at=1;vocal_beat_note=4;
+    vocal_send(SAY_WORD|VOCAL_ARP_HIT,19);vocal_render(arp_mix,128);
+    assert(vocal_active==SAY_WORD && vox.note==19);
+    vocal_arp_held=false;vocal_at=1;vocal_render(arp_mix,128);
+    assert(vox.note==4);vocal_at=0;vocal_beat_note=12;
     vocal_compile("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
     assert(strlen((const char *)vocal_score[vocal_bank])==80);
     /* An unfinished attack must not resume after bypass, even when

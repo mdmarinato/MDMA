@@ -17,8 +17,10 @@ Advanced uses the current Prisma, Classic or Fractal skin. The synth keeps runni
 | Menu | Group | Rows in SELECT order |
 | --- | --- | --- |
 | Advanced | Connections | Bluetooth, Wi-Fi, Radio, USB Audio |
-| Advanced | Performance | Dynamics, MIDI, Scenes |
-| Advanced | Diagnostics | MIDI Monitor, Battery |
+| Advanced | Performance | Dynamics, Scenes |
+| Advanced | MIDI | MIDI, MIDI Monitor |
+| Advanced | Device | Battery |
+| Advanced | Maintenance | Factory Reset |
 | Tools | City Controls | Tempo, Sound |
 | Tools | Layer Mix | Mixer, EQ, FX |
 | Tools | Capture and Meters | Sampler, Meters |
@@ -36,10 +38,11 @@ Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meter
 | Radio | KNOB1 sets Radio volume (0–100%). OCT+ opens Wi-Fi settings when offline or starts the local page when connected. SELECT chooses a station. OCT+ requests it. ENV closes Radio. |
 | USB Audio | Knob 1 sets host playback level from 0 to 100. Playback starts muted. Knob 2 selects the recording source. |
 | Dynamics | Studio duck depth, attack, release and curve. These controls apply across the mix. |
-| MIDI | Turn SELECT to choose a target, press OCT+ to arm, then move a MIDI controller. OCT- cancels or goes back. ENV clears the mapping. |
 | Scenes | [Walk or randomize scenes](creative-tools.md#scenes) on bar boundaries. |
+| MIDI | Turn SELECT to choose a target, press OCT+ to arm, then move a MIDI controller. OCT- cancels or goes back. ENV clears the mapping. |
 | MIDI Monitor | [Diagnose clock, sync, traffic and notes](midi-monitor.md) on USB, TRS or BLE. |
 | Battery | Read the estimated percentage and power state. CHARGING uses the charger registers. USB POWER means a supply or an active USB host was detected but the charger state is not reported. USB charging-only adapters require the hardware detector. The level is not a calibrated capacity reading. |
+| Factory Reset | Last row. Back up first. OCT+ opens review, OCT− cancels, SEL erases user data and restarts. Keep power connected. [Reset scope](controls.md) |
 
 ### TOOLS · double-tap FX
 

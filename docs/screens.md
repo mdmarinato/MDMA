@@ -114,6 +114,8 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 
 ## Arpeggiator
 
+In 1.2.0, SELECT and OCT−/OCT+ also reach Vocal and Sample. These strips use one-shot hits in place of the synth gate control. Use SEL to switch between direct and ARP playback.
+
 | Prisma | Classic | Controls |
 | --- | --- | --- |
 | ![Prisma ARP on](screens/prisma-performance.png) | ![Classic ARP on](screens/classic-performance.png) | **ARP on** Press ARP once. Hold two or more white keys. Release them to stop. OCT- and OCT+ change layer. PRESETS changes city. Knob 1 order, knob 2 speed, knob 3 octaves, knob 4 note length. In external clock mode start the MIDI transport. |
@@ -175,7 +177,7 @@ The silent animation plays once for 1.2 seconds. A key, button or encoder skips 
 | ![Prisma Advanced](screens/prisma-advanced.png) | ![Classic Advanced](screens/classic-advanced.png) | **Advanced** Hold GLO on a destination for help. Press SEL for the [RC1 restart prompt](advanced.md#rc1-archive). |
 | ![Prisma City palette](screens/prisma-palette.png) | ![Classic City palette](screens/classic-palette.png) | **City palette** DEFAULT follows the city. PRESETS chooses a city. ALGORITHM chooses its color. |
 | ![Prisma Manual color](screens/prisma-custom.png) | ![Classic Manual color](screens/classic-custom.png) | **Manual color** This example gives Búzios the Guava accent until restart. Select DEFAULT to restore Mint. |
-| ![Prisma Reset Cities](screens/prisma-reset.png) | ![Classic Reset Cities](screens/classic-reset.png) | **Reset Cities** ALGORITHM chooses the current city or all cities. All cities removes generated cities but keeps global preferences. **Factory Reset** is a separate action. Back up first. |
+| ![Prisma Reset Cities](screens/prisma-reset.png) | ![Classic Reset Cities](screens/classic-reset.png) | **Reset Cities** ALGORITHM chooses the current city or all cities. All cities removes generated cities but keeps global preferences. **Factory Reset** is the last row of Advanced under Maintenance. Back up first. |
 | ![Prisma Review](screens/prisma-review.png) | ![Classic Review](screens/classic-review.png) | **Review** OCT+ opens the prompt for generate, delete or reset. Check the exact target. OCT- cancels. A second OCT+ applies the change. |
 | ![Prisma Save](screens/prisma-save.png) | ![Classic Save](screens/classic-save.png) | **Save** Press SAVE. SELECT chooses a row. On the MAIN SAVE row turn ALGORITHM for current city or all cities. PRESETS selects a city. SAVE exits. |
 | ![Prisma Return point](screens/prisma-point.png) | ![Classic Return point](screens/classic-point.png) | **City backup** Choose CITY BACKUP. Store a separate copy of the selected city. When available, ALGORITHM selects SAVE, LOAD or DELETE. The city backup is separate from exported JSON. |

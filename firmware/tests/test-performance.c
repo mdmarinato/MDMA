@@ -205,8 +205,11 @@ static void navigation(void)
     assert(!mix_break && !groove_enabled && key_gate[1]);
     press(BTN_OCT_UP);release(BTN_OCT_UP);arp_poll();
     assert(!key_gate[1] && selected_layer==4 && !tempo_direction);
-    for(unsigned i=3;i<8;i++){
-        press(BTN_OCT_UP);release(BTN_OCT_UP);assert(selected_layer==layer_order[i%6]);
+    for(unsigned i=3;i<LIST_COUNT+2;i++){
+        press(BTN_OCT_UP);release(BTN_OCT_UP);
+        unsigned layer=list_layer(i%LIST_COUNT);
+        if(layer<LAYER_COUNT)assert(!arp_target && selected_layer==layer);
+        else assert(arp_target==(layer==LAYER_COUNT+POST_SAMPLE?ARP_SAMPLE:ARP_VOCAL));
     }
     assert(groove_edits[active_city].bpm==bpm);
     press(BTN_OCT_DOWN);assert(!selected_layer);

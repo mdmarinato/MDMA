@@ -64,22 +64,33 @@ static void layer_navigation(void)
         lab_tab=tab;selected_layer=0;
         for(unsigned i=1;i<=6;i++){
             press(BTN_OCT_UP);fm1_ms+=400;release(BTN_OCT_UP);
+            if(tab==LAB_ENV && i==6){
+                assert(env_post==POST_VOCAL+1);input(ENC_PRESETS,1);assert(env_post==POST_SAMPLE+1);
+                input(ENC_PRESETS,1);assert(!env_post);
+            }
             assert(selected_layer==(tab<=LAB_SCOPE?order[i%6]:0));
             assert(page==PAGE_LAB && lab_tab==tab && lab_slot==3);
         }
         press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+        if(tab==LAB_ENV)input(ENC_PRESETS,-2);
         assert(selected_layer==(tab<=LAB_SCOPE?5:0));
         input(ENC_PRESETS,1);
+        if(tab==LAB_ENV)input(ENC_PRESETS,2);
         assert(selected_layer==0);
     }
     assert(lab_pitch==pitch && lab_scene==scene && active_city==city && drum_mutes==mutes);
     page=PAGE_SEQ;seq_layer=0;held_seq_step=16;
     press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+    assert(sample_editor());
+    page=PAGE_SEQ;advanced_detail=advanced_fx_menu=sample_focus=false;
+    input(ENC_KNOB4,5);
     assert(seq_layer==5 && page==PAGE_SEQ && !selected_layer);
     held_seq_step=3;
     press(BTN_OCT_UP);release(BTN_OCT_UP);assert(seq_layer==5);
     held_seq_step=16;
-    press(BTN_OCT_UP);release(BTN_OCT_UP);assert(!seq_layer);
+    press(BTN_OCT_UP);release(BTN_OCT_UP);assert(page==PAGE_VOCAL_SEQ);
+    press(BTN_SEQ);input(ENC_SELECT,1);assert(sample_editor());
+    input(ENC_SELECT,1);release(BTN_SEQ);assert(page==PAGE_SEQ && !seq_layer);
     assert(!tempo_direction && groove_edits[active_city].bpm==bpm);
     lab_slot=lab_tab=0;
 }
