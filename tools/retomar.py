@@ -129,12 +129,15 @@ def main():
     parser.add_argument("--rodada", metavar="ID", help="abrir ficha local sem sobrescrever")
     args = parser.parse_args()
     tasks = parse_queue((ROOT / "RETOMADA.md").read_text())
-    digest, image = (ROOT / "firmware/development.sha256").read_text().split()
+    active = next(ROOT / f"firmware/{kind}.sha256"
+                  for kind in ("development", "preview", "candidate", "release")
+                  if (ROOT / f"firmware/{kind}.sha256").is_file())
+    digest, image = active.read_text().split()
     validate_files(tasks, ROOT, digest)
     head = git("rev-parse", "HEAD") if (ROOT / ".git").exists() else "sem-git"
     branch = git("branch", "--show-current") if head != "sem-git" else ""
-    target = RC_BRANCH if branch == RC_BRANCH else BRANCH
-    context = "RC de integração (origem: PR #41)" if target == RC_BRANCH else "PR #41"
+    target = branch if branch in (BRANCH, RC_BRANCH) else "main"
+    context = "RC de integração (origem: PR #41)" if target == RC_BRANCH else ("PR #41" if target == BRANCH else "main")
     print(f"{branch or 'sem branch'} · {head} · {context} · RETOMADA.md")
     if args.remote:
         result = git("ls-remote", "--exit-code", REMOTE, f"refs/heads/{target}")

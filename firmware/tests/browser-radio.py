@@ -103,8 +103,8 @@ with sync_playwright() as playwright:
                     link = page.get_by_role("link", name=tool, exact=True)
                     assert link.is_visible()
                     assert link.get_attribute("href") == (
-                        "https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/"
-                        f"MDMA-{tool.replace(' ', '-')}-0.9.9.html")
+                        "https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/"
+                        f"MDMA-{tool.replace(' ', '-')}-1.0.0.html")
                 # The device issues OCT+ on its next status poll before any browser Play.
                 with page.expect_request(lambda r: r.url == origin+"pcm" and any(r.post_data_buffer)):
                     command = "011"

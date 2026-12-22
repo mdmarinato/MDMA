@@ -1,13 +1,16 @@
-"""Print a physical test sheet tied to the verified development binary."""
+"""Print a physical test sheet tied to the verified active firmware."""
 import csv
 import hashlib
 from pathlib import Path
 import sys
 
 root = Path(__file__).resolve().parents[2]
-digest, name = (root / "firmware/development.sha256").read_text().split()
+manifest = next(root / f"firmware/{kind}.sha256"
+                for kind in ("development", "preview", "candidate", "release")
+                if (root / f"firmware/{kind}.sha256").is_file())
+digest, name = manifest.read_text().split()
 if hashlib.sha256((root / "build" / name).read_bytes()).hexdigest() != digest:
-    sys.exit("Development image mismatch. Rebuild before testing.")
+    sys.exit("Firmware mismatch. Rebuild before testing.")
 
 sheet = csv.writer(sys.stdout)
 sheet.writerow(["sha256", "case", "setup", "gesture", "expected", "device", "clock",
