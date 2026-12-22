@@ -163,11 +163,25 @@ static void sample_capture_feedback(void)
         access_request(where,sizeof where);draw();
         assert(strstr(spoken,"LFO") && strstr(spoken,"DEPTH 127") && strstr(spoken,"PHASE"));
         enc[ENC_KNOB3]=-127;panel_scan_knobs();
+        for(unsigned i=0;i<4;i++){
+            access_request(hello,sizeof hello);
+            char slot[]="LFO A";slot[4]+=i;
+            access_request(where,sizeof where);draw();
+            assert(strstr(spoken,slot));
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+        }
         sample_focus=false;vocal_focus=true;
         enc[ENC_KNOB3]=37;panel_scan_knobs();
         access_request(where,sizeof where);draw();
         assert(strstr(spoken,"Vocal") && strstr(spoken,"DEPTH 37"));
         enc[ENC_KNOB3]=-37;panel_scan_knobs();
+        for(unsigned i=0;i<4;i++){
+            access_request(hello,sizeof hello);
+            char slot[]="LFO A";slot[4]+=i;
+            access_request(where,sizeof where);draw();
+            assert(strstr(spoken,slot));
+            enc[ENC_ALGORITHM]=1;panel_scan_knobs();
+        }
     }
 }
 

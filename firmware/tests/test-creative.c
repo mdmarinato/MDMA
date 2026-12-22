@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static uint32_t plat_ms(void){return 22;}
@@ -492,6 +493,41 @@ static void test_common_playback_modes(void)
         assert(creative_action(CREATIVE_LOOP));render();assert(!mix[510]);
         assert(!session_mod[0][5] && !session_mod[1][9]);
         session_mod[0][9]=0;
+        /* Optional mono 44.1 kHz signed 16-bit little-endian recording. */
+        const char *path=getenv("MDMA_SAMPLE_PCM");
+        if(path){
+            listening=primed=1;
+            FILE *file=fopen(path,"rb");assert(file);
+            assert(creative_capture_setup(bar_take?240:0,0,0));
+            for(unsigned i=0;i<frames;i++){
+                int lo=fgetc(file),hi=fgetc(file);assert(lo>=0 && hi>=0);
+                int l=(int16_t)(lo|(hi<<8)),r=l;
+                clip_process(CREATIVE_CAPTURE,&l,&r,128,128);
+            }
+            fclose(file);
+        }
+        assert(creative_ready() && creative_action(CREATIVE_LOOP));
+        unsigned recorded=creative_wave_revision();
+        for(unsigned slot=0;slot<4;slot++){
+            session_mod[0][4+4*slot]=20+slot*13;
+            session_mod[0][5+4*slot]=35+slot*8;
+        }
+        for(unsigned second=0;second<22;second++){
+            uint64_t energy=0;
+            unsigned phase[4];
+            memcpy(phase,clip_env.phase,sizeof phase);
+            for(unsigned b=0;b<173;b++){
+                render();
+                for(unsigned j=0;j<512;j++)energy+=(int64_t)mix[j]*mix[j];
+            }
+            assert(energy && creative_wave_revision()==recorded && creative_playing(creative_state()));
+            for(unsigned slot=0;slot<4;slot++){
+                assert(phase[slot]!=clip_env.phase[slot]);
+                assert(!session_mod[1][5+4*slot]);
+            }
+        }
+        const uint8_t defaults[]=SESSION_MOD_DEFAULTS;
+        for(unsigned j=0;j<SESSION_MOD_BYTES;j++)session_mod[0][j]=defaults[j];
         sample_playback=SAMPLE_BEAT;sample_beat_mode=SAMPLE_USER;sample_pattern.mode=SAMPLE_USER;sample_pattern.hits=1;
         creative_step(0,0,0,0,0,0);render();assert(clip.gate);
         creative_step(0,1,0,0,0,0);render();assert(!clip.gate);

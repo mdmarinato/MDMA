@@ -60,6 +60,12 @@ static void reader_number(int value)
     reader_word(buf+n);
 }
 
+static void reader_session_bank(void)
+{
+    static const char *const slots[]={"LFO A","LFO B","LFO C","LFO D"};
+    reader_word(knob_bank==BANK_LFO?slots[lab_slot]:bank_names[knob_bank]);
+}
+
 /* Never collect displayed text from radio setup. Give the position and
  * action without revealing a device identifier, network, file or code. */
 static void reader_private_summary(void)
@@ -164,7 +170,7 @@ static void reader_begin(const char *title)
             reader_word(vocal_text);reader_word(vocal_modes[vocal_mode]);
             const bool on=vocal_mode==VOCAL_BEAT?vocal_beat_on:vocal_active==SAY_TEXT;
             reader_word(mdma_session_muted || !post_controls[POST_VOCAL].mix[MIX_VOL]?"Muted":on?"On":"Off");
-            reader_word(bank_names[knob_bank]);
+            reader_session_bank();
         }
         return;
     }
@@ -173,12 +179,12 @@ static void reader_begin(const char *title)
         if(creative_state()==CREATIVE_CAPTURE){
             reader_word(creative_bar_waiting()?"Waiting for downbeat.":"Recording.");
             reader_word("Edit returns to Capture.");
-            reader_word(bank_names[knob_bank]);
+            reader_session_bank();
             return;
         }
         if(!creative_ready()){
             reader_word(sample_playback_label());
-            reader_word(bank_names[knob_bank]);
+            reader_session_bank();
             reader_word(page==PAGE_STAGE?"Empty. Sel toggles static view, record opens Scope. Edit opens Capture.":
                         page==PAGE_MIX?"Empty. Sel opens Mix, record opens Store. Edit opens Capture.":
                         "Empty. Sel opens Radio. Record opens Capture. Edit opens Capture.");
@@ -187,7 +193,7 @@ static void reader_begin(const char *title)
         reader_word(sample_playback_label());
         reader_word(mdma_session_muted || !post_controls[POST_SAMPLE].mix[MIX_VOL]?"Muted":
             creative_playing(creative_state())?"On":"Off");
-        reader_word(bank_names[knob_bank]);
+        reader_session_bank();
         if(panel_event)reader_word(panel_event);
         return;
     }

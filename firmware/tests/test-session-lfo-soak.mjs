@@ -80,3 +80,6 @@ const margin=100*(1-peakTicks/(256*544));
 console.log(JSON.stringify({clock:Number(clock),cycles:8,duration:total/44100,frames:total,shortBlocks:short,timedBlocks:blocks,lateBlocks:late,minimumRms:minimum,peak,margin,sha256:createHash('sha256').update(bytes).digest('hex')}));
 assert.equal(short,0,'short audio block');
 assert.equal(late,0,'late audio block');
+const floor=clock==='60'?10:20;
+assert(blocks>0 && peakTicks>0,'audio timing meter did not advance');
+assert(margin>=floor,`audio margin ${margin}% below ${floor}% at ${clock} MHz`);
