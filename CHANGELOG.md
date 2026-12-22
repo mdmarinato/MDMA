@@ -4,7 +4,9 @@
 
 - ENV and LFO retain the previously selected knob bank rather than returning to each other.
 - A single EDIT tap opens the focused Vocal or Sample editor. FX + SELECT retains direct access to SOUND. ARP opens for inspection but prevents unsupported playback.
-- LIST shows one plain playback-mode label per session strip and distinguishes EMPTY, MUTE, ON and OFF without changing the audio engine.
+- LIST aligns all eight state labels and VU bars, uses ON/OFF for both session strips, and removes the duplicate context labels. An empty Sample stays OFF, with capture details in its editor.
+- Vocal and Sample share PUNCH, LOOP and BEAT controls. Sample supports single-pass playback of short and bar takes, repeated playback and pattern gates; capture length remains separate.
+- Sample and Vocal LFO banks have four independent amplitude slots A–D, common DEPTH/RATE knob positions, and no accidental playback-mode changes. Neutral parameters preserve the legacy signal path.
 - [Validation checkpoint](docs/rc/1.2.0.md). Physical FM-1 checks and publication are pending.
 
 ## 1.0.0 · FM-1

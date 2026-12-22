@@ -159,15 +159,15 @@ static void sample_capture_feedback(void)
         access_request(where,sizeof where);draw();
         assert(strstr(spoken,"ENV") && strstr(spoken,"ATTACK") && strstr(spoken,"RELEASE"));
         press(BTN_LFO);release(BTN_LFO);
-        enc[ENC_KNOB2]=127;panel_scan_knobs();
+        enc[ENC_KNOB3]=127;panel_scan_knobs();
         access_request(where,sizeof where);draw();
         assert(strstr(spoken,"LFO") && strstr(spoken,"DEPTH 127") && strstr(spoken,"PHASE"));
-        enc[ENC_KNOB2]=-127;panel_scan_knobs();
+        enc[ENC_KNOB3]=-127;panel_scan_knobs();
         sample_focus=false;vocal_focus=true;
-        enc[ENC_KNOB2]=37;panel_scan_knobs();
+        enc[ENC_KNOB3]=37;panel_scan_knobs();
         access_request(where,sizeof where);draw();
         assert(strstr(spoken,"Vocal") && strstr(spoken,"DEPTH 37"));
-        enc[ENC_KNOB2]=-37;panel_scan_knobs();
+        enc[ENC_KNOB3]=-37;panel_scan_knobs();
     }
 }
 

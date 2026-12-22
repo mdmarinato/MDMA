@@ -67,6 +67,10 @@ static void test_beat_pitch(void)
     beat_pcm(raised,0,1);
     for(unsigned j=64;j<2048;j++)assert(!raised[j]);
     session_mod[1][5]=0;
+    session_mod[1][9]=127;session_mod[1][10]=127;session_mod[1][11]=64;
+    memset(raised,0,sizeof raised);beat_pcm(raised,0,1);
+    for(unsigned j=64;j<2048;j++)assert(!raised[j]);
+    session_mod[1][9]=0;
     session_mod[1][3]=127;
     vocal_compile("A");
     memset(raised,0,sizeof raised);

@@ -177,17 +177,16 @@ static void reader_begin(const char *title)
             return;
         }
         if(!creative_ready()){
-            reader_word(sample_capture_loop?"Next take Loop":"Next take Chop");
+            reader_word(sample_playback_label());
             reader_word(bank_names[knob_bank]);
             reader_word(page==PAGE_STAGE?"Empty. Sel toggles static view, record opens Scope. Edit opens Capture.":
                         page==PAGE_MIX?"Empty. Sel opens Mix, record opens Store. Edit opens Capture.":
                         "Empty. Sel opens Radio. Record opens Capture. Edit opens Capture.");
             return;
         }
-        reader_word(creative_bar()?"Loop":"Chop");
+        reader_word(sample_playback_label());
         reader_word(mdma_session_muted || !post_controls[POST_SAMPLE].mix[MIX_VOL]?"Muted":
             creative_playing(creative_state())?"On":"Off");
-        if((bool)creative_bar()!=sample_capture_loop)reader_word(sample_capture_loop?"Next take Loop":"Next take Chop");
         reader_word(bank_names[knob_bank]);
         if(panel_event)reader_word(panel_event);
         return;

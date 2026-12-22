@@ -217,7 +217,7 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         }
         if(armed_at==i+1){
             if(bar_armed)bar_armed=0;
-            else if(!capture_pending && clip_mode==CREATIVE_LOOP && bar.frames &&
+            else if(!capture_pending && !chop_active && clip_mode==CREATIVE_LOOP && bar.frames &&
                     (bar.offset<64 || bar.frames-bar.offset<=64))
                 bar_rewind();
         }
@@ -249,6 +249,8 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
             /* The take can complete inside a block. Apply its inserts from sample one. */
             if(!playing){
                 playing=1;
+                sequence=prepare_clip_block(1);
+                if(bar.frames && sequence)bar_level=0;
                 tone=clip_control[CREATIVE_TONE]+1;
 #ifdef MDMA_CLIP_INSERT
                 process=mdma_clip_post_begin(1);

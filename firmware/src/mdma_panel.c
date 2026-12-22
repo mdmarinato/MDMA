@@ -298,7 +298,8 @@ static bool session_mod_bank(void){return knob_bank==BANK_ENV || knob_bank==BANK
 
 static volatile uint8_t *session_mod_value(unsigned layer,unsigned knob)
 {
-    return &session_mod[layer][(knob_bank==BANK_LFO?4:0)+knob];
+    static const uint8_t order[]={2,3,1,0};
+    return &session_mod[layer][knob_bank==BANK_LFO?4+4*lab_slot+order[knob]:knob];
 }
 
 static bool session_effect_turn(unsigned layer,unsigned knob,int detents)
@@ -674,7 +675,7 @@ static void panel_scan_knobs(void)
                 else if(sample_bank==SAMPLE_CAPTURE)sample_choose_format(select);
                 else if(sample_bank==SAMPLE_SOUND && !creative_bar()){
                     unsigned next=CREATIVE_LOOP+panel_cycle(sample_sound_mode()-CREATIVE_LOOP,select,3);
-                    if(creative_playing(creative_state()))sample_apply(next);
+                    if(creative_playing(creative_state()) && sample_playback!=SAMPLE_PUNCH)sample_apply(next);
                     else sample_last=next;
                 }
                 clear_armed=false;
@@ -712,7 +713,8 @@ static void panel_scan_knobs(void)
             int32_t mode=fm1_enc_take(ENC_ALGORITHM);
             if(mode){
                 if(advanced_row==ADV_SAMPLER && sample_bank==SAMPLE_STEPS){sample_change_mode(mode);panel_show();}
-                else if(advanced_row==ADV_SAMPLER || router_extra==1)sample_choose_format(mode);
+                else if(advanced_row==ADV_SAMPLER)sample_choose_format(mode);
+                else if(router_extra==1)sample_choose_playback(mode);
                 else vocal_change_mode(mode);
             }
             panel_preset_only();
@@ -863,6 +865,7 @@ static void panel_scan_knobs(void)
         int32_t mode=fm1_enc_take(ENC_ALGORITHM);
         if(mode){
             if(edit_held)edit_used=true;
+            else if(knob_bank==BANK_LFO){lab_slot=panel_cycle(lab_slot,mode,SESSION_LFO_SLOTS);panel_show();}
             else vocal_change_mode(mode);
         }
         panel_preset_only();
@@ -873,7 +876,8 @@ static void panel_scan_knobs(void)
         int32_t mode=fm1_enc_take(ENC_ALGORITHM);
         if(mode){
             if(edit_held)edit_used=true;
-            else sample_choose_format(mode);
+            else if(knob_bank==BANK_LFO){lab_slot=panel_cycle(lab_slot,mode,SESSION_LFO_SLOTS);panel_show();}
+            else sample_choose_playback(mode);
         }
         panel_preset_only();
         for(unsigned k=0;k<4;k++){

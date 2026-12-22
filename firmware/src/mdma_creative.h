@@ -33,6 +33,7 @@ int creative_bar_waiting(void);
 int creative_source_lost(void);
 int creative_clock_stopped(void);
 int creative_midi_chop(unsigned note,unsigned velocity);
+int creative_punch(void);
 unsigned creative_state(void);
 int creative_ready(void);
 void creative_wave(unsigned column,unsigned columns,int *low,int *high);
@@ -76,6 +77,12 @@ static inline int creative_bar_waiting(void){return 0;}
 static inline int creative_source_lost(void){return 0;}
 static inline int creative_clock_stopped(void){return 0;}
 static inline int creative_midi_chop(unsigned note,unsigned velocity){(void)note;(void)velocity;return 0;}
+static inline int creative_punch(void){
+#ifdef MDMA_CREATIVE_UI_TEST
+    if(creative_mock_ready){creative_mock_state=CREATIVE_LOOP;return 1;}
+#endif
+    return 0;
+}
 #ifdef MDMA_CREATIVE_UI_TEST
 static inline unsigned creative_state(void){return creative_mock_state;}
 static inline int creative_ready(void){return creative_mock_ready;}
@@ -262,6 +269,7 @@ static void clip_restart(void)
     session_trigger(&clip_env,session_mod[0]);
 }
 
+static uint8_t capture_playback;
 static int creative_apply(unsigned action,unsigned bar_frames,int wait,unsigned treatment)
 {
     uint32_t mask=plat_lock();
@@ -282,6 +290,7 @@ static int creative_apply(unsigned action,unsigned bar_frames,int wait,unsigned 
         input_preroll=capture_input==2?4:0;
         capture_frames=bar_frames;
         capture_treatment=treatment;
+        capture_playback=sample_playback;
         capture_period=(bar_frames+BAR_CAPACITY-1)/BAR_CAPACITY;
         if(capture_period<4)capture_period=4;
         capture_count=capture_progress=capture_written=0;
@@ -337,6 +346,21 @@ int creative_midi_chop(unsigned note,unsigned velocity)
         clip_mode=CREATIVE_LOOP;
     }
     /* A one-shot completes on its own; Note Off is consumed on this lane. */
+    plat_unlock(mask);
+    return 1;
+}
+
+/* PUNCH uses the same one-shot reader for a short clip and terminates
+ * a bar clip after one complete pass. MIDI remains CHOP-only. */
+int creative_punch(void)
+{
+    uint32_t mask=plat_lock();
+    if(capture_pending || !clip_valid){plat_unlock(mask);return 0;}
+    if(!bar.frames){plat_unlock(mask);return creative_midi_chop(60,127);}
+    bar_rewind();
+    clip_restart();
+    clip_mode=CREATIVE_LOOP;
+    chop_active=1;
     plat_unlock(mask);
     return 1;
 }
@@ -418,7 +442,10 @@ static inline void bar_process(unsigned mode,int *l,int *r,int wet)
         if(edge<BAR_FADE)wet=wet*(int)edge>>6;
         *l+=((a-*l)*wet)>>7;
         *r+=((a-*r)*wet)>>7;
-        if(++bar.offset==bar.frames)bar_rewind();
+        if(++bar.offset==bar.frames){
+            bar_rewind();
+            if(chop_active){chop_active=0;clip_mode=CREATIVE_LIVE;}
+        }
         else if(++bar.sub==bar.period){
             bar.sub=0;
             bar.at_a=bar.at_b;
@@ -455,13 +482,17 @@ static inline void clip_process(unsigned mode,int *l,int *r,int wet,int tone)
         bar_rewind();
         clip_restart();
         chop_active=sample_pattern.solo=0;
-        sample_pattern.mode=SAMPLE_FREE;
+        sample_playback=capture_playback;
+        sample_pattern.mode=sample_playback==SAMPLE_BEAT?sample_beat_mode:SAMPLE_FREE;
         if(!bar.frames)clip_region(SAMPLE_FREE);
         ++clip_revision;
         clip_valid=1;
         if(bar.frames && capture_treatment)
             clip_control[CREATIVE_TONE]=capture_treatment==1?100:74;
         clip_mode=CREATIVE_LOOP+(bar.frames?0:capture_treatment);
+        if(sample_playback==SAMPLE_PUNCH){
+            chop_note=60;chop_velocity=127;chop_active=1;clip_mode=CREATIVE_LOOP;
+        }
         capture_pending=0;
     }else if(bar.frames){
         bar_process(mode,l,r,wet);

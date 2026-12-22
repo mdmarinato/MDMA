@@ -6,7 +6,7 @@
 
 ## Current panel
 
-In LIST, VOCAL shows PUNCH, LOOP or BEAT before ON/OFF. SAMPLE shows the format of the next take when it differs from the current clip. Tap EDIT or use EDIT + FX to open the editor. Hold FX and turn SELECT for the compact SOUND controls. ENV displays ADSR and LFO displays TREMOLO for both session strips. See [Playing 1.0.0](production.md#playing-100) before pressing PLAY with an empty slot.
+In the staged 1.2.0 LIST, VOCAL and SAMPLE both show PUNCH, LOOP or BEAT followed by the same ON/OFF state and 55-pixel VU as the other layers. The empty clip remains OFF; Capture and Reader explain that no take exists. Tap EDIT or use EDIT + FX to open the editor. Hold FX and turn SELECT for SOUND. ENV uses the common envelope controls. LFO uses selectable A–D slots: SHAPE, PHASE, DEPTH, RATE for session audio; ALGORITHM selects the slot, never the playback mode. See [Playing 1.0.0](production.md#playing-100) before pressing PLAY with an empty slot.
 
 Use the [hardware checklist](hardware.md) to check the display on an FM-1. The images below are archived emulator captures. They predate these controls.
 

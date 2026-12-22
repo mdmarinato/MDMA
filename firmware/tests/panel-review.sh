@@ -11,7 +11,7 @@ read -r digest image < "$manifest"
 out="build/panel/$digest"
 node firmware/tests/test-modes.mjs "$EMU_DIR" "build/$image" "$out/modes"
 # Keep V8 background compilation from stalling teardown of short LCD runs.
-for scenario in LIST SESSION_MOD SESSION_ARP GLOBAL STAGE EMPTY_SAMPLE VOCAL_SEQ MASTER_FX CITY_SOUND SAVE_WITH_VOCAL CLOCK_LOSS MIDI_RELEASE BACKUP_DURING_PLAY DISPLAY FACTORY; do
+for scenario in LIST SESSION_VU SESSION_MOD SESSION_ARP GLOBAL STAGE EMPTY_SAMPLE VOCAL_SEQ MASTER_FX CITY_SOUND SAVE_WITH_VOCAL CLOCK_LOSS MIDI_RELEASE BACKUP_DURING_PLAY DISPLAY FACTORY; do
     env "MDMA_${scenario}_SMOKE=1" node --single-threaded firmware/tests/test-lcd.mjs "$EMU_DIR" "build/$image" "$out/$scenario"
 done
 MDMA_FACTORY_SMOKE=1 MDMA_FACTORY_UNKNOWN=1 node --single-threaded firmware/tests/test-lcd.mjs "$EMU_DIR" "build/$image" "$out/FOREIGN"

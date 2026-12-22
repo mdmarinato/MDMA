@@ -418,7 +418,7 @@ static void panel_card(unsigned i,int x,int y)
     static const char *const sample_mix_labels[]={"LEVEL","TONE","LOW EQ","HIGH EQ"};
     const bool voice=!live && vocal_list() && !vocal_typing, clip=!live && sample_list();
     const bool session=voice || clip, tone=!session && !live && sound_bank();
-    static const char *const tremolo[]={"RATE","DEPTH","SHAPE","PHASE"};
+    static const char *const tremolo[]={"SHAPE","PHASE","DEPTH","RATE"};
     const bool mod=session && session_mod_bank();
     const unsigned section=session && !mod?session_effect_bank():ADV_COUNT;
     const bool strip=section!=ADV_COUNT;
@@ -519,8 +519,9 @@ static void panel_cards(void)
         const bool voice=vocal_list();
         const uint16_t ink=layer_ink[LAYER_COUNT+(voice?POST_VOCAL:POST_SAMPLE)];
         panel_text(8,y,1,ink,ALIGN_LEFT,voice?"> VOCAL":"> SAMPLE");
-        if(session_mod_bank())panel_text(120,y,1,PANEL_OFF,ALIGN_CENTER,knob_bank==BANK_LFO?"TREMOLO":"ADSR");
-        panel_text(232,y,1,ink,ALIGN_RIGHT,bank_names[knob_bank]);
+
+        static const char *const slots[]={"LFO A","LFO B","LFO C","LFO D"};
+        panel_text(232,y,1,ink,ALIGN_RIGHT,knob_bank==BANK_LFO?slots[lab_slot]:bank_names[knob_bank]);
     }else{
         if(knob_bank==BANK_COLOR)panel_text(8,y,1,C_WHITE,ALIGN_LEFT,"GLOBAL");
         else panel_footer(y,false);
@@ -573,6 +574,7 @@ static bool vocal_list_active(void)
     return vocal_mode==VOCAL_BEAT?vocal_beat_on:vocal_active==SAY_TEXT;
 }
 /* All eight strips share the same coordinates on full and meter-only draws. */
+enum { LIST_VU_X=171, LIST_VU_WIDTH=55 };
 static int list_y(unsigned row){return 40+19*row;}
 
 static unsigned list_layer(unsigned row){return row<LAYER_COUNT?layer_order[row]:LAYER_COUNT+(row==LAYER_COUNT?POST_VOCAL:POST_SAMPLE);}
@@ -591,8 +593,7 @@ static void panel_home(void)
     if(vocal_typing){vocal_keyboard();return;}
     const unsigned scene=panel_scene();
     panel_header(scene_names[scene],layer_ink[0]);
-    panel_play_context(vocal_list()?"":sample_list()?
-        (creative_state()==CREATIVE_CAPTURE?"CAPTURE":"NEXT TAKE"):take_active?(take_steps?"RECORDING":"PLAY KEYS"):
+    panel_play_context((vocal_list() || sample_list())?"":take_active?(take_steps?"RECORDING":"PLAY KEYS"):
         sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":"");
     shown_sample=creative_state();shown_sample_waiting=creative_bar_waiting();
     shown_sample_ready=creative_ready();
@@ -617,9 +618,9 @@ static void panel_home(void)
             muted=mdma_session_muted || !post_controls[layer-LAYER_COUNT].mix[MIX_VOL];
             on=sample?creative_playing(shown_sample):shown_vocal;
             state=sample && shown_sample==CREATIVE_CAPTURE?(shown_sample_waiting?"WAIT":"REC"):
-                sample && !shown_sample_ready?"EMPTY":muted?"MUTE":on?"ON":"OFF";
+                sample && !shown_sample_ready?"OFF":muted?"MUTE":on?"ON":"OFF";
             static const char *const vocal_list_modes[]={"PUNCH","LOOP","BEAT"};
-            mode=sample?sample_format_label():vocal_list_modes[vocal_mode];
+            mode=sample?sample_playback_label():vocal_list_modes[vocal_mode];
         }
         const uint16_t accent=list_ink(layer), ink=on && !muted?C_WHITE:PANEL_OFF;
         if(panel_skin!=SKIN_CLASSIC){
@@ -647,10 +648,9 @@ static void panel_home(void)
         if(panel_skin==SKIN_CLASSIC)panel_text(20,y+12,1,accent,ALIGN_CENTER,key);
         if(mode)panel_text(88,y+12,1,selected?accent:ink,ALIGN_LEFT,mode);
         const bool show_mute=muted && (!mode || state[0]=='M');
-        panel_text(mode?154:128,y+12,1,show_mute?ALERT:ink,ALIGN_LEFT,show_mute?"MUTE":state);
-        const int bar_x=mode?188:171,bar_width=226-bar_x;
-        cv_rect(bar_x,y+7,bar_width,6,PANEL_DIM);
-        cv_rect(bar_x,y+7,visible_levels[layer]*bar_width/55,6,panel_skin!=SKIN_CLASSIC || selected?accent:C_WHITE);
+        panel_text(128,y+12,1,show_mute?ALERT:ink,ALIGN_LEFT,show_mute?"MUTE":state);
+        cv_rect(LIST_VU_X,y+7,LIST_VU_WIDTH,6,PANEL_DIM);
+        cv_rect(LIST_VU_X,y+7,visible_levels[layer],6,panel_skin!=SKIN_CLASSIC || selected?accent:C_WHITE);
     }
     panel_cards();
 }
@@ -1101,9 +1101,9 @@ static void panel_live(void)
             const unsigned layer = list_layer(i), width = panel_peak_width(layer);
             if (width == visible_levels[layer]) continue;
             visible_levels[layer] = width;
-            cv_begin(55, 6, PANEL_DIM);
+            cv_begin(LIST_VU_WIDTH, 6, PANEL_DIM);
             cv_rect(0,0,width,6,panel_skin!=SKIN_CLASSIC || list_selected(layer)?list_ink(layer):C_WHITE);
-            panel_blit(171,list_y(i)+7);
+            panel_blit(LIST_VU_X,list_y(i)+7);
         }
     } else if(page==PAGE_VOCAL_SEQ && vocal_mode==VOCAL_BEAT && vocal_grid_at!=panel_beat()){
         cv_begin(224,23,PANEL_BG);
@@ -1255,7 +1255,7 @@ static void draw_bank_picker(void)
         panel_row(y,19,i==fx_choice,ink);
         panel_text(15,y+12,1,i==fx_choice?ink:C_WHITE,ALIGN_LEFT,bank_names[i]);
         panel_text(225,y+12,1,PANEL_OFF,ALIGN_RIGHT,session && i==BANK_SOUND?(vocal_list()?"VOICE":"CLIP"):
-            session && i==BANK_LFO?"TREMOLO":hints[i]);
+            session && i==BANK_LFO?"4 LFO SLOTS":hints[i]);
     }
     panel_hint("TURN SELECT   RELEASE FX TO USE",C_WHITE);
 }

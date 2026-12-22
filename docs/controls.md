@@ -14,7 +14,7 @@ The common header pairs play or pause with a 16-step strip in four beats. Follow
 
 White keys play the selected instrument in Global and Advanced. In Global the highest white key pauses or restores the layer mix. Scale, ARP, note entry and Sampler STEPS keep their assigned key functions. During a flash write, wait for saving to finish. On Vocal, a key triggers pitched speech.
 
-LIST ends with two [session layers](creative-tools.md). On EMPTY SAMPLE, SEL or REC opens Radio. Press REC there to choose a capture type, then REC again to record. With a clip loaded, REC goes straight to CAPTURE. On VOCAL, EDIT or REC opens the phrase editor. To use the regular instrument recording gesture, select one of the six instrument rows first.
+LIST ends with two [session layers](creative-tools.md). When SAMPLE has no take, SEL opens Radio and EDIT or REC opens Capture directly. Choose a capture type, then REC to record. With a clip loaded, REC goes straight to CAPTURE. On VOCAL, EDIT or REC opens the phrase editor. To use the regular instrument recording gesture, select one of the six instrument rows first.
 
 Start in LIST with the layers off. Press PLAY/STOP for drums and bass. Turn SELECT to choose a layer and play the white keys. Use MASTER for overall volume.
 

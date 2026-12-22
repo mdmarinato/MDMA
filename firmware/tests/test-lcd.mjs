@@ -193,7 +193,7 @@ if(process.env.MDMA_SESSION_MOD_SMOKE){
   turn(0,5);
   for(const strip of ['vocal','sample']){
     level(.28);const resting=cards();
-    for(const [name,key,encoder] of [['env',4,2],['lfo',5,3]]){
+    for(const [name,key,encoder] of [['env',4,2],['lfo',5,4]]){
       tap(key);
       const neutral=cards();
       turn(encoder,32);
@@ -202,6 +202,12 @@ if(process.env.MDMA_SESSION_MOD_SMOKE){
       turn(encoder,-32);
       assert.deepEqual(cards(),neutral,strip+' '+name+' failed to restore');
     }
+    const mode=()=>area(88,154,40,36),playback=mode();
+    const slotA=cards();turn(1,1);
+    assert.deepEqual(mode(),playback,strip+' LFO ALGORITHM changed playback mode');
+    turn(4,25);assert.notDeepEqual(cards(),slotA,strip+' LFO slot B ignored depth');
+    turn(1,-1);assert.deepEqual(cards(),slotA,strip+' slot A changed while editing B');
+    turn(1,1);turn(4,-25);turn(1,-1);
     tap(5);level(.28);
     assert.deepEqual(cards(),resting,strip+' LFO did not return to previous bank');
     tap(5);tap(4);tap(4);level(.28);
@@ -213,6 +219,40 @@ if(process.env.MDMA_SESSION_MOD_SMOKE){
 }
 function sessionBankTurn(detents){
   x.fm1_key(2,1);level(.12);turn(0,detents);x.fm1_key(2,0);level(.25);
+}
+if(process.env.MDMA_SESSION_VU_SMOKE){
+  turn(0,-3); // Vocal
+  const mode=()=>area(88,154,40,36), status=()=>area(128,154,43,36);
+  for(const skin of ['fractal','prisma','classic']){
+    if(skin!=='fractal'){changeSkin();turn(0,-2);level(.3);}
+    capture(skin+'-before');
+    const idle=status();
+    turn(1,1);tap(3);level(.3); // LOOP; starts local speech without a radio source
+    const running=status(), vu=()=>area(171,161,55,6);
+    const first=vu();
+    let moved=false;
+    for(let i=0;i<8;i++){
+      level(.15);
+      assert.deepEqual(status(),running,skin+' meter drew over ON/OFF');
+      if(vu().some((p,n)=>p!==first[n]))moved=true;
+    }
+    if(!moved)assert(new Set(first).size>1,skin+' Vocal VU stayed blank');
+    capture(skin+'-playing');
+    tap(3);level(.6);turn(1,-1);
+    assert.deepEqual(status(),idle,skin+' did not restore OFF');
+    turn(0,1);level(.3);
+    const prior=mode(),sampleStatus=status(),modes=new Set();
+    for(let i=0;i<3;i++){
+      modes.add(mode().join(','));
+      turn(1,1);level(.2);
+      assert.deepEqual(status(),sampleStatus,skin+' Sample mode changed OFF state');
+    }
+    assert.equal(modes.size,3,skin+' Sample did not expose all three playback modes');
+    assert.deepEqual(mode(),prior,skin+' Sample mode did not wrap');
+    turn(0,-1);
+  }
+  console.log('Vocal live VU stays out of status column and Sample modes wrap on all skins.');
+  process.exit(0);
 }
 if(process.env.MDMA_LIST_SMOKE){
   // Bass -> Sparks -> Vocal -> empty Sample -> Drums, including reverse wrap.
@@ -330,10 +370,10 @@ if(process.env.MDMA_EMPTY_SAMPLE_SMOKE){
   turn(0,-2);
   const empty=area(6,154,228,36), title=area(8,5,35,9);
   capture('sample-empty');
-  const mode=()=>area(87,173,67,17),status=()=>area(154,173,34,17);
+  const mode=()=>area(87,173,41,17),status=()=>area(128,173,43,17);
   const chop=mode(),stillEmpty=status();
-  turn(1,1);assert.notDeepEqual(mode(),chop,'Sample ALGORITHM did not change the next format');
-  assert.deepEqual(status(),stillEmpty,'Choosing next format changed the take status');
+  turn(1,1);assert.notDeepEqual(mode(),chop,'Sample ALGORITHM did not change playback mode');
+  assert.deepEqual(status(),stillEmpty,'Choosing playback mode changed the take status');
   turn(1,-1);assert.deepEqual(mode(),chop);
   tap(6);assert.notDeepEqual(title,area(8,5,35,9),'EDIT did not open Capture');
   tap(8);assert.deepEqual(title,area(8,5,35,9));
