@@ -17,8 +17,8 @@ function copy(data) {
   new Uint8Array(x.memory.buffer, address, data.length).set(data);
   return address;
 }
-function boot() {
-  assert.equal(x.fm1_boot_fwsc(copy(bytes), bytes.length, 0, 0, 100), 0);
+function boot(mhz=100) {
+  assert.equal(x.fm1_boot_fwsc(copy(bytes), bytes.length, 0, 0, mhz), 0);
   x.fm1_jit(1, 16);
   x.fm1_ahead(1024);
   x.fm1_lcd_timed?.(1);
@@ -147,6 +147,36 @@ if(process.env.MDMA_GLOBAL_SMOKE){
   assert.equal(rows.size,19);
   assert.deepEqual(box(40,170),first,'GLO did not wrap to Clock');
   console.log('19 GLO rows, contextual Help return and wrap passed.');
+  process.exit(0);
+}
+if(process.env.MDMA_SESSION_ARP_SMOKE){
+  // Verify safe session ARP inspection on both clocks.
+  for (const mhz of [100,60]) {
+    boot(mhz);level(2);
+    turn(0,-2);level(.3); // empty Sample
+    const home=area(8,5,35,9), sample=area(6,173,228,17);
+    tap(10);level(.3);
+    const arp=area(8,5,35,9);
+    assert.notDeepEqual(arp,home,'empty Sample did not open ARP inspection');
+    capture('empty-sample-arp-'+mhz);
+    tap(3); // attempts to enable ARP
+    x.fm1_key(14,1);assert.equal(level(.5),0,'empty Sample ARP sounded unexpectedly');
+    x.fm1_key(14,0);level(.3);
+    tap(10);level(.3);
+    assert.deepEqual(area(8,5,35,9),home,'ARP did not return to LIST');
+    assert.deepEqual(area(6,173,228,17),sample,'empty Sample status altered by ARP');
+    // Active looping vocal can inspect ARP without replacing the performance.
+    turn(0,-1);turn(1,1);tap(3);assert(level(.5)>.0005,'Vocal LOOP inactive');
+    tap(10);level(.3);
+    const active=level(.5);
+    assert(active>.0005,'ARP inspection stopped active vocal');
+    tap(3);x.fm1_key(14,1);assert(level(.5)>.0005,'blocked ARP interrupted established Vocal');
+    x.fm1_key(14,0);level(.3);
+    tap(10);level(.3);tap(3);
+    assert(level(.7)<.0001,'Vocal did not stop following ARP return');
+    assert.equal(x.fm1_cpu1_fault(),0,'CPU1 fault');
+    console.log(mhz+' MHz: empty Sample and active Vocal ARP inspection and return passed');
+  }
   process.exit(0);
 }
 if(process.env.MDMA_SESSION_MOD_SMOKE){
