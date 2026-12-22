@@ -273,16 +273,16 @@ static void panel_advanced(void)
     }
     if(advanced_row==ADV_CITY_TEMPO){
         panel_header("TEMPO",ink);
-        advanced_strip(0,"CITY BPM",groove_edits[active_city].bpm,60,240,ink);
-        reader_focus(1,true);
-        panel_row(89,35,false,ink);
-        panel_text(16,104,1,ink,ALIGN_LEFT,"BPM RELEASE / GLOBAL");
-        panel_text(222,104,1,C_WHITE,ALIGN_RIGHT,global_release?"MANUAL":"AUTO");
-        reader_focus(1,false);
-        advanced_strip(2,"SWING % / GLOBAL",global_swing,0,40,ink);
+        reader_focus(0,true);
+        panel_row(49,35,false,ink);
+        panel_text(16,64,1,ink,ALIGN_LEFT,"BPM RELEASE");
+        panel_text(222,64,1,C_WHITE,ALIGN_RIGHT,tempo_manual[active_city]?"MANUAL":"AUTO");
+        reader_focus(0,false);
+        advanced_strip(1,"CITY BPM",groove_edits[active_city].bpm,60,240,ink);
+        advanced_strip(2,"SWING %",city_swing[active_city],0,40,ink);
         panel_text(120,188,1,PANEL_OFF,ALIGN_CENTER,qa_source?
                    "ACTIVE TEMPO FOLLOWS EXTERNAL CLOCK":"INTERNAL CLOCK");
-        panel_hint("K1 BPM   K2 RELEASE   K3 SWING",PANEL_OFF);
+        panel_hint("K1 RELEASE   K2 BPM   K3 SWING",PANEL_OFF);
         return;
     }
     if(advanced_row==ADV_MONITOR){panel_monitor(ink);return;}
@@ -389,10 +389,9 @@ static void panel_advanced(void)
         unsigned n=panel_text_length(scene);
         memcpy(hint,scene,n);
         memcpy(hint+n,suffix,panel_text_length(suffix)+1);
-        panel_hint(hint,accent);
+        panel_hint_lines("SELECT / ALGORITHM LAYER",hint,accent);
         return;
     }
-    const bool can_change_mode=advanced_row!=ADV_VISUAL &&
-        (router_extra==2 || (router_extra==1 && creative_ready() && !creative_bar()));
-    panel_hint(layer?(can_change_mode?"SELECT LAYER  ALGORITHM MODE  OCT-":"SELECT LAYER  PRESETS CITY  OCT-"):"KNOBS 1 TO 4  OCT- BACK",PANEL_OFF);
+    panel_hint(layer?(advanced_row==ADV_VISUAL?"SELECT LAYER  PRESETS CITY  OCT-":
+        "SELECT / ALGORITHM LAYER  OCT-"):"KNOBS 1 TO 4  OCT- BACK",PANEL_OFF);
 }

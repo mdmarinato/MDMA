@@ -107,6 +107,9 @@ if(mode==='studio' || mode==='city'){
 }else if(mode==='lab'){
   // Enable six layers, then set all 24 slots on the panel. Keep Scope active.
   for(const lane of [24,27,29,31,34,36])tap(lane);
+  // Enabling the six layers leaves focus on Sparks. Start on Drums so
+  // six increments cover the synth routes, before Vocal/Sample.
+  tap(24);tap(24);
   x.fm1_key(6,1);render(.05);tap(5);x.fm1_key(6,0);render(.12);
   const turn=(encoder,by)=>{x.fm1_enc(encoder,by);render(.13)};
   for(let layer=0;layer<6;layer++){

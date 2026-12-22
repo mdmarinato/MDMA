@@ -1,6 +1,6 @@
 # MDMA for M-VAVE FM-1
 
-**[Download 1.2.3](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/mdma-1.2.3.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.3) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/SHA256SUMS) · [Install and recover](docs/install.md)
+**[Download 1.2.5](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/mdma-1.2.5.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/SHA256SUMS) · [Install and recover](docs/install.md)
 
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/mdmarinato/MDMA?label=version)](https://github.com/mdmarinato/MDMA/releases/latest)
@@ -20,11 +20,11 @@ Build grooves with six instruments, a synthesized voice and a sampler on the FM-
 | Play or shape a sound | [Controls](docs/controls.md) · [Live performance](docs/performance.md) · [Sample, Vocal and Scenes](docs/creative-tools.md) · [Skins](docs/skins.md) |
 | Connect audio or MIDI | [Wi-Fi Radio](docs/advanced.md#radio) · [Bluetooth and USB](docs/advanced.md#connecting-external-audio) · [MIDI Monitor](docs/midi-monitor.md) |
 | Hear the controls | [Set up FM-1 Reader](docs/accessibility.md#listen-with-fm-1-reader) · [Big Screen](docs/accessibility.md#enlarge-the-display) · [Archived Portuguese tutorial](docs/leitor-pt-BR.md) |
-| Verify or roll back | [Checksums for all files](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/SHA256SUMS-ALL.txt) · [FM-1 checklist](docs/hardware.md) · [Software results](docs/qualification.md) · [Previous versions](downloads/README.md) |
+| Verify or roll back | [Firmware checksum](downloads/v1.2.5/SHA256SUMS) · [FM-1 checklist](docs/hardware.md) · [Software results](docs/qualification.md) · [Previous versions](downloads/README.md) |
 
 ## City Designer
 
-[City Designer 1.2.3](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/MDMA-City-Designer-1.2.3.html) · [Live Visual 1.2.3](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/MDMA-Live-Visual-1.2.3.html) · [Live Visual guide](docs/live.md)
+[City Designer 1.2.5](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html) · [Live Visual 1.2.5](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-Live-Visual-1.2.5.html) · [Live Visual guide](docs/live.md)
 
 ## Advanced audio and accessibility
 

@@ -446,7 +446,7 @@ static void city_select(unsigned city, bool preserve_performance)
     groove_edits[active_city].lead=(uint8_t)lead_cutoff_position;
     const unsigned old = active_city;
     if (preserve_performance) {
-        groove_edits[city].bpm = groove_edits[old].bpm;
+        /* Tempo belongs to the destination even during a live handoff. */
         select_scene(city,groove_edits[old].scene);
         city_tonic[city] = city_tonic[old];
         city_major[city] = city_major[old];

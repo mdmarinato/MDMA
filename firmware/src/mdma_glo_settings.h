@@ -29,6 +29,7 @@ static void preferences_apply(const GlobalPreferences *p)
     palette_override=p->color;
     record_monitor=p->monitor;
     qa_source=p->clock;
+    /* Preserve these legacy values for downgrade; cities now own live tempo. */
     global_swing=p->swing;
     global_release=p->release;
     /* Reserved for downgrade compatibility; city records own the live modes. */

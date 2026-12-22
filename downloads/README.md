@@ -1,12 +1,13 @@
 # FM-1 downloads
 
-**[1.2.3 · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.3)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/mdma-1.2.3.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/SHA256SUMS) · [Physical test checklist](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/CHECKLIST-FM1.md)
+**[1.2.5 · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/mdma-1.2.5.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/SHA256SUMS) · [Physical test checklist](../docs/hardware.md)
 
 [Back up your cities](../docs/backup.md) · [Project compatibility](../docs/production.md#step-memory-and-migration)
 
 | Version | Firmware | Checksum | Notes |
 | --- | --- | --- | --- |
-| Latest · 1.2.3 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v1.2.3/mdma-1.2.3.fwsc) | [SHA-256](v1.2.3/SHA256SUMS) | [Release notes](v1.2.3/README.md) |
+| Latest · 1.2.5 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/mdma-1.2.5.fwsc) | [SHA-256](v1.2.5/SHA256SUMS) | [Release notes](v1.2.5/README.md) |
+| Archived · 1.2.3 | [Git mirror](https://raw.githubusercontent.com/mdmarinato/MDMA/37d4a5578caf488fc25040cebcd13eb5245817db/downloads/v1.2.3/mdma-1.2.3.fwsc) | [SHA-256](v1.2.3/SHA256SUMS) | [Original notes](v1.2.3/README.md) |
 | 1.2.0 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v1.2.0/mdma-1.2.0.fwsc) | [SHA-256](v1.2.0/SHA256SUMS) | [Release notes](v1.2.0/README.md) |
 | Previous · 1.0.0 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/mdma-1.0.0.fwsc) | [SHA-256](v1.0.0/SHA256SUMS) | [Release notes](v1.0.0/README.md) |
 | Previous beta · 0.9.9 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/mdma-0.9.9.fwsc) | [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v0.9.9/SHA256SUMS) | [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v0.9.9) |

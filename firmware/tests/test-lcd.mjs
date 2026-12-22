@@ -645,13 +645,54 @@ if(process.env.MDMA_BACKUP_DURING_PLAY_SMOKE){
   console.log('City backup review and cancel preserve playback; confirmation stops and verifies flash.');
   process.exit(0);
 }
+if(process.env.MDMA_OP11_MIX_SMOKE){
+  const lamps=()=>lights();
+  const on=id=>lamps()[id]>.04;
+  const heading=()=>area(8,4,124,16);
+  // Actual panel key IDs: OP11=39, Drum=24, Bass=27.
+  tap(24);
+  assert(on(24) && !on(27) && on(12));
+  tap(12);
+  assert(!on(24) && !on(27) && !on(12),'PLAY swapped partial transport instead of stopping');
+  tap(12);
+  assert(on(24) && on(27) && on(12));
+  tap(11);
+  tap(24);
+  assert(!on(24) && on(27),'SEQ black 5 did not mute only its lane');
+  tap(39);
+  assert(!on(39) && !on(12),'SEQ OP11 left the rhythm running');
+  tap(39);
+  assert(on(39) && on(12) && !on(24) && on(27),'OP11 did not restore mix without changing lane mutes');
+  tap(8);tap(12);tap(8);tap(8);
+  level(.4);
+  const mix=heading();capture('mix-baseline');
+  tap(3);level(.35);
+  const menu=heading();capture('mix-menu');
+  assert.notDeepEqual(menu,mix,'SEL did not open MIX.MENU');
+  for(let i=0;i<8;i++){
+    tap(1);
+    if(i<3 || i===7){
+      assert.notDeepEqual(heading(),menu,'Tool '+i+' failed to open');
+      capture('mix-tool-'+i);
+      tap(0);level(.35);
+    }
+    capture('mix-back-'+i);
+    assert.deepEqual(heading(),menu,'Tool '+i+' failed to return to MIX.MENU');
+    turn(0,1,.18);
+  }
+  tap(0);
+  assert.deepEqual(heading(),mix,'OCT- did not return to MIXER');
+  assert.equal(x.fm1_cpu1_fault(),0);
+  console.log('Physical panel key map in emulation: OP11, pair transport and all MIX.MENU return paths passed.');
+  process.exit(0);
+}
 const idleLeds=lights();
 assert(idleLeds.slice(0,14).every(n=>n>0),'Missing button backlight');
 assert(idleLeds[8]>.04 && idleLeds[15]>.04,'HOME and INTRO should be bright');
 assert(idleLeds[12]<.02 && idleLeds[13]<.02,'Unexpected PLAY or REC');
 tap(34);
 const soloLeds=lights();
-assert(soloLeds[12]>.04 && soloLeds[34]>.04,'PLAY must follow a single melodic layer');
+assert(soloLeds[12]<.02 && soloLeds[34]>.04,'PLAY should stay dark for a melodic layer alone');
 tap(34);assert(lights()[12]<.02,'PLAY remained bright after mute');
 tap(17);
 const sceneLeds=lights();
@@ -962,7 +1003,7 @@ tap(1);level(2.8);assert.notDeepEqual(box(43,193),noLearn,'MIDI learning prompt 
 tap(4);level(2.8);assert.deepEqual(box(43,193),noLearn,'Stale MIDI assignment');
 tap(8);tap(10);
 for(const direct of [false,true]){
-  if(direct)tap(39);
+  if(direct)tap(3);
   x.fm1_key(14,1);x.fm1_key(18,1);
   assert(level(.65)>.001,'LIST all-off silenced ARP or direct play');
   x.fm1_key(14,0);x.fm1_key(18,0);level(.35);
@@ -974,7 +1015,7 @@ tap(10);
 assert(level(.35)<.0001,'ARP activated a layer');
 x.fm1_key(14,1);x.fm1_key(18,1);
 assert(level(.55)>.001,'ARP did not play a held chord on entry');
-tap(39);level(2);
+tap(3);level(2);
 assert(level(.4)<.001,'Disabling ARP left a sounding note');
 x.fm1_key(14,0);x.fm1_key(18,0);level(.25);
 shortEdit();
@@ -1013,7 +1054,8 @@ for(const skin of ['prisma','classic']){
   x.fm1_key(5,1);level(.1);tap(24);x.fm1_key(5,0);level(.2);
   assert(level(.8)>.001,'Kick solo failed');
   tap(27);capture(skin+'-drums');
-  tap(39);tap(11);
+  for(const id of [29,31,34,36])tap(id); // restore the remaining muted drum lanes
+  tap(11);
   assert.deepEqual(area(8,3,128,19),header);
   tap(10);tap(22);capture(skin+'-manual-peak');tap(15);tap(10);
   tap(13);
@@ -1166,8 +1208,8 @@ for (const skin of ['prisma', 'classic']) {
   assert.notDeepEqual(box(45,50),playPrompt,'Hold GLO to open help');
   x.fm1_key(7,0);level(.35);
   assert.deepEqual(box(45,50),playPrompt,'Help changed page on release');
-  tap(39);shot('direct');
-  assert.notDeepEqual(box(45,50),playPrompt,'Last black key did not disable ARP');
+  tap(3);shot('direct');
+  assert.notDeepEqual(box(45,50),playPrompt,'SEL did not disable ARP');
   tap(10);tap(10);
   assert.deepEqual(box(45,50),playPrompt,'ARP did not reopen ready to play');
   tap(8);tap(8);tap(8);tap(13);
@@ -1186,6 +1228,20 @@ for(const skin of ['prisma','classic']){
   if(skin==='classic')changeSkin();
   detail();tap(13);
   for(const tool of ['Matrix','Contour','Tuning','Mutes','Scope']){
+    if(tool==='Scope'){
+      const title=area(8,4,124,16),meter=()=>Array.from(area(10,216,60,8)).join(',');
+      const strips=new Set();
+      const first=meter();
+      for(let i=0;i<8;i++){
+        strips.add(meter());
+        turn(0,1,.2);
+      }
+      assert.equal(strips.size,8,'Scope meters did not follow all eight strips');
+      assert.equal(meter(),first,'Scope did not wrap after Sample');
+      assert.deepEqual(area(8,4,124,16),title,'Meter selection changed Scope');
+      tap(13);
+      continue;
+    }
     const before=box(0,38),layer=area(74,24,43,12);
     assert(layer.some(Boolean),tool+' missing layer');
     tap(1);

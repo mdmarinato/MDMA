@@ -145,6 +145,31 @@ static void test_pattern_transfer(void)
     puts("SEQ transfers: six lanes, notes, rests, ties, auto, history and capacity passed");
 }
 
+static void test_city_downbeat_tempo(void)
+{
+    for(unsigned external=0;external<2;++external){
+        active_city=playing_city=0;
+        queued_city=1;
+        qa_source=qa_running=external;
+        qa_external_bpm=120;
+        qa_ticks=1;
+        ++qa_start_serial;
+        groove_edits[0].bpm=100;
+        groove_edits[1].bpm=150;
+        city_swing[0]=0;
+        city_swing[1]=20;
+        groove_enabled=GROOVE_DRUMS;
+        groove_step=groove_remaining=0;
+        groove_publish();
+        int32_t frame[2]={0};
+        groove_audio(frame,1,false);
+        assert(playing_city==1 && active_city==0);
+        const unsigned period=661500u/(external?120u:150u);
+        assert(groove_remaining==period+period/5-!external);
+        assert(groove_edits[0].bpm==100 && groove_edits[1].bpm==150);
+    }
+}
+
 int main(void){
     panel_defaults();groove_publish();
     page=PAGE_HOME;selected_layer=1;qa_ready_mask=63;
@@ -215,7 +240,7 @@ int main(void){
     groove_edits[active_city].bpm=(uint8_t)bpm;
     /* Interrupted tempo bends must not leak into SAVE or another strip. */
     for(unsigned manual=0;manual<2;manual++)for(unsigned save=0;save<2;save++){
-        page=PAGE_HOME;knob_bank=BANK_MIX;global_release=manual;
+        page=PAGE_HOME;knob_bank=BANK_MIX;tempo_manual[active_city]=manual;
         groove_edits[active_city].bpm=120;
         press(BTN_OCT_UP);fm1_ms+=1750;panel_buttons(0,0);
         assert(groove_edits[active_city].bpm==180);
@@ -224,7 +249,7 @@ int main(void){
         release(BTN_OCT_UP);
         assert(!tempo_direction && groove_edits[active_city].bpm==(manual?180:120));
     }
-    page=PAGE_HOME;global_release=0;groove_edits[active_city].bpm=(uint8_t)bpm;
+    page=PAGE_HOME;tempo_manual[active_city]=0;groove_edits[active_city].bpm=(uint8_t)bpm;
     /* Solo and mute are momentary on HOME, STAGE and MIX only. */
     selected_layer=1;
     for(unsigned p=0;p<3;++p){
@@ -342,8 +367,8 @@ int main(void){
     }
     knob_bank=BANK_MIX;
     page=PAGE_ADVANCED;advanced_row=ADV_CITY_TEMPO;advanced_detail=true;
-    enc[ENC_KNOB3]=50;panel_scan_knobs();assert(global_swing==40);
-    enc[ENC_KNOB3]=-50;panel_scan_knobs();assert(!global_swing);
+    enc[ENC_KNOB3]=50;panel_scan_knobs();assert(city_swing[active_city]==40);
+    enc[ENC_KNOB3]=-50;panel_scan_knobs();assert(!city_swing[active_city]);
     page=PAGE_HOME;advanced_detail=false;
 
     /* In SAVE, ALGORITHM changes the scope on the main row and selects the action on the POINT row. */
@@ -434,7 +459,7 @@ int main(void){
     page=PAGE_SEQ;seq_layer=0;
     groove_encode(saved);
     for(unsigned mask=0;mask<64;mask++){
-        if(drum_mutes)panel_key(25);
+        for(unsigned lane=0;lane<6;lane++)if(drum_mutes&(1u<<lane))panel_key(mute_keys[lane]);
         assert(!drum_mutes);
         memset(drum_pool,0,sizeof drum_pool);drum_live=0;
         for(unsigned lane=0;lane<6;lane++){
@@ -450,11 +475,12 @@ int main(void){
     panel_key(22);assert(drum_mutes==23);
     drum_hit(5,0,706,900);assert(drum_live);
     panel_key(22);drum_mute_tails();drum_sample_run(false);assert(!drum_live);
-    panel_key(25);assert(!drum_mutes);
-    panel_key(25);assert(drum_mutes==63);
-    panel_key(25);assert(!drum_mutes);
+    const unsigned muted_lanes=drum_mutes;
+    panel_set_layers(GROOVE_DRUMS);
+    panel_key(25);assert(mdma_session_muted && drum_mutes==muted_lanes && !qa_ready_mask);
+    panel_key(25);assert(!mdma_session_muted && drum_mutes==muted_lanes && qa_ready_mask==GROOVE_DRUMS);
     uint8_t after[GROOVE_RECORD];groove_encode(after);assert(!memcmp(saved,after,sizeof after));
-    puts("64 drum mute combinations, solo, restore all, delayed hit cancellation and unchanged save passed");
+    puts("64 drum mute combinations, solo, OP11 preserves lanes, delayed hit cancellation and unchanged save passed");
     /* Every page renders with the stubbed canvas. */
     for(page=PAGE_HOME;page<=PAGE_MIX;++page){panel_notice=0;panel_dirty=true;panel_render();}
     puts("panel: ARP, EDIT layer walk, solo/mute hold, knob feel, SAVE scope, SEQ step edit OK");
@@ -501,12 +527,17 @@ int main(void){
         groove_enabled=GROOVE_DRUMS;
         panel_turn_city(1);
         const unsigned next=queued_city;
-        assert(next<CITY_COUNT && next!=active_city);
+        const unsigned source=active_city;
+        assert(next<CITY_COUNT && next!=source);
+        groove_edits[source].bpm=108;
+        groove_edits[next].bpm=144;
         if(i)save_confirm=true;
         else global_confirmation=GLO_RESET+1;
         ++city_switch_serial;
         panel_city_poll();
         assert(active_city==next && queued_city==CITY_COUNT);
+        assert(groove_edits[source].bpm==108 && groove_edits[next].bpm==144);
+        assert((groove_command&255u)==144);
         assert(!save_confirm && !global_confirmation);
         panel_turn_city(1);
         enc[ENC_PRESETS]=-1;
@@ -516,4 +547,5 @@ int main(void){
     }
     puts("Queued cities leave no stale reviews or pending destination after immediate selection");
     test_pattern_transfer();
+    test_city_downbeat_tempo();
 }

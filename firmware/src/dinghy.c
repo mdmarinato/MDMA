@@ -684,7 +684,7 @@ static void app_main(void)
 #ifdef MDMA_PANEL_LCD
         fm1_led_key(BTN_OCT_DOWN, fm1_in.buttons & (1u<<BTN_OCT_DOWN));
         fm1_led_key(BTN_OCT_UP, fm1_in.buttons & (1u<<BTN_OCT_UP));
-        fm1_led_key(BTN_PLAY, groove_enabled || qa_running || sample_pattern.solo);
+        fm1_led_key(BTN_PLAY, (groove_enabled&(GROOVE_DRUMS|GROOVE_BASS))!=0);
         fm1_led_key(BTN_HOME, mix_page());
         fm1_led_key(BTN_FX, fx_held || (mix_page() && (knob_bank==BANK_FX || knob_bank==BANK_EQ || knob_bank==BANK_COLOR)) ||
                     (page==PAGE_ADVANCED && advanced_detail && (advanced_row==ADV_FX || advanced_row==ADV_EQ)));
@@ -705,9 +705,7 @@ static void app_main(void)
         static const uint8_t scene_keys[] = {1,3,5,8};
         static const uint8_t layer_keys[] = {10,13,15,17,20,22};
         const bool drum_page=(page==PAGE_SEQ && !seq_layer) || (page==PAGE_LAB && lab_tab==LAB_GROUPS);
-        fm1_led_key(KEY_LED(25), drum_page?!drum_mutes:qa_ready_mask ||
-            (!mdma_session_muted && (vocal_active || vocal_beat_on || creative_playing(creative_state()))));
-        if(page==PAGE_PERF && !arp_target)fm1_led_key(KEY_LED(25),arp_on);
+        fm1_led_key(KEY_LED(25), panel_all_layers_on());
         fm1_led_key(KEY_LED(scene_keys[panel_scene()]),1);
         for (unsigned i = 0; i < LAYER_COUNT; ++i)
             fm1_led_key(KEY_LED(layer_keys[i]), drum_page?!drum_muted(i):(qa_ready_mask >> layer_order[i]) & 1u);

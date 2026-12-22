@@ -33,10 +33,18 @@ static void lab_scope(uint16_t ink)
         cv_rect(22,y,206,6,PANEL_DIM);
         cv_rect(22,y,206*peak[c]/32768,6,peak[c]>=32767?layer_ink[0]:ink);
     }
+    /* Strip levels are taps already published by the mixer. The trace,
+     * spectrum and L/R meters stay on the combined bus. */
+    const unsigned l=list_layer(scope_strip);
+    const unsigned strip_peak=l<LAYER_COUNT?panel_pcm_peaks[l]:post_peak[l-LAYER_COUNT];
+    const char *label=l<LAYER_COUNT?layer_label[l]:l==LAYER_COUNT+POST_VOCAL?"VOCAL":"SAMPLE";
+    panel_text(10,223,1,list_ink(l),ALIGN_LEFT,label);
+    cv_rect(73,217,155,6,PANEL_DIM);
+    cv_rect(73,217,strip_peak>=32767?155:155*strip_peak/32768,6,list_ink(l));
     panel_text(12,232,1,PANEL_OFF,ALIGN_LEFT,"STEP");
     panel_text(71,232,1,PANEL_OFF,ALIGN_LEFT,"FULL MIX");
     lab_value(57,232,groove_enabled?(panel_drum_position&15u)+1:0,1,C_WHITE);
-    panel_text(228,232,1,ink,ALIGN_RIGHT,"86 HZ - 11.6 KHZ");
+    panel_text(228,232,1,ink,ALIGN_RIGHT,tool_return==PAGE_MIX_TOOLS?"OCT- BACK":"86 HZ - 11.6 KHZ");
 }
 
 static void lab_system(uint16_t ink)
@@ -178,20 +186,22 @@ static void live_draw(uint16_t ink)
         lab_value(227,64,audible_bar(groove_bar,position),2,C_WHITE);
     }else panel_text(227,64,1,PANEL_OFF,ALIGN_RIGHT,"STOPPED");
     bool full_scale=false;
-    for(unsigned i=0;i<LAYER_COUNT;i++){
-        const unsigned l=layer_order[i];
-        unsigned peak=panel_pcm_peaks[l];
+    for(unsigned i=0;i<LIST_COUNT;i++){
+        const unsigned l=list_layer(i);
+        const bool post=l>=LAYER_COUNT;
+        const unsigned peak=post?post_peak[l-LAYER_COUNT]:panel_pcm_peaks[l];
         if(peak>=32767)full_scale=true;
-        int y=78+19*i;
-        panel_text(12,y+9,1,C_WHITE,ALIGN_LEFT,layer_label[l]);
-        cv_rect(73,y,153,9,PANEL_ROW);
-        cv_rect(73,y,peak>=32767?153:(int)(peak*153/32768),9,peak>=32767?layer_ink[0]:layer_ink[l]);
+        const int y=75+15*i;
+        const char *label=!post?layer_label[l]:l==LAYER_COUNT+POST_VOCAL?"VOCAL":"SAMPLE";
+        panel_text(12,y+9,1,C_WHITE,ALIGN_LEFT,label);
+        cv_rect(73,y,153,8,PANEL_ROW);
+        cv_rect(73,y,peak>=32767?153:(int)(peak*153/32768),8,peak>=32767?layer_ink[0]:list_ink(l));
     }
     for(unsigned i=0;i<16;i++)
-        cv_rect(10+14*i,196,11,8,running && (position&15)==i?ink:PANEL_DIM);
+        cv_rect(10+14*i,199,11,8,running && (position&15)==i?ink:PANEL_DIM);
     if(peak_hold)panel_hint("MASTER LIMITER ACTIVE",layer_ink[0]);
     else if(full_scale)panel_hint("LAYER AT FULL SCALE",layer_ink[0]);
-    else panel_hint(tool_return==PAGE_MIX?"SEL BACK TO MIXER":"RECORD FOR NEXT TOOL",PANEL_OFF);
+    else panel_hint(tool_return==PAGE_MIX_TOOLS?"OCT- BACK TO MIX MENU":"RECORD FOR NEXT TOOL",PANEL_OFF);
 }
 
 static void panel_lab(void)
@@ -201,7 +211,7 @@ static void panel_lab(void)
     const uint16_t ink=lab_tab==LAB_STUDIO?display_palette->accent:layer_ink[session?LAYER_COUNT+editor_post-1:l];
     if(tool_menu){panel_tool_menu();return;}
     panel_header(lab_names[lab_tab],ink);
-    if(lab_uses_layer())panel_context(session?(editor_post==POST_SAMPLE+1?"SAMPLE":"VOCAL"):layer_label[l],ink);
+    if(lab_uses_layer() && lab_tab!=LAB_SCOPE)panel_context(session?(editor_post==POST_SAMPLE+1?"SAMPLE":"VOCAL"):layer_label[l],ink);
     if(lab_tab==LAB_STUDIO){panel_context("GLOBAL",PANEL_OFF);studio_draw(ink);return;}
     if(lab_tab==LAB_LIVE){live_draw(ink);return;}
     if(lab_tab==LAB_SCOPE){lab_scope(ink);return;}

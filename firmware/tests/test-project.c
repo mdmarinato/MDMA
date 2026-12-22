@@ -85,6 +85,8 @@ int main(void)
     for(unsigned i=0;i<CITY_COUNT;i++){
         if(i>=FACTORY_COUNT)city_recipe[i]=i-FACTORY_COUNT+1;
         panel_reset_city(i);
+        city_swing[i]=(uint8_t)(3+i*5);
+        tempo_manual[i]=(uint8_t)(i&1u);
     }
     city_count=CITY_COUNT;
     active_city=7;
@@ -97,6 +99,8 @@ int main(void)
     save_probe_boot();groove_autosave_boot();
     assert(autosave_suspended==AUTO_NEW_PROJECT && project_mode && live_expand);
     assert(active_city==7 && city_count==8 && !extra_steps());
+    for(unsigned i=0;i<CITY_COUNT;i++)
+        assert(city_swing[i]==3+i*5 && tempo_manual[i]==(i&1u));
     ++groove_edits[0].bpm;
     fm1_ms+=60000;groove_autosave();
     assert(!mdma_store_pending(&groove_store) && erases==initial);
@@ -120,6 +124,11 @@ int main(void)
     save_probe_boot();
     assert(active_city==7 && mod_mask==2 && studio[DUCK_DEPTH]==75 && extra_steps()==48);
     assert(project_encode(again) && !memcmp(wire,again,sizeof wire));
+    for(unsigned i=0;i<CITY_COUNT;i++)
+        assert(city_swing[i]==3+i*5 && tempo_manual[i]==(i&1u));
+    panel_reset_city(1);
+    assert(city_swing[1]==14 && !tempo_manual[1] && city_swing[0]==3);
+    assert(project_load(wire,sizeof wire,true) && city_swing[1]==8 && tempo_manual[1]);
     uint32_t fingerprint=autosave_fingerprint(again);
     uint8_t extended[GROOVE_RECORD];
     studio[PHRASE_MODE]=1;studio[PLUCK_REPLY]=87;
