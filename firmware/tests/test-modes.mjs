@@ -12,7 +12,7 @@ assert(dist && path,'Usage: node test-modes.mjs EMULATOR FIRMWARE.fwsc [SCREENSH
 const {jitImports}=await import(pathToFileURL(resolve(dist,'jit.js')));
 const binary=readFileSync(path);
 const wasm=await WebAssembly.compile(readFileSync(resolve(dist,'fm1_web.wasm')));
-const globalPages=['Bluetooth','Wi-Fi','Radio','USB audio','Dynamics','MIDI','Scenes','MIDI Monitor','Battery'];
+const globalPages=['Bluetooth','Wi-Fi','Radio','USB audio','Dynamics','Scenes','MIDI','MIDI Monitor','Battery','Factory Reset'];
 const cityPages=['Tempo','Sound','Mixer','EQ','FX','Sampler','Meters'];
 const pages=[...globalPages,...cityPages];
 const screens=new Set();
@@ -50,7 +50,8 @@ for (const [row,name] of pages.entries()) {
     assert.equal(city(),original,name+' ALGORITHM changed city in '+stage);
     x.fm1_enc(1,-1);advance(120);
     x.fm1_enc(6,1);advance(120);
-    assert.notEqual(city(),original,name+' city did not change in '+stage);
+    if(name==='Factory Reset' && stage==='detail')assert.equal(city(),original,'Reset review must lock PRESETS');
+    else assert.notEqual(city(),original,name+' city did not change in '+stage);
     x.fm1_enc(6,-1);advance(120);
     assert.equal(city(),original,name+' PRESETS failed to return in '+stage);
   }
@@ -108,7 +109,7 @@ for (const [row,name] of pages.entries()) {
   const confirmation=screen();
   tap(1);advance(500);
   assert.equal(cityStroke(), !cityTool, name+' detail strike does not match scope');
-  if(captures){
+  if(captures && name!=='Factory Reset'){
     const beforeHelp=screen();
     x.fm1_key(7,1);advance(620);capture("detail-help");
     assert.notEqual(screen(),beforeHelp,name+" did not open detail help");
