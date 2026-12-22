@@ -153,6 +153,7 @@ if(process.env.MDMA_SESSION_MOD_SMOKE){
   const cards=()=>area(8,210,223,26);
   turn(0,5);
   for(const strip of ['vocal','sample']){
+    level(.28);const resting=cards();
     for(const [name,key,encoder] of [['env',4,2],['lfo',5,3]]){
       tap(key);
       const neutral=cards();
@@ -162,9 +163,13 @@ if(process.env.MDMA_SESSION_MOD_SMOKE){
       turn(encoder,-32);
       assert.deepEqual(cards(),neutral,strip+' '+name+' failed to restore');
     }
+    tap(5);level(.28);
+    assert.deepEqual(cards(),resting,strip+' LFO did not return to previous bank');
+    tap(5);tap(4);tap(4);level(.28);
+    assert.deepEqual(cards(),resting,strip+' ENV did not return to previous bank');
     turn(0,1);
   }
-  console.log('Vocal and Sample ENV attack and LFO depth changed and restored.');
+  console.log('Vocal and Sample ENV/LFO values and both return paths restored.');
   process.exit(0);
 }
 function sessionBankTurn(detents){
