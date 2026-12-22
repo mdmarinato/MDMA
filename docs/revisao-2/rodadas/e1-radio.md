@@ -29,3 +29,5 @@ Cada `TITLE` autenticado inicia agora uma sessão HTTP limpa, inclusive para o m
 Cobertura na imagem posterior `0a38919da52f042d0a5e4d567155e97c16d7eb3000c35d78e470daa3c7cbe2e5`: Reteste de PLAY/six exato, sem alterações no rádio ou em USB. Ver [descoberta da ajuda GLO](e1-uso.md#descobrir-a-ajuda-glo).
 
 Cobertura na imagem combinada `f0557c4cf493a7baafff7b8059357ce6723df3bc78af39601a60ce33774e91d5`: PCM interno em PLAY/six e testes de host. Ver [fim da sessão USB MIDI](e1-midi.md#fim-da-sessão-usb-midi).
+
+Na branch de integração, a RC `54fce131170905c90286d061f292efaeebadce4c48da145bdf22cc814269ee4a` repetiu rotas independentes, testes de host e PCM local em software. Ver [registro da RC](../../rc/1.0.md); os casos físicos continuam separados.

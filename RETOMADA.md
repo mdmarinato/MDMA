@@ -6,7 +6,7 @@
 
 [Roteiro físico agrupado para a visita de bancada](docs/revisao-2/bancada-unica.md) · Não iniciar flash ou ensaios físicos automaticamente.
 
-**Decisão atual** — continuar em desenvolvimento. A imagem privada 0.9.9-rc2 passou na bancada de software descrita abaixo. Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.
+**Decisão atual** — qualificar a [imagem de integração 1.0.0-rc1](docs/rc/1.0.md), sem promovê-la a Stable. Os resultados históricos abaixo são das imagens indicadas. Faltam a experiência completa de primeiro uso e a validação física. A beta pública continua preservada. Não houve aprovação para flash, tag, merge ou publicação.
 
 ## Comece aqui
 
@@ -30,7 +30,7 @@
 
 ### Linha de base histórica de áudio e memória
 
-O [checkpoint E1-MIDI](docs/revisao-2/rodadas/e1-midi.md#fim-da-sessão-usb-midi) registra a imagem de desenvolvimento atual. A linha de base de tempos abaixo usa outra imagem e não substitui a medição da candidata.
+O [registro da 1.0 RC](docs/rc/1.0.md) identifica a imagem de desenvolvimento atual. O [checkpoint E1-MIDI](docs/revisao-2/rodadas/e1-midi.md#fim-da-sessão-usb-midi) identifica a imagem anterior. A linha de base de tempos abaixo usa outra imagem e não substitui a medição da candidata.
 
 Firmware `25415b9`, identidade `FM-1_63900001`. [Dados da rodada](docs/revisao-2/evidencias/25415b9.json) · [Guia de qualificação](docs/revisao-2/qualificacao.md). Este é um registro histórico. Refazer a comparação quando os bytes ou as condições mudarem.
 
@@ -68,7 +68,7 @@ Cada linha tem um critério de saída. O primeiro ID elegível por ambiente apar
 | E3-DECK | FM1 | ABERTO | E2-BT,E2-USB | fm1-labs | T06 OFF, extremos, centro, EQ e FX. Medir picos, duplicação, custo e retorno do áudio local. | - |
 | E4-LOCAL | HOST | ABERTO | E2-BT,E2-USB,E1-FISICO | fm1-labs | Recapturar SYNTH sem feedback, duplicação ou perda de A. Verificar RAM simultânea e T09 antes de integrar. | - |
 | E4-RETRO | HOST | ABERTO | E4-LOCAL | fm1-labs | T07 nos limites do anel. Se faltar reserva, manter histórico no host ou adiar com justificativa. | - |
-| E5-MIDI | HOST | ABERTO | - | fm1-labs | Prova isolada de um encoder e um WAV. T03 por mapeamento, sem alterar o som local inadvertidamente. | - |
+| E5-MIDI | HOST | PASSOU | - | fm1-labs | Prova isolada de detente e WAV: saída do deck B sem alterar o ganho local. T03 físico continua em E5-LINK. | docs/rc/1.0.md |
 | E5-LINK | FM1 | ABERTO | E3-DECK,E5-MIDI | fm1-labs | T03–T05 e T09 por cabo e plataforma. Negociar sessão, medir 100 eventos por condição e rejeitar comandos vencidos. | - |
 | E6-STUDIO | HOST | ABERTO | E5-LINK | fm1-labs | Player, cue, biblioteca, mídia ausente, gravação e looper em incrementos. Verificar reabertura e custo por pista. | - |
 | E7-CLOCK | HOST | PASSOU | - | fm1-labs | Validar analisador e política de perda de mestre sem alterar transporte por inferência. Documentar alternativa e teste com pulsos. | docs/revisao-2/rodadas/e7-clock.md |

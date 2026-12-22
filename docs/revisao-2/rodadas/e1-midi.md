@@ -26,3 +26,5 @@ Conclusões de software:
 - A detecção por frame congelado é uma aproximação: não distingue cabo removido de host adormecido. Se suspensão e retomada aparecem no mesmo poll, a opção conservadora descarta o EP1 pendente; ainda é preciso provar comportamento do primeiro pacote novo no aparelho. Ataques de disparo único já tocados podem ter cauda. Não foi testada no emulador a entrega de eventos do periférico USB.
 - Imagem combinada: 27/27 rápidos; GLOBAL, CITY BACKUP, SAVE/Vocal, CC123 e clock TRS passaram no emulador. PLAY/six, 60 e 100 MHz: 1.540.096 frames estéreo idênticos à base `5cc5f4078132c80e601619caed6e5b43d02898232fa65adc5686235c9633f828`.
 - Bancada física ainda pendente: desligar/reconectar USB com alimentação independente, verificar primeira nota explícita, STOP/CONTINUE, áudio USB em paralelo e no alternativo de áudio sem desligar o MIDI; perda de BLE e comportamento TRS sem Note Off seguem distintos.
+
+Na branch de integração, a RC `54fce131170905c90286d061f292efaeebadce4c48da145bdf22cc814269ee4a` repetiu fila USB no host, CC123 e clock TRS em software. Ver [registro da RC](../../rc/1.0.md); os casos físicos continuam separados.
