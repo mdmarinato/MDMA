@@ -25,7 +25,7 @@ Advanced uses the current Prisma, Classic or Fractal skin. The synth keeps runni
 | Tools | Layer Mix | Mixer, EQ, FX |
 | Tools | Capture and Meters | Sampler, Meters |
 
-Turn SELECT through SPARKS → VOCAL → SAMPLE → DRUMS in LIST, Mixer, EQ, FX and Meters. Layer selection follows the screen order. The clip belongs to the session. In Tempo, BPM Release and Swing apply globally.
+Turn SELECT through SPARKS → VOCAL → SAMPLE → DRUMS in LIST, Mixer, EQ, FX and Meters. Layer selection follows the screen order. The clip belongs to the session. In Tempo, BPM Release, City BPM and Swing each belong to the selected city.
 
 Start with MASTER low and host monitoring off. In TOOLS, Mixer, FX, EQ and Meters share one layer selection. Turn SELECT in any of them to change it. For example, LAYER BASS means the controls edit Bass. BASS + MIX means Meters shows the Bass peak alongside the stereo mix and limiting indicator. Turn **PRESETS** to change the city. ALGORITHM never acts as a second city selector; it changes a mode where one is exposed. In Meters, SELECT chooses the layer and PRESETS chooses the city. During playback, NEXT shows the queued destination until the next bar. Knobs 1–4 adjust the four rows from top to bottom. Dynamics settings remain global.
 
@@ -64,7 +64,7 @@ The earlier MASTER label indicated a shared setting. The default kick trigger ma
 
 ## Layer processing
 
-In Mixer, FX, EQ and Meters, SELECT steps through all eight strips. The FX page shows the scene. REC stores the current effects for this scene, AUTO indicates an override and ENV removes it. See [session routing and automation](creative-tools.md#mixing-all-eight-layers).
+In Layer Mixer, FX and EQ, SELECT or ALGORITHM steps through all eight strips without changing playback modes. In Meters, use SELECT. The FX page shows the scene. REC stores the current effects for this scene, AUTO indicates an override and ENV removes it. See [session routing and automation](creative-tools.md#mixing-all-eight-layers).
 
 ## Connecting external audio
 

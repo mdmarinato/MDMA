@@ -1228,6 +1228,20 @@ for(const skin of ['prisma','classic']){
   if(skin==='classic')changeSkin();
   detail();tap(13);
   for(const tool of ['Matrix','Contour','Tuning','Mutes','Scope']){
+    if(tool==='Scope'){
+      const title=area(8,4,124,16),meter=()=>Array.from(area(10,216,60,8)).join(',');
+      const strips=new Set();
+      const first=meter();
+      for(let i=0;i<8;i++){
+        strips.add(meter());
+        turn(0,1,.2);
+      }
+      assert.equal(strips.size,8,'Scope meters did not follow all eight strips');
+      assert.equal(meter(),first,'Scope did not wrap after Sample');
+      assert.deepEqual(area(8,4,124,16),title,'Meter selection changed Scope');
+      tap(13);
+      continue;
+    }
     const before=box(0,38),layer=area(74,24,43,12);
     assert(layer.some(Boolean),tool+' missing layer');
     tap(1);
