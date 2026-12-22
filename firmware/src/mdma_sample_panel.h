@@ -80,8 +80,8 @@ static void sample_play(void)
 static const char *sample_format_label(void)
 {
     if(creative_ready() && (bool)creative_bar()!=sample_capture_loop)
-        return sample_capture_loop?"<NEXT LOOP>":"<NEXT CHOP>";
-    return sample_capture_loop?"<LOOP>":"<CHOP>";
+        return sample_capture_loop?"NEXT LOOP":"NEXT CHOP";
+    return sample_capture_loop?"LOOP":"CHOP";
 }
 
 static void sample_choose_format(int32_t turn)

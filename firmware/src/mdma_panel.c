@@ -205,10 +205,20 @@ static void city_sound_turn(unsigned row,int32_t ticks)
     groove_publish();
     panel_show();
 }
+static bool contour_bank(unsigned bank)
+{
+    return bank==BANK_ENV || bank==BANK_LFO;
+}
+
 static void select_bank(unsigned bank)
 {
     if(bank!=knob_bank){
-        bank_return[bank]=knob_bank;
+        unsigned previous=knob_bank;
+        if(contour_bank(bank) && contour_bank(previous)){
+            previous=bank_return[previous];
+            if(contour_bank(previous) || previous>=BANK_COUNT)previous=BANK_MIX;
+        }
+        bank_return[bank]=previous;
         knob_bank=bank;
         knob_context=~0u;
     }
@@ -218,7 +228,9 @@ static void select_bank(unsigned bank)
 static void toggle_bank(unsigned bank)
 {
     if(knob_bank!=bank){select_bank(bank);return;}
-    knob_bank=bank_return[bank];knob_context=~0u;panel_show();
+    unsigned previous=bank_return[bank];
+    if(previous>=BANK_COUNT || (contour_bank(bank) && contour_bank(previous)))previous=BANK_MIX;
+    knob_bank=previous;knob_context=~0u;panel_show();
 }
 
 static unsigned panel_edit_count(unsigned layer)

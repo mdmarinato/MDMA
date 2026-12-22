@@ -1076,6 +1076,24 @@ static void test_capture_transport(void)
     page=PAGE_HOME;vocal_focus=false;
 }
 
+static void test_contour_return(void)
+{
+    page=PAGE_HOME;stage_enabled=false;mix_calibration=false;
+    for(unsigned voice=0;voice<3;voice++){
+        sample_focus=voice==1;vocal_focus=voice==2;
+        for(unsigned base=BANK_MIX;base<=BANK_EQ;base++){
+            knob_bank=base;
+            tap_key(BTN_ENV);assert(knob_bank==BANK_ENV);review();
+            tap_key(BTN_LFO);assert(knob_bank==BANK_LFO);review();
+            tap_key(BTN_LFO);assert(knob_bank==base);review();
+            tap_key(BTN_LFO);assert(knob_bank==BANK_LFO);
+            tap_key(BTN_ENV);assert(knob_bank==BANK_ENV);
+            tap_key(BTN_ENV);assert(knob_bank==base);
+        }
+    }
+    sample_focus=vocal_focus=false;
+}
+
 static void test_session_modulation(void)
 {
     page=PAGE_HOME;stage_enabled=false;mix_calibration=false;
@@ -1195,6 +1213,7 @@ int main(void)
     test_capture_transport();
     test_session_navigation();
     test_session_modulation();
+    test_contour_return();
     all_city_reset_factory_skin();
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;

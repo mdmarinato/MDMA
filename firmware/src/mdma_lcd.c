@@ -591,7 +591,7 @@ static void panel_home(void)
     if(vocal_typing){vocal_keyboard();return;}
     const unsigned scene=panel_scene();
     panel_header(scene_names[scene],layer_ink[0]);
-    panel_play_context(vocal_list()?vocal_modes[vocal_mode]:sample_list()?
+    panel_play_context(vocal_list()?"":sample_list()?
         (creative_state()==CREATIVE_CAPTURE?"CAPTURE":"NEXT TAKE"):take_active?(take_steps?"RECORDING":"PLAY KEYS"):
         sound_bank()?"EDIT + FX":knob_bank==BANK_ENV?"EDIT+ENV":knob_bank==BANK_LFO?"ALGORITHM":"");
     shown_sample=creative_state();shown_sample_waiting=creative_bar_waiting();
@@ -618,7 +618,7 @@ static void panel_home(void)
             on=sample?creative_playing(shown_sample):shown_vocal;
             state=sample && shown_sample==CREATIVE_CAPTURE?(shown_sample_waiting?"WAIT":"REC"):
                 sample && !shown_sample_ready?"EMPTY":mdma_session_muted?"MUTE":on && !muted?"ON":"OFF";
-            static const char *const vocal_list_modes[]={"<PUNCH>","<LOOP>","<BEAT>"};
+            static const char *const vocal_list_modes[]={"PUNCH","LOOP","BEAT"};
             mode=sample?sample_format_label():vocal_list_modes[vocal_mode];
         }
         const uint16_t accent=list_ink(layer), ink=on && !muted?C_WHITE:PANEL_OFF;
