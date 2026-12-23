@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {createWindowMetrics} from './audio-window-metrics.mjs';
 const [dist,fw,mhz='100']=process.argv.slice(2);
 const mode=process.argv[5]??'dry';
 if(!dist || !fw || !['60','100'].includes(mhz) || !['dry','eq','roll','stress','lab','studio','city'].includes(mode))
@@ -13,11 +14,14 @@ x=(await WebAssembly.instantiate(fs.readFileSync(resolve(dist,'fm1_web.wasm')),{
 const bytes=fs.readFileSync(fw),ptr=x.fm1_alloc(bytes.length);new Uint8Array(x.memory.buffer,ptr,bytes.length).set(bytes);
 // This setting is sampled when the emulator boots the next SoC.
 const lcdTimed=process.env.MDMA_LCD_TIMED==='1';
+// Diagnostic writes reset the exported high-water mark after each observed block.
+// Leave disabled for baseline PCM/timing comparisons and LAB display checks.
+const blockTiming=process.env.MDMA_BLOCK_TIMING==='1';
 x.fm1_lcd_timed(Number(lcdTimed));
 if(x.fm1_boot_fwsc(ptr,bytes.length,0,0,+mhz))throw Error('boot');
 x.fm1_jit(1,16);x.fm1_ahead(1024);
 const budgetUs=256*544/24;
-console.log({mhz,mode,lcdTimed,firmware:sha256(bytes),wasm:sha256(fs.readFileSync(resolve(dist,'fm1_web.wasm'))),
+console.log({mhz,mode,lcdTimed,blockTiming,firmware:sha256(bytes),wasm:sha256(fs.readFileSync(resolve(dist,'fm1_web.wasm'))),
   jit:sha256(fs.readFileSync(resolve(dist,'jit.js')))});
 let previousLate=0;
 function measure(label,seconds){
@@ -29,9 +33,12 @@ function measure(label,seconds){
   // LAB may clear its display counter while the measurement is in progress.
   const goal=mhz==='60'?25:45;
   let peakTicks=0,peakAt=null,firstBelowGoal=null;
-  render(seconds,()=>{
+  const diagnostic=blockTiming?createWindowMetrics(before):null;
+  render(seconds,(l,r)=>{
     if(mem.buffer!==x.memory.buffer)mem=Buffer.from(x.memory.buffer);
     const ticks=mem.readUInt32LE(found+8);
+    const block=mem.readUInt32LE(found+12);
+    if(diagnostic && diagnostic.observe(block,ticks,l,r))mem.writeUInt32LE(0,found+8);
     if(ticks<=peakTicks)return;
     peakTicks=ticks;
     peakAt=(mem.readUInt32LE(found+12)-before)>>>0;
@@ -44,6 +51,7 @@ function measure(label,seconds){
   const maxUs=peakTicks/24;
   const marginPercent=Number(((1-maxUs/budgetUs)*100).toFixed(2));
   console.log('TIMING '+JSON.stringify({label,budgetUs,maxUs,marginPercent,blocks,editing,overruns,peakAt,goal,firstBelowGoal}));
+  if(diagnostic)console.log('BLOCK_TIMING '+JSON.stringify({label,...diagnostic.finish(blocks)}));
   if(editing || overruns || blocks<seconds*170)process.exitCode=1;
 }
 function render(sec,measure=null){
@@ -52,10 +60,10 @@ function render(sec,measure=null){
     const n=x.fm1_render(128,50000000);
     if(x.fm1_halted())throw Error('halted');
     if(!measure)continue;
-    measure();
     if(n!==128)throw Error('short measured block at frame '+i);
     const l=new Float32Array(x.memory.buffer,x.fm1_out_l(),n);
     const r=new Float32Array(x.memory.buffer,x.fm1_out_r(),n);
+    measure(l,r);
     for(let j=0;j<n;j++){
       left+=l[j]*l[j];
       right+=r[j]*r[j];
