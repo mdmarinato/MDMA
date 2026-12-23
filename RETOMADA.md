@@ -2,6 +2,18 @@
 
 [Pacote e verificação](downloads/v1.2.5/README.md) · [Manifesto](firmware/release.sha256). OP11/PLAY, MIX.MENU, SCOPE, seleção por ALGORITHM e tempo por cidade. A autorização de publicar não substitui um teste físico. A 1.2.5 é a versão Latest. A Release 1.2.3 foi retirada; a tag e o [arquivo histórico](downloads/v1.2.3/README.md) permanecem.
 
+## Checkpoint de qualificação P1–P5 · PR #56
+
+Branch `work/mdma-p1-p5-qualification`, [PR draft #56](https://github.com/mdmarinato/MDMA/pull/56), base `eb71b650ad5ac9f5efb8e811555faa2b0712302b`. Latest e manifesto continuam 1.2.5; não há publicação, merge, flash ou teste físico autorizado por este checkpoint.
+
+- P1: evidências ELF/MAP/disassembly, FWSC, memory e proveniência em `build/symbols/<fw-sha>/<evidence-sha>/`; build de 1.2.5 bit-exato ao SHA oficial, app 515.616/581.564 B, RAM code/Loop 23.856/24.576 B, data+BSS 96.584/98.304 B, pool 298.436/344.064 B. Não são medidas de pilha dinâmica. Host local passou com LeakSanitizer indisponível sob ptrace (somente detecção de vazamento desativada, ASan/UBSan ativos); CI normal obrigatório.
+- P2: [baseline e limites](docs/rc/qualification-baseline.md). Emulador 1.2.5/LCD temporizado: 24/24, 63.422 blocos, zero late, margens mínimas 16,56%/38,57% (60/100 MHz). Stress diagnóstico: 6.891 callbacks exatos por clock, zero late; Vocal LFO separado. A prova de oito strips simultaneamente audíveis e rotas externas não foi feita.
+- P3: [MIDI](docs/rc/qualification-midi.md). A contraprova USB loss/FB falhava na fase 1 (esperado passo 2, observado 3); patch mínimo mantém `qa_clock_count`, limpa janela BPM. FA e troca de mestre permanecem reset. Seis fases reproduzidas, dez testes vizinhos e `make rc-host` aprovados. Candidata exclusivamente local para comparação, SHA `a557c2cb3f87cb4fa56fb4bde466c52ad00fb06c7c493459249360724ed20c6c`, dois builds byte a byte, mesmas 4 regiões e tamanho que baseline; PCM PLAY/seis lanes idêntico em 1.540.096 frames estéreo a 60/100 MHz. Emulador completo da candidata, 24/24, 63.422 blocos, zero late e mesmas margens mínimas 16,56%/38,57%. Não usar a candidata como release.
+- P4: [CITY/encoder/SAVE](docs/rc/qualification-city-storage.md). 4/4 runner, 336 casos encoder e 56 pausas caracterizadas, ownership de notas, mudança de cidade/swing, preflight MGR6/MGR7 e flash simulado preservados; 8/8 quick. Nenhuma alteração de detector ou formato.
+- P5: [experimento FFT](docs/rc/scope-fft-experiment.md) somente host O2/UBSan, 4.883 bins vs DFT, erro absoluto máximo 8,47e-9, 33/228 barras diferentes (delta máximo 16). Não adotado como substituição. Goertzel original intacto (blob `e7416c921465349dc2e4a5bac77b20415a120793`), nenhum ganho físico ou de RAM alegado.
+
+Próxima etapa: verificar os checks do head exato da PR, conservar backup CITY/takes, executar T08/T09/T10 e o roteiro DJ em equipamento autorizado. Sem hardware, manter todos os gates físicos abertos. Não modificar sonoridade, timing, memória, formatos ou integração existente sem contraprova.
+
 ## Histórico · publicação original da MDMA 1.2.3
 
 O operador confirmou a publicação à época. [Pacote arquivado](downloads/v1.2.3/README.md) · [Manifesto histórico](downloads/v1.2.3/SHA256SUMS). Sem relatório individual de bancada.

@@ -6,7 +6,7 @@ The released MDMA 1.2.5 image remains unchanged. This qualification branch chang
 
 With the pinned Dinghy checkout (see prepare-dinghy.sh), run the test-midi.c host suite as in run-all.sh. On the old source with the new test, the assertion failed: USB Continue phase 1, resumed pulse 1, expected 2, got 3. On the patched source, six substep phases match Stop/Continue, including repeated disconnect, rival MIDI ports, clocks while stopped and explicit Start. The advanced panel test verifies clock-source reset USB/TRS/internal/USB and retained layer mask. The ten adjacent quick suites and rc-host passed.
 
-A local diagnostic candidate with a distinct RC identifier was compiled using the pinned toolchain and SDK, with no manifest or release changes. Its SHA-256 was a557c2cb3f87cb4fa56fb4bde466c52ad00fb06c7c493459249360724ed20c6c. Static application, RAM code/loop, data/BSS and pool were identical in allocated byte counts to the 1.2.5 baseline. With the same emulator, exact PCM for PLAY and six active synth lanes matched the public image in 363,520 + 406,528 stereo frames at each of 60 and 100 MHz. This does not establish all routes, physical jitter or actual DAC output.
+A local diagnostic candidate with a distinct RC identifier was compiled using the pinned toolchain and SDK, with no manifest or release changes. Its SHA-256 was a557c2cb3f87cb4fa56fb4bde466c52ad00fb06c7c493459249360724ed20c6c. Static application, RAM code/loop, data/BSS and pool were identical in allocated byte counts to the 1.2.5 baseline. With the same emulator, exact PCM for PLAY and six active synth lanes matched the public image in 363,520 + 406,528 stereo frames at each of 60 and 100 MHz. The complete timed-LCD candidate bench also passed 24/24, 63,422 timed blocks, zero late blocks and unchanged minimum margins of 16.56% / 38.57%. A second independent build with the added qualification tests and documentation reproduced the same candidate SHA byte for byte. This does not establish all routes, physical jitter or actual DAC output.
 
 ## Physical qualification — NOT RUN
 
@@ -21,4 +21,3 @@ Back up CITY data; keep master low, monitoring/loopback off, use independent pow
 - LIVE A/B isolation, 30 min initially, with distinct sources and 100 control events per condition. Report p50/p95/max control and audio timing separately, clipping, hangs, recovery and preserved internal Deck A. A slave may stop on master loss by design.
 
 No physical FM-1, external MIDI device, RF test or MDJ/Android target was available. The bench is a plan, not a result; do not publish a new release based on it.
-

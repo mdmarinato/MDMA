@@ -73,6 +73,9 @@ for mode in alien offset sync band linear; do node "$package/tests/lead-referenc
 run_sanitized eq
 # Exercise the pinned HAL and cross-contract fixtures without a device.
 python3 -B "$package/tests/stage4-regressions.py" --dinghy "$PWD"
+# Host numerical evidence only; no hardware FFT or production change.
+cc -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -std=c11 -Wall -Wextra -Werror -Wno-unused-function "$package/tests/scope-fft-bench.c" -lm -o "$tmp/scope-fft-bench"
+"$tmp/scope-fft-bench"
 if [ "$#" -gt 0 ]; then
   manifest="$package/release.sha256"
   if [ -f "$package/candidate.sha256" ]; then manifest="$package/candidate.sha256"; fi
