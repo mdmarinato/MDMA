@@ -73,6 +73,38 @@ def check_backup_sources(page, folder):
     assert page.evaluate("Array.from(bytes)") == before
 
 
+def check_library_selection(page):
+    # A redraw must not silently change what the Load button would restore.
+    control = page.locator("#controls input").first
+    initial = control.input_value()
+    page.fill("#presetName", "Alpha")
+    page.click("#store")
+    control.press("ArrowRight" if int(initial) < 20 else "ArrowLeft")
+    stored = control.input_value()
+    assert stored != initial
+    page.fill("#presetName", "Zeta")
+    page.click("#store")
+    assert page.locator("#library option:checked").inner_text() == "Zeta"
+    page.locator("#bpm").press("ArrowUp")
+    page.locator("#bpm").press("Tab")
+    assert page.locator("#library option:checked").inner_text() == "Zeta"
+    control.press("ArrowLeft" if int(stored) > -20 else "ArrowRight")
+    assert control.input_value() != stored
+    page.click("#recall")
+    assert control.input_value() == stored
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#forget")
+    assert page.locator("#library option:checked").inner_text() == "Alpha"
+    page.select_option("#scope", index=1)
+    assert page.is_disabled("#recall")
+    page.select_option("#scope", index=0)
+    assert page.locator("#library option:checked").inner_text() == "Alpha"
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#forget")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#fresh")
+
+
 def check_patterns(page):
     page.click('#tabs [value="1"]')
     for i, note in enumerate(("56", "-2", "-1")):
@@ -189,6 +221,7 @@ def check(engine, folder):
     page.context.set_offline(True)
     assert page.is_hidden("#upgrade") and "64 shared" in page.inner_text("#summary")
     check_backup_sources(page, folder)
+    check_library_selection(page)
     check_patterns(page)
     page.click("#add")
     assert "bytes" in page.inner_text("#capacity")

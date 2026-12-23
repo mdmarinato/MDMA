@@ -827,8 +827,10 @@ const prefixLocal='mdma.city.v1/';
 const storageKey=()=>prefixLocal+(el('scope').selectedIndex?'set':layers[layer])+'/';
 function library(){
   try{
-    const keys=Object.keys(localStorage).filter(k=>k.startsWith(storageKey())).sort();
-    el('library').replaceChildren(...keys.map(k=>new Option(k.slice(storageKey().length),k)));
+    const select=el('library'),selected=select.value,keyPrefix=storageKey();
+    const keys=Object.keys(localStorage).filter(k=>k.startsWith(keyPrefix)).sort();
+    select.replaceChildren(...keys.map(k=>new Option(k.slice(keyPrefix.length),k)));
+    if(keys.includes(selected))select.value=selected;
     el('recall').disabled=el('forget').disabled=!keys.length;
   }catch(e){el('store').disabled=el('recall').disabled=el('forget').disabled=true}
 }
