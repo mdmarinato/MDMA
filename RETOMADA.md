@@ -1,10 +1,16 @@
-# MDMA · 1.2.5 · PR #48
+# MDMA 1.2.6 release checkpoint
 
-[Pacote e verificação](downloads/v1.2.5/README.md) · [Manifesto](firmware/release.sha256). OP11/PLAY, MIX.MENU, SCOPE, seleção por ALGORITHM e tempo por cidade. A autorização de publicar não substitui um teste físico. A 1.2.5 é a versão Latest. A Release 1.2.3 foi retirada; a tag e o [arquivo histórico](downloads/v1.2.3/README.md) permanecem.
+[Numbered package](downloads/v1.2.6/README.md) · [Verification and scope](docs/qualification.md) · [Previous stable and rollback](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5)
+
+The numbered firmware was rebuilt independently and has SHA-256 `c96a164cd360eb19b53cb43998e5af27575e5e74f105bde906297d3773635051`. The earlier physical smoke report applies to 1.2.6-rc1, not this image. Do not infer physical results from the software checks or change a tagged package to correct documentation.
+
+# Historic release MDMA 1.2.5 · PR #48
+
+[Pacote e verificação](downloads/v1.2.5/README.md) · [Manifesto](firmware/release.sha256). OP11/PLAY, MIX.MENU, SCOPE, seleção por ALGORITHM e tempo por cidade. A autorização de publicar não substitui um teste físico. Naquele lançamento, a 1.2.5 foi marcada Latest. A Release 1.2.3 foi retirada; a tag e o [arquivo histórico](downloads/v1.2.3/README.md) permanecem.
 
 ## 1.2.6-rc1 prerelease checkpoint
 
-The [1.2.6-rc1 prerelease](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6-rc1) packages the diagnostic image from the qualification report below. It is pinned to `0d249dd9ae80e9fd5c25944a8b46ae5d026fc1ec`. The downloaded FWSC was checked against the published `SHA256SUMS`: `a557c2cb3f87cb4fa56fb4bde466c52ad00fb06c7c493459249360724ed20c6c`. The earlier local-only status in the report predates this explicitly authorized prerelease. [1.2.5 remains Latest](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5), and PR #56 remains draft and unmerged.
+The [1.2.6-rc1 prerelease](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6-rc1) packages the diagnostic image from the qualification report below. It is pinned to `0d249dd9ae80e9fd5c25944a8b46ae5d026fc1ec`. The downloaded FWSC was checked against the published `SHA256SUMS`: `a557c2cb3f87cb4fa56fb4bde466c52ad00fb06c7c493459249360724ed20c6c`. The earlier local-only status in the report predates this explicitly authorized prerelease. [1.2.5 was Latest when RC1 shipped](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5), and PR #56 remains draft and unmerged.
 
 The [one-visit bench plan](docs/revisao-2/bancada-unica.md) is still pending. In addition to the existing six-lane load test, verify each synth, Vocal and Sample strip independently and then all eight together. Capture actual FM-1 audio in Live Visual, including a recognizable start marker and disconnect behavior. A synthetic browser test or emulator recording is not device evidence. This checkpoint does not authorize an installation.
 

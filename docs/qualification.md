@@ -1,4 +1,16 @@
-# Software checks · MDMA 1.2.5
+# Software checks · MDMA 1.2.6
+
+[1.2.6 package and verification](../downloads/v1.2.6/README.md) · [Device checklist](hardware.md) · [Single-visit bench plan](revisao-2/bancada-unica.md).
+
+`mdma-1.2.6.fwsc` · SHA-256 `c96a164cd360eb19b53cb43998e5af27575e5e74f105bde906297d3773635051`
+
+The 612,252-byte package was rebuilt byte-for-byte. The timed-LCD emulator suite passed 24/24 with zero late blocks across 63,422 timed blocks. Minimum headroom was 16.56% at 60 MHz and 38.57% at 100 MHz. The dedicated panel checks passed, including clock-loss recovery and backing up during playback. The PLAY and six-synth-lane comparison against 1.2.6-rc1 matched all 1,540,096 stereo frames across the two clocks. These results apply to the pinned emulator and those workloads, not the physical DAC, eight-layer load or external routes.
+
+The operator reported successful smoke testing on a physical FM-1 with 1.2.6-rc1; a case-by-case hardware log was not supplied. No new physical result for the numbered package is claimed.
+
+[USB MIDI qualification](rc/qualification-midi.md) · [City and storage qualification](rc/qualification-city-storage.md) · [Stability baseline](rc/qualification-baseline.md) · [Host-only FFT experiment](rc/scope-fft-experiment.md).
+
+## Earlier software checks · MDMA 1.2.5
 
 [1.2.5 firmware and verification](../downloads/v1.2.5/README.md) · [Device checklist](hardware.md).
 

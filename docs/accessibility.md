@@ -4,7 +4,7 @@
 
 The feature baseline is historical. The current firmware download is separate below; physical validation remains open.
 
-Use the [stable MDMA 1.2.5 release](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) and a USB data cable. The [FM-1 Reader](https://charlesvestal.github.io/fm1-reader/) runs in desktop Chrome or Edge and uses Web MIDI with System Exclusive access. For the recorder, use [Live Visual](live.md) matching your firmware.
+Use the [stable MDMA 1.2.6 release](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) and a USB data cable. The [FM-1 Reader](https://charlesvestal.github.io/fm1-reader/) runs in desktop Chrome or Edge and uses Web MIDI with System Exclusive access. For the recorder, use [Live Visual](live.md) matching your firmware.
 
 [Android Big Screen](https://github.com/pfkellogg/fm1-big-screen-android) uses Big Screen v2. [FM1Mirror on iOS](https://github.com/davidpryan/FM1Mirror) requests the fm1-base display protocol. Connect one viewer at a time by USB MIDI. The mirror is read-only. Private wireless pages are hidden. The screen saver waits while Reader or a mirror is active. Host tests decoded the picture with the clients' Java and Swift code. Cables, phones and physical performance need validation.
 
