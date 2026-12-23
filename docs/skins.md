@@ -1,6 +1,6 @@
 # Prisma, Classic and Fractal
 
-[MDMA 1.2.5](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html) · [Verification](qualification.md)
+[MDMA 1.2.6](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html) · [Verification](qualification.md)
 
 Change skins only in **GLO → Skin** with ALGORITHM (or OCT− / OCT+). Holding REC in LIST does not change the skin. The selection is shared by all cities and saves when idle. The three skins share one instrument, transport, signal path and project format. Hold GLO for the current controls.
 

@@ -18,7 +18,7 @@ def check_buffers(addresses, sizes, sections):
     }
     ranges = []
     for name, (section, size) in layout.items():
-        if sections.get(name) != section or sizes.get(name) != size:
+        if name not in addresses or sections.get(name) != section or sizes.get(name) != size:
             raise ValueError(f"Expected {name} in {section} with {size} bytes")
         start = addresses[name]
         ranges.append((start, start + size, name))
@@ -39,6 +39,21 @@ def melody_flash(sizes, sections):
     return {"rows": len(rows), "rows_bytes": 16 * len(rows), "pointer_table_bytes": pointers}
 
 
+def check_native_symbols(addresses, sizes):
+    # Catch a host-only stub or a discarded radio interrupt handler before
+    # promoting the package. Both mixers must be reachable in this same ELF.
+    required = {"isr_bti_bt", "isr_bti_slot", "mdma_bt_mix", "mdma_network_mix", "hub_open", "hub_input", "mdma_network_idle", "mdma_radio_power_ready"}
+    if not required.issubset(addresses):
+        raise ValueError(f"Missing native radio symbols: {sorted(required - addresses.keys())}")
+    for name in ("wifi_rxb", "wifi_txb", "mdma_usb_dma"):
+        if name not in addresses or name not in sizes:
+            raise ValueError(f"Missing DMA symbol: {name}")
+        if not (0x01C08000 <= addresses[name] < addresses[name] + sizes[name] <= 0x01C20000):
+            raise ValueError(f"{name} is outside low SRAM")
+    if {"mdma_request", "router_image", "wifi_image"}.intersection(addresses):
+        raise ValueError("Found a legacy application switch or embedded executable")
+
+
 def measure(compiler, build):
     table = subprocess.check_output(
         [compiler / "common/bin/objdump", "-t", build / "dinghy.elf"], text=True)
@@ -52,16 +67,7 @@ def measure(compiler, build):
 
     check_buffers(addresses, sizes, sections)
     melody = melody_flash(sizes, sections)
-    # Catch a host-only stub or a discarded radio interrupt handler before
-    # promoting the package. Both mixers must be reachable in this same ELF.
-    required = {"isr_bti_bt", "isr_bti_slot", "mdma_bt_mix", "mdma_network_mix", "hub_open", "hub_input", "mdma_network_idle", "mdma_radio_power_ready"}
-    if not required.issubset(addresses):
-        raise ValueError(f"Missing native radio symbols: {sorted(required - addresses.keys())}")
-    for name in ("wifi_rxb", "wifi_txb", "mdma_usb_dma"):
-        if not (0x01C08000 <= addresses[name] < addresses[name] + sizes[name] <= 0x01C20000):
-            raise ValueError(f"{name} is outside low SRAM")
-    if {"mdma_request", "router_image", "wifi_image"}.intersection(addresses):
-        raise ValueError("Found a legacy application switch or embedded executable")
+    check_native_symbols(addresses, sizes)
 
     def span(end, start):
         return addresses["_" + end] - addresses["_" + start]

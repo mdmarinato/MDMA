@@ -1427,6 +1427,32 @@ static void test_mix_menu_back_and_meters(void)
     puts("All MIX.MENU entries, OCT- back, focus and eight SCOPE/LEVELS meters passed");
 }
 
+
+/* A new master is deliberately a reset, unlike resuming the same USB
+ * transport after a session boundary. Internal clock reapplies the mask. */
+static void test_clock_switch_resets_phase(void)
+{
+    panel_defaults();
+    qa_source=1;qa_running=1;
+    panel_set_layers(GROOVE_DRUMS);
+    qa_ticks=9;qa_clock_count=51;qa_beat_count=3;qa_clock_seen=true;
+    unsigned serial=qa_start_serial;
+    panel_clock(1);
+    assert(qa_source==2 && !qa_running && !groove_enabled &&
+           !qa_ticks && !qa_clock_count && !qa_beat_count && !qa_clock_seen);
+    assert(qa_start_serial==serial+1 && qa_ready_mask==GROOVE_DRUMS);
+    qa_running=1;qa_ticks=4;qa_clock_count=20;qa_beat_count=20;qa_clock_seen=true;
+    panel_clock(1);
+    assert(!qa_source && !qa_running && groove_enabled==GROOVE_DRUMS &&
+           !qa_ticks && !qa_clock_count && !qa_beat_count && !qa_clock_seen);
+    assert(qa_start_serial==serial+2 && qa_ready_mask==GROOVE_DRUMS);
+    panel_clock(1);
+    assert(qa_source==1 && !qa_running && !groove_enabled &&
+           !qa_ticks && !qa_clock_count && !qa_beat_count && !qa_clock_seen);
+    assert(qa_start_serial==serial+3);
+    puts("Master change USB/TRS/internal/USB: position resets and layer mask preserved");
+}
+
 int main(void)
 {
     panel_defaults();groove_publish();
@@ -1467,6 +1493,7 @@ int main(void)
     all_city_reset_factory_skin();
     test_global_op11();
     test_mix_menu_back_and_meters();
+    test_clock_switch_resets_phase();
     printf("%u panel and help frames, %u text collisions or out-of-bounds runs\n",frames,errors);
     return errors!=0;
 }

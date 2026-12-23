@@ -1,5 +1,13 @@
 # Release history
 
+## 1.2.6 · MIDI recovery, backup feedback and companion tools
+
+- USB MIDI: preserve transport substeps through session loss for an explicit Continue. Start and a change of clock source still reset; incoming clocks alone do not restart playback.
+- FM Reader: CREATE and REPLACE CITY BACKUP state that Sample and Vocal are not saved. In Tempo, announce only the adjusted K1–K3 control and value; WHERE still reads the full panel.
+- City Designer keeps the selected preset during redraw and does not switch to another MIDI route after disconnect.
+- Live Visual ends the current take cleanly if MIDI disappears immediately after recording starts.
+- Build evidence binds linked symbols and memory reports to the firmware digest. New host and emulator fixtures cover timing, encoder, city and storage contracts. The FFT experiment remains host-only; production retains Goertzel.
+
 ## 1.2.5 · Transport, mixer and tempo by city
 
 - OP11 toggles the mix from LIST, SEQ and ARP without overwriting drum lane mutes. PLAY/STOP controls Drums and Bass as a pair. Vocal and Sample display ON/OFF in LIST.

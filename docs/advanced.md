@@ -1,6 +1,6 @@
 # Advanced inside the instrument
 
-[MDMA 1.2.5](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html) · [Verification](qualification.md)
+[MDMA 1.2.6](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html) · [Verification](qualification.md)
 
 The current firmware's built-in Hub may still link to older companion assets whose Releases have been removed. If a Hub download is unavailable, use the matching tools and checksums in [installation and recovery](install.md#verify-city-designer).
 
@@ -54,7 +54,7 @@ The earlier MASTER label indicated a shared setting. The default kick trigger ma
 
 | Section | Controls and scope |
 | --- | --- |
-| Tempo | KNOB1 changes city BPM. KNOB2 sets BPM Release and KNOB3 sets Swing across cities. |
+| Tempo | KNOB1 switches BPM Release between AUTO and MANUAL. KNOB2 sets City BPM (60–240) and KNOB3 sets Swing (0–40%). Each setting belongs to the current city. |
 | Sound | SELECT chooses Bass Mode or Lead Mode. ALGORITHM switches HOLD / ALIEN for this city. Choose Layer Edit and press OCT+ for the instrument editor. EDIT returns to Sound. |
 | Mixer | Volume, pan, filter and resonance for the selected layer. Volume zero mutes the layer. Raising volume can start it again. |
 | EQ | Low, low mid, high mid and high, from −9 to +6 dB. |

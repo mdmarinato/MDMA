@@ -2,7 +2,7 @@
 
 Original 0.9.9 guide with later control notes; use the current release notes for version-specific changes.
 
-[Current release · MDMA 1.2.5](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [Changes](../CHANGELOG.md) · [Current City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html) · [Verification](qualification.md)
+[Current release · MDMA 1.2.6](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Changes](../CHANGELOG.md) · [Current City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html) · [Verification](qualification.md)
 
 [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md).
 

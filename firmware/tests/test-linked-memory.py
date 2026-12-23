@@ -27,3 +27,57 @@ for sized, placed in (
     else:
         raise AssertionError("invalid melody layout accepted")
 print("Melody XIP layout guard: valid and five invalid layouts checked.")
+
+from memory_report import check_buffers, check_native_symbols
+
+layout = [
+    ("cv_px", ".pool", 38400), ("clip_store", ".loop_audio", 20480),
+    ("clip_second", ".pool", 20480), ("samples", ".pool", 49152),
+    ("btr_pcm", ".pool", 32768), ("abuf", ".bss", 4096),
+    ("mdma_usb_ring", ".bss", 4096), ("ua_ring", ".bss", 2048),
+]
+addresses = {}
+sizes = {}
+sections = {}
+at = 0
+for name, section, size in layout:
+    addresses[name] = at
+    sizes[name] = size
+    sections[name] = section
+    at += size
+check_buffers(addresses, sizes, sections)
+for addr, size, sect in (
+    ({k: v for k, v in addresses.items() if k != "samples"}, sizes, sections),
+    ({**addresses, "clip_second": addresses["clip_store"] + 1}, sizes, sections),
+    (addresses, {**sizes, "ua_ring": 1}, sections),
+    (addresses, sizes, {**sections, "cv_px": ".bss"}),
+):
+    try:
+        check_buffers(addr, size, sect)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid buffer layout accepted")
+
+required = ("isr_bti_bt", "isr_bti_slot", "mdma_bt_mix", "mdma_network_mix",
+            "hub_open", "hub_input", "mdma_network_idle", "mdma_radio_power_ready")
+addresses = {name: 0 for name in required}
+sizes = {}
+for i, name in enumerate(("wifi_rxb", "wifi_txb", "mdma_usb_dma")):
+    addresses[name] = 0x01C08000 + i * 1024
+    sizes[name] = 1024
+check_native_symbols(addresses, sizes)
+for addr, size in (
+    ({k: v for k, v in addresses.items() if k != "hub_input"}, sizes),
+    ({k: v for k, v in addresses.items() if k != "wifi_rxb"}, sizes),
+    (addresses, {**sizes, "wifi_txb": 0}),
+    ({**addresses, "mdma_usb_dma": 0x01C20000}, sizes),
+    ({**addresses, "router_image": 0}, sizes),
+):
+    try:
+        check_native_symbols(addr, size)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid native symbols accepted")
+print("Static buffers and native radio guards: valid and nine invalid layouts checked.")

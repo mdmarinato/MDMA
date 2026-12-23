@@ -1,6 +1,6 @@
 # City Designer, backups and restore
 
-[MDMA 1.2.5](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html) · [Verification](qualification.md)
+[MDMA 1.2.6](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html) · [Verification](qualification.md)
 
 **Public archive 0.9.6** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html). Project formats remain compatible with 0.8.5. Wi-Fi credentials, Global preferences, Sample and Vocal session data and FX scene overrides stay outside project exports.
 
@@ -25,7 +25,7 @@ Since 0.7.7, MDMA clears the removed cities’ step records and validates new sa
 
 ## Edit without a device
 
-1. Download the 1.0.0 City Designer linked above, [verify the file](install.md#verify-city-designer) and open it in a browser. For older releases use the editor from the same release.
+1. Download the City Designer linked above, [verify the file](install.md#verify-city-designer) and open it in a browser. For older releases use the editor from the same release.
 2. Start from the factory set or choose **Open JSON**. A set holds Búzios, Rio, Ibiza and up to five additional cities. Choose an unused recipe and click **Add city** to create one.
 3. Select a city. Set BPM, root, scale, swing and scene. Choose a layer. **Sound from** borrows a source from another city. Edits stay with the active city.
 4. **Drums** has six rows of 16 hits per scene and variation. **Bass, Pluck, Lead and Sparks** have 16 note selectors per variation. Auto follows the built-in phrase. Choose a pitch, Rest or Tie to override a step across scenes. Tie skips the attack. **Amb** is a continuous drone.
@@ -48,7 +48,7 @@ The summary counts shared edit records across the whole set. Shapes, rules, para
 
 Physical restore on 1.0.0 still needs a device test. Start with a disposable copy. Keep your original JSON and verify it opens before writing. Stop playback and release keys before transfer.
 
-Connect the FM-1. Use a browser with Web MIDI support, click **Connect MIDI**, grant SysEx access and choose the FM-1 for input and output.
+Connect the FM-1. Use a browser with Web MIDI support, click **Connect MIDI**, grant SysEx access and choose the FM-1 for input and output. If a selected port disconnects, transfers are disabled until you select the port again. The editor does not switch to another MIDI device automatically.
 
 - **Download current setup** reads the live set, including unsaved edits. During conversion this is the in-memory project.
 - **Back up last save** requires a readable 4,072-byte main save and silence. It reads the saved bytes without incorporating live changes. Use this before **Save All** to keep a legacy MGR6 file. If unavailable it reports an error. Use **Open JSON** to verify your file. A legacy file retains MGR6 until you explicitly upgrade the tab.

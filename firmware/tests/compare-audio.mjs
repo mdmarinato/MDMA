@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
+import {linkedElf} from './linked-elf.mjs';
 
 const [dist, reference, candidate, output, option, clock='100'] = process.argv.slice(2);
 assert(dist && reference && candidate, 'Usage: compare-audio.mjs EMU_DIR REFERENCE CANDIDATE [OUTPUT_DIR] [matrix|live|baseline|exact] [60|100]');
@@ -20,7 +21,7 @@ const db = x => +(20*Math.log10(x)).toFixed(2);
 function guardTrace(x, file, bytes) {
   if(process.env.MDMA_TRACE_GUARD!=='1')return null;
   const hash=createHash('sha256').update(bytes).digest('hex');
-  const elf=resolve(file,'../symbols',hash,'dinghy.elf');
+  const elf=linkedElf(file,hash);
   const table=execFileSync('readelf',['-sW',elf],{encoding:'utf8'});
   const address=name=>{
     const row=table.split('\n').find(line=>line.endsWith(' '+name));

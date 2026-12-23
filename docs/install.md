@@ -1,38 +1,38 @@
-# Install MDMA 1.2.5 on the M-VAVE FM-1
+# Install MDMA 1.2.6 on the M-VAVE FM-1
 
-[Release](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/mdma-1.2.5.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/SHA256SUMS) · [Changes](../CHANGELOG.md) · [Verification](qualification.md)
+[Release](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/mdma-1.2.6.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/SHA256SUMS) · [Changes](../CHANGELOG.md) · [Verification](qualification.md)
 
 **[Back up your cities](backup.md) before updating.** Keep the original JSON and a verified copy of your previous firmware. Record SAMPLE and VOCAL performances separately. USB project backups exclude session audio, modulation and the separate CITY BACKUP slot. A factory reset is unnecessary. If upgrading from 0.6.2, read the [reset warning](backup.md#reset-warning-for-062).
 
-The maintainer authorized the 1.2.5 replacement without waiting for a new bench session. The software test results are separate from physical FM-1 checks. Use a spare set and keep MASTER low. PLAY can start the drums with an empty SAMPLE selected.
+The operator reported a successful physical smoke test for 1.2.6-rc1. That result does not apply to the newly numbered 1.2.6 package. The [qualification report](qualification.md) separates software checks from physical FM-1 checks. Use a spare set and keep MASTER low. PLAY can start the drums with an empty SAMPLE selected.
 
 ## Verify the download
 
-`SHA256SUMS` covers the firmware. The companion HTML hashes are below. [SHA256SUMS-ALL.txt](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/SHA256SUMS-ALL.txt) covers the complete 1.2.5 release set. The [physical checklist](hardware.md) and [change history](../CHANGELOG.md) are maintained in the repository.
+`SHA256SUMS` covers the firmware. The companion HTML hashes are below. The [physical checklist](hardware.md) and [change history](../CHANGELOG.md) are maintained in the repository.
 
-Compare your firmware result with the 1.2.5 release manifest. Stop if either the filename or hash differs. Download the file again from the same release. Do not substitute an archived build or release candidate.
+Compare your firmware result with the 1.2.6 release manifest. Stop if either the filename or hash differs. Download the file again from the same release. Do not substitute an archived build or release candidate.
 
 ```text
-25af7b97c4fa69b33f0fe393e4731537a5526d04dc85537502ced7fc2785e403  mdma-1.2.5.fwsc
+c96a164cd360eb19b53cb43998e5af27575e5e74f105bde906297d3773635051  mdma-1.2.6.fwsc
 ```
 
-- Windows PowerShell — `Get-FileHash .\mdma-1.2.5.fwsc -Algorithm SHA256`
-- macOS — `shasum -a 256 mdma-1.2.5.fwsc`
-- Linux — `sha256sum mdma-1.2.5.fwsc`
+- Windows PowerShell — `Get-FileHash .\mdma-1.2.6.fwsc -Algorithm SHA256`
+- macOS — `shasum -a 256 mdma-1.2.6.fwsc`
+- Linux — `sha256sum mdma-1.2.6.fwsc`
 
 ### Verify City Designer
 
-Save [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-City-Designer-1.2.5.html) and [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/MDMA-Live-Visual-1.2.5.html) locally if needed. Run the same hash command with the corresponding HTML filename. Check each file before opening it.
+Save [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html) and [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-Live-Visual-1.2.6.html) locally if needed. Run the same hash command with the corresponding HTML filename. Check each file before opening it.
 
 ```text
-d22191a867da18de91d121c27ea7279599f6e7b3ed27906be18553cdc76ed643  MDMA-City-Designer-1.2.5.html
-f7552b59fe4de64df1406b275dc6d7c6979e0231f60bf9e1210880e72ea7e6ae  MDMA-Live-Visual-1.2.5.html
+0574e2f251933e5962e233c279338f4a3873688c1ac44ef403c1fd13b37b770e  MDMA-City-Designer-1.2.6.html
+775c06cb78019f2192d00ec88a3d265efc524081c47780fc0a603fd004e537ed  MDMA-Live-Visual-1.2.6.html
 ```
 
 ## Install over USB
 
 1. Stop playback, wait for any save to finish and connect the FM-1 with a USB data cable. Open the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/mdma).
-2. Choose the verified local `mdma-1.2.5.fwsc`. Confirm the FM-1 target and updater ID `FM-1_63770001`. Older releases can share this ID, so verify the filename and checksum too.
+2. Choose the verified local `mdma-1.2.6.fwsc`. Confirm the FM-1 target and updater ID `FM-1_63770001`. Older releases can share this ID, so verify the filename and checksum too.
 3. Keep power and USB connected through completion. Check the USB name `MDMA FM-1` after restart. Check your cities before saving changes.
 
 A key press or encoder turn skips the startup animation. Follow the [device checklist](hardware.md) after installation.
@@ -41,6 +41,7 @@ A key press or encoder turn skips the startup animation. Follow the [device chec
 
 For an earlier MDMA version, use the firmware, checksum, City Designer and instructions from the same release. Keep any new export separate. Restore the original version-compatible JSON only after checking [step memory and migration](production.md#step-memory-and-migration). A main restore replaces the main set and leaves CITY BACKUP separate. For older MGR6 targets, follow the [two-restore procedure](production.md#city-cycles) before downgrading. Stop if verification fails and preserve readable data.
 
+- [1.2.5 firmware and companions](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5) · [Checksum and notes](../downloads/v1.2.5/README.md)
 - [1.2.0 archived firmware and companions](../downloads/v1.2.0/README.md) · [Source tag](https://github.com/mdmarinato/MDMA/tree/v1.2.0)
 - [1.0.0 archived firmware and companions](../downloads/v1.0.0/README.md) · [Source tag](https://github.com/mdmarinato/MDMA/tree/v1.0.0)
 - [0.9.9 Beta source tag](https://github.com/mdmarinato/MDMA/tree/v0.9.9) · [Recorded firmware digest](https://raw.githubusercontent.com/mdmarinato/MDMA/631b4bc4e947cc3ea88745d1c241439ee144cd0a/firmware/preview.sha256). The Release firmware asset was removed; the tagged source does not contain matching firmware bytes.

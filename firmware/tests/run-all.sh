@@ -45,6 +45,7 @@ cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/c
 "$tmp/controls"
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/city-data.c" -o "$tmp/cities"
 node "$package/tests/city-data.mjs" "$tmp/cities"
+node --test "$package/tests/test-audio-window-metrics.mjs" "$package/tests/test-linked-elf.mjs"
 node "$package/tests/offline-export.mjs"
 node "$package/tests/pattern-reference.cjs" "$ref" firmware/src
 cc -O2 -std=c11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-integration.c" -o "$tmp/integration"
@@ -70,6 +71,11 @@ cc -O2 -Ifirmware/src "$package/tests/lead-reference.c" -o "$tmp/lead"
 for city in 0 1 2; do node "$package/tests/lead-reference.cjs" "$ref" "$tmp/lead" "$city"; done
 for mode in alien offset sync band linear; do node "$package/tests/lead-reference.cjs" "$ref" "$tmp/lead" 0 "$mode"; done
 run_sanitized eq
+# Exercise the pinned HAL and cross-contract fixtures without a device.
+python3 -B "$package/tests/stage4-regressions.py" --dinghy "$PWD"
+# Host numerical evidence only; no hardware FFT or production change.
+cc -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -std=c11 -Wall -Wextra -Werror -Wno-unused-function "$package/tests/scope-fft-bench.c" -lm -o "$tmp/scope-fft-bench"
+"$tmp/scope-fft-bench"
 if [ "$#" -gt 0 ]; then
   manifest="$package/release.sha256"
   if [ -f "$package/candidate.sha256" ]; then manifest="$package/candidate.sha256"; fi
