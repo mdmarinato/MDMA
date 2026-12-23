@@ -837,7 +837,8 @@ static void panel_scan_knobs(void)
             int delta=fm1_enc_take(ENC_KNOB1+k);
             if(!delta)continue;
             if((advanced_row>=ADV_MIXER && advanced_row<=ADV_DYNAMICS) ||
-               advanced_row==ADV_SAMPLER || advanced_row==ADV_SCENES)reader_knob(k);
+               advanced_row==ADV_SAMPLER || advanced_row==ADV_SCENES ||
+               (advanced_row==ADV_CITY_TEMPO && k<3))reader_knob(k);
             if(advanced_row==ADV_MONITOR && !k)monitor_port=panel_cycle(monitor_port,delta,MON_PORTS);
             else if(advanced_row==ADV_SAMPLER){
                 sample_turn(k,delta);

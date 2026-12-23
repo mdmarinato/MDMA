@@ -232,6 +232,39 @@ static void empty_sample_shortcuts(void)
             }
 }
 
+static void tempo_knob_feedback(void)
+{
+    const uint8_t hello[]={125,'S','R',1,1},where[]={125,'S','R',3};
+    const char *const expected[]={"BPM RELEASE MANUAL","CITY BPM 121","SWING % 6"};
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++){
+        panel_defaults();
+        panel_skin=skin;
+        page=PAGE_ADVANCED;advanced_fx_menu=advanced_detail=true;
+        advanced_row=ADV_CITY_TEMPO;
+        tempo_manual[active_city]=0;
+        groove_edits[active_city].bpm=120;
+        city_swing[active_city]=5;
+        assert(access_request(hello,sizeof hello));
+        assert(access_request(where,sizeof where));
+        draw();
+        for(unsigned k=0;k<3;k++){
+            enc[ENC_KNOB1+k]=1;
+            panel_scan_knobs();
+            draw();
+            if(strcmp(spoken,expected[k]))fprintf(stderr,"Tempo skin %u knob %u: %s\n",skin,k+1,spoken);
+            assert(!strcmp(spoken,expected[k]));
+        }
+        unsigned said=speech;
+        enc[ENC_KNOB4]=1;
+        panel_scan_knobs();
+        draw();
+        assert(speech==said);
+        assert(access_request(where,sizeof where));
+        draw();
+        for(unsigned k=0;k<3;k++)assert(strstr(spoken,expected[k]));
+    }
+}
+
 static void save_session_warning(void)
 {
     const uint8_t hello[]={125,'S','R',1,1},where[]={125,'S','R',3};
@@ -445,6 +478,7 @@ int main(void)
     access_poll(false);assert(!reader.active && !mirror.active);
     empty_sample_shortcuts();
     sample_capture_feedback();
+    tempo_knob_feedback();
     save_session_warning();
     backup_transport_warning();
     backup_session_warning();
