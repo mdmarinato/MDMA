@@ -645,12 +645,16 @@ function download(b,filename='MDMA-cities.json'){
 el('export').onclick=()=>{try{download(bytes);dirty=false;status('JSON export prepared.')}catch(e){status(e.message)}};
 const digits=n=>Array.from({length:5},(_,i)=>(n>>>(7*i))&127);
 const prefix=[125,77,68,77,65];
-function ports(){
+function ports(preferFm1=false){
   if(!midi || busy)return;
   for(const [id,list] of [['input',midi.inputs],['output',midi.outputs]]){
     const select=el(id),previous=select.value;
-    select.replaceChildren(...[...list.values()].filter(p=>p.state!=='disconnected')
-      .map(p=>new Option(p.name,p.id,false,previous?p.id===previous:/FM.?1/i.test(p.name))));
+    const available=[...list.values()].filter(p=>p.state!=='disconnected');
+    // Only an explicit Connect can suggest an unambiguous FM-1 port.
+    // Hot-plug and selection events must never substitute another route.
+    const suggested=preferFm1===true && !previous?available.filter(p=>/FM.?1/i.test(p.name)):[];
+    select.replaceChildren(new Option('Choose '+id,''),...available.map(p=>new Option(p.name||'MIDI port',p.id)));
+    select.value=available.some(p=>p.id===previous)?previous:suggested.length===1?suggested[0].id:'';
   }
   el('save').disabled=el('lastSave').disabled=el('restore').disabled=!(el('input').value && el('output').value);
 }
@@ -658,7 +662,7 @@ el('input').onchange=el('output').onchange=ports;
 el('connect').onclick=async()=>{
   try{
     if(!navigator.requestMIDIAccess)throw Error('Web MIDI is unavailable. Try Chrome or Edge on a secure page.');
-    midi=await navigator.requestMIDIAccess({sysex:true});midi.onstatechange=ports;ports();
+    midi=await navigator.requestMIDIAccess({sysex:true});midi.onstatechange=ports;ports(true);
     progress(el('save').disabled?'Connect both FM-1 ports.':'Select the FM-1 for input and output.');
   }catch(e){progress(e.message)}
 };

@@ -48,7 +48,7 @@ The summary counts shared edit records across the whole set. Shapes, rules, para
 
 Physical restore on 1.0.0 still needs a device test. Start with a disposable copy. Keep your original JSON and verify it opens before writing. Stop playback and release keys before transfer.
 
-Connect the FM-1. Use a browser with Web MIDI support, click **Connect MIDI**, grant SysEx access and choose the FM-1 for input and output.
+Connect the FM-1. Use a browser with Web MIDI support, click **Connect MIDI**, grant SysEx access and choose the FM-1 for input and output. If a selected port disconnects, transfers are disabled until you select the port again. The editor does not switch to another MIDI device automatically.
 
 - **Download current setup** reads the live set, including unsaved edits. During conversion this is the in-memory project.
 - **Back up last save** requires a readable 4,072-byte main save and silence. It reads the saved bytes without incorporating live changes. Use this before **Save All** to keep a legacy MGR6 file. If unavailable it reports an error. Use **Open JSON** to verify your file. A legacy file retains MGR6 until you explicitly upgrade the tab.

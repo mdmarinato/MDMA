@@ -15,6 +15,44 @@ from playwright.sync_api import sync_playwright
 EDITOR = Path(__file__).resolve().parents[2] / "docs" / "backup.html"
 
 
+def check_port_selection(browser, url):
+    page = browser.new_page()
+    try:
+        page.route("**/*", lambda route: route.abort())
+        page.route(url, lambda route: route.fulfill(path=EDITOR, content_type="text/html"))
+        page.goto(url)
+        page.evaluate("""() => {
+          const port = (id,name) => ({id,name,state:'connected'});
+          window.otherPorts = {
+            inputs:new Map([['other-in',port('other-in','Other keyboard')]]),
+            outputs:new Map([['other-out',port('other-out','Other synth')]])
+          };
+          Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>otherPorts});
+        }""")
+        page.click("#connect")
+        page.wait_for_function("typeof otherPorts.onstatechange==='function'")
+        assert page.input_value("#input") == page.input_value("#output") == ""
+        assert page.is_disabled("#save") and page.is_disabled("#restore")
+        page.evaluate("""() => {
+          otherPorts.inputs.set('fm-in',{id:'fm-in',name:'FM-1',state:'connected'});
+          otherPorts.outputs.set('fm-out',{id:'fm-out',name:'FM-1',state:'connected'});
+          otherPorts.onstatechange();
+        }""")
+        page.select_option("#input", "fm-in")
+        page.select_option("#output", "fm-out")
+        assert page.is_enabled("#restore")
+        page.evaluate("otherPorts.outputs.delete('fm-out'); otherPorts.onstatechange()")
+        assert page.input_value("#input") == "fm-in"
+        assert page.input_value("#output") == ""
+        assert page.is_disabled("#save") and page.is_disabled("#restore")
+        page.evaluate("otherPorts.onstatechange()")
+        assert page.input_value("#output") == "", "Later port events must not silently replace a lost route"
+        page.select_option("#output", "other-out")
+        assert page.is_enabled("#restore"), "An explicitly selected virtual bridge is still allowed"
+    finally:
+        page.close()
+
+
 def check_backup_sources(page, folder):
     # A device with an old flash save, a different RAM project and no
     # connection to the editor's local working copy. Exercise real MIDI framing.
@@ -40,7 +78,7 @@ def check_backup_sources(page, folder):
         event.data=Uint8Array.from([...reply,247]);
         queueMicrotask(()=>input.dispatchEvent(event));
       }};
-      midi={inputs:new Map([['in',input]]),outputs:new Map([['out',output]])};ports();
+      midi={inputs:new Map([['in',input]]),outputs:new Map([['out',output]])};ports(true);
     }""")
     before = page.evaluate("Array.from(bytes)")
     for button, source, op in [("lastSave", "flash", 7), ("save", "ram", 1)]:
@@ -217,6 +255,7 @@ def check(engine, folder):
     url = "http://127.0.0.1/backup.html"
     page.route("**/*", lambda route: route.abort())
     page.route(url, lambda route: route.fulfill(path=EDITOR, content_type="text/html"))
+    check_port_selection(browser, url)
     page.goto(url)
     page.context.set_offline(True)
     assert page.is_hidden("#upgrade") and "64 shared" in page.inner_text("#summary")
