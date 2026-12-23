@@ -71,6 +71,8 @@ cc -O2 -Ifirmware/src "$package/tests/lead-reference.c" -o "$tmp/lead"
 for city in 0 1 2; do node "$package/tests/lead-reference.cjs" "$ref" "$tmp/lead" "$city"; done
 for mode in alien offset sync band linear; do node "$package/tests/lead-reference.cjs" "$ref" "$tmp/lead" 0 "$mode"; done
 run_sanitized eq
+# Exercise the pinned HAL and cross-contract fixtures without a device.
+python3 -B "$package/tests/stage4-regressions.py" --dinghy "$PWD"
 if [ "$#" -gt 0 ]; then
   manifest="$package/release.sha256"
   if [ -f "$package/candidate.sha256" ]; then manifest="$package/candidate.sha256"; fi
