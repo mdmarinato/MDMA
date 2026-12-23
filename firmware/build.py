@@ -15,6 +15,7 @@ import sys
 import tempfile
 
 from memory_report import measure
+from build_evidence import archive, sha256
 
 
 FIRMWARE = Path(__file__).resolve().parent
@@ -144,6 +145,39 @@ def prepare_radio(source):
                     source / "firmware/gen/ble_rf_tables.h")
 
 
+def provenance(compiler, sdk, expected, actual, version, source):
+    """Bind the report to observed inputs; do not capture secrets or paths."""
+    def git_text(*command, cwd=FIRMWARE.parent):
+        result = subprocess.run(["git", *command], cwd=cwd, capture_output=True, text=True)
+        return result.stdout.strip() if result.returncode == 0 else None
+
+    status = git_text("status", "--porcelain")
+    return {
+        "source_commit": git_text("rev-parse", "HEAD"),
+        "source_dirty": None if status is None else bool(status),
+        "dinghy_commit": git_text("rev-parse", "HEAD", cwd=source),
+        "router_commit": git_text("rev-parse", "HEAD", cwd=source / "router"),
+        "lwip_commit": git_text("rev-parse", "HEAD", cwd=source / "lwip"),
+        "toolchain": {
+            "source": "supplied" if os.getenv("JIELI_TOOLCHAIN") else "managed",
+            "managed_archive": TOOLCHAIN,
+            "managed_archive_expected_sha256": ARCHIVE_HASH,
+            "executables_sha256": {
+                name: sha256(compiler / name) for name in (
+                    "pi32v2/bin/clang", "pi32v2/bin/ld",
+                    "common/bin/objcopy", "common/bin/objdump")
+            },
+        },
+        "sdk": {"source": "supplied" if os.getenv("AC79_SDK") else "managed",
+                "managed_revision": SDK_REV,
+                "files_sha256": {name: sha256(sdk / SDK_PATH / name) for name in SDK_FILES}},
+        "board": "fm1", "model": "pro", "version": version,
+        "extra_defines_sha256": hashlib.sha256(os.getenv("DINGHY_DEFS", "").encode()).hexdigest(),
+        "expected_sha256": expected,
+        "matches_active_manifest": actual == expected,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["doctor", "build", "test", "verify", "emulator"])
@@ -193,13 +227,11 @@ def main():
             package = source / "build" / f"mdma-{version}.fwsc"
             actual = digest(package)
             memory = measure(compiler, source / "build")
-            # Keep matching symbols locally for physical crash reports.
-            symbols = OUT / "symbols" / actual
-            symbols.mkdir(parents=True, exist_ok=True)
-            for suffix in ("elf", "map", "dis"):
-                artifact = source / "build" / ("dinghy." + suffix)
-                if artifact.is_file():
-                    shutil.copyfile(artifact, symbols / artifact.name)
+            # Archive the exact linked artifacts and their checksums, even
+            # for a diagnostic build whose image fails the release comparison.
+            symbols = archive(OUT, source / "build", package, actual, memory,
+                              provenance(compiler, sdk, expected, actual, version, source))
+            print(f"Build evidence: {symbols}", flush=True)
             if mode in ("verify", "emulator") and actual != expected:
                 raise SystemExit(f"Release mismatch. Expected {expected}, built {actual}.")
         if mode != "build":
@@ -231,5 +263,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         raise SystemExit(str(error))
