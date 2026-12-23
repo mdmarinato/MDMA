@@ -18,6 +18,7 @@ MOCK = """() => {
   };
   const output={name:'MDMA FM-1',id:'fm1-out',state:'connected',send(data){
     packets.push(data);
+    if(window.failReaderReplay&&data[2]===83&&data[4]===3)throw Error('FM-1 output lost');
     if(data[2]===66&&data[4]===0){
       usb(240,125,66,83,1,2,112,1,112,1,0,247);
       if(data[6])red();
@@ -138,6 +139,20 @@ def capture(page, audio):
     print("WebM", data["size"], "bytes, audio", audio, "and", len(events), "events")
 
 
+def capture_mid_start_disconnect(page):
+    page.evaluate("window.failReaderReplay=true")
+    page.click("#record")
+    page.wait_for_function("document.querySelector('#record').disabled", timeout=2500)
+    assert "FM-1 output lost" in page.inner_text("#status")
+    page.wait_for_selector("#downloads a[download$='.json']")
+    log = page.evaluate("""async () => {
+      const link=document.querySelector('#downloads a[download$=".json"]');
+      return (await fetch(link.href)).json();
+    }""")
+    assert [log["events"][i]["type"] for i in (0,-1)] == ["begin","end"]
+    assert page.evaluate("stream===null && recorder===null && !mapToken")
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=[
         "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
@@ -162,6 +177,11 @@ with sync_playwright() as pw:
     capture(page, True)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert page.is_disabled("#record") and page.is_disabled("#connect")
+    page.evaluate("portsMock.inputs.get('fm1-in').state='connected'; portsMock.onstatechange()")
+    page.click("#connect")
+    page.wait_for_selector("#record:enabled")
+    page.select_option("#audio", "")
+    capture_mid_start_disconnect(page)
     assert not errors, errors
     browser.close()
     print("FM-1 handshake, pixels, privacy blank, recording, exports, disconnect and mobile passed.")
