@@ -22,7 +22,7 @@ Put the downloaded HTML in its own directory. Open a terminal there and run the 
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open [the local capture page](http://127.0.0.1:8765/MDMA-Live-Visual-0.9.6.html) on the same computer. Keep the terminal open. Press Ctrl+C there when done. For a source checkout, serve the `docs` directory and open [live.html](http://127.0.0.1:8765/live.html). A managed computer may also have a policy restricting MIDI or audio access.
+Open [the local capture page](http://127.0.0.1:8765/MDMA-Live-Visual-1.2.5.html) on the same computer. Keep the terminal open. Press Ctrl+C there when done. For a source checkout, serve the `docs` directory and open [live.html](http://127.0.0.1:8765/live.html). A managed computer may also have a policy restricting MIDI or audio access.
 
 ## Capture and edit
 
