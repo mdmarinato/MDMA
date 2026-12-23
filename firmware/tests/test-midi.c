@@ -43,6 +43,58 @@ static void usb_loss_ownership(void)
     assert(qa_running && groove_enabled && qa_ticks==held_step);
 }
 
+
+/* Continue after a USB session boundary must retain the same substep phase
+ * as deliberate Stop/Continue. F8 while stopped and rival ports can't
+ * advance it. Start remains the explicit reset. */
+static void usb_continue_phase(void)
+{
+    for(unsigned phase=0;phase<6;++phase){
+        unsigned expected[12];
+        for(unsigned lost=0;lost<2;++lost){
+            qa_source=1;
+            qa_midi(1,0xfa,0,0);
+            for(unsigned i=0;i<6+phase;++i){
+                fm1_ms+=20;
+                qa_midi(1,0xf8,0,0);
+            }
+            unsigned held=qa_ticks;
+            if(lost)midi_usb_session_lost();
+            else qa_midi(1,0xfc,0,0);
+            assert(!qa_running && !groove_enabled && qa_ticks==held);
+            if(lost)midi_usb_session_lost(); /* repeated boundary */
+            for(unsigned i=0;i<3;++i){
+                fm1_ms+=20;
+                qa_midi(1,0xf8,0,0);
+                qa_midi(2,0xfa,0,0);
+                qa_midi(3,0xfb,0,0);
+            }
+            assert(!qa_running && qa_ticks==held);
+            qa_midi(1,0xfb,0,0);
+            assert(qa_running && !qa_beat_count && qa_ticks==held);
+            for(unsigned i=0;i<12;++i){
+                fm1_ms+=20;
+                qa_midi(2,0xf8,0,0);
+                qa_midi(3,0xfc,0,0);
+                qa_midi(1,0xf8,0,0);
+                assert(qa_running);
+                if(!lost)expected[i]=qa_ticks;
+                else if(qa_ticks!=expected[i]){
+                    fprintf(stderr,"USB Continue phase %u, resumed pulse %u: expected %u, got %u\n",
+                            phase,i+1,expected[i],qa_ticks);
+                    assert(qa_ticks==expected[i]);
+                }
+            }
+            qa_midi(1,0xfa,0,0);
+            assert(!qa_ticks && !qa_clock_count);
+            qa_midi(1,0xf8,0,0);
+            assert(qa_ticks==1);
+            qa_midi(1,0xfc,0,0);
+        }
+    }
+    puts("USB Continue: all six pulse phases match Stop/Continue; rival ports and repeated loss isolated");
+}
+
 int main(void)
 {
     panel_defaults();
@@ -108,5 +160,6 @@ int main(void)
     qa_midi(1,0xFA,0,0);assert(qa_ticks==5);
     qa_save_pending=false;
     usb_loss_ownership();
+    usb_continue_phase();
     puts("MIDI: isolated source, clock/6, BPM, START/STOP/CONTINUE, CC7 passed");
 }

@@ -265,7 +265,9 @@ static void midi_usb_session_lost(void)
     if(qa_source==1){
         if(qa_running)qa_running=groove_enabled=0;
         qa_clock_seen=false;
-        qa_clock_count=qa_beat_count=0;
+        /* Keep the substep phase for explicit Continue, just as after Stop.
+         * Only Start (or selecting a new clock source) resets position. */
+        qa_beat_count=0;
     }
 }
 
