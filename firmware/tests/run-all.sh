@@ -45,7 +45,7 @@ cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/test-controls.c" -lm -o "$tmp/c
 "$tmp/controls"
 cc -O1 -std=gnu11 -Ifirmware/src "$package/tests/city-data.c" -o "$tmp/cities"
 node "$package/tests/city-data.mjs" "$tmp/cities"
-node --test "$package/tests/test-audio-window-metrics.mjs"
+node --test "$package/tests/test-audio-window-metrics.mjs" "$package/tests/test-linked-elf.mjs"
 node "$package/tests/offline-export.mjs"
 node "$package/tests/pattern-reference.cjs" "$ref" firmware/src
 cc -O2 -std=c11 -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src "$package/tests/test-integration.c" -o "$tmp/integration"
