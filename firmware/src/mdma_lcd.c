@@ -956,7 +956,7 @@ static void panel_save(void)
         panel_text(120,144,1,C_WHITE,ALIGN_CENTER,save_confirm?effect:
             save_radio_streaming()?"PAUSE RADIO TO CONTINUE":quiet()?"WRITING AND VERIFYING":"WAITING FOR SILENCE");
         if(save_confirm){
-            if(!save_kind)panel_text(120,210,1,ALERT,ALIGN_CENTER,"SAMPLE / VOCAL NOT SAVED");
+            if(!save_kind || save_action==0)panel_text(120,210,1,ALERT,ALIGN_CENTER,"SAMPLE / VOCAL NOT SAVED");
             panel_confirm(false,accent);
             if(groove_save_ready && (groove_enabled || qa_running || vocal_active ||
                 sample_pattern.solo || creative_playing(creative_state())))

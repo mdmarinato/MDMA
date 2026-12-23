@@ -285,6 +285,46 @@ static void backup_transport_warning(void)
     page=PAGE_HOME;
 }
 
+/* CITY BACKUP excludes session material just as MAIN SAVE does. */
+static void backup_session_warning(void)
+{
+    const uint8_t where[]={125,'S','R',3},hello[]={125,'S','R',1,1};
+    unsigned mismatches=0;
+    memset(flash,255,sizeof flash);
+    save_probe_boot();groove_autosave_boot();
+    const char *const questions[]={"CREATE BACKUP?","REPLACE BACKUP?","LOAD BACKUP?","DELETE BACKUP?"};
+    for(unsigned skin=0;skin<SKIN_COUNT;skin++)
+        for(unsigned scenario=0;scenario<4;scenario++){
+            const char *question=questions[scenario];
+            panel_skin=skin;page=PAGE_HOME;groove_enabled=GROOVE_ALL;
+            creative_mock_ready=true;creative_mock_state=CREATIVE_LOOP;
+            point_present[RETURN_POINT_KIND]=scenario!=0;
+            assert(access_request(hello,sizeof hello));
+            const unsigned before=erases;
+            press(BTN_SAVE);release(BTN_SAVE);
+            enc[ENC_SELECT]=1;panel_scan_knobs();
+            if(scenario>1){
+                enc[ENC_ALGORITHM]=(int)scenario-1;
+                panel_scan_knobs();
+            }
+            assert(save_row==SAVE_POINT && save_kind && save_action==(scenario>1?scenario-1:0));
+            press(BTN_OCT_UP);release(BTN_OCT_UP);assert(save_confirm);
+            assert(access_request(where,sizeof where));draw();
+            assert(strstr(spoken,question) && strstr(spoken,"PLAYBACK WILL STOP"));
+            const bool disclosed=strstr(spoken,"SAMPLE / VOCAL NOT SAVED")!=NULL;
+            if(disclosed!=(scenario<=1)){
+                fprintf(stderr,"Incorrect session warning: skin %u, %s\n",skin,question);
+                mismatches++;
+            }
+            press(BTN_OCT_DOWN);release(BTN_OCT_DOWN);
+            assert(!save_confirm && groove_enabled==GROOVE_ALL && creative_ready() && erases==before);
+        }
+    creative_mock_ready=false;creative_mock_state=CREATIVE_LIVE;
+    point_present[RETURN_POINT_KIND]=false;
+    page=PAGE_HOME;
+    assert(mismatches==0);
+}
+
 int main(void)
 {
     capture_map();
@@ -407,5 +447,6 @@ int main(void)
     sample_capture_feedback();
     save_session_warning();
     backup_transport_warning();
+    backup_session_warning();
     puts("Reader v1, Big Screen v2, backpressure, pixel recovery, privacy and expiry passed");
 }
