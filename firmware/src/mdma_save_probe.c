@@ -442,7 +442,9 @@ static void save_probe_boot(void)
 }
 static void city_select(unsigned city, bool preserve_performance)
 {
-    if(mdma_store_pending(&groove_store)) return;
+    /* Background autosave owns a copy of the earlier project. Live city
+     * selection must stay responsive; explicit saves still block input. */
+    if(mdma_store_pending(&groove_store) && !background_save) return;
     groove_edits[active_city].lead=(uint8_t)lead_cutoff_position;
     const unsigned old = active_city;
     if (preserve_performance) {

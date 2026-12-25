@@ -175,7 +175,9 @@ Press SAVE. Turn SELECT to choose a row and PRESETS to choose the city. Pause Ra
 | MAIN SAVE | Turn ALGORITHM to choose ALL CITIES or CURRENT CITY. First save the entire set if the list has changed. |
 | CITY BACKUP | Turn ALGORITHM to choose SAVE, LOAD or DELETE when a copy is available. Check the city name before confirming. This is the former POINT 2 slot. |
 
-Autosave normally waits for 33 seconds of silence. **CURRENT CITY pauses autosave** to protect unsaved edits in other cities. Save ALL CITIES or restart to resume autosave. Restarting discards uncommitted edits. Wait for CITY SAVED (one city) or SAVED AND VERIFIED (all cities) before powering down.
+There are eight city slots: three factory cities and up to five generated cities. Generation changes the live set; it is not an immediate flash save. After generating cities, choose MAIN SAVE → ALL CITIES and confirm with OCT+ twice.
+
+Autosave normally waits for 33 seconds of silence. A background save writes its earlier snapshot while live city selection continues; changes made afterward still need a later save. **CURRENT CITY pauses autosave** to protect unsaved edits in other cities. Save ALL CITIES or restart to resume autosave. Restarting discards uncommitted edits. Wait for CITY SAVED (one city) or SAVED AND VERIFIED (all cities) before powering down.
 
 Reset All Cities clears a city-only autosave pause. If you changed project format, use ALL CITIES to keep the change.
 
