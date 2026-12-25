@@ -192,13 +192,15 @@ static void panel_edit_live_layers(unsigned mask)
 
 static bool panel_all_layers_on(void)
 {
-    return !mdma_session_muted && (qa_ready_mask || vocal_active || vocal_beat_on ||
-                                   creative_playing(creative_state()));
+    return qa_ready_mask || (!mdma_session_muted &&
+                             (vocal_active || vocal_beat_on || creative_playing(creative_state())));
 }
 
 static void panel_all_layers(void)
 {
-    if(mdma_session_muted){
+    /* An individual synth can be live while Vocal/Sample remain muted.
+     * OP11 must still turn that live mix off before the next recall. */
+    if(mdma_session_muted && (all_layers_break || !qa_ready_mask)){
         if(all_layers_break)panel_apply_layers(before_break,false);
         mix_break=all_layers_break=false;
         mdma_session_muted=false;
@@ -484,7 +486,16 @@ static int panel_key(unsigned key)
             if (page != PAGE_SEQ && page != PAGE_EDIT && page != PAGE_PERF && page!=PAGE_LAB &&
                 page!=PAGE_VOCAL_SEQ && !sample_editor())
                 panel_select_layer(layer_order[i-4]);
-            panel_edit_live_layers(panel_recall_layers() ^ (1u << layer_order[i - 4]));
+            const unsigned layer=layer_order[i-4],bit=1u<<layer;
+            if(mix_page() && all_layers_break && mdma_session_muted){
+                /* An explicit stage key starts just that synth from OFF.
+                 * Keep Vocal/Sample muted, without changing their transport.
+                 * A zero-volume layer must not break the mute. */
+                if(panel_mix[active_city][layer][MIX_VOL]){
+                    before_break=GROOVE_ALL;
+                    panel_apply_layers(bit,false);
+                }
+            }else panel_edit_live_layers(panel_recall_layers() ^ bit);
         }
         panel_show();
         return 1;
