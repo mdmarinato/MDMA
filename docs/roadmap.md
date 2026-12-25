@@ -2,7 +2,14 @@
 
 [RETOMADA · fila atual, skills e próxima rodada](../RETOMADA.md) · `make resume`
 
-## MDMA 1.0.0 device priorities
+## MDMA 1.2.7 — current priorities
+
+- **Complete:** release, reproduced OP11 layer regression, eight-city emulator scenario, native reproducible builds, host checks, CI/CodeQL and artifact integrity. [Release evidence](qualification.md).
+- **P0 — physical:** run the hash-bound device sheet for OP11 and each of the six synth keys in LIST, MAP and MIXER. Generate eight cities, verify the cap and quiet city change; explicitly save all cities, wait for verified completion and reboot. Check persistence using disposable data or a verified backup.
+- **P1 — physical:** recovery and Reader/Big Screen, independent Vocal/Sample strips and all eight at once, external USB/TRS/BLE clock and audio, Wi-Fi/Radio, long session and actual dynamic memory/timing. Use the [single-visit bench](revisao-2/bancada-unica.md); missing equipment is UNTESTED or BLOCKED.
+- **P2 — deferred until qualification:** independent Labs experiments and new features. No new image or release is needed for the documentation/qualification work; preserve the published tag and rollback.
+
+## Historical MDMA 1.0.0 device priorities
 
 1. Start with a backup, the [release digest](../firmware/release.sha256) and the [device checklist](hardware.md). Record revision, source, cable, clock and observed behavior. The release still needs physical qualification.
 2. Interrupt replacement takes in WAIT, during recording and at READY. Check recovery, spoken feedback and local control. Test each source separately before combining routes.
