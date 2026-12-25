@@ -1,3 +1,9 @@
+# MDMA 1.2.7 release checkpoint
+
+[Numbered package](downloads/v1.2.7/README.md) · [Verification and scope](docs/qualification.md) · [Previous stable and rollback](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6)
+
+Two independent builds of source `0c981d36ea93428c9f648e9b32c6e61d9bd7ca32` produced SHA-256 `96d9b2450fca61cb03d1029b070aad6d214cce01b04ac84362307dea00d70411`. The fix commits are PR #59 (background-save selection) and #60 (stage layer reactivation). The physical FM-1 remains untested for this exact image.
+
 # MDMA 1.2.6 release checkpoint
 
 [Numbered package](downloads/v1.2.6/README.md) · [Verification and scope](docs/qualification.md) · [Previous stable and rollback](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.5)

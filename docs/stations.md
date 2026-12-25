@@ -2,7 +2,7 @@
 
 Historical 0.9.9 Radio and station guide; the current download is linked separately below.
 
-[Current release · MDMA 1.2.6](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Changes](../CHANGELOG.md) · [Current City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html) · [Verification](qualification.md)
+[Current release · MDMA 1.2.7](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) · [Changes](../CHANGELOG.md) · [Current City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-City-Designer-1.2.7.html) · [Verification](qualification.md)
 
 [Radio setup](advanced.md#radio) · [Hub](../firmware/hub/index.html) · [Offline test](../firmware/tests/browser-radio.py)
 

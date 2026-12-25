@@ -1,0 +1,134 @@
+{
+  "firmware": "mdma-1.2.7.fwsc",
+  "sha256": "96d9b2450fca61cb03d1029b070aad6d214cce01b04ac84362307dea00d70411",
+  "emulator": {
+    "jit.js": "0ed468667f668f3c471038ce6ba5cb4ac10bff51cb05b3b459552210e5d531d1",
+    "fm1_web.wasm": "02b623a0d59d280ccbd37dc0d491f9b2295bee9f2ed71562fb1d79de61a34de6"
+  },
+  "seconds": 92.9,
+  "exitCodes": {
+    "lcd": 0,
+    "modes": 0,
+    "op11-mix": 0,
+    "60-studio": 0,
+    "100-studio": 0,
+    "60-city": 0,
+    "100-city": 0,
+    "60-stress": 0,
+    "100-stress": 0,
+    "60-lab": 0,
+    "100-lab": 0,
+    "60-eq": 0,
+    "100-eq": 0,
+    "60-dry": 0,
+    "100-dry": 0,
+    "60-roll": 0,
+    "100-roll": 0,
+    "60-live": 0,
+    "100-live": 0,
+    "60-profile": 0,
+    "100-profile": 0,
+    "compare": 0,
+    "matrix": 0,
+    "migration": 0
+  },
+  "timing": {
+    "60-studio": {
+      "blocks": 2067,
+      "peakUs": 4808.208333333333,
+      "margin": 17.14,
+      "late": 0
+    },
+    "60-city": {
+      "blocks": 5512,
+      "peakUs": 4817.375,
+      "margin": 16.98,
+      "late": 0
+    },
+    "60-stress": {
+      "blocks": 6891,
+      "peakUs": 4777.208333333333,
+      "margin": 17.67,
+      "late": 0
+    },
+    "60-lab": {
+      "blocks": 2068,
+      "peakUs": 4654.333333333333,
+      "margin": 19.79,
+      "late": 0
+    },
+    "60-eq": {
+      "blocks": 6206,
+      "peakUs": 3963.875,
+      "margin": 31.69,
+      "late": 0
+    },
+    "60-dry": {
+      "blocks": 6207,
+      "peakUs": 3897.625,
+      "margin": 32.83,
+      "late": 0
+    },
+    "60-roll": {
+      "blocks": 1379,
+      "peakUs": 4091.4166666666665,
+      "margin": 29.49,
+      "late": 0
+    },
+    "60-live": {
+      "blocks": 1380,
+      "peakUs": 4290.875,
+      "margin": 26.05,
+      "late": 0
+    },
+    "100-studio": {
+      "blocks": 2068,
+      "peakUs": 3385.75,
+      "margin": 41.65,
+      "late": 0
+    },
+    "100-city": {
+      "blocks": 5513,
+      "peakUs": 3387.0416666666665,
+      "margin": 41.63,
+      "late": 0
+    },
+    "100-stress": {
+      "blocks": 6891,
+      "peakUs": 3378.6666666666665,
+      "margin": 41.77,
+      "late": 0
+    },
+    "100-lab": {
+      "blocks": 2067,
+      "peakUs": 3171.375,
+      "margin": 45.35,
+      "late": 0
+    },
+    "100-eq": {
+      "blocks": 6208,
+      "peakUs": 3550.7083333333335,
+      "margin": 38.81,
+      "late": 0
+    },
+    "100-dry": {
+      "blocks": 6207,
+      "peakUs": 3564.5,
+      "margin": 38.57,
+      "late": 0
+    },
+    "100-roll": {
+      "blocks": 1379,
+      "peakUs": 3547.7916666666665,
+      "margin": 38.86,
+      "late": 0
+    },
+    "100-live": {
+      "blocks": 1380,
+      "peakUs": 3563.4166666666665,
+      "margin": 38.59,
+      "late": 0
+    }
+  },
+  "failed": []
+}

@@ -2,7 +2,7 @@
 
 Original 0.9.9 guide with later control notes; use the current release notes for version-specific changes.
 
-[Current release · MDMA 1.2.6](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Changes](../CHANGELOG.md) · [Current City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html) · [Verification](qualification.md)
+[Current release · MDMA 1.2.7](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) · [Changes](../CHANGELOG.md) · [Current City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-City-Designer-1.2.7.html) · [Verification](qualification.md)
 
 [Sampler, granular, Scenes and Wi-Fi backups](creative-tools.md) · [Favorites and automatic retries](stations.md).
 
@@ -175,7 +175,7 @@ Press SAVE. Turn SELECT to choose a row and PRESETS to choose the city. Pause Ra
 | MAIN SAVE | Turn ALGORITHM to choose ALL CITIES or CURRENT CITY. First save the entire set if the list has changed. |
 | CITY BACKUP | Turn ALGORITHM to choose SAVE, LOAD or DELETE when a copy is available. Check the city name before confirming. This is the former POINT 2 slot. |
 
-There are eight city slots: three factory cities and up to five generated cities. Generation changes the live set; it is not an immediate flash save. After generating cities, choose MAIN SAVE → ALL CITIES and confirm with OCT+ twice.
+There are eight city slots: three factory cities and up to five generated cities. Generation stops playback for a quiet city change and changes the live set; it is not an immediate flash save. Use OP11 or the individual stage controls to resume playback. After generating cities, choose MAIN SAVE → ALL CITIES and confirm with OCT+ twice.
 
 Autosave normally waits for 33 seconds of silence. A background save writes its earlier snapshot while live city selection continues; changes made afterward still need a later save. **CURRENT CITY pauses autosave** to protect unsaved edits in other cities. Save ALL CITIES or restart to resume autosave. Restarting discards uncommitted edits. Wait for CITY SAVED (one city) or SAVED AND VERIFIED (all cities) before powering down.
 

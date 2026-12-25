@@ -1,4 +1,14 @@
-# Software checks · MDMA 1.2.6
+# Software checks · MDMA 1.2.7
+
+[1.2.7 package and verification](../downloads/v1.2.7/README.md) · [Device checklist](hardware.md).
+
+`mdma-1.2.7.fwsc` · SHA-256 `96d9b2450fca61cb03d1029b070aad6d214cce01b04ac84362307dea00d70411`
+
+Two fresh builds from source `0c981d36ea93428c9f648e9b32c6e61d9bd7ca32` using the pinned compiler, SDK and dependencies produced byte-identical 612,252-byte packages. Static budgets: application 515,776/581,564 bytes; RAM code and loop buffer 23,856/24,576; data and BSS 96,584/98,304; pool 298,436/344,064. These do not measure dynamic stack use.
+
+The host regressions in PR #59 and #60 cover city selection during background autosave, 54 combinations of stage layer/page/city scenarios, manual-save blocking and preserved session transport. The standalone FM-1 Emu check reproduced the OP11 OFF failure on the 1.2.6 published image; the 1.2.7 image passed all six individual-layer reactivation and recall cycles. A separate eight-city run started with OP11 ON, generated five distinct cities, verified the intentional quiet city-change behavior, re-enabled the mix, muted it, started only Lead and verified OP11 recall. The exact FWSC additionally passed the 24-job timed-LCD emulator bench (63,423 blocks, zero late; minimum 16.98% at 60 MHz and 38.57% at 100 MHz) using FM-1 Emu `59842cab93571ad73a763165e5e730c0c946f928`, Rust 1.100.1, and the full panel review. The new focused OP11 stage regression is included in the panel review. The [bench results](../downloads/v1.2.7/bench-results.json) bind the timings to the firmware and emulator hashes. No physical FM-1 result for 1.2.7 is claimed.
+
+## Earlier software checks · MDMA 1.2.6
 
 [1.2.6 package and verification](../downloads/v1.2.6/README.md) · [Device checklist](hardware.md) · [Single-visit bench plan](revisao-2/bancada-unica.md).
 
