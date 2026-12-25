@@ -157,6 +157,112 @@ static void city_generation_during_autosave(void)
     puts("City generation at capacity during autosave, white-key routing, snapshot isolation and explicit save/reload passed");
 }
 
+/* OP11 is a mix break, not a hardware/input fault. On the stage, an
+ * explicit layer key is the user's request to play that layer alone. */
+static void op11_stage_layer_escape(void)
+{
+    static const unsigned targets[]={CITY_COUNT,FACTORY_COUNT,CITY_COUNT};
+    static const unsigned stage_pages[]={PAGE_HOME,PAGE_STAGE,PAGE_MIX};
+    static const unsigned layer_keys[]={10,13,15,17,20,22};
+    for(unsigned scenario=0;scenario<3;++scenario){
+        assert(!mdma_store_pending(&groove_store));
+        memset(flash,255,sizeof flash);
+        panel_defaults();reset_all_cities=true;panel_factory_reset();
+        mix_break=all_layers_break=false;mdma_session_muted=false;
+        before_break=GROOVE_ALL;qa_source=qa_running=groove_enabled=groove_sounding=0;
+        vocal_typing=false;glo_held=fx_picker=false;
+        save_probe_boot();groove_autosave_boot();
+        /* The reported sequence: play, generate via GLO, repeat to capacity. */
+        for(unsigned c=FACTORY_COUNT;c<targets[scenario];++c){
+            page=PAGE_HOME;
+            if(scenario==2 && c==CITY_COUNT-1){
+                fm1_ms+=AUTOSAVE_SILENCE_MS;
+                groove_autosave();
+                assert(background_save && mdma_store_pending(&groove_store));
+            }
+            assert(panel_key(25) && qa_ready_mask==GROOVE_ALL);
+            page=PAGE_GLO;global_row=GLO_CREATE;global_confirmation=0;
+            press(BTN_OCT_UP);release(BTN_OCT_UP);
+            press(BTN_OCT_UP);release(BTN_OCT_UP);
+            assert(page==PAGE_HOME && city_count==c+1 && active_city==c);
+            assert(!qa_ready_mask && !groove_enabled);
+        }
+        assert(city_count==targets[scenario]);
+        uint8_t staged[GROOVE_RECORD];
+        if(scenario==2)memcpy(staged,groove_store.stage,sizeof staged);
+        /* Test each instrument on each documented stage context. */
+        for(unsigned p=0;p<sizeof stage_pages/sizeof stage_pages[0];++p){
+            for(unsigned k=0;k<LAYER_COUNT;++k){
+                const unsigned i=(4+k)%LAYER_COUNT;
+                page=stage_pages[p];
+                panel_set_layers(0);mix_break=all_layers_break=false;
+                mdma_session_muted=false;before_break=GROOVE_ALL;
+                assert(panel_key(25) && qa_ready_mask==GROOVE_ALL);
+                creative_mock_ready=true;creative_mock_state=CREATIVE_LOOP;
+                sample_pattern.solo=1;
+                vocal_beat_on=true;
+                assert(panel_key(25) && !qa_ready_mask && !groove_enabled);
+                assert(mix_break && all_layers_break && mdma_session_muted);
+                assert(!panel_all_layers_on());
+                const unsigned l=layer_order[i],bit=1u<<l;
+                const unsigned volume=panel_mix[active_city][l][MIX_VOL];
+                if(scenario==1){
+                    panel_mix[active_city][l][MIX_VOL]=0;
+                    assert(panel_key(layer_keys[i]));
+                    assert(!qa_ready_mask && all_layers_break && mdma_session_muted);
+                    assert(before_break==GROOVE_ALL);
+                    panel_mix[active_city][l][MIX_VOL]=volume;
+                }
+                assert(panel_key(layer_keys[i]));
+                assert(qa_ready_mask==bit && groove_enabled==bit);
+                assert(!mix_break && !all_layers_break && panel_all_layers_on());
+                /* Starting one synth must not resume or stop active
+                 * Vocal/Sample. Their session mute remains in force. */
+                assert(mdma_session_muted && vocal_beat_on && creative_ready());
+                assert(creative_state()==CREATIVE_LOOP && sample_pattern.solo);
+                const unsigned j=(i+1)%LAYER_COUNT,other=1u<<layer_order[j];
+                assert(panel_key(layer_keys[j]) && qa_ready_mask==(bit|other));
+                assert(panel_key(layer_keys[j]) && qa_ready_mask==bit);
+                assert(panel_key(25) && !qa_ready_mask && all_layers_break);
+                assert(before_break==bit && mdma_session_muted);
+                assert(panel_key(25) && qa_ready_mask==bit && !mdma_session_muted);
+                assert(!all_layers_break && panel_all_layers_on());
+                assert(vocal_beat_on && creative_state()==CREATIVE_LOOP && sample_pattern.solo);
+                creative_action(CREATIVE_LIVE);vocal_beat_on=false;
+            }
+        }
+        /* Other pages and PLAY continue editing the recall mask while
+         * muted. The subsequent explicit OP11 recalls that mask. */
+        page=PAGE_HOME;panel_set_layers(GROOVE_ALL);
+        assert(panel_key(25) && all_layers_break);
+        page=PAGE_EDIT;
+        assert(panel_key(20));
+        unsigned recall=GROOVE_ALL^(1u<<layer_order[4]);
+        assert(before_break==recall && !qa_ready_mask && all_layers_break);
+        page=PAGE_HOME;press(BTN_PLAY);release(BTN_PLAY);
+        const unsigned pair=GROOVE_DRUMS|GROOVE_BASS;
+        recall=recall&pair?recall&~pair:recall|pair;
+        assert(before_break==recall && !qa_ready_mask && all_layers_break);
+        assert(panel_key(25) && qa_ready_mask==recall && !mdma_session_muted);
+        /* External-clock users arm the requested bit, but do not start
+         * the sequencer before clock transport is running. */
+        qa_source=1;qa_running=0;panel_set_layers(GROOVE_ALL);
+        assert(panel_key(25) && all_layers_break);
+        assert(panel_key(20) && qa_ready_mask==(1u<<layer_order[4]));
+        assert(!groove_enabled && !all_layers_break && mdma_session_muted && panel_all_layers_on());
+        assert(panel_key(25) && !qa_ready_mask && all_layers_break);
+        assert(panel_key(25) && qa_ready_mask==(1u<<layer_order[4]) && !groove_enabled);
+        assert(!mdma_session_muted);
+        qa_source=0;panel_set_layers(0);groove_sounding=0;
+        if(scenario==2){
+            assert(background_save && mdma_store_pending(&groove_store));
+            assert(!memcmp(staged,groove_store.stage,sizeof staged));
+            finish_write();
+        }
+    }
+    puts("OP11 direct stage layer escape: 3/8 cities, autosave, all instrument keys, session mute/recall, zero volume and external clock passed");
+}
+
 int main(void)
 {
     memset(flash,255,sizeof flash);
@@ -397,6 +503,7 @@ int main(void)
     puts("Reset resumes city autosave after silence without migrating a pending project");
     session_save_round_trip();
     city_generation_during_autosave();
+    op11_stage_layer_escape();
     puts("MGR7 migration, eight cities, 64 edits, POINT, boot, partial save, invalid records and downgrade passed");
     return 0;
 }
