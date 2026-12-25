@@ -1,5 +1,11 @@
 # Release history
 
+## 1.2.7 · Stage layer reactivation and city selection
+
+- OP11 continues to mute and recall the mix. After OP11 OFF, individual nonzero-volume stage keys can restart their own synth layer in LIST, MAP and MIXER; Vocal and Sample remain muted until explicit recall. Drum SEQ, ARP and external clock behavior are preserved.
+- A background autosave no longer blocks selecting a newly generated city. Explicit saves still block selection while writing; generated cities still require verified persistence.
+- Added host regression coverage for the two separate defects.
+
 ## 1.2.6 · MIDI recovery, backup feedback and companion tools
 
 - USB MIDI: preserve transport substeps through session loss for an explicit Continue. Start and a change of clock source still reset; incoming clocks alone do not restart playback.

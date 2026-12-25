@@ -1,6 +1,6 @@
 # MDMA Live · record an FM-1 performance
 
-[Download MDMA-Live-Visual-1.2.6.html](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-Live-Visual-1.2.6.html) · [MDMA 1.2.6 firmware](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
+[Download MDMA-Live-Visual-1.2.7.html](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-Live-Visual-1.2.7.html) · [MDMA 1.2.7 firmware](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
 
 If you already have MDMA 0.9.9 Beta, the [matching Live Visual companion from the tagged source](https://raw.githubusercontent.com/mdmarinato/MDMA/631b4bc4e947cc3ea88745d1c241439ee144cd0a/docs/live.html) remains available. The [beta source tag](https://github.com/mdmarinato/MDMA/tree/v0.9.9) is preserved; the old Release firmware asset is no longer available.
 
@@ -22,7 +22,7 @@ Put the downloaded HTML in its own directory. Open a terminal there and run the 
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open [the local capture page](http://127.0.0.1:8765/MDMA-Live-Visual-1.2.6.html) on the same computer. Keep the terminal open. Press Ctrl+C there when done. For a source checkout, serve the `docs` directory and open [live.html](http://127.0.0.1:8765/live.html). A managed computer may also have a policy restricting MIDI or audio access.
+Open [the local capture page](http://127.0.0.1:8765/MDMA-Live-Visual-1.2.7.html) on the same computer. Keep the terminal open. Press Ctrl+C there when done. For a source checkout, serve the `docs` directory and open [live.html](http://127.0.0.1:8765/live.html). A managed computer may also have a policy restricting MIDI or audio access.
 
 ## Capture and edit
 

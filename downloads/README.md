@@ -1,13 +1,14 @@
 # FM-1 downloads
 
-**[1.2.6 · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/mdma-1.2.6.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/SHA256SUMS) · [Physical test checklist](../docs/hardware.md)
+**[1.2.7 · Latest](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7)** · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/mdma-1.2.7.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/SHA256SUMS) · [Physical test checklist](../docs/hardware.md)
 
 [Back up your cities](../docs/backup.md) · [Project compatibility](../docs/production.md#step-memory-and-migration)
 
 | Version | Firmware | Checksum | Notes |
 | --- | --- | --- | --- |
-| Latest · 1.2.6 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/mdma-1.2.6.fwsc) | [SHA-256](v1.2.6/SHA256SUMS) | [Release notes](v1.2.6/README.md) |
-| Previous · 1.2.5 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/mdma-1.2.5.fwsc) | [SHA-256](v1.2.5/SHA256SUMS) | [Release notes](v1.2.5/README.md) |
+| Latest · 1.2.7 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/mdma-1.2.7.fwsc) | [SHA-256](v1.2.7/SHA256SUMS) | [Release notes](v1.2.7/README.md) |
+| Previous · 1.2.6 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/mdma-1.2.6.fwsc) | [SHA-256](v1.2.6/SHA256SUMS) | [Release notes](v1.2.6/README.md) |
+| Archived · 1.2.5 | [Download](https://github.com/mdmarinato/MDMA/releases/download/v1.2.5/mdma-1.2.5.fwsc) | [SHA-256](v1.2.5/SHA256SUMS) | [Release notes](v1.2.5/README.md) |
 | Archived · 1.2.3 | [Git mirror](https://raw.githubusercontent.com/mdmarinato/MDMA/37d4a5578caf488fc25040cebcd13eb5245817db/downloads/v1.2.3/mdma-1.2.3.fwsc) | [SHA-256](v1.2.3/SHA256SUMS) | [Original notes](v1.2.3/README.md) |
 | Archived · 1.2.0 | [Git mirror](https://raw.githubusercontent.com/mdmarinato/MDMA/96849365297babef43cb93ff013c9926eeb06310/downloads/v1.2.0/mdma-1.2.0.fwsc) | [Firmware SHA-256](v1.2.0/SHA256SUMS) · [HTML SHA-256](v1.2.0/SHA256SUMS-companions.txt) | [Release notes](v1.2.0/README.md) |
 | Archived · 1.0.0 | [Git mirror](https://raw.githubusercontent.com/mdmarinato/MDMA/38ae234bf6821da7e5c70ee6ff15eb1979aafdad/downloads/v1.0.0/mdma-1.0.0.fwsc) | [SHA-256](v1.0.0/SHA256SUMS) | [Release notes](v1.0.0/README.md) |

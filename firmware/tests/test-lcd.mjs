@@ -650,6 +650,42 @@ if(process.env.MDMA_BACKUP_DURING_PLAY_SMOKE){
   console.log('City backup review and cancel preserve playback; confirmation stops and verifies flash.');
   process.exit(0);
 }
+if(process.env.MDMA_OP11_STAGE_SMOKE){
+  const layers=[24,27,29,31,34,36];
+  const active=()=>layers.filter(k=>lights()[k]>.04);
+  for(const layer of layers){
+    boot();level(4);
+    tap(39);assert.deepEqual(active(), layers, 'OP11 did not activate six synth layers');
+    tap(39);assert.deepEqual(active(), [], 'OP11 did not mute six synth layers');
+    tap(layer);assert.deepEqual(active(), [layer], 'OP11 OFF did not allow the selected layer to reactivate: '+layer);
+    assert(lights()[39]>.04,'OP11 did not indicate reactivated layer');
+    tap(39);assert.deepEqual(active(), [],'OP11 did not mute solo synth');
+    tap(39);assert.deepEqual(active(), [layer],'OP11 did not recall solo synth');
+    assert.equal(x.fm1_cpu1_fault(),0);
+  }
+  boot();level(4);tap(39);
+  assert.deepEqual(active(),layers, 'Initial OP11 all layers');
+  tap(7);turn(0,4);
+  const names=new Set();
+  for(let i=0;i<5;i++){
+    tap(1);tap(1);
+    const city=Array.from(headerCity()).join(',');
+    assert(!names.has(city),'Generated city was not selected');
+    names.add(city);
+    tap(7);
+  }
+  level(.4);tap(7);
+  assert.equal(lights()[7]<.02,true,'GLO did not return to stage');
+  assert.deepEqual(active(),[],'Generation should stop playback for a quiet city change');
+  tap(39);assert.deepEqual(active(),layers,'OP11 failed to start mix at eight cities');
+  tap(39);assert.deepEqual(active(),[],'OP11 failed to mute at eight cities');
+  tap(34);assert.deepEqual(active(),[34],'Lead did not reactivate at eight cities');
+  tap(39);assert.deepEqual(active(),[],'OP11 failed to mute Lead');
+  tap(39);assert.deepEqual(active(),[34],'OP11 failed to recall Lead');
+  console.log('Eight-city stage generation and OP11 Lead reactivation passed.');
+  console.log('OP11 OFF -> individual layer ON and OFF/recall verified in actual firmware: 6/6');
+  process.exit(0);
+}
 if(process.env.MDMA_OP11_MIX_SMOKE){
   const lamps=()=>lights();
   const on=id=>lamps()[id]>.04;

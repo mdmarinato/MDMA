@@ -1,6 +1,6 @@
 # City Designer, backups and restore
 
-[MDMA 1.2.6](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html) · [Verification](qualification.md)
+[MDMA 1.2.7](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-City-Designer-1.2.7.html) · [Verification](qualification.md)
 
 **Public archive 0.9.6** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html). Project formats remain compatible with 0.8.5. Wi-Fi credentials, Global preferences, Sample and Vocal session data and FX scene overrides stay outside project exports.
 

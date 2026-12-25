@@ -1,6 +1,6 @@
 # Live performance on the FM-1
 
-[MDMA 1.2.6](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html) · [Verification](qualification.md)
+[MDMA 1.2.7](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-City-Designer-1.2.7.html) · [Verification](qualification.md)
 
 [Controls](controls.md) · [Skins](skins.md) · [City Designer](backup.md)
 

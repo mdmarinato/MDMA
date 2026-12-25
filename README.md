@@ -1,6 +1,6 @@
 # MDMA — Performance Firmware for M-VAVE FM-1
 
-**[Download firmware 1.2.6](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/mdma-1.2.6.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6) · [Install and recovery](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/SHA256SUMS)
+**[Download firmware 1.2.7](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/mdma-1.2.7.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) · [Install and recovery](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/SHA256SUMS)
 
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/mdmarinato/MDMA?label=version)](https://github.com/mdmarinato/MDMA/releases/latest)
@@ -33,8 +33,8 @@ Back up your cities before updating. Keep the original JSON available for recove
 
 ## Companion tools
 
-- [City Designer 1.2.6](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-City-Designer-1.2.6.html)
-- [Live Visual 1.2.6](https://github.com/mdmarinato/MDMA/releases/download/v1.2.6/MDMA-Live-Visual-1.2.6.html)
+- [City Designer 1.2.7](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-City-Designer-1.2.7.html)
+- [Live Visual 1.2.7](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-Live-Visual-1.2.7.html)
 - [Live Visual guide](docs/live.md)
 
 ## Development
