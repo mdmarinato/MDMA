@@ -21,6 +21,20 @@ def case(code, setup, gesture, expected):
     sheet.writerow([digest, code, setup, gesture, expected, "", "", "", "", "", "UNTESTED"])
 
 
+# Release-relevant physical regressions; no test executes or writes the device.
+for view in ("LIST", "MAP", "MIXER"):
+    for layer in ("Drums", "Bass", "Amb", "Pluck", "Lead", "Sparks"):
+        case(f"OP11-{view}-{layer.upper()}",
+             f"{view}, six synth layers ON, nonzero volumes, MASTER low, no external clock",
+             f"OP11 OFF; press {layer} key; tap OP11 twice",
+             "Only the selected synth starts; Vocal/Sample stay muted. Next OP11 mutes; following OP11 recalls the selected synth mix and restores the session gate.")
+case("CITY-CAP", "Disposable cities or verified backup, MASTER low, six synth layers ON",
+     "Generate until eight cities; attempt a ninth; enable mix, OP11 OFF then Lead",
+     "New city selected; generation stops playback; cap enforced. Only Lead restarts on its key.")
+case("CITY-SAVE", "Eight disposable cities, distinct settings and verified backup",
+     "Stop; SAVE > MAIN SAVE > ALL CITIES; OCT+ twice; wait SAVED AND VERIFIED; reboot",
+     "All eight cities and saved settings remain. Do not power off during flash writing.")
+
 for stage in ("WAITING", "RECORDING start", "RECORDING middle"):
     for action in ("OCT-", "stop sender until drained"):
         case("T09", "Disposable LOOP A, inserts active, replacing with B at " + stage, action,

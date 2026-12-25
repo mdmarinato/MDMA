@@ -8,6 +8,10 @@
 2. Separe FM-1/revisão, alimentação independente, cabos USB de dados e TRS compatível, emissor Bluetooth/BLE, rede Wi-Fi, Reader/Big Screen reais, gravador estéreo e interface com loopback. Prepare sinais A/B distintos e um WAV com ataque inicial marcado. Tenha duas cidades descartáveis e um backup original exportado e conferido fora da bancada.
 3. Comece com volume baixo e monitoração/retorno do host desligados. Não provoque perda de alimentação durante gravação da flash. Pare ao ouvir pico/realimentação ou ver travamento, escrita inesperada ou risco ao original. Faça downgrade ou flash somente com autorização e procedimento próprio.
 
+## MDMA 1.2.7 priority checks
+
+Run the new 20 release-specific rows first: 18 OP11 cases (three views × six synth keys), CITY-CAP and CITY-SAVE. Then continue the existing grouped bench below. The generated sheet now contains 72 rows: 52 previous rows (including two MOD and two LINK) plus 20 new rows. Every row starts UNTESTED; retain the exact firmware digest and record missing equipment separately.
+
 ## Ordem de execução
 
 | Bloco | Faça enquanto a ligação já está montada |

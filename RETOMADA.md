@@ -1,5 +1,9 @@
 # MDMA 1.2.7 release checkpoint
 
+**Published, software-qualified, physical qualification open.** [Latest 1.2.7](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) points to `be28f6b265659e3ab55bbdecf84f3436d24a3c16`. All five release assets match their local SHA-256 digests; [build and tests](https://github.com/mdmarinato/MDMA/actions/runs/51838995342), [CodeQL](https://github.com/mdmarinato/MDMA/actions/runs/51838995375), and [published firmware download check](https://github.com/mdmarinato/MDMA/actions/runs/51840454331) passed. The published tag and files are immutable.
+
+**Next:** use [the prioritized device checklist](docs/hardware.md) and the hash-bound `make device-kit` sheet for OP11, all six individual stage layers and eight-city save/reboot. Record each result separately. Other physical and Labs gates in the historical queue below remain open; do not infer hardware results from emulator tests. See [current priorities](docs/roadmap.md).
+
 [Numbered package](downloads/v1.2.7/README.md) · [Verification and scope](docs/qualification.md) · [Previous stable and rollback](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.6)
 
 Two independent builds of source `0c981d36ea93428c9f648e9b32c6e61d9bd7ca32` produced SHA-256 `96d9b2450fca61cb03d1029b070aad6d214cce01b04ac84362307dea00d70411`. The fix commits are PR #59 (background-save selection) and #60 (stage layer reactivation). The physical FM-1 remains untested for this exact image.
