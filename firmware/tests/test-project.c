@@ -76,6 +76,87 @@ static void session_save_round_trip(void)
     }
 }
 
+/* City generation and the white-key route use the actual panel handlers.
+ * The asynchronous store owns a snapshot; creating a new city must not
+ * be silently detached from its selection or rewrite that snapshot. */
+static void city_generation_during_autosave(void)
+{
+    assert(!mdma_store_pending(&groove_store));
+    memset(flash,255,sizeof flash);
+    panel_defaults();
+    reset_all_cities=true;panel_factory_reset();
+    save_probe_boot();groove_autosave_boot();
+    record_monitor=true;take_active=false;glo_held=fx_picker=false;
+    qa_source=qa_running=groove_enabled=groove_sounding=0;
+    assert(city_count==FACTORY_COUNT && active_city==0 && groove_save_ready);
+    for(unsigned expected=FACTORY_COUNT;expected<CITY_COUNT-1;++expected){
+        page=PAGE_GLO;global_row=GLO_CREATE;global_confirmation=0;
+        press(BTN_OCT_UP);release(BTN_OCT_UP);
+        press(BTN_OCT_UP);release(BTN_OCT_UP);
+        assert(page==PAGE_HOME && city_count==expected+1 && active_city==expected);
+    }
+    fm1_ms+=AUTOSAVE_SILENCE_MS;
+    groove_autosave();
+    assert(background_save && mdma_store_pending(&groove_store));
+    save_probe_poll(false);
+    assert(groove_store.phase==S_PROGRAM);
+    uint8_t staged[GROOVE_RECORD], flash_before[sizeof flash];
+    memcpy(staged,groove_store.stage,sizeof staged);
+    memcpy(flash_before,flash,sizeof flash_before);
+    const unsigned before=erases;
+    page=PAGE_GLO;global_row=GLO_CREATE;global_confirmation=0;
+    press(BTN_OCT_UP);release(BTN_OCT_UP);
+    press(BTN_OCT_UP);release(BTN_OCT_UP);
+    assert(page==PAGE_HOME && city_count==CITY_COUNT);
+    assert(active_city==CITY_COUNT-1);
+    assert(!memcmp(staged,groove_store.stage,sizeof staged) && erases==before);
+    assert(!memcmp(flash_before,flash,sizeof flash_before));
+    /* At the city limit no extra row may be created. */
+    page=PAGE_GLO;global_row=GLO_CREATE;global_confirmation=0;
+    press(BTN_OCT_UP);release(BTN_OCT_UP);
+    press(BTN_OCT_UP);release(BTN_OCT_UP);
+    assert(city_count==CITY_COUNT && active_city==CITY_COUNT-1);
+    page=PAGE_HOME;
+    for(unsigned l=0;l<LAYER_COUNT;++l){
+        panel_select_layer(l);
+        assert(!panel_key(0));
+        unsigned first=key_in;
+        panel_play_key(0,l,0,48);
+        assert(key_pending);
+        if(l==0 || l==2 || l==5){
+            assert(key_in!=first && key_hits[first].layer==l);
+            keys_audio();
+        }else{
+            assert(key_gate[l]);
+            key_release(0);assert(!key_gate[l]);
+        }
+        direct_keys=0;
+    }
+    finish_write();
+    uint8_t saved[GROOVE_RECORD];
+    assert(mdma_store_load(&groove_store,0,saved,sizeof saved,0));
+    assert(!memcmp(staged,saved,sizeof staged));
+    assert(project_unpack(project_work,saved) && project_work[5]==CITY_COUNT-1);
+    /* The existing manual ALL CITIES confirmation stores the full set. */
+    press(BTN_SAVE);release(BTN_SAVE);
+    assert(page==PAGE_SAVE && save_row==SAVE_MAIN && !save_current_city);
+    press(BTN_OCT_UP);release(BTN_OCT_UP);assert(save_confirm);
+    assert(panel_buttons(1u<<BTN_OCT_UP,0));
+    save_probe_poll(true);
+    assert(mdma_store_pending(&groove_store) && !background_save);
+    memcpy(staged,groove_store.stage,sizeof staged);
+    city_select(0,false);assert(active_city==CITY_COUNT-1);
+    assert(!memcmp(staged,groove_store.stage,sizeof staged));
+    finish_write();
+    assert(!strcmp(panel_notice,"SAVED AND VERIFIED"));
+    uint8_t recipes[CITY_COUNT];memcpy(recipes,city_recipe,sizeof recipes);
+    city_count=FACTORY_COUNT;active_city=0;
+    save_probe_boot();
+    assert(city_count==CITY_COUNT && active_city==CITY_COUNT-1);
+    assert(!memcmp(recipes,city_recipe,sizeof recipes));
+    puts("City generation at capacity during autosave, white-key routing, snapshot isolation and explicit save/reload passed");
+}
+
 int main(void)
 {
     memset(flash,255,sizeof flash);
@@ -315,6 +396,7 @@ int main(void)
     }
     puts("Reset resumes city autosave after silence without migrating a pending project");
     session_save_round_trip();
+    city_generation_during_autosave();
     puts("MGR7 migration, eight cities, 64 edits, POINT, boot, partial save, invalid records and downgrade passed");
     return 0;
 }
