@@ -8,7 +8,7 @@ The newly numbered package has not been tested on physical FM-1 hardware. The ea
 
 ## Verify the download
 
-`SHA256SUMS` covers the firmware. The companion HTML hashes are below. The [physical checklist](hardware.md) and [change history](../CHANGELOG.md) are maintained in the repository.
+`SHA256SUMS` covers the firmware. [SHA256SUMS-ALL.txt](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/SHA256SUMS-ALL.txt) covers the firmware, City Designer and Live Visual. The companion HTML hashes are also listed below. The [physical checklist](hardware.md) and [change history](../CHANGELOG.md) are maintained in the repository.
 
 Compare your firmware result with the 1.2.7 release manifest. Stop if either the filename or hash differs. Download the file again from the same release. Do not substitute an archived build or release candidate.
 
