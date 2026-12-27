@@ -1,4 +1,4 @@
-# MDMA — Performance Firmware for M-VAVE FM-1
+# MDMA
 
 **[Download firmware 1.2.7](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/mdma-1.2.7.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) · [Install and recovery](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/SHA256SUMS)
 
