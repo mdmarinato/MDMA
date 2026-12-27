@@ -14,7 +14,7 @@ Use the controls for the installed version. [0.8.5](https://github.com/mdmarinat
 
 In the [development editor](backup.html), focus a drum step and use the arrow keys to move between steps and lanes. Home and End jump to the first and last step in the current lane. Space toggles the focused hit. Lane names stay visible as you scroll horizontally.
 
-For the published editor, [verify the release filename and checksum](install.md#verify-city-designer). The 1.0.0 label in the editor header does not identify the firmware package.
+For the published editor, [verify the release filename and checksum](install.md#verify-city-designer).
 
 ## Play, shape and mix
 

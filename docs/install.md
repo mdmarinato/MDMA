@@ -22,6 +22,8 @@ Compare your firmware result with the 1.2.7 release manifest. Stop if either the
 
 ### Verify City Designer
 
+The published 1.2.7 companions still display 1.0.0 in their browser titles. Use the release filenames and checksums below to identify those downloads. Development copies can differ from the published files.
+
 Save [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-City-Designer-1.2.7.html) and [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-Live-Visual-1.2.7.html) locally if needed. Run the same hash command with the corresponding HTML filename. Check each file before opening it.
 
 ```text

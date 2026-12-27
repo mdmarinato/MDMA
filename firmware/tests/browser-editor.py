@@ -288,6 +288,8 @@ def check(engine, folder):
     page.goto(url)
     page.context.set_offline(True)
     assert page.is_hidden("#upgrade") and "64 shared" in page.inner_text("#summary")
+    assert page.title() == "MDMA · City Designer"
+    assert page.locator("header small").inner_text() == "M-VAVE FM-1"
     check_grid(page)
     check_backup_sources(page, folder)
     check_library_selection(page)
