@@ -10,6 +10,12 @@ Original 0.9.9 guide with later control notes; use the current release notes for
 
 Use the controls for the installed version. [0.8.5](https://github.com/mdmarinato/MDMA/blob/v0.8.5/docs/controls.md) has no Advanced menu. [0.8.6-rc1](https://github.com/mdmarinato/MDMA/blob/f4600c1ff6d4d15b9d20ac9c9f1c2f13e5738cf8/docs/controls.md) uses a restart prompt. In 0.9.9 the sections open directly.
 
+## City Designer drum grid
+
+In the [development editor](backup.html), focus a drum step and use the arrow keys to move between steps and lanes. Home and End jump to the first and last step in the current lane. Space toggles the focused hit. Lane names stay visible as you scroll horizontally.
+
+For the published editor, [verify the release filename and checksum](install.md#verify-city-designer). The 1.0.0 label in the editor header does not identify the firmware package.
+
 ## Play, shape and mix
 
 The common header pairs play or pause with a 16-step strip in four beats. Follow the bright step in LIST, MAP, the menus and Help. The boot animation, fault report and idle logo have their own layouts.
