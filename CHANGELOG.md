@@ -1,5 +1,9 @@
 # Release history
 
+## 1.2.8 · Browser companion updates
+
+- Keep drum lanes visible, support keyboard navigation and remove stale version labels. The FM-1 package updates its release identifier. Physical validation remains pending.
+
 ## 1.2.7 · Stage layer reactivation and city selection
 
 - OP11 continues to mute and recall the mix. After OP11 OFF, individual nonzero-volume stage keys can restart their own synth layer in LIST, MAP and MIXER; Vocal and Sample remain muted until explicit recall. Drum SEQ, ARP and external clock behavior are preserved.
