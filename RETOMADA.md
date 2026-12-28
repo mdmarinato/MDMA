@@ -1,3 +1,7 @@
+# MDMA 1.2.8 checkpoint
+
+See [software qualification](docs/qualification.md) and the [FM-1 checklist](docs/hardware.md). The browser companions passed simulated Chromium checks. Firefox verification remains pending.
+
 # MDMA 1.2.7 release checkpoint
 
 **Published, software-qualified, physical qualification open.** [Latest 1.2.7](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) points to `be28f6b265659e3ab55bbdecf84f3436d24a3c16`. All five release assets match their local SHA-256 digests; [build and tests](https://github.com/mdmarinato/MDMA/actions/runs/51838995342), [CodeQL](https://github.com/mdmarinato/MDMA/actions/runs/51838995375), and [published firmware download check](https://github.com/mdmarinato/MDMA/actions/runs/51840454331) passed. The published tag and files are immutable.

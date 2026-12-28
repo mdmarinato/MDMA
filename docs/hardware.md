@@ -1,5 +1,9 @@
 # FM-1 device checklist
 
+## MDMA 1.2.8
+
+- [ ] On the verified 1.2.8 package, repeat the 1.2.7 checklist below using the 1.2.8 companions. Confirm keyboard step navigation and the visibility of drum lanes with a backed-up test city.
+
 ## MDMA 1.2.7
 
 - [ ] With the six synth layers active and playback running, generate cities until eight are present. Generation stops playback for a quiet city change; verify the newest city is selected and the cap is enforced. Re-enable the mix between generations if desired. Stop playback, SAVE → MAIN SAVE → ALL CITIES, confirm with OCT+ twice, wait for SAVED AND VERIFIED, then reboot and confirm eight cities. Use expendable data or a verified backup.
