@@ -1,6 +1,6 @@
-# Install MDMA 1.2.7 on the M-VAVE FM-1
+# Install MDMA 1.2.8 on the M-VAVE FM-1
 
-[Release](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.7) · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/mdma-1.2.7.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/SHA256SUMS) · [Changes](../CHANGELOG.md) · [Verification](qualification.md)
+[Release](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.8) · [Firmware](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/mdma-1.2.8.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/SHA256SUMS) · [Changes](../CHANGELOG.md) · [Verification](qualification.md)
 
 **[Back up your cities](backup.md) before updating.** Keep the original JSON and a verified copy of your previous firmware. Record SAMPLE and VOCAL performances separately. USB project backups exclude session audio, modulation and the separate CITY BACKUP slot. A factory reset is unnecessary. If upgrading from 0.6.2, read the [reset warning](backup.md#reset-warning-for-062).
 
@@ -8,33 +8,33 @@ The newly numbered package has not been tested on physical FM-1 hardware. The ea
 
 ## Verify the download
 
-`SHA256SUMS` covers the firmware. [SHA256SUMS-ALL.txt](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/SHA256SUMS-ALL.txt) covers the firmware, City Designer and Live Visual. The companion HTML hashes are also listed below. The [physical checklist](hardware.md) and [change history](../CHANGELOG.md) are maintained in the repository.
+`SHA256SUMS` covers the firmware. [SHA256SUMS-ALL.txt](https://github.com/mdmarinato/MDMA/blob/v1.2.8/downloads/v1.2.8/SHA256SUMS-ALL.txt) covers the firmware, City Designer and Live Visual. The companion HTML hashes are also listed below. The [physical checklist](hardware.md) and [change history](../CHANGELOG.md) are maintained in the repository.
 
-Compare your firmware result with the 1.2.7 release manifest. Stop if either the filename or hash differs. Download the file again from the same release. Do not substitute an archived build or release candidate.
+Compare your firmware result with the 1.2.8 release manifest. Stop if either the filename or hash differs. Download the file again from the same release. Do not substitute an archived build or release candidate.
 
 ```text
-96d9b2450fca61cb03d1029b070aad6d214cce01b04ac84362307dea00d70411  mdma-1.2.7.fwsc
+0ecb04a9db08b527eecb7d4b1b778d3b5268bca106ce45cfcc15fa9a0d6fc672  mdma-1.2.8.fwsc
 ```
 
-- Windows PowerShell — `Get-FileHash .\mdma-1.2.7.fwsc -Algorithm SHA256`
-- macOS — `shasum -a 256 mdma-1.2.7.fwsc`
-- Linux — `sha256sum mdma-1.2.7.fwsc`
+- Windows PowerShell — `Get-FileHash .\mdma-1.2.8.fwsc -Algorithm SHA256`
+- macOS — `shasum -a 256 mdma-1.2.8.fwsc`
+- Linux — `sha256sum mdma-1.2.8.fwsc`
 
 ### Verify City Designer
 
-The published 1.2.7 companions still display 1.0.0 in their browser titles. Use the release filenames and checksums below to identify those downloads. Development copies can differ from the published files.
+The browser titles no longer include a firmware version. Identify the downloads by filename and digest.
 
-Save [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-City-Designer-1.2.7.html) and [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v1.2.7/MDMA-Live-Visual-1.2.7.html) locally if needed. Run the same hash command with the corresponding HTML filename. Check each file before opening it.
+Save [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/MDMA-City-Designer-1.2.8.html) and [Live Visual](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/MDMA-Live-Visual-1.2.8.html) locally if needed. Run the same hash command with the corresponding HTML filename. Check each file before opening it.
 
 ```text
-0574e2f251933e5962e233c279338f4a3873688c1ac44ef403c1fd13b37b770e  MDMA-City-Designer-1.2.7.html
-775c06cb78019f2192d00ec88a3d265efc524081c47780fc0a603fd004e537ed  MDMA-Live-Visual-1.2.7.html
+b0a20980c7f7b2b0e894cd9b627e5be737310052bef854676c428fa2a25c18d3  MDMA-City-Designer-1.2.8.html
+c7b995059a1709de9e337d4f1a052fc51e65ce99d1571c05baa8c0a1b788af34  MDMA-Live-Visual-1.2.8.html
 ```
 
 ## Install over USB
 
 1. Stop playback, wait for any save to finish and connect the FM-1 with a USB data cable. Open the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/mdma).
-2. Choose the verified local `mdma-1.2.7.fwsc`. Confirm the FM-1 target and updater ID `FM-1_63770001`. Older releases can share this ID, so verify the filename and checksum too.
+2. Choose the verified local `mdma-1.2.8.fwsc`. Confirm the FM-1 target and updater ID `FM-1_63770001`. Older releases can share this ID, so verify the filename and checksum too.
 3. Keep power and USB connected through completion. Check the USB name `MDMA FM-1` after restart. Check your cities before saving changes.
 
 A key press or encoder turn skips the startup animation. Follow the [device checklist](hardware.md) after installation.

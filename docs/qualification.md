@@ -1,3 +1,7 @@
+# Software checks · MDMA 1.2.8
+
+Two separate Linux checkouts of `e0422ecc4fd26bd81beb658161ff7e27cd14d3ce` built the same [1.2.8 firmware](../downloads/v1.2.8/README.md). The host suite, 28 quick checks and a rebuild against the [manifest](../downloads/v1.2.8/SHA256SUMS-ALL.txt) passed. Physical testing remains open.
+
 # Software checks · MDMA 1.2.7
 
 [1.2.7 package and verification](../downloads/v1.2.7/README.md) · [Device checklist](hardware.md).
