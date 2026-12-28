@@ -162,6 +162,7 @@ with sync_playwright() as pw:
     page.on("dialog", lambda dialog: dialog.accept())
     page.route("https://localhost/live", lambda route: route.fulfill(path=LIVE,content_type="text/html"))
     page.goto("https://localhost/live")
+    assert page.title() == "MDMA Live · FM-1 capture"
     if os.environ.get("LIVE_SCREEN"):
         page.screenshot(path=os.environ["LIVE_SCREEN"])
     page.evaluate(MOCK)

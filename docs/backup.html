@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MDMA 1.0.0 · City Designer</title>
+<title>MDMA · City Designer</title>
 <style>
 *{box-sizing:border-box}body{max-width:58rem;margin:auto;padding:clamp(12px,4vw,36px);font:16px/1.5 system-ui,sans-serif;background:#08060f;color:#faf8ff;color-scheme:dark}
 h1{margin:0 0 1.2rem;font-size:clamp(28px,5vw,42px);letter-spacing:-.04em;line-height:1.15}h1 span{color:#fff44a;text-shadow:2px 3px #5b00f1}header small{color:#e6cdff;font-family:ui-monospace,monospace;letter-spacing:.05em}
@@ -14,7 +14,9 @@ button,.file{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:de
 :focus-visible,.file:focus-within{outline:3px solid #fff59b;outline-offset:3px}
 .file input{width:1px;height:1px;position:absolute;opacity:0}
 .row{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap}.row label:not(.file){flex:1;min-width:7rem}.main{background:#fff44a;color:#08060f;border-color:transparent}
-#grid{margin:1.2rem 0;overflow-x:auto}#grid div{display:grid;grid-template-columns:4rem repeat(16,1fr);gap:4px;min-width:640px;align-items:center;margin-bottom:6px}
+#grid{margin:1.2rem 0;overflow-x:auto;scroll-padding-left:4.25rem}#grid div{display:grid;grid-template-columns:4rem repeat(16,1fr);gap:4px;min-width:640px;align-items:center;margin-bottom:6px}
+#grid span{position:sticky;left:0;z-index:1;background:#08060f;align-self:stretch;display:flex;align-items:center}
+#grid button:focus-visible{outline-offset:-3px;outline-color:white;box-shadow:inset 0 0 0 5px #08060f}
 #grid button{height:40px;background:#221442;padding:0;border:1px solid transparent;font-variant-numeric:tabular-nums;color:#ccc6dd;font-size:.84rem}
 #grid button:nth-of-type(4n+1){border-left:2px solid #ab8df0}#grid button[aria-pressed=true]{background:var(--ink);color:#10091e;font-weight:800}
 #grid button:hover{border-color:white}output{display:block;min-height:2.6rem;margin:.8rem 0;color:#fff59b}#restore{color:#ff9695}
@@ -58,7 +60,7 @@ fieldset,section,.bank label,.bank>div,.row label{min-width:0;max-width:100%}#tr
 #tracks .archive{display:inline-block;padding:.6rem 1rem;background:#fff44a;color:#08060f;font-weight:bold;text-decoration:none;border-radius:6px}
 header svg{width:.94em;vertical-align:-.08em;margin-right:.2em}
 </style>
-<header><small>M-VAVE FM-1 &nbsp; / &nbsp; 1.0.0</small><h1><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-width="1.25"><path stroke="#fff" d="M0 8H7M6.5 2 1 14H12Z"/><path stroke="#fff44a" d="M7 7 16 4"/><path stroke="#ff7f8a" d="M7 8H16"/><path stroke="#bb9bff" d="M7 9 16 12"/></svg><span>MDMA</span> City Designer</h1></header>
+<header><small>M-VAVE FM-1</small><h1><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke-width="1.25"><path stroke="#fff" d="M0 8H7M6.5 2 1 14H12Z"/><path stroke="#fff44a" d="M7 7 16 4"/><path stroke="#ff7f8a" d="M7 8H16"/><path stroke="#bb9bff" d="M7 9 16 12"/></svg><span>MDMA</span> City Designer</h1></header>
 <main>
 <fieldset id="work">
 <div class="row">
@@ -88,7 +90,8 @@ header svg{width:.94em;vertical-align:-.08em;margin-right:.2em}
 </div>
 <p id="description"></p>
 <div id="steps"></div>
-<div id="grid" aria-label="16-step drum sequencer"></div>
+<div id="grid" role="group" aria-label="16-step drum sequencer" aria-describedby="gridHelp"></div>
+<small id="gridHelp">Use arrow keys to move between steps and lanes, Home or End to jump, and Space to toggle.</small>
 <p id="summary" role="status"></p>
 <div class="row" id="patternTools" role="group" aria-label="Pattern tools">
 <button id="copy">Copy pattern</button>
@@ -520,7 +523,7 @@ function drawLayer(){
   choices('origin',cityNames(bytes));el('origin').selectedIndex=r[105+l]&15;
   el('variation').selectedIndex=r[99+l]&7;
   el('variation').parentElement.hidden=l===4;
-  el('grid').hidden=l!==0;
+  el('grid').hidden=el('gridHelp').hidden=l!==0;
   el('steps').replaceChildren();
   el('description').textContent=!l?'Tap a hit to toggle it in this scene and variation.':
     l===4?'Amb is a continuous drone. Shape its texture below.':
@@ -595,12 +598,27 @@ function draw(){
   drawLayer();
   el('grid').replaceChildren(...lanes.map((name,lane)=>{
     const line=document.createElement('div');
-    line.style.setProperty('--ink',colors[lane]);line.textContent=name;
+    line.style.setProperty('--ink',colors[lane]);
+    const label=document.createElement('span');
+    label.textContent=name;line.append(label);
     for(let i=0;i<16;i++){
       const cell=document.createElement('button');
       cell.textContent=i+1;cell.setAttribute('aria-label',name+' step '+(i+1));
       const paint=()=>cell.setAttribute('aria-pressed',hit(bytes,lane,i));
       cell.onclick=()=>{toggle(bytes,lane,i);paint();changed()};
+      cell.onkeydown=event=>{
+        if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+        const moves={ArrowLeft:[lane,i-1],ArrowRight:[lane,i+1],ArrowUp:[lane-1,i],
+          ArrowDown:[lane+1,i],Home:[lane,0],End:[lane,15]};
+        const next=moves[event.key];
+        if(!next)return;
+        event.preventDefault();
+        const target=el('grid').children[next[0]]?.querySelectorAll('button')[next[1]];
+        if(target){
+          target.focus({preventScroll:true});
+          target.scrollIntoView({block:'nearest',inline:'nearest'});
+        }
+      };
       paint();line.append(cell);
     }
     return line;

@@ -143,6 +143,35 @@ def check_library_selection(page):
     page.click("#fresh")
 
 
+def check_grid(page):
+    before = page.evaluate("Array.from(bytes)")
+    first = page.get_by_role("button", name="Kick step 1", exact=True)
+    last = page.get_by_role("button", name="Hat step 16", exact=True)
+    for width in (320, 375):
+        page.set_viewport_size({"width": width, "height": 812})
+        first.focus()
+        page.keyboard.press("ArrowRight")
+        assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "Kick step 2"
+        page.keyboard.press("ArrowLeft")
+        assert first.evaluate("b => b === document.activeElement")
+        page.keyboard.press("End")
+        page.keyboard.press("ArrowDown")
+        assert last.evaluate("b => b === document.activeElement")
+        assert page.locator("#grid").evaluate("""grid => {
+            const bounds = grid.getBoundingClientRect();
+            const label = grid.querySelector('span').getBoundingClientRect();
+            const step = document.activeElement.getBoundingClientRect();
+            return grid.scrollLeft > 0 && label.left >= bounds.left &&
+                step.left >= label.right && step.right <= bounds.right + 1;
+        }""")
+        page.keyboard.press("ArrowUp")
+        page.keyboard.press("Home")
+        assert first.evaluate("b => b === document.activeElement")
+        assert page.locator("#grid").evaluate("grid => grid.scrollLeft === 0")
+    assert page.evaluate("Array.from(bytes)") == before
+    page.set_viewport_size({"width": 1200, "height": 860})
+
+
 def check_patterns(page):
     page.click('#tabs [value="1"]')
     for i, note in enumerate(("56", "-2", "-1")):
@@ -259,6 +288,9 @@ def check(engine, folder):
     page.goto(url)
     page.context.set_offline(True)
     assert page.is_hidden("#upgrade") and "64 shared" in page.inner_text("#summary")
+    assert page.title() == "MDMA · City Designer"
+    assert page.locator("header small").inner_text() == "M-VAVE FM-1"
+    check_grid(page)
     check_backup_sources(page, folder)
     check_library_selection(page)
     check_patterns(page)
