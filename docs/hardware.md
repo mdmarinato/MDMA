@@ -1,5 +1,9 @@
 # FM-1 device checklist
 
+## MDMA 1.2.9
+
+- [ ] Check both companion links on the FM-1 Hub and repeat the device checklist with the verified 1.2.9 package.
+
 ## MDMA 1.2.8
 
 - [ ] On the verified 1.2.8 package, repeat the 1.2.7 checklist below using the 1.2.8 companions. Confirm keyboard step navigation and the visibility of drum lanes with a backed-up test city.

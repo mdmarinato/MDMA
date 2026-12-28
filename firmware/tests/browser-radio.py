@@ -102,9 +102,13 @@ with sync_playwright() as playwright:
                 for tool in ("City Designer", "Live Visual"):
                     link = page.get_by_role("link", name=tool, exact=True)
                     assert link.is_visible()
+                    # Keep the embedded links pinned to previously published companions.
+                    version = "1.2.8"
+                    asset = f"MDMA-{tool.replace(' ', '-')}-{version}.html"
                     assert link.get_attribute("href") == (
-                        "https://github.com/mdmarinato/MDMA/releases/download/v1.0.0/"
-                        f"MDMA-{tool.replace(' ', '-')}-1.0.0.html")
+                        f"https://github.com/mdmarinato/MDMA/releases/download/v{version}/{asset}")
+                    manifest = Path(__file__).resolve().parents[2] / "downloads" / f"v{version}" / "SHA256SUMS-ALL.txt"
+                    assert any(line.endswith("  " + asset) for line in manifest.read_text().splitlines())
                 # The device issues OCT+ on its next status poll before any browser Play.
                 with page.expect_request(lambda r: r.url == origin+"pcm" and any(r.post_data_buffer)):
                     command = "011"

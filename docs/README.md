@@ -1,8 +1,8 @@
 # MDMA guides
 
-[MDMA 1.2.8](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.8) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/MDMA-City-Designer-1.2.8.html) · [Verification](qualification.md)
+[MDMA 1.2.9](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-City-Designer-1.2.9.html) · [Verification](qualification.md)
 
-[Install and recover MDMA 1.2.8](install.md) · [Back up your cities](backup.md)
+[Install and recover MDMA 1.2.9](install.md) · [Back up your cities](backup.md)
 
 [Home](../README.md) · [Source and licenses](licenses.md) · [Downloads](../downloads/README.md) · [Security and privacy](../.github/SECURITY.md)
 
