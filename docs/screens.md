@@ -2,7 +2,7 @@
 
 Historical 1.0.0 visual guide; the native captures represent their own firmware version, not a new 1.2.7 capture.
 
-[Current release · MDMA 1.2.8](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.8) · [Changes](../CHANGELOG.md) · [Current City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/MDMA-City-Designer-1.2.8.html) · [Verification](qualification.md)
+[Current release · MDMA 1.2.9](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.9) · [Changes](../CHANGELOG.md) · [Current City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-City-Designer-1.2.9.html) · [Verification](qualification.md)
 
 [Skin controls](skins.md) · [Vocal and sample controls](creative-tools.md) · [Advanced](advanced.md)
 

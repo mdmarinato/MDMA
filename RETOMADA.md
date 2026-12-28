@@ -1,3 +1,7 @@
+# MDMA 1.2.9 checkpoint
+
+The Hub uses the verified 1.2.8 companion files. See [checksums](downloads/v1.2.9/README.md) and [device checklist](docs/hardware.md).
+
 # MDMA 1.2.8 checkpoint
 
 See [software qualification](docs/qualification.md) and the [FM-1 checklist](docs/hardware.md). The browser companions passed simulated Chromium checks. Firefox verification remains pending.

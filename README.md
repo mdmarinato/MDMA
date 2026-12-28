@@ -1,6 +1,6 @@
 # MDMA
 
-**[Download firmware 1.2.8](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/mdma-1.2.8.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.8) · [Install and recovery](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/SHA256SUMS)
+**[Download firmware 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/mdma-1.2.9.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.9) · [Install and recovery](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/SHA256SUMS)
 
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/mdmarinato/MDMA?label=version)](https://github.com/mdmarinato/MDMA/releases/latest)
@@ -33,8 +33,8 @@ Back up your cities before updating. Keep the original JSON available for recove
 
 ## Companion tools
 
-- [City Designer 1.2.8](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/MDMA-City-Designer-1.2.8.html)
-- [Live Visual 1.2.8](https://github.com/mdmarinato/MDMA/releases/download/v1.2.8/MDMA-Live-Visual-1.2.8.html)
+- [City Designer 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-City-Designer-1.2.9.html)
+- [Live Visual 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-Live-Visual-1.2.9.html)
 - [Live Visual guide](docs/live.md)
 
 ## Development

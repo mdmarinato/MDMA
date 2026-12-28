@@ -1,5 +1,9 @@
 # Release history
 
+## 1.2.9 · Hub download repair
+
+- Link both browser companions to verified published copies and retain the previous audio engine.
+
 ## 1.2.8 · Browser companion updates
 
 - Keep drum lanes visible, support keyboard navigation and remove stale version labels. The FM-1 package updates its release identifier. Physical validation remains pending.
