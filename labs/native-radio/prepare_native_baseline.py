@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Prepare a fresh triple-packed diagnostic INPUT, not a native-radio
+"""Prepare a fresh packed diagnostic INPUT, not a native-radio
 release or firmware to install. Uses the project's pinned dependency path.
 No radio/TLS entrypoints enabled; keep source/objects for test_link_budget."""
 import argparse
@@ -26,8 +26,11 @@ def main():
     p.add_argument("--pack-mix", action="store_true", help="also losslessly pack compressor table")
     p.add_argument("--pack-font", action="store_true", help="also losslessly pack pinned binary small font in prepared tree")
     p.add_argument("--pack-lead", action="store_true", help="also losslessly pack lead filter coefficient identity")
+    p.add_argument("--display-only", action="store_true", help="pack display assets only; leave audio pattern and DSP tables original")
     p.add_argument("--allow-dirty", action="store_true", help="diagnostic only; records dirty provenance")
     a = p.parse_args()
+    if a.display_only and (a.pack_mix or a.pack_lead):
+        p.error("--display-only cannot also pack DSP tables")
     def git(*args):
         return subprocess.check_output(["git","-C",str(ROOT),*args],text=True).strip()
     dirty=bool(git("status","--porcelain"))
@@ -42,7 +45,8 @@ def main():
     build.prepare_radio(source)
     subprocess.run([sys.executable,str(build.FIRMWARE/"hub/prepare.py"),str(source)],check=True)
     font_pack=pack_font(source) if a.pack_font else None
-    flags=FLAGS+(" -DMDMA_PACKED_MIX_LAB=1" if a.pack_mix else "")+(" -DMDMA_PACKED_LEAD_LAB=1" if a.pack_lead else "")
+    flags=("-DMDMA_PACKED_SPLASH_LAB=1 -Werror=implicit-function-declaration" if a.display_only else FLAGS)
+    flags+=(" -DMDMA_PACKED_MIX_LAB=1" if a.pack_mix else "")+(" -DMDMA_PACKED_LEAD_LAB=1" if a.pack_lead else "")
     env=dict(os.environ,JIELI_TOOLCHAIN=str(compiler),AC79_SDK=str(sdk),PYTHON=sys.executable,
              BOARD="fm1",MODEL="pro",DINGHY_DEFS=flags)
     subprocess.run(["./build.sh","--release",version],cwd=source,env=env,check=True)
@@ -54,8 +58,14 @@ def main():
     package.unlink()
     memory=build.measure(compiler,output)
     symbols=subprocess.check_output([str(compiler/"common/bin/objdump"),"-t",str(elf)],text=True)
-    names=("melody_packed_patterns","groove_packed_drums","groove_packed_basses","boot_ink_packed",
-           "boot_title_packed","boot_band_packed","boot_credit_packed","boot_motto_packed")
+    names=("boot_ink_packed","boot_title_packed","boot_band_packed","boot_credit_packed","boot_motto_packed")
+    if a.display_only:
+        names+=("melody_patterns","groove_patterns","lead_lowpass","mix_comp0","mix_comp1","mix_comp2")
+        for name in ("melody_packed_patterns","groove_packed_drums","groove_packed_basses",
+                     "lead_lowpass_packed","mix_comp0_packed","mix_comp1_packed","mix_comp2_packed"):
+            assert not re.search(r"\s"+name+r"$",symbols,re.M),name
+    else:
+        names+=("melody_packed_patterns","groove_packed_drums","groove_packed_basses")
     if a.pack_mix:
         names+=("mix_comp0_packed","mix_comp1_packed","mix_comp2_packed")
         for k in range(3):assert not re.search(r"\smix_comp"+str(k)+r"$",symbols,re.M)
@@ -70,7 +80,7 @@ def main():
     for name in ("native_session","mdma_native_lab_begin","boot_ink","boot_title","boot_band","boot_credit","boot_motto"):
         assert not re.search(r"\s"+name+r"$",symbols,re.M),name
     report={"purpose":"noninstallable diagnostic baseline input","flags":flags,
-            "font_pack":font_pack,
+            "font_pack":font_pack,"display_only":a.display_only,
             "source_tree":git("rev-parse","HEAD^{tree}"),"source_dirty":dirty,"memory":memory,
             "object_sha256":build.digest(output/"dinghy.o"),"elf_sha256":build.digest(elf),
             "package_sha256_discarded":package_sha,

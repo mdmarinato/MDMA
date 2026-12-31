@@ -58,6 +58,22 @@ ordinary stock build and default dual-mode native candidate remain
 unchanged. Only the isolated/native-only combination is intended for
 the first private test peer; no user content or public radio is needed.
 
+A lower-DSP-risk baseline is also available:
+```sh
+python3 labs/native-radio/prepare_native_baseline.py /tmp/mdma-display-input --display-only --pack-font
+MDMA_NATIVE_ONLY_LAB=1 MDMA_NATIVE_ISOLATED_BENCH=1 MDMA_NATIVE_UI_LAB=1 MDMA_NATIVE_FULL_RECORD_LAB=1 \
+  labs/native-radio/test_link_budget.sh /tmp/mdma-display-input/toolchain /tmp/mdma-display-input/dinghy /path/to/pinned/BearSSL
+```
+Only splash and UI font are packed. Original groove/melody patterns,
+lead and mix tables remain linked; no packed audio tables. It cannot
+be used with the dual-mode native link or DSP-pack options. Current
+link evidence: isolated native-only narrow has 16,656 bytes flash
+margin; broad has only 1,260 bytes. Prefer the narrow single-fixture
+profile initially if its qualified local CA is appropriate. Real
+root/firmware packaging and measured target CPU/stack still required;
+six-pack native-only remains an alternative with greater flash margin.
+
+
 The three optional
 switches add exact compressor, small-font and lead-filter packs to the original three.
 The font pack checks the exact pinned renderer/font hashes before editing

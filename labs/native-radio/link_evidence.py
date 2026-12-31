@@ -75,7 +75,8 @@ def header(root,prepared,tc,bear,fixture_small,fixture_broad,flags):
                     "map_sha256":digest(prepared/"build/mdma.map"),
                     "preparation_manifest_sha256":digest(base_report) if base_report.is_file() else None,
                     "source_tree":base.get("source_tree"),"flags":base.get("flags"),
-                    "packed_font":base.get("font_pack") is not None},
+                    "packed_font":base.get("font_pack") is not None,
+                    "display_only":bool(base.get("display_only",False))},
         "overlay_sha256":overlay,
         "fixture_root_objects":{"narrow_sha256":digest(fixture_small),"broad_sha256":digest(fixture_broad)},
         "flags":flags,"limits":LIMITS.copy(),"profiles":{}
@@ -108,7 +109,7 @@ def validate(report):
     require(base["preparation_manifest_sha256"] is None or hexsha(base["preparation_manifest_sha256"]),"baseline manifest")
     require(base["source_tree"] is None or hexsha(base["source_tree"],40),"baseline source tree")
     require(base["flags"] is None or isinstance(base["flags"],str),"baseline flags")
-    require(type(base["packed_font"]) is bool,"baseline font flag")
+    require(type(base["packed_font"]) is bool and type(base.get("display_only",False)) is bool,"baseline pack flags")
     overlay=report["overlay_sha256"]
     require(bool(overlay) and all(isinstance(k,str) and not Path(k).is_absolute() and
             ".." not in Path(k).parts and hexsha(v) for k,v in overlay.items()),"overlays")

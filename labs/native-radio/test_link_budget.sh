@@ -29,14 +29,34 @@ tmp=$(mktemp -d);trap 'rm -rf "$tmp"' EXIT
 # Verify stock packed symbol layout before any rooting; don't reuse a
 # radio-enabled image as baseline. Copy prepared objects and source.
 "$tc/common/bin/objdump" -t "$prepared/build/dinghy.elf" >"$tmp/packed.symbols"
-grep -q 'melody_packed_patterns' "$tmp/packed.symbols"
-! grep -q 'lab_tls_pump\|radio_pipeline\|native_session\|mdma_native_lab_begin' "$tmp/packed.symbols"
+patternflags=
+if grep -q 'melody_packed_patterns$' "$tmp/packed.symbols"; then
+    grep -q 'groove_packed_drums$' "$tmp/packed.symbols"
+    patternflags="-DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1"
+else
+    # Display-only baseline intentionally retains original audio tables.
+    test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
+    for sym in melody_patterns groove_patterns lead_lowpass mix_comp0 mix_comp1 mix_comp2; do
+        grep -q " $sym$" "$tmp/packed.symbols"
+    done
+    for sym in melody_packed_patterns groove_packed_drums lead_lowpass_packed mix_comp0_packed; do
+        if grep -q " $sym$" "$tmp/packed.symbols"; then
+            echo "Unexpected packed audio symbol $sym in display-only baseline" >&2; exit 2
+        fi
+    done
+    echo "Display-only packed baseline, original audio tables"
+fi
+if grep -q 'lab_tls_pump\|radio_pipeline\|native_session\|mdma_native_lab_begin' "$tmp/packed.symbols"; then
+    echo "Refuse native-enabled input as baseline" >&2; exit 2
+fi
 # For the optional triple-packed baseline, verify all five exact art data
 # symbols in XIP and no duplicate original table. Dual/mono remain valid.
 if grep -q 'boot_ink_packed$' "$tmp/packed.symbols"; then
     for layer in ink title band credit motto; do
         grep -Eq "\.text[[:space:]]+[0-9a-f]+[[:space:]]+boot_${layer}_packed$" "$tmp/packed.symbols"
-        ! grep -q "boot_${layer}$" "$tmp/packed.symbols"
+        if grep -q "boot_${layer}$" "$tmp/packed.symbols"; then
+            echo "Unexpected raw splash symbol" >&2; exit 2
+        fi
     done
 fi
 cp -a "$prepared" "$tmp/dinghy"
@@ -88,7 +108,7 @@ if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     done
     "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function \
         -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
-        -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1 -DMDMA_PACKED_SPLASH_LAB=1 $mixflags $leadflags \
+        $patternflags -DMDMA_PACKED_SPLASH_LAB=1 $mixflags $leadflags \
         -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_UI_LAB=1 $benchflags $onlyflags -Werror=implicit-function-declaration \
         -c firmware/src/dinghy.c -o budget-probe/dinghy-native-ui.o
     ui_object=budget-probe/dinghy-native-ui.o
@@ -142,7 +162,7 @@ for profile in radio narrow broad; do
   esac
   if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags $aaflags $benchflags $onlyflags"; fi
   "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
-      -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_NATIVE_RADIO_LAB=1 \
+      -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function $patternflags -DMDMA_NATIVE_RADIO_LAB=1 \
       -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $flags \
       -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
       -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
@@ -182,6 +202,7 @@ report("packed-only",b/"mdma.map")
 baseline_symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(b/"dinghy.elf")],text=True)
 font_packed=bool(re.search(r"\sFONT_S_PACKED_DATA$",baseline_symbols,re.M))
 lead_packed=bool(re.search(r"\slead_lowpass_packed$",baseline_symbols,re.M))
+display_only=not bool(re.search(r"\smelody_packed_patterns$",baseline_symbols,re.M))
 for profile in ("radio","narrow","broad"):
     objs=[b/x for x in ("fm1_vec.o","fm1_isr.o")]
     objs.append(pathlib.Path(sys.argv[6]) if profile!="radio" and sys.argv[6] else b/"dinghy.o")
@@ -218,6 +239,11 @@ for profile in ("radio","narrow","broad"):
                 assert re.search(r"\slead_lowpass_packed$",symbols,re.M)
                 assert re.search(r"\slead_lowpass_correction$",symbols,re.M)
                 assert not re.search(r"\slead_lowpass$",symbols,re.M)
+            if display_only:
+                for name in ("melody_patterns","groove_patterns","lead_lowpass","mix_comp0","mix_comp1","mix_comp2"):
+                    assert re.search(r"\s"+name+r"$",symbols,re.M),name
+                for name in ("melody_packed_patterns","groove_packed_drums","lead_lowpass_packed","mix_comp0_packed"):
+                    assert not re.search(r"\s"+name+r"$",symbols,re.M),name
             assert re.search(r"\.pool\s+[0-9a-f]+\s+native_session$",symbols,re.M)
             for name in ("mdma_native_lab_begin","mdma_native_lab_clock","mdma_native_lab_clock_utc","mdma_native_lab_entropy","mdma_native_lab_status","mdma_native_lab_error","mdma_native_lab_pcm_report","mdma_native_lab_provision_error","mdma_native_lab_epoch","mdma_native_lab_report","mdma_native_lab_stack","mdma_native_lab_select","mdma_native_lab_label","mdma_native_lab_stop","mdma_lab_fixture_ca","mdma_native_lab_arm","mdma_native_ui_ready","mdma_native_ui_select","mdma_native_ui_running","mdma_native_ui_capture_ready","mdma_native_ui_phase","mdma_native_ui_reason","mdma_native_ui_choice_at","mdma_native_ui_current","mdma_network_idle","mdma_network_service"):
                 assert re.search(r"\s"+name+r"$",symbols,re.M),name
