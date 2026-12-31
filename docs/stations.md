@@ -1,6 +1,6 @@
-# Radio stations · 0.9.9
+# Radio stations · MDMA 1.3.0
 
-Historical 0.9.9 Radio and station guide; the current download is linked separately below.
+Stock Radio still requires the paired browser. The FM-1 receives PCM from the Hub. Native playback remains experimental.
 
 [Current release · MDMA 1.3.0](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [Changes](../CHANGELOG.md) · [City Designer in the cockpit ZIP](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) · [Verification](qualification.md)
 
@@ -18,7 +18,11 @@ On the FM-1 Radio page, turn **SELECT** to Nightride, FIP, FIP Electro, FIP Jazz
 
 ## Tools in the Hub
 
-For the 0.9.9 preview, save [City Designer](backup.html) and [Live Visual](live.html) locally. The Hub links target the future release assets. Open each file in Chrome or Edge and connect the FM-1 via USB MIDI. Keep the Hub tab open for Radio.
+For 1.3.0, [extract the cockpit](install.md#verify-city-designer) and open `docs/performance-cockpit.html` inside the extracted folder. Open the paired Hub in a separate tab for Radio.
+
+The built-in Hub links to the standalone [City Designer](backup.html) and [Live Visual](live.html) from 1.2.8. Both match the standalone HTML files in the 1.3.0 ZIP byte for byte. See the [recorded digests](../downloads/v1.2.8/SHA256SUMS-ALL.txt). Open either tool in Chrome or Edge and connect the FM-1 via USB MIDI.
+
+The FIP credit link can return an access restriction on some networks. [Radio France](https://www.radiofrance.com/) lists the broadcaster’s information. Credit pages and stream availability are independent. An HTTP header check alone cannot establish stream playback.
 
 ## Local audio
 

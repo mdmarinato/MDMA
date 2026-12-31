@@ -8,4 +8,5 @@ Download and extract the [performance cockpit](https://github.com/mdmarinato/MDM
 
 - [Published asset digests](SHA256SUMS-RELEASE.txt) cover the five files listed in the public SHA256SUMS.
 - [Local output digest](../../firmware/release.sha256) identifies the resulting FM-1 image.
-- [Updater source and tests](../../tools/update-1.3.0/README.md) · [Qualification](../../docs/qualification.md) · [Tagged source](https://github.com/mdmarinato/MDMA/tree/v1.3.0)
+- [Read UPDATE.md with its repository links](../../tools/update-1.3.0/README.md). The standalone file uses paths relative to the source tree. Use the [current manual](../../docs/install.md) for this release in place of the historical guides preserved in the cockpit ZIP.
+- [Updater tests](../../tools/update-1.3.0/test.py) · [Qualification](../../docs/qualification.md) · [Tagged source](https://github.com/mdmarinato/MDMA/tree/v1.3.0)
