@@ -874,6 +874,10 @@ int main(int argc,char **argv)
     int paced_ok=1;
     paced_ok &= paced_session(argv[2],days,seconds,0,0);
     paced_ok &= paced_session(argv[2],days,seconds,200,0);
+    for(unsigned pause=100;pause<=500;pause+=100){
+        if(pause!=200) paced_ok &= paced_session(argv[2],days,seconds,pause,0);
+        paced_ok &= paced_session(argv[2],days,seconds,pause,1);
+    }
     paced_ok &= paced_session(argv[2],days,seconds,1000,0);
     paced_ok &= paced_session(argv[2],days,seconds,1000,1);
     paced_ok &= paced_session(argv[2],days,seconds,1000,2);

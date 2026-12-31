@@ -164,3 +164,47 @@ application burst behavior, and prime/re-prime policy interact on the
 physical device; qualifying that requires separate hardware authorization.
 This follow-up keeps the earlier target implementation byte-identical and
 adds peer-policy regression evidence only.
+
+## Follow-up: practical 100–500ms application variability
+
+The same four-MSS chain, standard rings and 4096-frame initial/re-prime
+threshold now exercises both instant catch-up and shifted-source recovery
+at 100, 200, 300, 400 and 500ms temporary application-delivery pauses.
+All runs eventually played the same 179399 frames exactly with no discard.
+No target changes are included.
+
+| Pause | Instant midstream silent / underruns | Shifted midstream silent / underruns |
+|---|---:|---:|
+| 100ms | 0 / 0 | 0 / 0 |
+| 200ms | 0 / 0 | 0 / 0 |
+| 300ms | 0 / 0 | 0 / 0 |
+| 400ms | 0 / 0 | 3584 / 2 |
+| 500ms | 572160 / 7 | 7936 / 2 |
+| 1000ms | 534528 / 6 | 29952 / 2 |
+
+The 500ms instant case unexpectedly deteriorates despite zero Hub rejects,
+route-renewal drops or dispatch deferrals; the model cannot establish real
+network timing. Both 1000ms instant and 2× results also show catch-up burst
+sensitivity. Finite stream delivery eventually completes, not uninterrupted.
+
+A separate local experiment increased **only** the re-prime threshold after
+the first true underrun, keeping 4096 initial prime and the 12288 PCM ring
+unchanged. Both candidates (6144 and 8192 frames) passed full pinned
+encrypted PCM/capture regression, initial no-pause/100/200/300ms and 400ms
+instant remained gap-free. For 400/500/1000ms shifted, underruns reduced
+2→1 but silence increased. Examples:
+
+| Scenario | 4096 baseline | 6144 re-prime | 8192 re-prime |
+|---|---:|---:|---:|
+| 400ms shifted | 3584 / 2 | 7680 / 1 | 7680 / 1 |
+| 500ms shifted | 7936 / 2 | 12032 / 1 | 12032 / 1 |
+| 500ms instant | 572160 / 7 | 583168 / 7 | 583168 / 6 |
+| 1000ms shifted | 29952 / 2 | 34048 / 1 | 34304 / 1 |
+| 1000ms instant | 534528 / 6 | 534528 / 6 | 534528 / 6 |
+
+Numbers are silent frames / underruns. A larger threshold trades fewer
+starts for longer silence; instant recovery remains unacceptable and there
+is no overall latency improvement. No extra ring memory was needed, but
+neither threshold is retained. Preserve the qualified production code and
+do not imply improved physical playback. The added host matrix is a
+regression witness rather than a proposed firmware timing change.
