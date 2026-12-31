@@ -4,6 +4,7 @@ from pathlib import Path
 import hashlib
 import json
 import re
+import runpy
 import subprocess
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -71,6 +72,35 @@ release = re.fullmatch(r"([a-f0-9]{64})  mdma-(\d+\.\d+\.\d+)\.fwsc", manifest)
 if not release:
     raise SystemExit("Invalid firmware/release.sha256")
 digest, version = release.groups()
+incremental = version == "1.3.0"
+if incremental:
+    update = root / "tools/update-1.3.0"
+    updater = runpy.run_path(str(update / "mdma-1.3.0.py"))
+    original = root / "downloads/v1.2.9/mdma-1.2.9.fwsc"
+    output = updater["update"](original.read_bytes())
+    if hashlib.sha256(output).hexdigest() != digest:
+        errors.append("Generated 1.3.0 image differs from firmware/release.sha256")
+    hashes = (root / "downloads/v1.3.0/SHA256SUMS-RELEASE.txt").read_text().splitlines()
+    expected = {name: value for value, name in (line.split() for line in hashes)}
+    inputs = {"mdma-1.3.0.html": update / "mdma-1.3.0.html",
+              "mdma-1.3.0.py": update / "mdma-1.3.0.py",
+              "LICENSE.txt": root / "LICENSE", "UPDATE.md": update / "README.md"}
+    archive = "MDMA-Performance-1.3.0.zip"
+    if len(hashes) != 5 or set(expected) != set(inputs) | {archive}:
+        errors.append("Expected the five approved incremental asset digests")
+    for name, src in inputs.items():
+        if expected.get(name) != hashlib.sha256(src.read_bytes()).hexdigest():
+            errors.append(f"Incremental source mismatch for {name}")
+    base_url = "https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/"
+    for page in ("README.md", "docs/install.md"):
+        text = (root / page).read_text()
+        for name in ("mdma-1.3.0.html", "mdma-1.3.0.py", archive, "SHA256SUMS"):
+            if f"({base_url}{name})" not in text:
+                errors.append(f"{page}: missing {name}")
+        if page == "docs/install.md" and digest not in text:
+            errors.append("Installer guide missing exact generated SHA-256")
+    # The emulator shortcut loads the immutable full base. Validate it too.
+    digest, version = updater["BASE"], "1.2.9"
 filename = f"mdma-{version}.fwsc"
 image = f"downloads/v{version}/{filename}"
 if hashlib.sha256((root / image).read_bytes()).hexdigest() != digest:
@@ -98,13 +128,22 @@ install = (root / "docs/install.md").read_text()
 editor_name = f"MDMA-City-Designer-{version}.html"
 editor_digest = re.search(r"^([a-f0-9]{64})  " + re.escape(editor_name) + r"$", install, re.M)
 editor_url = f"https://github.com/mdmarinato/MDMA/releases/download/v{version}/{editor_name}"
-if f"({editor_url})" not in readme or f"({editor_url})" not in install or not editor_digest:
+if incremental:
+    baseline = root / "downloads/v1.2.9/SHA256SUMS-ALL.txt"
+    editor_digest = re.search(r"^([a-f0-9]{64})  (?:.*/)?" + re.escape(editor_name) + r"$",
+                              baseline.read_text(), re.M)
+    if not editor_digest:
+        errors.append("Missing base editor checksum")
+    elif checkout:
+        check_pin("refs/tags/v1.2.9", "docs/backup.html", editor_digest[1])
+elif f"({editor_url})" not in readme or f"({editor_url})" not in install or not editor_digest:
     errors.append("docs/install.md: missing editor link or SHA-256 in the release guides")
 elif checkout:
     editor = subprocess.run(["git", "show", f"refs/tags/v{version}:docs/backup.html"], cwd=root, capture_output=True)
     if editor.returncode == 0 and hashlib.sha256(editor.stdout).hexdigest() != editor_digest[1]:
         errors.append("docs/install.md: City Designer digest differs from the tagged editor")
 
+version = release[2]
 candidate = root / "firmware/candidate.sha256"
 if candidate.exists():
     match = re.fullmatch(r"([a-f0-9]{64})  mdma-(\d+\.\d+\.\d+(?:-rc[1-9]\d*)?)\.fwsc",

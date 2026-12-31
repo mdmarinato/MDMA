@@ -1,6 +1,6 @@
 # Build and test MDMA
 
-Run commands from the repository root. The [1.2.9 release manifest](../firmware/release.sha256) identifies the official build. Historical manifests in [firmware/history](../firmware/history/) are excluded from selection. For development builds, the first existing manifest wins in this order — development, preview, candidate, release. Run `make verify` on Linux to check the repository, reproduce the image and run the host suite.
+Run commands from the repository root. The [1.3.0 output manifest](../firmware/release.sha256) identifies the official build. Historical manifests in [firmware/history](../firmware/history/) are excluded from selection. For development builds, the first existing manifest wins in this order — development, preview, candidate, release. Run `make verify` on Linux to check the repository, reproduce the image and run the host suite.
 
 ## Unified instrument
 
@@ -41,7 +41,7 @@ git show v0.8.2:docs/backup.html > build/reference.html
 MDMA_LISTEN=build/listen MDMA_REFERENCE_EDITOR=build/reference.html node firmware/tests/offline-export.mjs build/prints
 python3 firmware/tests/measure-audio.py build/prints > build/audio.json
 python3 firmware/tests/browser-editor.py
-python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-1.2.9.fwsc --diagnose
+python3 firmware/tests/browser-audio.py "$EMU_DIR" build/mdma-1.3.0.fwsc --diagnose
 ```
 
 The optional MDMA_LISTEN folder receives six matched Groove and Tension pairs. Each pair uses the same recipe at 132 beats per minute. Bass, Lead and Both identify which banks are enabled in the full mix.
@@ -65,7 +65,9 @@ On Linux x86-64, install Make, Git, Node.js 22 or later, Python 3.12 with Pillow
 
 Run `make panel EMU_DIR=/path/to/web/dist` after building. It verifies the image digest and saves native captures under `build/panel/<digest>/`. The standalone LCD script also contains historical workflows for earlier menu layouts.
 
-[Open the official 1.2.9 build in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F3c60fb5f9b1b4b9a260864d24490d21221e7043d%2Fdownloads%2Fv1.2.9%2Fmdma-1.2.9.fwsc&name=MDMA%201.2.9&mhz=100)
+[Open the 1.2.9 base in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F3c60fb5f9b1b4b9a260864d24490d21221e7043d%2Fdownloads%2Fv1.2.9%2Fmdma-1.2.9.fwsc&name=MDMA%201.2.9&mhz=100)
+
+For 1.3.0, select your locally generated file in the emulator. The pinned launch link above is for the previous base image.
 
 Use [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) with `jit.js` and `fm1_web.wasm` in the same directory. The [test runner](../firmware/tests/run-all.sh) uses 0.5.7 for audio comparison and POINT migration. It checks dry playback, EQ, rolls, six-layer stress and 24 modulation routes with Scope at both 60 and 100 MHz. Late blocks during editing or playback fail the run.
 
@@ -77,7 +79,7 @@ make emulator
 For the archived RC1 checkout only, run these commands in the same shell to retain level-matched audio and native 240 × 240 screen captures.
 
 ```sh
-fw=build/mdma-1.2.9.fwsc
+fw=build/mdma-1.3.0.fwsc
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/matrix matrix
 node firmware/tests/compare-audio.mjs "$EMU_DIR" "$fw" "$fw" build/live live 60
 rc3=firmware/tests/fixtures/mdma-0.8.5-rc3.fwsc
@@ -98,7 +100,7 @@ To try a new version before a manifest exists, run `python3 firmware/build.py bu
 
 ## Stage a numbered release
 
-For an approved numeric version, use `python3 firmware/build.py build --stage-release 1.2.9` with the intended version. This builds a new package with the release identifier. Renaming an RC would leave the test identifier embedded. The staging command only writes build outputs. Compare independent builds before updating the manifest. Use the ordinary `make verify` command to reproduce a published version.
+For an approved numeric version, use `python3 firmware/build.py build --stage-release 1.3.0` with the intended version. This builds a new package with the release identifier. Renaming an RC would leave the test identifier embedded. The staging command only writes build outputs. Compare independent builds before updating the manifest. Use the ordinary `make verify` command to reproduce a published version.
 
 ## Reproduce the build
 
@@ -110,7 +112,7 @@ Use [Dinghy](https://github.com/zvenson/dinghy) commit `ea1b6bf5973b11f9b4b806d0
 
 Full builds, test and verification runs use a fresh temporary checkout of the pinned Dinghy commit. GitHub access is required. The first firmware build downloads the compiler archive and three SDK files into `$XDG_CACHE_HOME/mdma` or `~/.cache/mdma`. The [build script](../firmware/build.py) checks their SHA-256 digests before use. To use existing installations, set `JIELI_TOOLCHAIN` and `AC79_SDK` to their root directories. You are responsible for the provenance of a supplied compiler.
 
-If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. Before testing, confirm the active version with `make resume`. Each [older test package](../downloads/README.md) keeps its checksum and a pinned link to its editor. The [release manifest](../firmware/release.sha256) identifies 1.2.9. After approval, stage the numbered release separately and verify its digest. For a new version, commit the verified binary and its digest together, then pin the README launch link to that commit. For a test build, link the raw firmware in the root README and link both the firmware and City Designer at the same commit in the candidate guide. `make check` checks the version, paths and manifests. A checkout with the pinned commit also compares the actual bytes offline.
+If a cached download fails verification, remove that file and retry. Investigate any mismatch before updating the reference digest. Keep published packages and their manifests unchanged. Before testing, confirm the active version with `make resume`. Each [older test package](../downloads/README.md) keeps its checksum and a pinned link to its editor. The [release manifest](../firmware/release.sha256) identifies the 1.3.0 output. Use the [incremental update test](../tools/update-1.3.0/test.py) to compare against a fresh build. The [published asset manifest](../downloads/v1.3.0/SHA256SUMS-RELEASE.txt) covers the two update tools, their guide, license and browser ZIP. Keep standalone images local until the AC79 review is complete.
 
 For debugging, run `./firmware/prepare-dinghy.sh ../dinghy` with an unused destination. The [preparation script](../firmware/prepare-dinghy.sh) applies the platform patch and generates the tables in that checkout.
 
@@ -157,4 +159,6 @@ make test
 
 For a suffixed test tag such as `v0.8.1-rc1`, use the GitHub pre-release flag and leave the latest stable designation unchanged. Verify the asset against `firmware/candidate.sha256` and the matching manifest under `downloads/`. Retest the final numbered build after approval. The automated publisher currently accepts numeric tags only.
 
-For a numeric tag, in Actions open **Publish verified FM-1 firmware or attach checksum** on main. Enter the existing tag and choose `release` for an official release, `prerelease` for a test build or `checksum` to attach a missing manifest. The publishing workflow checks the tagged package against both manifests before uploading the firmware, City Designer and SHA256SUMS. Run **Firmware download** afterwards to compare the public files with the repository.
+For 1.3.0 the release workflow staged the incremental assets from the reviewed packaging branch. Reproducing the complete image is a local verification step. Keep the full-image provider review separate.
+
+For a future authorized full-image numeric tag, in Actions open **Publish verified FM-1 firmware or attach checksum** on main. Enter the existing tag and choose `release` for an official release, `prerelease` for a test build or `checksum` to attach a missing manifest. The publishing workflow checks the tagged package against both manifests before uploading the firmware, City Designer and SHA256SUMS. Run **Firmware download** afterwards to compare the public files with the repository.

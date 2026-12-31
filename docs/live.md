@@ -1,6 +1,6 @@
 # MDMA Live · record an FM-1 performance
 
-[Download MDMA-Live-Visual-1.2.9.html](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-Live-Visual-1.2.9.html) · [MDMA 1.2.9 firmware](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.9) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
+[Download the cockpit ZIP](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) · [MDMA 1.3.0](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [USB accessibility](accessibility.md) · [Audio routing](advanced.md#connecting-external-audio)
 
 If you already have MDMA 0.9.9 Beta, the [matching Live Visual companion from the tagged source](https://raw.githubusercontent.com/mdmarinato/MDMA/631b4bc4e947cc3ea88745d1c241439ee144cd0a/docs/live.html) remains available. The [beta source tag](https://github.com/mdmarinato/MDMA/tree/v0.9.9) is preserved; the old Release firmware asset is no longer available.
 
@@ -16,13 +16,13 @@ Record the instrument's display and optional USB audio together. Download timest
 
 ## Localhost fallback
 
-Put the downloaded HTML in its own directory. Open a terminal there and run the following command with Python 3. On Windows, use `py` in place of `python3` if needed.
+Extract the cockpit ZIP. In a terminal, change to its `MDMA-1.3.0/docs` directory and run the following command with Python 3. On Windows use `py` if needed.
 
 ```sh
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open [the local capture page](http://127.0.0.1:8765/MDMA-Live-Visual-1.2.9.html) on the same computer. Keep the terminal open. Press Ctrl+C there when done. For a source checkout, serve the `docs` directory and open [live.html](http://127.0.0.1:8765/live.html). A managed computer may also have a policy restricting MIDI or audio access.
+Open [Live Visual](http://127.0.0.1:8765/live.html) or the [performance cockpit](http://127.0.0.1:8765/performance-cockpit.html) on the same computer. Keep the terminal open. Press Ctrl+C when done.
 
 ## Capture and edit
 

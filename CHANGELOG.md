@@ -1,11 +1,11 @@
 # Release history
 
-## 1.3.0 · In preparation
+## 1.3.0 · Incremental FM-1 update and performance cockpit
 
 - Bring City Designer, Live Visual, browser rendering, projection and the device radio link together in the [performance cockpit](docs/performance-cockpit.html). Add bounded manual cue exports and separate audio consent for each recording.
 - Keep native radio experiments separate. The decoder limits resynchronization work and preserves split MP3 headers. Live station, time, TLS, RF and coexistence checks remain open.
 - Add isolated leader and follower workflows with LittleSeed. The host bridge requests Stop on shutdown. Experimental profiles provide 24 PPQN and local mixer CC7, with no change to the stock role.
-- Track the [AC79 package and runtime inputs](firmware/notices/ac79-distribution.md). The published firmware remains 1.2.9 during the distribution review.
+- Track the [AC79 package and runtime inputs](firmware/notices/ac79-distribution.md). The [offline updater](downloads/v1.3.0/README.md) reuses the original 1.2.9 file and changes 18 bytes. The audio engine and loader remain unchanged.
 
 ## 1.2.9 · Hub download repair
 

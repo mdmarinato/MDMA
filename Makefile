@@ -24,6 +24,7 @@ check:
 	@python3 -B firmware/tests/test-linked-memory.py
 	@python3 -B firmware/tests/test-build-evidence.py
 	@python3 .github/check-references.py
+	@python3 tools/update-1.3.0/test.py
 	@sha256sum -c downloads/v*/SHA256SUMS firmware/tests/fixtures/SHA256SUMS
 
 resume:

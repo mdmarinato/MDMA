@@ -1,3 +1,7 @@
+# MDMA 1.3.0 checkpoint
+
+[Latest release](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [Installation](docs/install.md) · [Verified downloads](downloads/v1.3.0/README.md). The full-image redistribution review and physical tests remain open. Earlier checkpoints follow.
+
 # MDMA 1.2.9 checkpoint
 
 The Hub uses the verified 1.2.8 companion files. See [checksums](downloads/v1.2.9/README.md) and [device checklist](docs/hardware.md).

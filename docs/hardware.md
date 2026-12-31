@@ -1,5 +1,10 @@
 # FM-1 device checklist
 
+## MDMA 1.3.0
+
+- [ ] Record the device version, revision, USB data connection and recovery plan. Verify backups before any authorized physical test.
+- [ ] Verify the [generated image digest](../firmware/release.sha256), audio, controls, storage, MIDI and rollback.
+
 ## MDMA 1.2.9
 
 - [ ] Check both companion links on the FM-1 Hub and repeat the device checklist with the verified 1.2.9 package.

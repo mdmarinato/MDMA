@@ -1,6 +1,6 @@
 # Advanced inside the instrument
 
-[MDMA 1.2.9](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-City-Designer-1.2.9.html) · [Verification](qualification.md)
+[MDMA 1.3.0](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [Changes](../CHANGELOG.md) · [City Designer in the cockpit ZIP](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) · [Verification](qualification.md)
 
 The current firmware's built-in Hub may still link to older companion assets whose Releases have been removed. If a Hub download is unavailable, use the matching tools and checksums in [installation and recovery](install.md#verify-city-designer).
 
