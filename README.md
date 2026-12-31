@@ -8,6 +8,8 @@
 
 Performance firmware for the FM-1 with built-in Wi-Fi, Bluetooth audio, live radio, sampling, and FM Reader and Big Screen accessibility.
 
+[Product overview](docs/overview.html) · [Local performance cockpit](docs/performance-cockpit.html) (HTML: open from a local checkout; browser visual lab is experimental).
+
 ## Features
 
 - Six instrument layers, synthesized voice, sampler, sequencer and performance tools.
