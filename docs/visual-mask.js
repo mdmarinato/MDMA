@@ -259,5 +259,6 @@ $('project').onclick=project;$('full').onclick=()=>{const result=$('preview').re
 $('snapshot').onclick=()=>canvas.toBlob(b=>{if(b)saveBlob(b,'mdma-mask-'+Date.now()+'.png');},'image/png');
 $('record').onclick=beginRecording;$('finish').onclick=()=>endTake();$('matte').onchange=updateProjectionMatte;$('clear-files').onclick=clearFiles;
 window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);clearInterval(timer);if(midiPort||inputLease.pending)disconnectMidi();if(midiAccess)midiAccess.onstatechange=null;audioStream?.getTracks().forEach(t=>t.stop());recordStream?.getVideoTracks().forEach(t=>t.stop());context?.close().catch(()=>{});if(projection&&!projection.closed)projection.close();for(const url of urls)URL.revokeObjectURL(url);});
+if(window.self!==window.top)$('back-cockpit').hidden=true;
 refresh();midiState();state();frame=requestAnimationFrame(animate);
 })(typeof globalThis!=='undefined'?globalThis:this);

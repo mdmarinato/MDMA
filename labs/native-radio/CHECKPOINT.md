@@ -333,3 +333,6 @@ Parent local BLE aggregate; separate explicit MDMA_VISUAL_MIDI_LAB gate. USB MID
 
 ## Checkpoint 80 — browser-only City Pulse and Fractal Trails (Git checkpoint 79/100)
 Distinct isometric city-wave and psychedelic trails visual identities, three palettes, reduced motion and independent clean projection mode. Transparent PNG/matte option; opaque WebM take limited to 3 min/~96MiB with cleanup. Explicit MIDI source ownership, no MIDI output. Host synthetic 24 mode/palette/motion, 100k clocks and source ownership/geometry tests passed. Browser recording, transparency and projection need actual browser validation; no firmware changes or deployment.
+
+## Checkpoint 81 — integrated performance cockpit workspace (Git checkpoint 80/100)
+One lazy same-origin workspace selector for Live Visual, City Designer and Mask; changing tools guarded against active capture, recording, USB/permission or transfer, explicit unsaved-state confirmation and external fallback release. Radio Hub opens separately due to native HTTP/mixed-content/frame-denial constraints; standalone radio does not depend on site. Actual HTML/JS mock guards and visual suites passed; interactive browser/session verification pending. No firmware/deploy.

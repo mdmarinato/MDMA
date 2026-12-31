@@ -1,6 +1,6 @@
 # Visual mode — local performance lab
 
-Open the **visual mode** in the [performance cockpit](performance-cockpit.html) or in a [separate local tab](visual-mask.html). This experimental browser-side mode is distinct from the LCD and event recorder [Live Visual](live.md), city editor [City Designer](backup.md) and the instrument's own [Radio controls](advanced.md#radio). The FM-1 need only expose signals; rendering, projection and capture stay here.
+Open **Visual mode** in the [performance cockpit](performance-cockpit.html) or in a [separate local tab](visual-mask.html). The cockpit mounts one of Live Visual, City Designer and Visual mode at a time, only on selection. Finish captures/transfers, save your edits, disconnect inputs and close the active tool before switching. The separate-tab fallback releases the embedded pane and asks you to acknowledge when the external tool is closed; independently opened browser tabs cannot be controlled by the cockpit. Radio stays in the actual instrument Hub window (HTTP, not frameable). This experimental browser-side mode is distinct from the LCD and event recorder [Live Visual](live.md), city editor [City Designer](backup.md) and the instrument's own [Radio controls](advanced.md#radio). The FM-1 need only expose signals; rendering, projection and capture stay here.
 
 Serve the checkout's docs directory with `python3 -m http.server 8765 --bind 127.0.0.1` and open `http://127.0.0.1:8765/performance-cockpit.html` in a compatible desktop browser.
 
