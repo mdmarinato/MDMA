@@ -5,6 +5,7 @@
 #include <string.h>
 #include <assert.h>
 #define MDMA_ACCESS_TEST 1
+#define MDMA_VISUAL_MIDI_LAB 1
 #define MDMA_CREATIVE_UI_TEST 1
 #define APP_VER "test"
 static bool access_send(const uint8_t *,unsigned);
@@ -18,6 +19,8 @@ static unsigned speech,rectangles,frames,info,answers;
 static bool blocked;
 static uint8_t map_packet[120];
 static unsigned map_packets,map_bytes;
+static uint8_t visual_packet[VISUAL_PACKET_SIZE];
+static unsigned visual_packets;
 static unsigned pair(const uint8_t *p){return p[0]+128*p[1];}
 static bool access_send(const uint8_t *p,unsigned n)
 {
@@ -38,6 +41,11 @@ static bool access_send(const uint8_t *p,unsigned n)
     if(p[2]=='M' && p[3]=='P'){
         assert(n<=sizeof map_packet);
         memcpy(map_packet,p,n);map_packets++;map_bytes=n;
+        return true;
+    }
+    if(p[2]=='V' && p[3]=='S'){
+        assert(n==sizeof visual_packet);
+        memcpy(visual_packet,p,n);visual_packets++;
         return true;
     }
     assert(p[2]=='B' && p[3]=='S');
@@ -113,6 +121,45 @@ static void capture_map(void)
     assert(access_request(start,sizeof start));fm1_ms+=MAP_LEASE;access_poll(true);
     assert(!map_capture.active && map_packets==3);
     page=PAGE_HOME;active_city=playing_city=live_scene=0;
+}
+
+
+static void visual_capture(void)
+{
+    const uint8_t start[]={0x7d,'V','S',0,1,42},keep[]={0x7d,'V','S',4,1,42},
+        stop[]={0x7d,'V','S',3,1,42},wrong[]={0x7d,'V','S',3,1,43},
+        bad[]={0x7d,'V','S',0,2,42};
+    fm1_ms=0xfffffff0u;page=PAGE_HOME;active_city=0;playing_city=2;
+    groove_enabled=1;live_scene=3;groove_edits[2].bpm=140;
+    panel_meter_active=true;panel_pcm_peaks[0]=16384;
+    panel_drum_position=12;mdma_audio_frame=0xfffffff0u;
+    access_poll(true);assert(!visual_packets);
+    assert(access_request(bad,sizeof bad));access_poll(true);assert(!visual_packets);
+    assert(access_request(start,sizeof start));access_poll(true);
+    const uint8_t expected[]={0xf0,0x7d,'V','S',1,1,42,112,127,127,127,15,2,3,12,1,7,12,63,0xf7};
+    assert(visual_packets==1 && !memcmp(visual_packet,expected,sizeof expected));
+    assert(access_request(start,sizeof start));access_poll(true);assert(visual_packets==1);
+    assert(access_request(wrong,sizeof wrong));
+    fm1_ms+=49;access_poll(true);assert(visual_packets==1);
+    fm1_ms++;blocked=true;access_poll(true);assert(visual_packets==1);
+    blocked=false;access_poll(true);assert(visual_packets==1);
+    fm1_ms+=50;panel_meter_active=false;mdma_audio_frame=12;access_poll(true);
+    assert(visual_packets==2 && visual_packet[7]==12 && visual_packet[11]==0);
+    assert(visual_packet[16]==3 && visual_packet[18]==0);
+    page=PAGE_ADVANCED;advanced_row=ADV_WIFI;advanced_detail=true;
+    fm1_ms+=50;access_poll(true);assert(visual_packets==2);
+    assert(access_request(keep,sizeof keep));
+    page=PAGE_HOME;advanced_detail=false;groove_enabled=0;
+    fm1_ms+=50;access_poll(true);assert(visual_packets==3);
+    assert(visual_packet[12]==0 && visual_packet[16]==0 && visual_packet[17]==0);
+    assert(access_request(stop,sizeof stop));fm1_ms+=50;
+    access_poll(true);assert(visual_packets==3);
+    assert(access_request(start,sizeof start));access_poll(false);assert(!visual_signal.active);
+    assert(access_request(start,sizeof start));fm1_ms+=VISUAL_LEASE;
+    assert(access_request(keep,sizeof keep));access_poll(true);
+    assert(!visual_signal.active && visual_packets==3);
+    active_city=playing_city=live_scene=0;panel_drum_position=~0u;
+    panel_pcm_peaks[0]=0;
 }
 
 static void sample_capture_feedback(void)
@@ -361,6 +408,7 @@ static void backup_session_warning(void)
 int main(void)
 {
     capture_map();
+    visual_capture();
     panel_defaults();groove_publish();
     const uint8_t hello[]={125,'S','R',1,1},where[]={125,'S','R',3},bye[]={125,'S','R',2};
     const uint8_t view[]={125,'B','S',0,2,3},backup[]={125,'M','D','M','A',1};

@@ -15,6 +15,38 @@ static bool access_send(const uint8_t *p,unsigned n)
 #include "mdma_mirror.h"
 #include "mdma_map_capture.h"
 
+#ifdef MDMA_VISUAL_MIDI_LAB
+#include "mdma_visual_signal.h"
+static VisualSignal visual_signal;
+
+static bool visual_send(bool connected,bool hidden)
+{
+    if(!visual_due(&visual_signal,fm1_ms,connected,hidden))return false;
+    VisualSnapshot v={0};
+#ifdef MDMA_TARGET
+    uint32_t mask=plat_lock();
+#endif
+    v.frame=mdma_audio_frame;
+    v.running=groove_enabled || qa_running || sample_pattern.solo;
+    v.city=v.running?playing_city:active_city;
+    v.scene=v.running?live_scene:groove_edits[active_city].scene;
+    v.bpm=qa_source && qa_running?qa_external_bpm:groove_edits[v.city<CITY_COUNT?v.city:active_city].bpm;
+    v.step_valid=panel_drum_position!=~0u;
+    v.step=panel_drum_position&15u;
+    /* Observe meters already computed for the hardware display. Do not
+     * turn on extra metering or add any per-sample processing. */
+    v.peak_valid=panel_meter_active && v.running;
+    if(v.peak_valid)for(unsigned i=0;i<LAYER_COUNT;i++)
+        if(panel_pcm_peaks[i]>v.peak)v.peak=panel_pcm_peaks[i];
+#ifdef MDMA_TARGET
+    plat_unlock(mask);
+#endif
+    uint8_t p[VISUAL_PACKET_SIZE];
+    visual_encode(p,visual_signal.token,v);
+    return access_send(p,sizeof p);
+}
+#endif
+
 enum { SAY_MAX=144, DESCRIPTION=640 };
 static struct {
     uint32_t hello,changed,started;
@@ -332,6 +364,9 @@ static bool reader_send(void)
 
 static bool access_request(const uint8_t *p,unsigned n)
 {
+#ifdef MDMA_VISUAL_MIDI_LAB
+    if(visual_request(&visual_signal,p,n,fm1_ms))return true;
+#endif
     if(mobile_request(p,n) || map_request(p,n))return true;
     if(n<4 || p[0]!=0x7d)return false;
     if(p[1]=='S' && p[2]=='R'){
@@ -379,6 +414,9 @@ static void access_poll(bool connected)
     }
     if(map_send(connected,hidden))return;
     if(reader.active && reader_send())return;
+#ifdef MDMA_VISUAL_MIDI_LAB
+    if(visual_send(connected,hidden))return;
+#endif
     if(mirror.active)mirror_send();
 }
 #else
