@@ -1,0 +1,32 @@
+# Native radio: physical qualification plan (not permission to flash)
+
+The full-record, broad TLS native panel is compiled and linked. The experiments are **not a shipping firmware or a proven working physical radio**. The board's UTC, raw entropy and protected Wi-Fi receive integrity are not qualified. Do not set the arm's qualification flags just to make the screen play. A local synthetic test peer is provided to avoid public content and certificate uncertainty.
+
+## 1. Recovery and controlled input
+
+- Obtain explicit permission for installation later. Verify device model, USB **data** enumeration, known-good stock image hash and recovery method first. Preserve City/project export, SAMPLE/VOCAL recordings and backups separately; do not assume one settings JSON contains audio. Existing stock 1.2.9 hash is recorded in CHECKPOINT.md. If USB/rescue is uncertain, stop before flashing.
+- Exact linker diagnostic uses three lossless pack flags, native UI, full-record, stack paint; narrow/broad CA fixture variant and optional separate RNG/RX probes. Generated diagnostic ELFs are temporary, not flashable release packages. A reviewed bench package, exact hash, recovery image and authenticated provisioning interface still need to be prepared after permission.
+- Use an isolated WPA2 test AP and a PC on the same private IPv4 subnet. Provide local DNS A record for `radio.fixture.test` to the PC; no public DNS fallback or browser. Ensure local firewall permits intended private test port only. Do not expose this peer to WAN.
+- Generate ephemeral lab CA and synthetic signal (two unrelated test tones, not music) on that PC using Python 3, OpenSSL and FFmpeg:
+
+```sh
+python3 labs/native-radio/bench_peer.py prepare ./radio-bench --profile rsa --audio stereo320 --seconds 30
+python3 labs/native-radio/bench_peer.py serve ./radio-bench --bind 192.168.50.2
+```
+
+Use the actual **private LAN address**, not example IP. Port 443 is required for the FM-1. The server accepts only `https://radio.fixture.test/fixture.mp3` and known Host, TLS 1.2 with appropriate authenticated ECDHE AES-GCM, no proxy/redirect/other files. Stop with Ctrl+C. Never install the generated fixture CA in system-wide trust; use this isolated test CA only. Review the local DER fingerprint from `trust.json`; `gen_trust_bundle.py --profile broad` accepts the RSA fixture root, or narrow for P256. Fixture private key stays local; root signing key discarded.
+
+Host-only verification (never opens LAN port): `python3 labs/native-radio/test_bench_peer.py /path/to/pinned/BearSSL/build/brssl`. Serves on loopback ephemeral port and checks exact synthetic body, peer cert name and path. Real bench playback not established by this test.
+
+## 2. Mandatory trust gates
+
+- UTC: qualify platform counter and boot/association identity; independently review actual UTC before using explicit calendar entry. Check leap/date rejection, expiry after 24h, clock rollback and reassociation re-anchor. No clock derived from HTTP/network/build date.
+- Entropy: isolated screen uses 64–4096 samples of the existing mixed hardware word output, reports only coarse aggregates and **cannot qualify** the source. Establish the underlying noise source, conditioned/raw boundary, startup and continuous health controls independently. For SP 800-90B-style assessment use proper raw sequential/restart datasets, not only aggregate counts or deterministic software output. Review [NIST assessment tool](https://github.com/usnistgov/SP800-90B_EntropyAssessment) and [validation protocol](https://github.com/usnistgov/ESV-Server/blob/main/Entropy%20Source%20Validation%20Protocol.md). Never share secret seeds or use screening samples for later TLS.
+- RX: isolated probe counts only descriptor boundaries and unknown trailer aggregates, not proof of CCMP or replay protection. Review precise chipset documentation and independent controlled positive/negative integrity and replay evidence on the authorized AP before granting RX qualification. Protected bit/WCID and generic CRC/PHY filtering are insufficient. If integrity cannot be established, stop; secure TLS alone is not a substitute for this project gate.
+- CA: synthetic local fixture root is explicit for this peer. Real preset origins have not been verified; previously environment intermediary terminated TLS. Never use that intermediary's presented certs as origin trust. Independently approve real root fingerprints and certificate profile; do not downgrade or disable name/time/CA verification.
+
+## 3. Measured device acceptance, when authorized
+
+Start with mono 64 kbps then 320 kbps stereo/32 kHz (maximum 1440-byte frames), short and sustained. Use the controlled local signal. Record exact candidate SHA/profile, test duration, association/epoch, observed PCM, native poll timer ticks, compressed/PCM high water, transport/TLS error, actual stock ISR block and overrun deltas, global boot maximum, both stack paint spans. Stack paint is a lower-bound touched span, not exact stack peak. Do not call diagnostic scan during the realtime path. Inspect audio at actual listening/capture boundary; host bit-exact tests do not prove device CPU performance.
+
+Any reset, unexpected sound, overrun, unstable stack guard, stuck/repeating entropy, unverified origin, capture ownership failure or incorrect old-epoch teardown is a stop condition. Evaluate USB/BT/clock/audio coexistence and screensaver performance separately. Exercise valid selection, same choice inert, explicit retune, stop, link loss, TLS error and clock expiry. Browser/native must remain mutually exclusive; verify no implicit browser fallback. No public stream or personal recordings required. Keep physical results separate from host fixtures; never release or integrate without the mandatory gates.
