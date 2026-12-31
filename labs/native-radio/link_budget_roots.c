@@ -3,45 +3,49 @@
  * link accounting. No UI or device entrypoint calls these roots; never
  * package, flash or distribute the diagnostic ELF. */
 #define MDMA_WIFI_DRIVER_UNITY 1
+#ifdef MDMA_LINK_BUDGET_TLS
+#define MINIMP3_IMPLEMENTATION
+#define MINIMP3_ONLY_MP3
+#define MINIMP3_NO_SIMD
+#include "station_session.h"
+static NativeStationSession lab_session __attribute__((section(".pool"),aligned(4)));
+static uint8_t *lab_tx_buffer(void *ctx,size_t *cap)
+{
+    (void)ctx;*cap=sizeof wifi_txb-FM1_WIFI_TX_HDR-6u;
+    return own_frame();
+}
+static int lab_tx_frame(void *ctx,size_t n)
+{
+    (void)ctx;
+    if(!wl.on||wl.lost||!wl.ip.ip||n>sizeof wifi_txb-FM1_WIFI_TX_HDR-6u)return -1;
+    memset(own_frame()+n,0,6);uint32_t before=wl.n_tx_err;
+    wl_send((uint32_t)n);return wl.n_tx_err==before?0:-1;
+}
+static uint32_t lab_pcm_begin(void *ctx){(void)ctx;return native_radio_begin();}
+static int lab_pcm_write(void *ctx,uint32_t epoch,const uint8_t *p,uint32_t n)
+{(void)ctx;return native_radio_write(epoch,p,n);}
+static int lab_pcm_stop(void *ctx,uint32_t epoch){(void)ctx;return native_radio_stop(epoch);}
+static unsigned lab_pcm_fill(void *ctx){(void)ctx;return write_at-read_at;}
+/* External qualified inputs only. There is no existing caller on FM-1
+ * providing proven frame integrity, strong entropy and verifiable UTC. */
+int lab_station_begin(uint32_t association,int qualified_rx,const char *host,const char *path,
+        const br_x509_trust_anchor *anchors,size_t count,int trusted_time,uint32_t days,uint32_t seconds,
+        int trusted_entropy,const uint8_t *seed,size_t seed_n,uint16_t id,uint16_t dnsport,uint16_t tcpport)
+{
+    if(!wl.on||wl.lost||!wl.ip.ip)return 0;
+    static const NativeStationOps ops={lab_tx_buffer,lab_tx_frame,lab_pcm_begin,lab_pcm_write,lab_pcm_stop,lab_pcm_fill,0};
+    return nss_begin(&lab_session,&wl.ip,association,qualified_rx,&ops,host,path,anchors,count,
+        trusted_time,days,seconds,trusted_entropy,seed,seed_n,id,dnsport,tcpport,plat_ms());
+}
+int lab_station_poll(uint32_t association)
+{return nss_poll(&lab_session,wl.on&&!wl.lost?&wl.ip:0,association,plat_ms(),4,2);}
+int lab_station_receive(uint32_t epoch,uint32_t association,const uint8_t *f,size_t n)
+{return wl.on&&!wl.lost?nss_receive(&lab_session,epoch,association,plat_ms(),f,n):0;}
+int lab_station_stop(uint32_t e){return nss_stop(&lab_session,e);}
+#else
 #include "target_probe.c"
 uint32_t lab_pcm_begin(void){return native_radio_begin();}
 int lab_pcm_write(void *ctx,uint32_t epoch,const uint8_t *p,uint32_t n)
 {(void)ctx;return native_radio_write(epoch,p,n);}
 int lab_pcm_stop(uint32_t epoch){return native_radio_stop(epoch);}
-#ifdef MDMA_LINK_BUDGET_TLS
-#include "tls_target_probe.c"
-static void lab_tls_retire(void *ctx,uint32_t epoch)
-{(void)ctx;rp_stop_ingest(&radio_pipeline);native_radio_stop(epoch);}
-int lab_station_start(const struct wifi_ip *w,uint32_t e,uint32_t association,int trusted,
-                      uint16_t id,uint16_t dnsport,uint16_t tcpport,const char *host)
-{return sr_begin(&radio_station,w,e,association,trusted,id,dnsport,tcpport,host);}
-int lab_station_poll(struct wifi_ip *w,uint32_t e,uint32_t association,uint32_t now,uint8_t *f,size_t n)
-{return sr_poll(&radio_station,w,e,association,now,f,n);}
-int lab_station_control(const struct wifi_ip *w,uint32_t e,uint32_t association,uint32_t now,const uint8_t *f,size_t n)
-{return sr_receive_control(&radio_station,w,e,association,now,f,n);}
-size_t lab_station_send(struct wifi_ip *w,uint32_t e,uint32_t association,uint32_t now,
-        const uint8_t *ip,size_t n,uint8_t *f,size_t cap)
-{return sr_send_tcp(&radio_station,w,e,association,now,ip,n,f,cap);}
-const uint8_t *lab_station_receive(const struct wifi_ip *w,uint32_t e,uint32_t association,uint32_t now,
-        const uint8_t *f,size_t n,size_t *ip_n)
-{return sr_receive_tcp(&radio_station,w,e,association,now,f,n,ip_n);}
-int lab_station_stop(uint32_t e){return sr_stop(&radio_station,e);}
-int lab_tls_attach(const struct wifi_ip *w,uint32_t e,uint32_t association,
-                   const char *path,uint32_t pcm,uint32_t now)
-{
-    if(!sr_ready(&radio_station,w,e,association,now))return 0;
-    if(!ttc_start(&radio_secure,&radio_ingest,&radio_station.link.route,radio_station.flow.remote,
-                  radio_station.flow.local_port,radio_station.dns.name,path,&tls_client.eng,
-                  pcm,lab_tls_retire,0,now))return 0;
-    uint32_t epoch=radio_secure.wire.epoch;
-    if(!rp_begin_ingest(&radio_pipeline,&radio_ingest,epoch,pcm,lab_pcm_write,0)){
-        ttc_stop(&radio_secure,epoch);return 0;
-    }
-    return 1;
-}
-int lab_tls_service(uint32_t e,uint32_t now,unsigned budget)
-{return ttc_service(&radio_secure,e,now,budget);}
-int lab_tls_decode(unsigned budget)
-{return rp_service_ingest(&radio_pipeline,&radio_ingest,radio_secure.state==TTC_DONE,budget);}
-int lab_tls_stop(uint32_t e){return ttc_stop(&radio_secure,e);}
 #endif

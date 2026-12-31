@@ -49,8 +49,8 @@ f=$1; dest=$out/$(echo "$f" | tr / _).o
 for profile in radio narrow broad; do
   flags=
   case "$profile" in
-    narrow) flags="-DMDMA_LINK_BUDGET_TLS=1 -DMDMA_TLS_BUFFER_SIZE=RADIO_TLS_SMALL -DMDMA_TLS_P256_ONLY";;
-    broad) flags="-DMDMA_LINK_BUDGET_TLS=1 -DMDMA_TLS_BUFFER_SIZE=RADIO_TLS_SMALL";;
+    narrow) flags="-DMDMA_LINK_BUDGET_TLS=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
+    broad) flags="-DMDMA_LINK_BUDGET_TLS=1 -DMDMA_NATIVE_TCP_LAB=1";;
   esac
   "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
       -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_NATIVE_RADIO_LAB=1 \
@@ -63,7 +63,7 @@ import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
 plain="probe_step probe_begin probe_start probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx".split()
-tls="tls_start tls_state lab_tls_attach lab_tls_service lab_tls_decode lab_tls_stop hub_native_open hub_native_input hub_native_poll hub_native_close hub_native_active lab_station_start lab_station_poll lab_station_control lab_station_send lab_station_receive lab_station_stop".split()
+tls="lab_station_begin lab_station_poll lab_station_receive lab_station_stop".split()
 def report(name,path):
     s={}
     for m in re.finditer(r'^\.(text|ram_text|loop_audio|data|bss|pool)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?: load address 0x([0-9a-f]+))?',path.read_text(),re.M):
@@ -80,7 +80,7 @@ for profile in ("radio","narrow","broad"):
     objs += [b/"hub.o" if profile=="radio" else p/"hub-native.o"]+[b/(x.split("/")[-1]+".o") for x in "timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr".split()]
     if profile!="radio":objs+=sorted(bear.glob("*.o"))
     objs += [p/"libc.o",tc/"pi32v2/lib/libcompiler-rt.a"]
-    names=common+(tls if profile!="radio" else plain)
+    names=tls if profile!="radio" else common+plain
     args=[str(tc/"pi32v2/bin/ld"),"--gc-sections","-e","_start","-T","firmware/app.ld"]+[x for r in names for x in ("-u",r)]+[str(o) for o in objs]+["-Map",str(p/f"{profile}.map"),"-o",str(p/f"{profile}.elf")]
     r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(profile,"link status",r.returncode,r.stdout.strip())

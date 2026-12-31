@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Real pinned lwIP + BearSSL encrypted in-memory fixture. No radio/audio
 # hardware, public Internet, saved keys, protected music or flash.
-# Usage: test_tls_tcp.sh PREPARED_LWIP PINNED_BEARSSL
+# Usage: test_tls_tcp.sh PREPARED_LWIP PINNED_BEARSSL [PINNED_ROUTER]
 set -eu
-test "$#" = 2
+test "$#" -ge 2 && test "$#" -le 3
+router=
+if [ "$#" = 3 ]; then router=$(CDPATH= cd -- "$3" && pwd); fi
 lwip=$(CDPATH= cd -- "$1" && pwd)
 bear=$(CDPATH= cd -- "$2" && pwd)
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -56,3 +58,19 @@ cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -
     -Ihub -Ilwip/src/include -I"$bear/inc" -I"$tmp" -I"$root/firmware/src" "$here/test_tls_tcp.c" "$root/firmware/hub/hub.c" "$@" \
     "$tmp/hub-mixer.o" "$bear/build/libbearssl.a" -lm -o "$tmp/test-hub"
 "$tmp/test-hub" "$tmp/audio.mp3" "$tmp/ref.pcm" $((719528+now/86400)) $((now%86400))
+
+if [ -n "$router" ]; then
+    test "$(git -C "$router" rev-parse HEAD)" = db71f370aa3b327e298b818855ba952dd3b9948f
+    test -z "$(git -C "$router" status --porcelain)"
+    # Test-only wrapper redirects only fake server-side frames, while
+    # client uses actual production Hub output, Wi-Fi frame construction,
+    # route/address/neighbor lifecycle and bounded queues.
+    cc -std=c11 -O1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -Dhub_native_open=hub_native_open_impl \
+        -fsanitize=undefined -fno-sanitize-recover -Ihub -Ilwip/src/include -I"$root/firmware/src" \
+        -c "$root/firmware/hub/hub.c" -o "$tmp/hub-session.o"
+    cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 \
+        -DMDMA_TLS_P256_ONLY -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -fsanitize=undefined -fno-sanitize-recover \
+        -Ihub -Ilwip/src/include -I"$bear/inc" -I"$tmp" -I"$router/src/wifi" -I"$root/firmware/src" \
+        "$here/test_station_session.c" "$tmp/hub-session.o" "$@" "$tmp/hub-mixer.o" "$bear/build/libbearssl.a" -lm -o "$tmp/test-station"
+    "$tmp/test-station" "$tmp/audio.mp3" "$tmp/ref.pcm" $((719528+now/86400)) $((now%86400))
+fi

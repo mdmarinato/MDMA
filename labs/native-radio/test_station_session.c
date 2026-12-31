@@ -1,0 +1,204 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Host-only complete station lifecycle fixture. Uses exact pinned Wi-Fi
+ * frame-builder and raw lwIP/BearSSL peer from the other tests. Fake AP
+ * generates ARP/DNS/802.11 replies; no real radio device or public server. */
+#define MDMA_TEST_HUB_NATIVE 1
+#define main previous_tls_tcp_fixture_main
+#include "test_tls_tcp.c"
+#undef main
+#include "wifi_ip.c"
+#include "station_session.h"
+
+static NativeStationSession session;
+static struct wifi_ip lease;
+static const uint8_t sta_mac[6]={2,1,2,3,4,5},ap_mac[6]={2,6,7,8,9,10},gw_mac[6]={2,11,12,13,14,15};
+enum { DNS_LOCAL=0xc0000202u };
+static uint32_t association=101;
+static uint8_t tx_frame[600],control_reply[600],rx_frame[600];
+static size_t control_len;
+static unsigned arp_dns,arp_peer,dns_queries,tx_tcp,rx_tcp,real_retire,retired_actual_fill,retired_actual_capture;
+static HubNativeSend session_send;
+static void *session_ctx;
+
+/* Link wrapper only in this test: fake peer shares the single lwIP stack
+ * for in-memory qualification. The client must go through the real
+ * session's MAC encapsulation and Hub callback. Only the test peer's
+ * outbound port443 packets bypass its own nonexistent physical station. */
+extern int hub_native_open_impl(uint32_t,uint32_t,uint32_t,uint32_t,uint16_t,HubNativeSend,void *);
+static int split_output(void *ctx,uint32_t ip,const uint8_t *data,uint32_t n)
+{
+    (void)ctx;
+    if(n>=40&&radio_be16(data+20)==443)return native_output(0,ip,data,n);
+    return session_send(session_ctx,ip,data,n);
+}
+int hub_native_open(uint32_t local,uint32_t mask,uint32_t gateway,uint32_t remote,uint16_t port,HubNativeSend send,void *ctx)
+{
+    session_send=send;session_ctx=ctx;
+    return hub_native_open_impl(local,mask,gateway,remote,port,split_output,0);
+}
+
+static size_t from_ap(uint8_t *f,uint16_t ether)
+{
+    memset(f,0,32);f[0]=0x08;f[1]=0x42; /* protected, FromDS, fixture trusted */
+    memcpy(f+4,sta_mac,6);memcpy(f+10,ap_mac,6);memcpy(f+16,gw_mac,6);
+    memcpy(f+24,"\xaa\xaa\x03\0\0\0",6);wip_write_u16_be(f+30,ether);return 32;
+}
+static void arp_answer(uint32_t sender)
+{
+    assert(!control_len);
+    uint8_t *a=control_reply+from_ap(control_reply,0x0806);memset(a,0,28);
+    wip_write_u16_be(a,1);wip_write_u16_be(a+2,0x0800);a[4]=6;a[5]=4;wip_write_u16_be(a+6,2);
+    memcpy(a+8,gw_mac,6);wip_write_u32_be(a+14,sender);memcpy(a+18,sta_mac,6);wip_write_u32_be(a+24,LOCAL);
+    control_len=60;
+}
+static void dns_answer_fixture(const uint8_t *q,size_t qn)
+{
+    assert(!control_len&&qn>=12&&qn+16<512);
+    uint8_t *ip=control_reply+from_ap(control_reply,0x0800),*udp=ip+20,*r=udp+8;
+    memset(ip,0,28);memcpy(r,q,qn);
+    r[2]=0x81;r[3]=0x80;r[7]=1;
+    const uint8_t rr[]={0xc0,12,0,1,0,1,0,0,0,60,0,4,203,0,113,9};
+    memcpy(r+qn,rr,sizeof rr);size_t n=qn+sizeof rr;
+    ip[0]=0x45;ip[8]=64;ip[9]=17;
+    wip_write_u16_be(ip+2,(uint16_t)(n+28));wip_write_u32_be(ip+12,DNS_LOCAL);wip_write_u32_be(ip+16,LOCAL);
+    wip_write_u16_be(ip+10,(uint16_t)~dns_checksum_sum(ip,20,0));
+    wip_write_u16_be(udp,53);wip_write_u16_be(udp+2,session.route.dns.port);wip_write_u16_be(udp+4,(uint16_t)(n+8));
+    wip_write_u16_be(udp+6,(uint16_t)~dns_checksum_sum(udp,n+8,dns_checksum_sum(ip+12,8,17+n+8)));
+    control_len=32+28+n;
+}
+static uint8_t *fake_buffer(void *ctx,size_t *cap)
+{(void)ctx;*cap=sizeof tx_frame-6;return tx_frame;}
+static int fake_tx(void *ctx,size_t n)
+{
+    (void)ctx;assert(n>=32&&n<=sizeof tx_frame-6);
+    assert(tx_frame[0]==0x08&&tx_frame[1]==0x41&&!memcmp(tx_frame+4,ap_mac,6)&&!memcmp(tx_frame+10,sta_mac,6));
+    if(radio_be16(tx_frame+30)==0x0806){
+        assert(n==60&&radio_be16(tx_frame+38)==1);
+        uint32_t target=radio_be32(tx_frame+56);
+        if(target==DNS_LOCAL)++arp_dns;else{assert(target==GATEWAY);++arp_peer;}
+        arp_answer(target);return 0;
+    }
+    assert(radio_be16(tx_frame+30)==0x0800&&!memcmp(tx_frame+16,gw_mac,6));
+    const uint8_t *ip=tx_frame+32;
+    if(ip[9]==17){
+        assert(radio_be32(ip+16)==DNS_LOCAL&&radio_be16(ip+22)==53);
+        assert(dns_checksum_sum(ip,20,0)==65535);
+        assert(dns_checksum_sum(ip+20,n-52,dns_checksum_sum(ip+12,8,17+n-52))==65535);
+        ++dns_queries;dns_answer_fixture(ip+28,n-60);return 0;
+    }
+    assert(ip[9]==6&&radio_be32(ip+16)==REMOTE&&radio_be16(ip+22)==443);
+    ++tx_tcp;return native_output(0,REMOTE,ip,(uint32_t)(n-32));
+}
+static uint32_t pcm_start(void *ctx){(void)ctx;return test_pcm_begin();}
+static unsigned pcm_fill(void *ctx){(void)ctx;return test_pcm_fill();}
+static int pcm_stop(void *ctx,uint32_t epoch)
+{
+    (void)ctx;++real_retire;retired_actual_fill=test_pcm_fill();retired_actual_capture=test_pcm_capture_pending();
+    return test_pcm_stop(epoch);
+}
+static NativeStationOps ops={fake_buffer,fake_tx,pcm_start,test_pcm_write,pcm_stop,pcm_fill,0};
+
+static void station_wire(void)
+{
+    if(control_len){
+        size_t n=control_len;control_len=0;
+        assert(nss_receive(&session,session.epoch,association,now,control_reply,n)==1);
+    }
+    unsigned loops=0;
+    while(rpos!=wpos){
+        assert(++loops<10000);
+        unsigned k=rpos++%256;uint8_t *b=wire[k].bytes;
+        if(radio_be16(b+22)==443){
+            /* Fake server only, no real station listener on native path. */
+            struct pbuf *p=pbuf_alloc(PBUF_RAW,(u16_t)wire[k].n,PBUF_RAM);assert(p);
+            assert(pbuf_take(p,b,(u16_t)wire[k].n)==ERR_OK);
+            if(ip4_input(p,netif_default)!=ERR_OK)pbuf_free(p);
+        }else{
+            size_t h=from_ap(rx_frame,0x0800);
+            assert(h+wire[k].n<=sizeof rx_frame);
+            memcpy(rx_frame+h,b,wire[k].n);++rx_tcp;
+            if(session.state==NSS_STREAM)assert(nss_receive(&session,session.epoch,association,now,rx_frame,h+wire[k].n)==1);
+        }
+    }
+}
+static void ensure_peer(void)
+{
+    if(listener||!hub_native_active())return;
+    ip4_addr_t local={lwip_htonl(LOCAL)};
+    listener=tcp_new();assert(listener&&tcp_bind(listener,&local,443)==ERR_OK);
+    listener=tcp_listen(listener);assert(listener);tcp_accept(listener,accept_peer);
+}
+static void station_tick(void)
+{
+    ensure_peer();peer_service(32);station_wire();now+=10;
+}
+static void start_session(uint16_t port,uint32_t days,uint32_t seconds)
+{
+    uint8_t entropy[32];seed(entropy,sizeof entropy);
+    req_at=requests=server_sent=server_closing=server_fin=0;
+    assert(!nss_begin(&session,&lease,association,0,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    assert(!nss_begin(&session,&lease,association,1,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,0,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    assert(!nss_begin(&session,&lease,association,1,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,1,days,seconds,0,entropy,sizeof entropy,1234,port-1,port,now));
+    assert(nss_begin(&session,&lease,association,1,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    memset(entropy,0,sizeof entropy);
+}
+static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
+{
+    FILE *ref=fopen(refpath,"rb");assert(ref);
+    start_session(49154,days,seconds);
+    unsigned loops=0,total=0,full=0,blocked=0;int started=0;
+    while(session.state!=NSS_DONE){
+        assert(++loops<25000&&nss_poll(&session,&lease,association,now,8,16)!=NSS_FAILED);
+        blocked+=(session.pipeline.state==RP_BLOCKED);full+=(session.ingest.used==RI_CAP);
+        unsigned fill=test_pcm_fill();
+        if(!started&&full&&blocked)started=1;
+        if(started&&(fill>=4096||session.pipeline.state==RP_DONE)){
+            unsigned n=fill>256?256:fill;
+            if(n){
+                int32_t out[512]={0};int16_t want[512];assert(fread(want,4,n,ref)==n);
+                test_pcm_mix(out,n);for(unsigned i=0;i<2*n;i++)assert(out[i]==want[i]);total+=n;
+            }
+        }
+        station_tick();
+    }
+    assert(arp_dns&&arp_peer&&dns_queries&&tx_tcp&&rx_tcp&&full&&blocked&&total>100000&&fgetc(ref)==EOF&&!ferror(ref));
+    assert(real_retire==1&&!hub_native_active()&&!session.pcm_owned&&!test_pcm_fill());
+    printf("station session ARP -> DNS -> ARP -> TCP443 -> TLS -> PCM: %u exact frames, %u full FIFO steps\n",total,full);
+    fclose(ref);peer_abort();rpos=wpos;
+}
+static void lease_loss(uint32_t days,uint32_t seconds)
+{
+    start_session(49156,days,seconds);
+    unsigned loops=0;int armed=0;
+    while(!armed||!session.tcp.wire.held){
+        assert(++loops<10000&&nss_poll(&session,&lease,association,now,8,16)!=NSS_FAILED);
+        if(!armed&&test_pcm_fill()>=8192){
+            int32_t out[512]={0};test_pcm_mix(out,256);assert(test_pcm_capture()&&test_pcm_capture_pending());armed=1;
+        }
+        station_tick();
+    }
+    uint32_t old=session.epoch;
+    ++association; /* same IP/MAC but association generation changed */
+    assert(nss_poll(&session,&lease,association,now,8,16)==NSS_FAILED&&session.error==NSE_LEASE);
+    assert(real_retire==2&&retired_actual_fill>=4096&&retired_actual_capture&&!hub_native_active()&&!session.tcp.wire.held&&!test_pcm_fill()&&!test_pcm_capture_pending());
+    peer_abort();rpos=wpos;control_len=0;
+    start_session(49158,days,seconds);
+    assert(session.epoch!=old&&!nss_receive(&session,old,association-1,now,rx_frame,40)&&!nss_stop(&session,old));
+    assert(session.state==NSS_ROUTE&&nss_stop(&session,session.epoch)&&real_retire==3);
+    puts("same-address reassociation retires queued ciphertext/audio/capture; stale receive/stop inert");
+}
+int main(int argc,char **argv)
+{
+    assert(argc==5);uint32_t days,seconds;
+    assert(sscanf(argv[3],"%u",&days)==1&&sscanf(argv[4],"%u",&seconds)==1);
+    FILE *f=fopen(argv[1],"rb");assert(f);uint8_t bytes[48000];size_t n=fread(bytes,1,sizeof bytes,f);
+    assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
+    int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
+    assert(h>0);memcpy(response+h,bytes,n);response_n=(unsigned)h+(unsigned)n;
+    wifi_ip_init(&lease,sta_mac,ap_mac,0);lease.ip=LOCAL;lease.netmask=route.mask;lease.gw=GATEWAY;
+    lease.dns=DNS_LOCAL;lease.protect=1;lease.dhcp_state=WIFI_IP_DHCP_BOUND;
+    wifi_ip_arp_learn(&lease,GATEWAY,ap_mac); /* poisoned generic cache must be ignored */
+    session_audio(argv[2],days,seconds);lease_loss(days,seconds);
+    assert(!hub_native_active());if(listener)tcp_close(listener);
+    assert(hub_open(LOCAL)==0);hub_close();
+}
