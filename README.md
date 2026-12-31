@@ -1,6 +1,8 @@
 # MDMA
 
-**[Download firmware 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/mdma-1.2.9.fwsc)** · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.9) · [Install and recovery](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/SHA256SUMS)
+**[MDMA 1.3.0 · incremental update](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0)** · [Install and recover](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS)
+
+Use the [HTML updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.html) or [Python updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.py) with the verified [1.2.9 base file](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/mdma-1.2.9.fwsc). The new FM-1 file is created locally. Keep the base for rollback. [Software verification and hardware limits](docs/qualification.md).
 
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/mdmarinato/MDMA?label=version)](https://github.com/mdmarinato/MDMA/releases/latest)
@@ -37,8 +39,8 @@ Back up your cities before updating. Keep the original JSON available for recove
 
 ## Companion tools
 
-- [City Designer 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-City-Designer-1.2.9.html)
-- [Live Visual 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-Live-Visual-1.2.9.html)
+- [Performance cockpit 1.3.0](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) includes City Designer, Live Visual, radio controls and projection.
+- Extract the ZIP and open `MDMA-1.3.0/docs/performance-cockpit.html`.
 - [Live Visual guide](docs/live.md)
 - [Optional wired LittleSeed MIDI host bridge](docs/usb-midi-bridge.md)
 

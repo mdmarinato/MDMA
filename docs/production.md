@@ -1,6 +1,6 @@
 # MDMA Studio and project guide
 
-[MDMA 1.2.9](https://github.com/mdmarinato/MDMA/releases/tag/v1.2.9) · [Changes](../CHANGELOG.md) · [City Designer](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-City-Designer-1.2.9.html) · [Verification](qualification.md)
+[MDMA 1.3.0](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [Changes](../CHANGELOG.md) · [City Designer in the cockpit ZIP](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) · [Verification](qualification.md)
 
 **Public archive 0.9.6** · [Matching City Designer](https://raw.githubusercontent.com/mdmarinato/MDMA/62b3aec1608df891f9dd2e9c142e5fec4f1f2284/docs/backup.html). Project formats remain compatible with 0.8.5. Wi-Fi credentials stay outside project exports.
 

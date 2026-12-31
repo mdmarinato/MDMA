@@ -1,3 +1,9 @@
+# Software checks · MDMA 1.3.0
+
+[Build and tests](https://github.com/mdmarinato/MDMA/actions/runs/52942355731), [CodeQL](https://github.com/mdmarinato/MDMA/actions/runs/52942355765) and [asset verification](https://github.com/mdmarinato/MDMA/actions/runs/53032017222) passed. All six public downloads matched their GitHub digests. The Python and HTML updaters reproduced the clean build byte for byte. The HTML test used Chromium at 390 and 1240 pixels with networking disabled after loading. It rejected a wrong size, an altered file and a second update. City Designer, Live Visual and the capture fallback passed the synthetic cockpit test.
+
+[Output SHA-256](../firmware/release.sha256) · [Download hashes](../downloads/v1.3.0/SHA256SUMS-RELEASE.txt). Physical validation remains pending, including data USB, RF and MIDI timing. Native radio and separate MIDI profiles remain experimental.
+
 # Software checks · MDMA 1.2.9
 
 Two separate Linux builds produced the same [FM-1 package](../downloads/v1.2.9/README.md). Both Hub downloads matched their published hashes. Physical validation remains pending.

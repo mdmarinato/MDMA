@@ -2,7 +2,11 @@
 
 [RETOMADA · fila atual, skills e próxima rodada](../RETOMADA.md) · `make resume`
 
-## MDMA 1.2.9 — current priorities
+## MDMA 1.3.0 — current priorities
+
+The [incremental release](../downloads/v1.3.0/README.md) is public. The next hardware work follows the [device checklist](hardware.md). Standalone AC79 redistribution, native radio and experimental MIDI roles remain separate.
+
+## MDMA 1.2.9 — earlier priorities
 
 - **Complete:** release, reproduced OP11 layer regression, eight-city emulator scenario, native reproducible builds, host checks, CI/CodeQL and artifact integrity. [Release evidence](qualification.md).
 - **P0 — physical:** run the hash-bound device sheet for OP11 and each of the six synth keys in LIST, MAP and MIXER. Generate eight cities, verify the cap and quiet city change; explicitly save all cities, wait for verified completion and reboot. Check persistence using disposable data or a verified backup.

@@ -14,6 +14,7 @@ on:
           - checksum
           - release
           - prerelease
+          - incremental
         default: checksum
 
 permissions:
@@ -21,6 +22,7 @@ permissions:
 
 jobs:
   attach:
+    if: inputs.operation != 'incremental'
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ inputs.tag }}
@@ -75,3 +77,41 @@ jobs:
             sha256sum -c SHA256SUMS
           )
           gh release upload "$RELEASE_TAG" verified-release/SHA256SUMS
+
+  incremental:
+    if: inputs.operation == 'incremental' && inputs.tag == 'v1.3.0' && github.ref == 'refs/heads/dot/checkpoints'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      TARGET: 1a60352fe5e93a1977623982e2b1263796ff4a1c
+      TOOLS: af408f20e0f9910882554e4ba0d3d8e0b9c27477
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ env.TOOLS }}
+      - name: Verify the offline update and stage only the approved files
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$TARGET"
+          python3 tools/update-1.3.0/test.py
+          mkdir -p stage
+          git archive --format=zip --prefix=MDMA-1.3.0/ -o stage/MDMA-Performance-1.3.0.zip "$TARGET" -- docs README.md CHANGELOG.md LICENSE firmware/notices
+          cp tools/update-1.3.0/mdma-1.3.0.{html,py} stage/
+          cp LICENSE stage/LICENSE.txt
+          cp tools/update-1.3.0/README.md stage/UPDATE.md
+          cd stage
+          sha256sum LICENSE.txt MDMA-Performance-1.3.0.zip UPDATE.md mdma-1.3.0.html mdma-1.3.0.py > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+      - name: Attach to the empty draft and verify downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/505176891" | jq -e --arg sha "$TARGET" '.draft and .tag_name=="v1.3.0" and .target_commitish==$sha and (.assets|length)==0'
+          gh release upload v1.3.0 stage/*
+          gh release download v1.3.0 --dir downloaded --pattern '*'
+          diff -qr stage downloaded
+          cd downloaded
+          sha256sum --strict -c SHA256SUMS
