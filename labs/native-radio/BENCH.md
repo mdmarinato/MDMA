@@ -73,6 +73,16 @@ profile initially if its qualified local CA is appropriate. Real
 root/firmware packaging and measured target CPU/stack still required;
 six-pack native-only remains an alternative with greater flash margin.
 
+Native-only full-record links also support the explicit
+`MDMA_NATIVE_INGEST_CAP=8192` or `16384` experiment (default 4096).
+These spend 4 or 12 KiB of newly available pool on compressed input,
+not on the PCM prebuffer or TLS record size; stock/dual-mode and the
+default native path are unchanged. It is a buffer/backpressure option,
+not a demonstrated reduction in physical CPU time or underruns.
+Compare the exact same test peer and observed foreground/ISR timing
+before picking a capacity.
+
+
 
 The three optional
 switches add exact compressor, small-font and lead-filter packs to the original three.

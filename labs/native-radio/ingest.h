@@ -4,7 +4,15 @@
 #ifndef MDMA_RADIO_INGEST_H
 #define MDMA_RADIO_INGEST_H
 #include "http_stream.h"
-#ifdef MDMA_NATIVE_FULL_RECORD_LAB
+#ifdef MDMA_NATIVE_INGEST_CAP
+#if !defined(MDMA_NATIVE_ONLY_LAB) || !defined(MDMA_NATIVE_FULL_RECORD_LAB)
+#error Larger compressed buffer is limited to the native-only full-record lab
+#endif
+#if MDMA_NATIVE_INGEST_CAP!=4096 && MDMA_NATIVE_INGEST_CAP!=8192 && MDMA_NATIVE_INGEST_CAP!=16384
+#error Native compressed capacity must be 4, 8 or 16 KiB
+#endif
+enum { RI_CAP=MDMA_NATIVE_INGEST_CAP, RI_SLICE=512 };
+#elif defined(MDMA_NATIVE_FULL_RECORD_LAB)
 /* A 4 KiB compressed FIFO still holds several complete bounded MP3
  * frames. Reallocate 4 KiB to the 16 KiB TLS record path, not PCM. */
 enum { RI_CAP=4096, RI_SLICE=512 };

@@ -38,6 +38,12 @@ if [ "${MDMA_NATIVE_AA_LAB:-0}" = 1 ]; then
 fi
 if [ "${MDMA_TLS_ICY_FIXTURE:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_TEST_TLS_ICY=1"; fi
 if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_NATIVE_FULL_RECORD_LAB=1"; fi
+if [ -n "${MDMA_NATIVE_INGEST_CAP:-}" ]; then
+    test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
+    test "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1
+    case "$MDMA_NATIVE_INGEST_CAP" in 4096|8192|16384) ;; *) exit 2;; esac
+    recordflags="$recordflags -DMDMA_NATIVE_INGEST_CAP=$MDMA_NATIVE_INGEST_CAP"
+fi
 case "${MDMA_TLS_FIXTURE:-p256}" in
     p256) keyflags="-newkey ec -pkeyopt ec_paramgen_curve:P-256"; tlsflags=-DMDMA_TLS_P256_ONLY; keytag=EC_X;;
     rsa) keyflags="-newkey rsa:2048"; tlsflags=-DMDMA_TEST_TLS_RSA; keytag=RSA_P;;

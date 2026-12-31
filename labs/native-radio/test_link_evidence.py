@@ -37,6 +37,7 @@ def main():
     reject(lambda x:x["profiles"]["broad"]["memory"].__setitem__("application",999999))
     reject(lambda x:x["profiles"]["broad"].__setitem__("elf_sha256",None))
     reject(lambda x:x["flags"].__setitem__("synth_chunk",4))
+    reject(lambda x:x["flags"].__setitem__("ingest_bytes",16384))
     reject(lambda x:x["source"].__setitem__("dirty","false"))
     reject(lambda x:x["overlay_sha256"].__setitem__("../secret","a"*64))
     reject(lambda x:x["toolchain"].clear())
@@ -54,6 +55,6 @@ def main():
         except FileExistsError:pass
         else:raise AssertionError("overwrote existing evidence")
         assert target.read_bytes()==original
-    print("Evidence validation: 13 malformed/overclaim cases refused, overflow explicit, no overwrite")
+    print("Evidence validation: 14 malformed/overclaim cases refused, overflow explicit, no overwrite")
 
 if __name__=="__main__":main()
