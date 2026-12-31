@@ -22,7 +22,15 @@ For 1.3.0, [extract the cockpit](install.md#verify-city-designer) and open `docs
 
 The built-in Hub links to the standalone [City Designer](backup.html) and [Live Visual](live.html) from 1.2.8. Both match the standalone HTML files in the 1.3.0 ZIP byte for byte. See the [recorded digests](../downloads/v1.2.8/SHA256SUMS-ALL.txt). Open either tool in Chrome or Edge and connect the FM-1 via USB MIDI.
 
-The FIP credit link can return an access restriction on some networks. [Radio France](https://www.radiofrance.com/) lists the broadcaster’s information. Credit pages and stream availability are independent. An HTTP header check alone cannot establish stream playback.
+## Station links and checks
+
+The Hub plays the configured HTTPS audio addresses. Use these provider pages as references. Pasting an HTML page into an audio URL field will not work.
+
+- [Nightride](https://nightride.fm/?station=nightride) · [Chillsynth](https://nightride.fm/?station=chillsynth) · [Datawave](https://nightride.fm/?station=datawave). The audio server rejects HEAD requests with HTTP 405. Check the station directory and the server’s [Icecast status](https://stream.nightride.fm/status-json.xsl) for the matching MP3 paths. An idle, on-demand mount may have no media type until a listener connects.
+- [FIP on Radio France](https://www.radiofrance.com/professionnels/regie-publicitaire/fip) gives station information if the Hub’s credit page returns HTTP 403. The [broadcaster](https://www.radiofrance.com/) still lists that credit URL. FIP, FIP Electro, FIP Jazz and FIP Groove use separate audio endpoints.
+- [RMF FM](https://www.rmf.fm/) maintains the RMF stream.
+
+Run `python3 tools/check-radio-links.py --live` from the repository root to check the eight presets. It reads provider pages and status metadata, and sends only HEAD requests to the five audio endpoints that support them. It does not fetch audio, connect to the FM-1 or verify playback. Run without `--live` for offline fixtures.
 
 ## Local audio
 

@@ -57,6 +57,12 @@ prebuilt input or identify all upstream contributors.
   `loader_tools/` copy differ. The editable representation and generation
   procedure for mode 0 remain unverified.
 
+## Stock 1.3.0 verification
+
+The clean [tagged build](https://github.com/mdmarinato/MDMA/tree/1a60352fe5e93a1977623982e2b1263796ff4a1c) used `--stage-release 1.3.0` against the earlier active manifest. A second clean build at `7567043b22bceca404beae5c3113f503fd864a3b` used the updated manifest. Both produced the same 612,252-byte [stock file digest](../release.sha256). The three SDK input hashes in the clean tagged evidence match the table above. The stock map contains no `libcompiler-rt.a` entries.
+
+The 18 changed bytes relative to 1.2.9 cover the version and checksums. The three SDK payloads remain in the complete image. The public incremental tools contain no copy of those payloads. The independent full-image review above still applies.
+
 ## Additional native radio runtime
 
 The [mirrored toolchain release](https://github.com/DimmKirr/setup-fm1-toolchain/releases/tag/toolchain-20260730.1)
