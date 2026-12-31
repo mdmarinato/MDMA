@@ -148,6 +148,16 @@ static void station_tick(void)
 {
     ensure_peer();peer_service(32);station_wire();now+=10;
 }
+static unsigned phases;
+static int poll_observed(void)
+{
+    int state=nsp_poll(&provision,&session,&lease,association,boot,now,8,16);
+    nss_observe(&session,now,now+2); /* synthetic counter step, not execution time */
+    StationStatus report;
+    assert(nss_report(&session,session.epoch,&report));
+    assert(report.max_poll_ms==2&&report.pcm_high<=12288&&report.fifo_high<=RI_CAP);
+    phases|=1u<<report.phase;return state;
+}
 static void start_session(uint16_t port,uint32_t days,uint32_t seconds)
 {
     uint8_t entropy[32];seed(entropy,sizeof entropy);
@@ -181,11 +191,11 @@ static void start_session(uint16_t port,uint32_t days,uint32_t seconds)
 }
 static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
 {
-    FILE *ref=fopen(refpath,"rb");assert(ref);
+    FILE *ref=fopen(refpath,"rb");assert(ref);phases=0;
     start_session(49154,days,seconds);
     unsigned loops=0,total=0,full=0,blocked=0;int started=0;
     while(session.state!=NSS_DONE){
-        assert(++loops<25000&&nsp_poll(&provision,&session,&lease,association,boot,now,8,16)!=NSS_FAILED);
+        assert(++loops<25000&&poll_observed()!=NSS_FAILED);
         blocked+=(session.pipeline.state==RP_BLOCKED);full+=(session.ingest.used==RI_CAP);
         unsigned fill=test_pcm_fill();
         if(!started&&full&&blocked)started=1;
@@ -201,6 +211,12 @@ static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
     assert(arp_dns&&arp_peer&&dns_queries&&tx_tcp&&rx_tcp&&full&&blocked&&total>100000&&fgetc(ref)==EOF&&!ferror(ref));
     assert(real_retire==1&&!hub_native_active()&&!session.pcm_owned&&!test_pcm_fill());
     printf("station session ARP -> DNS -> ARP -> TCP443 -> TLS -> PCM: %u exact frames, %u full FIFO steps\n",total,full);
+    StationStatus report;
+    assert(nss_report(&session,session.epoch,&report)&&report.phase==NSD_DONE&&report.polls==loops&&
+        report.max_gap_ms==10&&report.max_poll_ms==2&&report.pcm_high>=4096&&report.fifo_high==RI_CAP&&report.blocked);
+    assert((phases&(1u<<NSD_ROUTE))&&(phases&(1u<<NSD_HANDSHAKE))&&(phases&(1u<<NSD_PCM))&&(phases&(1u<<NSD_DONE)));
+    printf("station report: %u polls, PCM high %u, FIFO high %u, %u blocked samples (synthetic timing only)\n",
+        report.polls,report.pcm_high,report.fifo_high,report.blocked);
     fclose(ref);peer_abort();rpos=wpos;
 }
 static void lease_loss(uint32_t days,uint32_t seconds)
@@ -208,7 +224,7 @@ static void lease_loss(uint32_t days,uint32_t seconds)
     start_session(49156,days,seconds);
     unsigned loops=0;int armed=0;
     while(!armed||!session.tcp.wire.held){
-        assert(++loops<10000&&nsp_poll(&provision,&session,&lease,association,boot,now,8,16)!=NSS_FAILED);
+        assert(++loops<10000&&poll_observed()!=NSS_FAILED);
         if(!armed&&test_pcm_fill()>=8192){
             int32_t out[512]={0};test_pcm_mix(out,256);assert(test_pcm_capture()&&test_pcm_capture_pending());armed=1;
         }
@@ -220,13 +236,14 @@ static void lease_loss(uint32_t days,uint32_t seconds)
     assert(real_retire==2&&retired_actual_fill>=4096&&retired_actual_capture&&!hub_native_active()&&!session.tcp.wire.held&&!test_pcm_fill()&&!test_pcm_capture_pending());
     peer_abort();rpos=wpos;control_len=0;
     start_session(49158,days,seconds);
+    StationStatus report;assert(!nss_report(&session,old,&report));
     assert(session.epoch!=old&&!nss_receive(&session,old,association-1,now,rx_frame,40)&&!nss_stop(&session,old));
     assert(session.state==NSS_ROUTE);
     /* Expiry with actual PCM/capture and a retained ciphertext pbuf,
      * not merely during preconnect. */
     armed=0;loops=0;
     while(!armed||!session.tcp.wire.held){
-        assert(++loops<10000&&nsp_poll(&provision,&session,&lease,association,boot,now,8,16)!=NSS_FAILED);
+        assert(++loops<10000&&poll_observed()!=NSS_FAILED);
         if(!armed&&test_pcm_fill()>=8192){
             int32_t out[512]={0};test_pcm_mix(out,256);assert(test_pcm_capture()&&test_pcm_capture_pending());armed=1;
         }
@@ -236,11 +253,15 @@ static void lease_loss(uint32_t days,uint32_t seconds)
     assert(provision.error==NSP_CLOCK&&session.error==NSE_TRUST&&real_retire==3&&retired_actual_capture&&
         retired_actual_fill>=4096&&!session.tcp.wire.held&&!test_pcm_fill()&&!test_pcm_capture_pending()&&!hub_native_active());
     peer_abort();rpos=wpos;control_len=0;
+    assert(nss_report(&session,session.epoch,&report)&&report.phase==NSD_FAILED&&report.error==NSE_TRUST);
     puts("same-address reassociation retires queued ciphertext/audio/capture; stale receive/stop inert");
 }
 int main(int argc,char **argv)
 {
     assert(argc==5);uint32_t days,seconds;
+    StationStats timing;nst_reset(&timing,13);nst_timing(&timing,UINT32_MAX-1,1);
+    nst_timing(&timing,8,12);assert(timing.report.polls==2&&timing.report.max_gap_ms==10&&timing.report.max_poll_ms==4);
+    timing.report.polls=UINT32_MAX;nst_timing(&timing,20,22);assert(timing.report.polls==UINT32_MAX);
     assert(sscanf(argv[3],"%u",&days)==1&&sscanf(argv[4],"%u",&seconds)==1);
     FILE *f=fopen(argv[1],"rb");assert(f);uint8_t bytes[48000];size_t n=fread(bytes,1,sizeof bytes,f);
     assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
@@ -264,6 +285,19 @@ int main(int argc,char **argv)
     session_audio(argv[2],days,seconds);lease_loss(days,seconds);
     assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_CLOCK);
     puts("explicit UTC/entropy provisioner: missing source, latched fault, invalid address, active reconfiguration, expiry retired owner; no fallback");
-    assert(!hub_native_active());if(listener)tcp_close(listener);
+    assert(!hub_native_active());
+    /* Real certificate rejection must survive cleanup in the UI-facing report. */
+    assert(nsp_clock(&provision,&session,1,boot,days,seconds,now));
+    const char wrong[]="https://wrong.fixture/fixture";
+    req_at=requests=server_sent=server_closing=server_fin=0;
+    assert(nsp_begin(&provision,&session,&lease,association,1,&ops,wrong,sizeof wrong-1,TAs,TAs_NUM,boot,now));
+    for(unsigned loops=0;session.state!=NSS_FAILED;){
+        assert(++loops<5000);poll_observed();station_tick();
+    }
+    StationStatus report;
+    assert(nss_report(&session,session.epoch,&report)&&report.phase==NSD_FAILED&&report.error==NSE_TLS&&
+        report.transport_error==TLE_TLS&&report.tls_error!=0&&!requests&&!test_pcm_fill()&&!hub_native_active());
+    printf("station report retained BearSSL certificate error %d after cleanup\n",report.tls_error);
+    peer_abort();rpos=wpos;if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

@@ -98,6 +98,7 @@ static void mdma_native_service(void)
      * All state is zeroed on a device reboot, no persisted/stale anchor. */
     nsp_poll(&native_provision,&native_session,valid?&wl.ip:0,native_association,
         native_provision.clock.boot,now,4,2);
+    nss_observe(&native_session,now,plat_ms());
 }
 static void mdma_native_stop_current(void)
 {
@@ -106,4 +107,7 @@ static void mdma_native_stop_current(void)
 unsigned mdma_native_lab_status(void){return native_session.state;}
 unsigned mdma_native_lab_error(void){return native_session.error;}
 unsigned mdma_native_lab_provision_error(void){return native_provision.error;}
+uint32_t mdma_native_lab_epoch(void){return native_session.stats.report.epoch;}
+int mdma_native_lab_report(uint32_t epoch,StationStatus *out)
+{return nss_report(&native_session,epoch,out);}
 #endif

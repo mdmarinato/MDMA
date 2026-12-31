@@ -10,6 +10,7 @@
 #include "pcm_pipeline.h"
 #include "mdma_hub.h"
 #include "station_url.h"
+#include "station_status.h"
 enum { NSS_IDLE,NSS_ROUTE,NSS_STREAM,NSS_DONE,NSS_FAILED };
 enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE,NSE_TRUST };
 enum { NSS_FRAME_MAX=576 };
@@ -33,6 +34,7 @@ typedef struct {
     uint8_t control[NSS_FRAME_MAX];
     char path[NSS_PATH_MAX];
     NativeStationOps ops;
+    StationStats stats;
     struct wifi_ip *lease;
     uint32_t epoch,association,now,pcm;
     unsigned state,error,net_owned,pcm_owned,queued;
@@ -55,11 +57,17 @@ static inline void nss_cleanup(NativeStationSession *s)
     s->queued=0;s->lease=0;
 }
 static inline int nss_fail(NativeStationSession *s,unsigned error)
-{nss_cleanup(s);s->error=error;return s->state=NSS_FAILED;}
+{
+    StationStatus *d=&s->stats.report;
+    d->phase=NSD_FAILED;d->error=error;
+    d->route_error=s->route.error;
+    if(s->state==NSS_STREAM){d->transport_error=s->tcp.pump.error;d->tls_error=s->tcp.pump.tls_error;}
+    nss_cleanup(s);s->error=error;return s->state=NSS_FAILED;
+}
 static inline int nss_stop(NativeStationSession *s,uint32_t epoch)
 {
     if(!s||!epoch||s->epoch!=epoch)return 0;
-    nss_cleanup(s);sr_stop(&s->route,epoch);s->state=NSS_IDLE;return 1;
+    nss_cleanup(s);sr_stop(&s->route,epoch);s->state=NSS_IDLE;s->stats.report.phase=NSD_IDLE;return 1;
 }
 /* The start API deliberately requires explicit qualified receive integrity,
  * clock and entropy. The current physical driver has not proved them.
@@ -95,7 +103,7 @@ static inline int nss_begin(NativeStationSession *s,struct wifi_ip *w,uint32_t a
     s->ops=*ops;s->lease=w;s->association=association;s->now=now;
     s->pcm=s->ops.pcm_begin(s->ops.ctx);
     if(!s->pcm){sr_stop(&s->route,s->epoch);s->lease=0;return 0;}
-    s->pcm_owned=1;s->queued=0;s->error=0;s->state=NSS_ROUTE;return 1;
+    s->pcm_owned=1;s->queued=0;s->error=0;s->state=NSS_ROUTE;nst_reset(&s->stats,s->epoch);return 1;
 }
 /* Output called by the shared stack, already foreground. Use only driver
  * staging; actual WDMA tail/padding/tx acceptance handled by ops. */
@@ -178,9 +186,32 @@ static inline int nss_poll(NativeStationSession *s,struct wifi_ip *w,uint32_t as
         int audio=rp_service_ingest(&s->pipeline,&s->ingest,transport==TTC_DONE,decode_budget);
         if(audio==RP_ERROR)return nss_fail(s,NSE_PCM);
         if(transport==TTC_DONE&&audio==RP_DONE&&!s->ops.pcm_fill(s->ops.ctx)){
+            s->stats.report.phase=NSD_DONE;
             nss_cleanup(s);sr_stop(&s->route,s->epoch);return s->state=NSS_DONE;
         }
     }
     return s->state;
+}
+/* Called after a foreground poll. Separate end timestamp avoids reading
+ * a clock in RX/PCM callbacks. Sampled high water is not an exact maximum
+ * between samples; no secrets or mutable session pointers leave here. */
+static inline void nss_observe(NativeStationSession *s,uint32_t begin,uint32_t end)
+{
+    StationStatus *d=&s->stats.report;
+    nst_timing(&s->stats,begin,end);
+    if(s->state==NSS_ROUTE){d->phase=NSD_ROUTE;return;}
+    if(s->state!=NSS_STREAM)return;
+    unsigned fill=s->ops.pcm_fill(s->ops.ctx);
+    nst_max(&d->pcm_high,fill);nst_max(&d->fifo_high,s->ingest.used);
+    if(s->pipeline.state==RP_BLOCKED||s->tcp.pump.state==TLP_BLOCKED)nst_count(&d->blocked);
+    if(!s->tcp.pump.handshake)d->phase=NSD_HANDSHAKE;
+    else if(s->tcp.pump.request_at!=s->tcp.pump.request_size)d->phase=NSD_HTTP;
+    else if(s->tcp.state==TTC_DONE)d->phase=NSD_DRAIN;
+    else d->phase=fill?NSD_PCM:NSD_BUFFER;
+}
+static inline int nss_report(const NativeStationSession *s,uint32_t epoch,StationStatus *out)
+{
+    if(!out||!epoch||epoch!=s->stats.report.epoch)return 0;
+    *out=s->stats.report;return 1;
 }
 #endif
