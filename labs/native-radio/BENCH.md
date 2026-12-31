@@ -51,3 +51,20 @@ variants; it does not package or install the native radio.
 Start with mono 64 kbps then 320 kbps stereo/32 kHz (maximum 1440-byte frames), short and sustained. Use the controlled local signal. Record exact candidate SHA/profile, test duration, association/epoch, observed PCM, native poll timer ticks, compressed/PCM high water, transport/TLS error, actual stock ISR block and overrun deltas, global boot maximum, both stack paint spans. Stack paint is a lower-bound touched span, not exact stack peak. Do not call diagnostic scan during the realtime path. Inspect audio at actual listening/capture boundary; host bit-exact tests do not prove device CPU performance.
 
 Any reset, unexpected sound, overrun, unstable stack guard, stuck/repeating entropy, unverified origin, capture ownership failure or incorrect old-epoch teardown is a stop condition. Evaluate USB/BT/clock/audio coexistence and screensaver performance separately. Exercise valid selection, same choice inert, explicit retune, stop, link loss, TLS error and clock expiry. Browser/native must remain mutually exclusive; verify no implicit browser fallback. No public stream or personal recordings required. Keep physical results separate from host fixtures; never release or integrate without the mandatory gates.
+
+## 4. Evidence capture, not automatic qualification
+
+Use `python3 labs/native-radio/bench_evidence.py init /path/to/bench/report.json`
+to create a blank local report in a dedicated evidence folder. Enter only
+actual measurements, exact candidate SHA and source commit, reviewed gate
+statuses and relative evidence paths with SHA-256. Keep evidence local
+and free of credentials, raw entropy, private keys, device identifiers,
+personal recordings, or unrelated network data.
+
+Run `python3 labs/native-radio/bench_evidence.py check /path/to/bench/report.json`.
+The tool refuses pending/synthetic data and diagnoses missing/changed evidence,
+short/incomplete measurement, audio overruns/underruns, lost finite PCM and
+invalid stack/timing counters. Even a complete report is only **for human
+review**, never trust, a release endorsement or an instruction to arm/install.
+Review the measured steady-state and setup separately; raw poll highs include
+crypto work and IRQ time, and paint is only a touched-span indicator.
