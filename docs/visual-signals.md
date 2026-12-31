@@ -111,3 +111,59 @@ The new wire transport is independently gated, not qualified hardware or
 a released feature. Actual FM-1 USB Web MIDI permissions, measured audio
 latency, physical USB congestion, and simultaneous BLE operation require
 physical bench tests.
+
+## BLE MIDI coexistence qualification
+
+VS/1 and direct LittleSeed/MDMA MIDI use different logical paths: VS/1 on
+the FM-1 USB MIDI endpoint, performance notes and clock on the subscribed
+BLE-MIDI characteristic. A browser is optional for visualization; it is
+not a clock leader or necessary for standalone audio. Use the explicit
+lab flags separately or together, and do not include the native-radio
+lab flag in this comparison.
+
+A fresh build matrix on the same composed source (VS congestion guard and
+transport authority correction included) gave the following target-link
+measurements. These are diagnostic packages, not releases or RF/USB tests.
+
+| Profile | Application / 581564 B | Data+BSS / 98304 B | Package SHA-256 |
+| --- | ---: | ---: | --- |
+| Stock (no lab flags) | 515776 | 96584 | `fe5bd26058ab56d20993802d49152d4d7a090124a910f16f6cda59e982649b0d` |
+| `MDMA_BLE_INTEROP_LAB=1` | 518196 | 96952 | `7a7e7fb1e46a07c1d3709c956b616d749aa2acb1ce1a80ca6748b2966a1e73b7` |
+| `MDMA_VISUAL_MIDI_LAB=1` | 516248 | 96584 | `809602cdc898b6ec9f76219b53e84c019b9bc07bb391ee308471d18d7956ca9c` |
+| Both flags | 520116 | 96984 | `97b3118b7b5985aecb512abec9ae8141ff520e0ce60ef4ed8c1381922298fb6b` |
+
+All four profiles retain 23,856/24,576 B RAM code/loop buffer and
+298,436/344,064 B pool. The combined profile has 1,320 B static BSS/data
+headroom; this does not certify the physical worst-case CPU or audio
+deadline, and a native radio combination is not implied.
+
+Run `firmware/tests/ble-vs-coexist.sh <prepared-dinghy> <pinned-router>`
+locally. It drives the actual prepared `midi_out_event`, `ota_wire_send`,
+`ep1_tx`, VS snapshot/lease and access reservation functions alongside
+the pinned BLE ATT stack, replacing only hardware endpoint registers,
+timing and RF with host fixtures. The test confirms:
+
+* A pending local USB note takes priority over a VS snapshot. A complete
+  20-byte snapshot uses seven USB MIDI event packets. A note arriving
+  after the snapshot fits in the same endpoint transfer, unbroken.
+* A stalled USB host retains at most one queued snapshot (in addition to
+  any packet already in flight). New snapshots are dropped, not backed
+  up. BLE clocks continue in the simulated subscriber; USB recovery
+  sends the pending snapshot and note in one transfer.
+* USB disconnect releases just its VS lease; BLE unsubscribe releases
+  only BLE. BLE-delivered VS SysEx does not enter the USB subscription
+  handler or echo through notifications. Private settings suppress VS
+  without stopping the selected BLE clock. USB VS reflects the selected
+  BLE follower transport and effective tempo even with all layers muted.
+* Native host audio rendered with BLE clock active is byte-identical
+  with the VS observer off versus on (65,536 stereo frames; 79 clock
+  ticks each and 25 successful snapshots in the observer run; several
+  snapshot deadlines intentionally congested).
+
+The pre-guard fixture detected the previously possible accumulation of
+multiple stale VS snapshots in USB's shared SysEx queue and delayed
+music on recovery. The corrected producer checks for an empty SysEx
+queue before encoding; the same fixture now passes. Never infer measured
+simultaneous radio/USB timing from this host test. The physical bench
+must still measure actual MIDI clock jitter, USB contention/permissions,
+audio underruns, and reconnects on the FM-1 and LittleSeed.

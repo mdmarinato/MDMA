@@ -461,6 +461,7 @@ static void backup_session_warning(void)
     assert(mismatches==0);
 }
 
+#ifndef MDMA_ACCESS_EMBED
 int main(void)
 {
     capture_map();
@@ -592,3 +593,4 @@ int main(void)
     backup_session_warning();
     puts("Reader v1, Big Screen v2, backpressure, pixel recovery, privacy and expiry passed");
 }
+#endif
