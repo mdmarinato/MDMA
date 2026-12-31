@@ -408,6 +408,47 @@ static void prebuffer_deadline(const uint8_t *bytes,uint32_t days,uint32_t secon
     peer_response_allow=0;peer_abort();rpos=wpos;control_len=0;
     puts("authenticated sub-prime trickle: exact discarded PCM, bounded absolute prebuffer, no retries");
 }
+static void media_stall(const uint8_t *bytes,uint32_t days,uint32_t seconds)
+{
+    unsigned hz,channels,frame=rd_header(bytes,&hz,&channels);assert(frame);
+    size_t body=frame*6u+4;
+#ifdef MDMA_TEST_TLS_ICY
+    body+=body/997+((body/997+1)/2)*16;
+#endif
+    const char *end=strstr((const char *)response,"\r\n\r\n");assert(end);
+    peer_response_allow=(unsigned)(end-(const char *)response+4+body);
+    start_session(49170,days,seconds);
+    unsigned before=real_retire,loops=0;
+    while(session.pipeline.initial_accepted<MDMA_NATIVE_PRIME_FRAMES||
+          session.pipeline.decoder.frames<6){
+        assert(++loops<5000&&poll_observed()!=NSS_FAILED);station_tick();
+    }
+    uint32_t next=now+2000;
+    unsigned played=0;
+    while(session.state!=NSS_FAILED){
+        assert(++loops<5000);
+        if((int32_t)(now-next)>=0){++peer_response_allow;next+=2000;}
+        poll_observed();
+        if(session.state!=NSS_FAILED){
+            unsigned fill=test_pcm_fill();
+            if(fill){
+                unsigned n=fill>256?256:fill;
+                int32_t out[512]={0};test_pcm_mix(out,n);played+=n;
+            }
+            station_tick();
+        }
+    }
+    StationStatus d;NativePcmReport pcm;
+    assert(now-session.media_at>=NSS_MEDIA_STALL_MS&&now-session.media_at<NSS_MEDIA_STALL_MS+10);
+    assert(now-session.tcp.last<TTC_STALL_MS&&session.pipeline.initial_accepted==MDMA_NATIVE_PRIME_FRAMES);
+    assert(nss_report(&session,session.epoch,&d)&&d.error==NSE_MEDIA_STALL&&
+        !strcmp(nsr_label(&d),"MEDIA STALLED")&&!nrr_transient(&d));
+    assert(test_pcm_report(session.pcm,&pcm)&&pcm.played==played&&played>=MDMA_NATIVE_PRIME_FRAMES&&
+           pcm.accepted==pcm.played&&!pcm.discarded);
+    assert(real_retire==before+1&&!hub_native_active()&&!test_pcm_fill());
+    peer_response_allow=0;peer_abort();rpos=wpos;control_len=0;
+    puts("authenticated steady-state trickle: playable PCM drained, 15s no decoded media, no retries");
+}
 static void retry_policy_tests(void)
 {
     StationRetry r={0};StationStatus d={.epoch=1,.phase=NSD_FAILED,.error=NSE_TLS,.transport_error=TLE_TIMEOUT};
@@ -438,7 +479,16 @@ static void retry_session(const char *refpath,uint32_t days,uint32_t seconds)
     start_session(49164,days,seconds);
     StationRetry retry={0};nrr_enable(&retry,1);nrr_begin(&retry,HUB_NIGHTRIDE,association,session.epoch);
     unsigned loops=0;
-    while(test_pcm_fill()<8192){assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();}
+    while(test_pcm_fill()<8192||session.pipeline.state!=RP_BLOCKED){
+        assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();
+    }
+    uint32_t blocked_at=now;unsigned blocked_frames=session.pipeline.decoder.frames;
+    while(now-blocked_at<NSS_MEDIA_STALL_MS+1000){
+        assert(poll_observed()!=NSS_FAILED&&session.pipeline.state==RP_BLOCKED&&
+               session.pipeline.decoder.frames==blocked_frames);
+        station_tick();
+    }
+    puts("steady-state watchdog: >15s real full PCM backpressure does not fail");
     int32_t out[512]={0};test_pcm_mix(out,256);
     assert(test_pcm_capture()&&test_pcm_capture_pending());
     peer_abort();station_wire();
@@ -521,7 +571,7 @@ int main(int argc,char **argv)
     peer_abort();rpos=wpos;
     short_session(argv[5],argv[6],days,seconds);redirect_session(days,seconds);
     first_audio_deadline(days,seconds);
-    prepare_response(bytes,n);prebuffer_deadline(bytes,days,seconds);retry_session(argv[2],days,seconds);
+    prepare_response(bytes,n);prebuffer_deadline(bytes,days,seconds);media_stall(bytes,days,seconds);retry_session(argv[2],days,seconds);
     if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

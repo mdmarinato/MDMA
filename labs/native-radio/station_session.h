@@ -12,8 +12,8 @@
 #include "station_url.h"
 #include "station_status.h"
 enum { NSS_IDLE,NSS_ROUTE,NSS_STREAM,NSS_DONE,NSS_FAILED };
-enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE,NSE_TRUST,NSE_FIRST_AUDIO,NSE_PREBUFFER };
-enum { NSS_FRAME_MAX=576, NSS_FIRST_AUDIO_MS=30000, NSS_PREBUFFER_MS=45000 };
+enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE,NSE_TRUST,NSE_FIRST_AUDIO,NSE_PREBUFFER,NSE_MEDIA_STALL };
+enum { NSS_FRAME_MAX=576, NSS_FIRST_AUDIO_MS=30000, NSS_PREBUFFER_MS=45000, NSS_MEDIA_STALL_MS=15000 };
 typedef struct {
     uint8_t *(*tx_buffer)(void *,size_t *capacity);
     int (*tx_frame)(void *,size_t length);
@@ -37,7 +37,7 @@ typedef struct {
     NativeStationOps ops;
     StationStats stats;
     struct wifi_ip *lease;
-    uint32_t epoch,association,now,pcm;
+    uint32_t epoch,association,now,pcm,media_at,media_frames;
     unsigned state,error,net_owned,pcm_owned,queued,pcm_finished;
 } NativeStationSession;
 
@@ -177,7 +177,7 @@ static inline int nss_poll(NativeStationSession *s,struct wifi_ip *w,uint32_t as
                       &s->tls.eng,s->pcm,nss_retire_pcm,s,now)||
            !rp_begin_ingest(&s->pipeline,&s->ingest,s->tcp.wire.epoch,s->pcm,s->ops.pcm_write,s->ops.ctx))
             return nss_fail(s,NSE_TLS);
-        s->state=NSS_STREAM;
+        s->media_at=now;s->media_frames=0;s->state=NSS_STREAM;
     }
     if(s->state==NSS_STREAM){
         if(!hub_native_active())return nss_fail(s,NSE_IO);
@@ -198,6 +198,16 @@ static inline int nss_poll(NativeStationSession *s,struct wifi_ip *w,uint32_t as
         if(s->pipeline.initial_accepted<MDMA_NATIVE_PRIME_FRAMES&&
            !(transport==TTC_DONE&&audio==RP_DONE)&&now-s->tcp.started>=NSS_PREBUFFER_MS)
             return nss_fail(s,NSE_PREBUFFER);
+        /* Once initial prebuffer is qualified, the decoder must keep
+         * delivering complete frames. Do not penalize an actual blocked
+         * sink or a locally full prebuffer; neither implies peer starvation.
+         * An authenticated finite stream is allowed to drain. */
+        if(s->pipeline.initial_accepted<MDMA_NATIVE_PRIME_FRAMES||
+           s->pipeline.decoder.frames!=s->media_frames||
+           audio==RP_BLOCKED||s->ops.pcm_fill(s->ops.ctx)>=MDMA_NATIVE_PRIME_FRAMES){
+            s->media_frames=s->pipeline.decoder.frames;s->media_at=now;
+        }else if(transport!=TTC_DONE&&now-s->media_at>=NSS_MEDIA_STALL_MS)
+            return nss_fail(s,NSE_MEDIA_STALL);
         if(transport==TTC_DONE&&audio==RP_DONE){
             if(!s->pcm_finished){
                 if(!s->ops.pcm_finish(s->ops.ctx,s->pcm))return nss_fail(s,NSE_PCM);
