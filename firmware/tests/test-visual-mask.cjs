@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 const assert=require('node:assert/strict');
-const {rms,drawMask,synthetic,matteColor,reducedMotion,TakeBudget}=require('../../docs/visual-mask.js');
+const {rms,drawMask,synthetic,matteColor,reducedMotion,TakeBudget,TakeMarkers}=require('../../docs/visual-mask.js');
 const {hubUrl}=require('../../docs/performance-cockpit.js');
 assert.equal(rms(new Float32Array(0)),0);assert.equal(rms(Float32Array.of(1,-1)),1);
 const wave=new Float32Array(1024);synthetic(wave,1);assert(rms(wave)>0&&rms(wave)<1);const copy=wave.slice();synthetic(wave,2);assert.notDeepEqual(wave,copy);
@@ -25,4 +25,12 @@ assert.equal(rms(Float32Array.of(NaN,Infinity,0)),0);
 assert.equal(matteColor('black'),'#000000');assert.equal(matteColor('white'),'#ffffff');assert.equal(matteColor('key'),'#00ff00');assert.equal(matteColor('unknown'),'#000000');
 assert.equal(reducedMotion('auto',true),true);assert.equal(reducedMotion('auto',false),false);assert.equal(reducedMotion('reduced',false),true);assert.equal(reducedMotion('full',true),false);
 const budget=new TakeBudget(100,1000,500);budget.add(200);assert.equal(budget.reason(1000),'');assert.equal(budget.reason(1100),'time limit');budget.add(300);assert.equal(budget.reason(101),'size limit');
+const markers=new TakeMarkers(145.3);
+for(const invalid of [145.2,Infinity,NaN])assert.equal(markers.add(invalid),null);
+assert.deepEqual(markers.add(195.7),{ms:50,type:'marker',channel:'',a:'',b:'',detail:'Cue 1'});
+assert.equal(markers.add(193),null);
+for(let i=2;i<=256;i++)assert.equal(markers.add(200+i).detail,'Cue '+i);
+assert(markers.full);assert.equal(markers.add(500),null);assert.equal(markers.events.length,256);
+assert.equal(new TakeMarkers(500).add(500).detail,'Cue 1');
+console.log('Manual cue bounds, take reset and elapsed time PASS');
 console.log('Synthetic renderer: 24 mode/palette/motion combinations, RMS/time variation, transparent-clear call & finite geometry PASS; matte, reduced motion and take guard PASS; private HTTP Hub URL validation PASS');

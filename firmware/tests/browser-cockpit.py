@@ -147,19 +147,37 @@ def main():
             # No real microphone or MIDI access; the synthetic signal fixture
             # drives a video-only take through the native mask recorder.
             if mask.locator("#record").is_enabled():
+                assert mask.locator("#mark").is_disabled()
                 mask.locator("#record").click()
                 child.wait_for_function("!document.getElementById('finish').disabled")
+                mask.locator("#mark").click()
+                assert "Cue 1 at " in mask.locator("#cue-status").inner_text()
                 page.wait_for_timeout(1200)
+                mask.locator("#mark").press("Control+Shift+M")
+                mask.locator("#mark").press("Shift+M")
+                assert "Cue 2 at " in mask.locator("#cue-status").inner_text()
                 mask.locator("#finish").click()
+                assert mask.locator("#mark").is_disabled()
                 webm_link = mask.locator("#files a").first
                 webm_link.wait_for()
                 take = downloaded(page, webm_link, downloads)
                 assert take.read_bytes()[:4] == b"\x1a\x45\xdf\xa3", "Missing WebM/EBML header"
+                sidecar = downloaded(page, mask.locator('#files a[download$=".json"]'), downloads)
+                assert sidecar.stem == take.stem
+                log = json.loads(sidecar.read_text())
+                assert log["clock"] == "browser elapsed" and log["timebase"] == "ms"
+                assert log["audio"] is False
+                first, second = log["events"]
+                assert [first["detail"], second["detail"]] == ["Cue 1", "Cue 2"]
+                assert all(e["type"] == "marker" for e in log["events"])
+                assert first["ms"] >= 0 and second["ms"] - first["ms"] >= 1000
+                mask.locator("#clear-files").click()
+                assert mask.locator("#files a").count() == 0
                 ffprobe = shutil.which("ffprobe")
                 if ffprobe:
                     result = json.loads(subprocess.check_output([ffprobe, "-v", "error", "-show_streams", "-of", "json", str(take)]))
                     assert [(s["codec_type"], s.get("width"), s.get("height")) for s in result["streams"]] == [("video", 1280, 720)]
-                print("Native opaque WebM smoke PASS (synthetic signals; video-only)")
+                print("Native opaque WebM smoke PASS (synthetic signals, video-only, keyboard and button JSON cues)")
             else:
                 print("Native WebM smoke unavailable in this browser; no recording claim")
 

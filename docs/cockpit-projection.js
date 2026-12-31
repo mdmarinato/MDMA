@@ -15,7 +15,7 @@ function sourceFor(kind,doc){
   const canvas=el('mask'),record=el('record'),finish=el('finish'),matte=el('matte');
   if(!canvas||!record||!finish||!matte)return null;
   const control=finish.disabled?record:finish,recordFocus=control.disabled?[el('midi-permission'),el('start')].find(e=>e&&!e.disabled)||control:control;
-  return {kind,canvas,record:control,recordFocus,matte:MATTE[matte.value]||MATTE.black,alpha:true,pixelated:false,label:'Psychedelic mask',capture:'Visual mode records opaque WebM using its selected matte and optional audio. PNG keeps the mask canvas alpha.'};
+  return {kind,canvas,record:control,recordFocus,matte:MATTE[matte.value]||MATTE.black,alpha:true,pixelated:false,label:'Psychedelic mask',capture:'Visual mode records opaque WebM with its selected matte and optional audio. Manual markers export separately as JSON. PNG keeps the mask canvas alpha.'};
  }
  return null;
 }
@@ -25,7 +25,7 @@ function hideEmbeddedProjection(kind,doc){
  // Suppress only duplicated projection/snapshot controls. Recording and
  // device permissions remain the native tool's own, unchanged.
  for(const id of ids){const el=doc.getElementById(id);if(el){el.hidden=true;el.style?.setProperty('display','none','important');}}
- if(kind==='mask'){const clear=doc.getElementById('clear-files');if(clear)clear.textContent='Clear prepared WebM files';}
+ if(kind==='mask'){const clear=doc.getElementById('clear-files');if(clear)clear.textContent='Clear prepared WebM and marker files';}
  return true;
 }
 function paint(target,source){

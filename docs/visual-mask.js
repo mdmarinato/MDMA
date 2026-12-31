@@ -12,6 +12,18 @@ class TakeBudget{
  add(n){if(Number.isFinite(n)&&n>0)this.bytes+=n;}
  reason(now){return this.bytes>=this.limitBytes?'size limit':now-this.start>=this.limitMs?'time limit':'';}
 }
+// Match Live Visual's event fields. Store button presses only, never MIDI
+// traffic, device names, program values or raw samples.
+class TakeMarkers{
+ constructor(start){this.start=start;this.events=[];}
+ get full(){return this.events.length>=256;}
+ add(now){
+  const ms=Math.round(now-this.start);
+  if(this.full||!Number.isSafeInteger(ms)||now<this.start||ms<(this.events.at(-1)?.ms||0))return null;
+  const cue={ms,type:'marker',channel:'',a:'',b:'',detail:'Cue '+(this.events.length+1)};
+  this.events.push(cue);return cue;
+ }
+}
 function drawMask(ctx,w,h,wave,mode,palette,phase,options={}){
   const motion=options.reduced?0.45:1;phase=options.reduced?0:phase;
   const value=i=>(Number.isFinite(wave[i])?Math.max(-1,Math.min(1,wave[i])):0)*motion;
@@ -80,7 +92,7 @@ function drawMask(ctx,w,h,wave,mode,palette,phase,options={}){
   ctx.globalAlpha=1;
 }
 function synthetic(wave,t){for(let i=0;i<wave.length;i++)wave[i]=.42*Math.sin(i*.034+t*2.5)+.12*Math.sin(i*.089-t);}
-if(typeof module!=='undefined'&&module.exports){module.exports={rms,drawMask,synthetic,matteColor,reducedMotion,TakeBudget};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={rms,drawMask,synthetic,matteColor,reducedMotion,TakeBudget,TakeMarkers};return;}
 const $=id=>document.getElementById(id), canvas=$('mask'),ctx=canvas.getContext('2d',{alpha:true}),wave=new Float32Array(1024);
 let context,source,analyser,audioStream,kind='',projection,projectionCtx,recorder,take,timer,recordCanvas,recordCtx,recordStream,frame=0,started=0,inputBusy=false;
 const urls=new Set(),status=t=>$('status').textContent=t;
@@ -188,13 +200,14 @@ function startFixture(){
 function stopFixture(){fixture=null;signals.reset();if(kind)$('signal-mode').value='audio';midiStatus('Signal fixture stopped.');midiState();state();}
 
 const saveBlob=(blob,name)=>{const url=URL.createObjectURL(blob);urls.add(url);const a=document.createElement('a');a.href=url;a.download=name;a.textContent='Download '+name;$('files').append(a);$('clear-files').disabled=false;};
-function clearFiles(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();$('files').replaceChildren();$('clear-files').disabled=true;}
+function clearFiles(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();$('files').replaceChildren();$('clear-files').disabled=true;if(!recorder)$('cue-status').textContent='';}
 function updateProjectionMatte(){if(projection&&!projection.closed){try{projection.document.body.style.background=selectedMatte();const pc=projection.document.querySelector('canvas');if(pc)pc.style.background=selectedMatte();}catch{projection=null;projectionCtx=null;}}}
 
 function state(){
  const active=!!kind,busy=!!recorder,mode=$('signal-mode').value,visual=(mode!=='midi'&&active)||(mode!=='audio'&&signalActive());
  for(const id of ['start','demo','refresh','input'])$(id).disabled=active||inputBusy||busy;
  $('stop').disabled=!active||busy;$('record').disabled=!visual||busy||!window.MediaRecorder||!canvas.captureStream;
+ $('mark').disabled=recorder?.state!=='recording'||take.markers.full;
  $('finish').disabled=!busy;$('signal-mode').disabled=busy;$('matte').disabled=busy;midiState();vsControls();
 }
 async function refresh(){
@@ -280,7 +293,20 @@ function clearRecording(){
  recordCanvas=recordCtx=recordStream=null;recorder=take=null;state();
 }
 function endTake(reason=''){
- if(recorder?.state==='recording'){take.reason=reason;recorder.stop();}
+ if(recorder?.state==='recording'){take.reason=reason;recorder.stop();$('mark').disabled=true;}
+}
+function markTake(){
+ if(recorder?.state!=='recording')return;
+ const cue=take.markers.add(performance.now());if(!cue)return;
+ $('mark').disabled=take.markers.full;
+ $('cue-status').textContent=cue.detail+' at '+cue.ms+' ms.'+(take.markers.full?' Marker limit reached. Recording continues.':'');
+}
+function saveMarkers(info,name){
+ const events=info.markers.events;
+ if(!events.length)return;
+ const log={version:1,timebase:'ms',clock:'browser elapsed',audio:info.audio,events};
+ saveBlob(new Blob([JSON.stringify(log)],{type:'application/json'}),name+'.json');
+ $('cue-status').textContent='Download the matching JSON for '+events.length+' manual '+(events.length===1?'cue.':'cues.');
 }
 function updateTake(){
  if(!take)return;
@@ -299,11 +325,19 @@ function beginRecording(){
   recordCtx.fillStyle=matte;recordCtx.fillRect(0,0,canvas.width,canvas.height);recordCtx.drawImage(canvas,0,0);
   recordStream=recordCanvas.captureStream(30);if(hasAudio)audioStream.getAudioTracks().forEach(track=>recordStream.addTrack(track));
   const current=new MediaRecorder(recordStream,{mimeType,videoBitsPerSecond:4000000});
-  const info={budget:new TakeBudget(performance.now()),matte,reason:'',chunks:[]};recorder=current;take=info;
+  const start=performance.now(),name='mdma-mask-'+Date.now();
+  const info={budget:new TakeBudget(start),markers:new TakeMarkers(start),audio:!!hasAudio,matte,reason:'',chunks:[]};recorder=current;take=info;
   current.ondataavailable=e=>{if(recorder!==current)return;if(e.data.size){info.chunks.push(e.data);info.budget.add(e.data.size);}updateTake();};
-  current.onerror=e=>{if(recorder!==current)return;status('Recording error: '+(e.error?.message||'unknown error'));info.chunks=[];clearRecording();};
-  current.onstop=()=>{if(recorder!==current)return;const blob=new Blob(info.chunks,{type:mimeType});info.chunks=[];if(blob.size)saveBlob(blob,'mdma-mask-'+Date.now()+'.webm');clearRecording();if(kind==='audio'&&audioStream?.getAudioTracks().every(t=>t.readyState==='ended'))stopInput();else status(blob.size?'Recording ready'+(info.reason?' ('+info.reason+')':'')+'. Download the prepared WebM.':'No recording data received.');};
-  current.start(1000);$('record-time').textContent='0:00';timer=setInterval(updateTake,250);
+  current.onerror=e=>{if(recorder!==current)return;status('Recording error: '+(e.error?.message||'unknown error'));info.chunks=[];saveMarkers(info,name);clearRecording();};
+  current.onstop=()=>{
+   if(recorder!==current)return;
+   const blob=new Blob(info.chunks,{type:mimeType});info.chunks=[];
+   if(blob.size)saveBlob(blob,name+'.webm');
+   saveMarkers(info,name);clearRecording();
+   if(kind==='audio'&&audioStream?.getAudioTracks().every(t=>t.readyState==='ended'))stopInput();
+   status(blob.size?'Recording ready'+(info.reason?' ('+info.reason+')':'')+'. Download the prepared WebM.':'No recording data received.');
+  };
+  current.start(1000);$('record-time').textContent='0:00';$('cue-status').textContent='';timer=setInterval(updateTake,250);
   status('Recording opaque WebM'+(hasAudio?' with selected input audio':' (video only)')+'. Keep this tab visible. Take limit: 3 minutes or about 96 MiB.');state();
  }catch(e){clearRecording();status('Recording unavailable: '+e.message);}
 }
@@ -313,6 +347,12 @@ $('refresh').onclick=refresh;$('start').onclick=startInput;$('demo').onclick=dem
 $('project').onclick=project;$('full').onclick=()=>{const result=$('preview').requestFullscreen?.();if(result)result.catch(e=>status('Fullscreen unavailable: '+e.message));};
 $('snapshot').onclick=()=>canvas.toBlob(b=>{if(b)saveBlob(b,'mdma-mask-'+Date.now()+'.png');},'image/png');
 $('record').onclick=beginRecording;$('finish').onclick=()=>endTake();$('matte').onchange=updateProjectionMatte;$('clear-files').onclick=clearFiles;
+$('mark').onclick=markTake;
+window.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.repeat||e.isComposing||!e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.key.toLowerCase()!=='m'||$('mark').disabled)return;
+ if(e.target?.isContentEditable||e.target?.matches?.('input,textarea,select'))return;
+ e.preventDefault();markTake();
+});
 window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);clearInterval(timer);clearInterval(vsPoll);if(vs.busy)vs.disconnect();if(vsAccess)vsAccess.onstatechange=null;if(midiPort||inputLease.pending)disconnectMidi();if(midiAccess)midiAccess.onstatechange=null;audioStream?.getTracks().forEach(t=>t.stop());recordStream?.getVideoTracks().forEach(t=>t.stop());context?.close().catch(()=>{});if(projection&&!projection.closed)projection.close();for(const url of urls)URL.revokeObjectURL(url);});
 if(window.self!==window.top)$('back-cockpit').hidden=true;
 else{
