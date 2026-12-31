@@ -12,6 +12,14 @@ prepared=$(CDPATH= cd -- "$2" && pwd)
 bear=$(CDPATH= cd -- "$3" && pwd)
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 root=$(CDPATH= cd -- "$here/../.." && pwd)
+report_path=
+if [ -n "${MDMA_NATIVE_LINK_REPORT:-}" ]; then
+    report_path=$(python3 -c 'import os,sys;print(os.path.abspath(sys.argv[1]))' "$MDMA_NATIVE_LINK_REPORT")
+    if [ -e "$report_path" ] || [ -L "$report_path" ]; then
+        echo "Refuse existing link evidence destination" >&2
+        exit 2
+    fi
+fi
 test "$(git -C "$prepared" rev-parse HEAD)" = ea1b6bf5973b11f9b4b806d08155602aaa0b505e
 test "$(git -C "$prepared/router" rev-parse HEAD)" = db71f370aa3b327e298b818855ba952dd3b9948f
 test "$(git -C "$prepared/lwip" rev-parse HEAD)" = 77dcd25a72509eb83f72b033d219b1d40cd8eb95
@@ -130,9 +138,20 @@ for profile in radio narrow broad; do
       -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
       -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
 done
-python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" "$rxflags" <<'PY'
+python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" "$rxflags" "$root" "$prepared" "$report_path" "$recordflags" "$synth_chunk" "$aaflags" "$benchflags" "$bear" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
+evidence=None
+if sys.argv[11]:
+    root=pathlib.Path(sys.argv[9])
+    sys.path.insert(0,str(root/"labs/native-radio"))
+    from link_evidence import header,digest,link_input_digest,write_report
+    flags={"ui":bool(sys.argv[6]),"rng_probe":bool(sys.argv[7]),"rx_probe":bool(sys.argv[8]),
+           "full_record":bool(sys.argv[12]),"synth_chunk":int(sys.argv[13]),
+           "aa48":bool(sys.argv[14]),"isolated":bool(sys.argv[15])}
+    evidence=header(root,sys.argv[10],tc,sys.argv[16],
+                    sys.argv[4],sys.argv[5],flags)
+
 common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
 plain="probe_step probe_begin probe_start probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx".split()
 tls="mdma_native_lab_begin mdma_native_lab_clock mdma_native_lab_clock_utc mdma_native_lab_entropy mdma_native_lab_status mdma_native_lab_error mdma_native_lab_pcm_report mdma_native_lab_provision_error mdma_native_lab_epoch mdma_native_lab_report mdma_native_lab_stack mdma_native_lab_select mdma_native_lab_label mdma_native_lab_stop mdma_lab_fixture_ca mdma_native_lab_arm mdma_native_ui_ready mdma_native_ui_select mdma_native_ui_running mdma_native_ui_capture_ready mdma_native_ui_phase mdma_native_ui_reason mdma_native_ui_choice_at mdma_native_ui_current mdma_native_ui_retry_on mdma_native_ui_retry_pending mdma_native_ui_retry_toggle mdma_native_ui_stop".split()
@@ -149,7 +168,7 @@ def report(name,path):
     app=s["data"][2]+s["data"][1]-s["text"][0]
     ram=s["bss"][0]+s["bss"][1]-s["data"][0]
     print(name,"application",app,"margin",581564-app,"data+BSS",ram,"margin",98304-ram,"pool",s["pool"][1],"margin",344064-s["pool"][1])
-    return app
+    return {"application":app,"data_bss":ram,"pool":s["pool"][1]}
 report("packed-only",b/"mdma.map")
 baseline_symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(b/"dinghy.elf")],text=True)
 font_packed=bool(re.search(r"\sFONT_S_PACKED_DATA$",baseline_symbols,re.M))
@@ -166,7 +185,13 @@ for profile in ("radio","narrow","broad"):
     args=[str(tc/"pi32v2/bin/ld"),"--gc-sections","-e","_start","-T","firmware/app.ld"]+[x for r in names for x in ("-u",r)]+[str(o) for o in objs]+["-Map",str(p/f"{profile}.map"),"-o",str(p/f"{profile}.elf")]
     r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(profile,"link status",r.returncode,r.stdout.strip())
-    app=report(profile,p/f"{profile}.map")
+    memory=report(profile,p/f"{profile}.map")
+    app=memory["application"]
+    if evidence is not None:
+        evidence["profiles"][profile]={"link_ok":not bool(r.returncode),"memory":memory,
+            "map_sha256":digest(p/f"{profile}.map"),
+            "object_count":len(objs),"link_inputs_sha256":link_input_digest(objs),
+            "elf_sha256":None if r.returncode else digest(p/f"{profile}.elf")}
     if r.returncode:
         assert "region `XIP' overflowed" in r.stdout and app>581564,r.stdout
     else:
@@ -186,4 +211,7 @@ for profile in ("radio","narrow","broad"):
                 sym.write_text(symbols)
                 dis.write_text(subprocess.check_output([str(tc/"common/bin/objdump"),"-d",str(p/f"{profile}.elf")],text=True))
                 subprocess.run([sys.executable,sys.argv[3],str(sym),str(dis)],check=True)
+if evidence is not None:
+    write_report(sys.argv[11],evidence)
+    print("Link-only evidence manifest written; no installable artifact or qualification.")
 PY

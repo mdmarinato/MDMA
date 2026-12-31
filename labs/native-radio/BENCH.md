@@ -56,6 +56,19 @@ the pinned source license. Host renderer verification:
 No visual differences were observed in exhaustive host glyph tests;
 hardware rendering time and recovery screens remain to be tested.
 
+For a reproducible **link-only evidence manifest**, set
+`MDMA_NATIVE_LINK_REPORT=/tmp/mdma-link-evidence.json` on the second
+command. It refuses an existing destination, records actual profile
+flags, pinned source/toolchain, prepared baseline hashes, actual copied
+overlay digests, synthetic fixture anchor object hashes, ELF/map hashes
+and link budgets. The temporary candidate ELF is not retained or
+packaged. If source was dirty the report explicitly says so; synthetic
+root generation may vary, so compare the recorded input hashes rather
+than assume every future ELF will be byte-identical. Validate the
+structure with `python3 labs/native-radio/link_evidence.py /tmp/mdma-link-evidence.json`.
+This is not hardware qualification, real-origin verification, CI or
+permission to flash; the physical evidence template stays separate.
+
 The optional `MDMA_NATIVE_AA_LAB=1` link uses the experimental 31-tap
 48 kHz downsampling prefilter only. It does not change other source
 rates. Compare this variant independently against the default linear
