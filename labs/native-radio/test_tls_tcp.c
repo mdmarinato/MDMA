@@ -70,7 +70,7 @@ static uint32_t now=1;
 static struct {uint8_t bytes[576];unsigned n;} wire[256];
 enum { TEST_AUDIO_BYTES=180000 };
 static uint8_t response[TEST_AUDIO_BYTES+8192];
-static unsigned response_n,req_at;
+static unsigned response_n,req_at,peer_response_allow; /* 0 = unthrottled fixture */
 static char request[512];
 static const char expected_request[]="GET /fixture HTTP/1.1\r\nHost: radio.fixture\r\nConnection: close\r\nIcy-MetaData: 0\r\nAccept: audio/mpeg\r\n\r\n";
 static void prepare_response(const uint8_t *audio,size_t n)
@@ -259,6 +259,10 @@ static void peer_service(unsigned budget)
             if(server_sent<response_n){
                 size_t room;uint8_t *p=br_ssl_engine_sendapp_buf(&peer.eng,&room);
                 size_t n=response_n-server_sent;if(n>room)n=room;
+                if(peer_response_allow){
+                    if(server_sent>=peer_response_allow)break;
+                    if(n>peer_response_allow-server_sent)n=peer_response_allow-server_sent;
+                }
 #ifndef MDMA_NATIVE_FULL_RECORD_LAB
                 if(n>1024)n=1024;
 #endif

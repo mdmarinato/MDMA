@@ -12,8 +12,8 @@
 #include "station_url.h"
 #include "station_status.h"
 enum { NSS_IDLE,NSS_ROUTE,NSS_STREAM,NSS_DONE,NSS_FAILED };
-enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE,NSE_TRUST };
-enum { NSS_FRAME_MAX=576 };
+enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE,NSE_TRUST,NSE_FIRST_AUDIO };
+enum { NSS_FRAME_MAX=576, NSS_FIRST_AUDIO_MS=30000 };
 typedef struct {
     uint8_t *(*tx_buffer)(void *,size_t *capacity);
     int (*tx_frame)(void *,size_t length);
@@ -186,6 +186,12 @@ static inline int nss_poll(NativeStationSession *s,struct wifi_ip *w,uint32_t as
         if(transport==TTC_FAILED)return nss_fail(s,NSE_TLS);
         int audio=rp_service_ingest(&s->pipeline,&s->ingest,transport==TTC_DONE,decode_budget);
         if(audio==RP_ERROR)return nss_fail(s,NSE_PCM);
+        /* Ciphertext progress alone is not media progress. Before a single
+         * resampled frame is accepted by the pipeline, its local PCM FIFO
+         * cannot be full; an absolute connection-age deadline cannot confuse
+         * normal steady-state mixer backpressure with an initial stall. */
+        if(!s->pipeline.resample.primed&&now-s->tcp.started>=NSS_FIRST_AUDIO_MS)
+            return nss_fail(s,NSE_FIRST_AUDIO);
         if(transport==TTC_DONE&&audio==RP_DONE){
             if(!s->pcm_finished){
                 if(!s->ops.pcm_finish(s->ops.ctx,s->pcm))return nss_fail(s,NSE_PCM);

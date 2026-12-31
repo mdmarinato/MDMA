@@ -343,6 +343,33 @@ static void redirect_session(uint32_t days,uint32_t seconds)
     peer_abort();rpos=wpos;control_len=0;
     puts("authenticated redirect rejected distinctly; no second connection, no PCM owner leak");
 }
+static void first_audio_deadline(uint32_t days,uint32_t seconds)
+{
+    /* Feed a genuine authenticated HTTP response one character at a time,
+     * with a fresh TLS record well inside the ordinary stall timeout. */
+    const char partial[]="HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\n";
+    memcpy(response,partial,sizeof partial-1);response_n=sizeof partial-1;
+    peer_response_allow=1;
+    start_session(49166,days,seconds);
+    unsigned before=real_retire,loops=0;
+    while(!requests){assert(++loops<5000&&poll_observed()!=NSS_FAILED);station_tick();}
+    uint32_t begun=session.tcp.started,next=now+2000;
+    while(session.state!=NSS_FAILED){
+        assert(++loops<5000);
+        if((int32_t)(now-next)>=0){++peer_response_allow;next+=2000;}
+        poll_observed();
+        if(session.state!=NSS_FAILED)station_tick();
+    }
+    StationStatus d;NativePcmReport pcm;
+    assert(now-begun>=NSS_FIRST_AUDIO_MS&&now-begun<NSS_FIRST_AUDIO_MS+10);
+    assert(now-session.tcp.last<TTC_STALL_MS&&server_sent>5);
+    assert(nss_report(&session,session.epoch,&d)&&d.error==NSE_FIRST_AUDIO&&
+        !strcmp(nsr_label(&d),"FIRST AUDIO TIMEOUT")&&!nrr_transient(&d));
+    assert(test_pcm_report(session.pcm,&pcm)&&!pcm.accepted&&!pcm.played&&!pcm.discarded);
+    assert(real_retire==before+1&&!hub_native_active()&&!test_pcm_fill());
+    peer_response_allow=0;peer_abort();rpos=wpos;control_len=0;
+    puts("real authenticated HTTP trickle: absolute first-audio deadline despite fresh TLS progress; no PCM or retries");
+}
 static void retry_policy_tests(void)
 {
     StationRetry r={0};StationStatus d={.epoch=1,.phase=NSD_FAILED,.error=NSE_TLS,.transport_error=TLE_TIMEOUT};
@@ -455,6 +482,7 @@ int main(int argc,char **argv)
     printf("station report retained BearSSL certificate error %d after cleanup\n",report.tls_error);
     peer_abort();rpos=wpos;
     short_session(argv[5],argv[6],days,seconds);redirect_session(days,seconds);
+    first_audio_deadline(days,seconds);
     prepare_response(bytes,n);retry_session(argv[2],days,seconds);
     if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
