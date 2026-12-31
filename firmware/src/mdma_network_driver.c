@@ -10,9 +10,16 @@
 #include "plat.h"
 #include "fm1_time.h"
 #ifdef __PI32V2__
+#ifdef MDMA_NATIVE_STATION_LAB
+#include <stddef.h>
+void *memcpy(void *,const void *,size_t);
+void *memset(void *,int,size_t);
+int memcmp(const void *,const void *,size_t);
+#else
 void *memcpy(void *,const void *,unsigned);
 void *memset(void *,int,unsigned);
 int memcmp(const void *,const void *,unsigned);
+#endif
 #else
 #include <string.h>
 #endif
@@ -42,8 +49,14 @@ static int st_prog(uint32_t at,const void *p,uint32_t n){return mdma_network_pro
 #include "wifi_nets.h"
 static struct wn_store pending_record, saved_record;
 static int save_pending,save_error;
+#ifdef MDMA_NATIVE_STATION_LAB
+static void mdma_native_stop_current(void);
+#endif
 void mdma_factory_network_stop(void)
 {
+#ifdef MDMA_NATIVE_STATION_LAB
+    mdma_native_stop_current();
+#endif
     save_pending=save_error=0;
     memset(&pending_record,0,sizeof pending_record);
 }
@@ -148,12 +161,20 @@ static int net_stage(uint32_t obj,const void *src,uint32_t n)
 #define flash_ok 1
 #include "mdma_hub.h"
 static int mdma_hub_frame(const uint8_t *,uint32_t,uint32_t);
+#ifdef MDMA_NATIVE_STATION_LAB
+static int mdma_native_frame(const uint8_t *,uint32_t);
+static void mdma_native_rx_metadata(uint8_t);
+static void mdma_native_association_changed(void);
+#endif
 #include "wifi_own.c"
 
 /* Hand off only unfragmented TCP to our station on the local network.
  * Keep the existing ARP, DHCP, UDP and EAPOL handlers unchanged. */
 static int mdma_hub_frame(const uint8_t *f,uint32_t len,uint32_t hl)
 {
+#ifdef MDMA_NATIVE_STATION_LAB
+    if(mdma_native_frame(f,len))return 1;
+#endif
     static const uint8_t ipv4[]={0xaa,0xaa,3,0,0,0,8,0};
     if(!hub_active() || len<hl+48 || memcmp(f+hl,ipv4,8) ||
        memcmp(f+4,wl.sta.mac,6) || memcmp(f+10,wl.sta.bssid,6))return 0;
@@ -183,6 +204,9 @@ int hub_output(uint32_t ip,const uint8_t *data,uint32_t length)
 int mdma_clip_post_begin(int playing);
 void mdma_clip_post_frame(int *,int *);
 #include "mdma_network_listen.h"
+#ifdef MDMA_NATIVE_STATION_LAB
+#include "mdma_native_station_driver.h"
+#endif
 
 void mdma_network_idle(void)
 {
@@ -192,6 +216,9 @@ void mdma_network_idle(void)
     if(now-last<4u)return;
     last=now;
     wl_poll();
+#ifdef MDMA_NATIVE_STATION_LAB
+    if(mdma_native_running()){mdma_native_service();return;}
+#endif
     hub_drain();
 }
 
@@ -199,6 +226,9 @@ int mdma_network_service(int quiet)
 {
     if(listening==1)listen_expire(plat_ms());
     wifi_poll();
+#ifdef MDMA_NATIVE_STATION_LAB
+    mdma_native_service();
+#endif
     hub_poll(plat_wifi_state()==WIFI_CONNECTED?plat_wifi_addr():0);
     if(listening && plat_wifi_state()!=WIFI_CONNECTED)listen_set(0);
     if(save_pending && quiet && !listening && !hub_active()){
@@ -212,6 +242,9 @@ int mdma_network_service(int quiet)
 void mdma_network_start(void){plat_wifi_mode(WIFI_MODE_MAN);}
 void mdma_network_disconnect(void)
 {
+#ifdef MDMA_NATIVE_STATION_LAB
+    mdma_native_stop_current();
+#endif
     hub_close();
     listen_set(0);
     /* Leaving in WIFI_STARTING would skip the shared radio initialization. */
@@ -224,6 +257,9 @@ int mdma_network_audio(void){
 }
 int mdma_network_listen(void)
 {
+#ifdef MDMA_NATIVE_STATION_LAB
+    if(mdma_native_running()){mdma_native_stop_current();return 0;}
+#endif
     if(hub_active())return -1;
     if(listening){listen_set(0);return 0;}
     if(plat_wifi_state()!=WIFI_CONNECTED)return -1;

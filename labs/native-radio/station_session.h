@@ -104,6 +104,11 @@ static inline int nss_ip_output(void *ctx,uint32_t ip,const uint8_t *data,uint32
     size_t len=sr_send_tcp(&s->route,s->lease,s->epoch,s->association,s->now,data,n,f,cap);
     return len?s->ops.tx_frame(s->ops.ctx,len):-1;
 }
+/* Necessary station RX conditions, not proof of hardware MIC/replay
+ * correctness. The provisioner must still qualify the physical RX path. */
+static inline int nss_frame_eligible(uint8_t wcid,const uint8_t *f,size_t n)
+{return wcid==1&&f&&n>=32&&(f[1]&0x40u)!=0;}
+
 /* Called by already-integrity-checked RX driver. It only queues one
  * matching control candidate or one exact TCP packet into Hub's existing
  * bounded queue. No TLS, DNS parse, PCM publication or transmission here.

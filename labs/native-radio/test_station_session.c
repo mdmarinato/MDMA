@@ -102,6 +102,10 @@ static void station_wire(void)
 {
     if(control_len){
         size_t n=control_len;control_len=0;
+        assert(nss_frame_eligible(1,control_reply,n));
+        assert(!nss_frame_eligible(0xff,control_reply,n));
+        control_reply[1]&=(uint8_t)~0x40u;
+        assert(!nss_frame_eligible(1,control_reply,n));control_reply[1]|=0x40u;
         assert(nss_receive(&session,session.epoch,association,now,control_reply,n)==1);
     }
     unsigned loops=0;
@@ -117,7 +121,10 @@ static void station_wire(void)
             size_t h=from_ap(rx_frame,0x0800);
             assert(h+wire[k].n<=sizeof rx_frame);
             memcpy(rx_frame+h,b,wire[k].n);++rx_tcp;
-            if(session.state==NSS_STREAM)assert(nss_receive(&session,session.epoch,association,now,rx_frame,h+wire[k].n)==1);
+            if(session.state==NSS_STREAM){
+                assert(nss_frame_eligible(1,rx_frame,h+wire[k].n));
+                assert(nss_receive(&session,session.epoch,association,now,rx_frame,h+wire[k].n)==1);
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Exact diagnostic ELF link (not a firmware build for installation).
+# TLS variants root the actual opt-in station driver and qualified start.
 # Usage: TOOLCHAIN PREPARED_PACKED_DINGHY PINNED_BEARSSL
 # PREPARED_PACKED_DINGHY must be a completed packed-only diagnostic
 # build with the normal pinned build.sh, 1.2.9, no radio/TLS roots.
@@ -21,7 +22,7 @@ tmp=$(mktemp -d);trap 'rm -rf "$tmp"' EXIT
 # radio-enabled image as baseline. Copy prepared objects and source.
 "$tc/common/bin/objdump" -t "$prepared/build/dinghy.elf" >"$tmp/packed.symbols"
 grep -q 'melody_packed_patterns' "$tmp/packed.symbols"
-! grep -q 'lab_tls_pump\|radio_pipeline' "$tmp/packed.symbols"
+! grep -q 'lab_tls_pump\|radio_pipeline\|native_session\|mdma_native_lab_begin' "$tmp/packed.symbols"
 cp -a "$prepared" "$tmp/dinghy"
 cd "$tmp/dinghy"
 mkdir -p budget-probe;cp "$here/"*.h "$here/target_probe.c" "$here/tls_target_probe.c" "$here/link_budget_roots.c" budget-probe/
@@ -29,10 +30,13 @@ mkdir -p budget-probe;cp "$here/"*.h "$here/target_probe.c" "$here/tls_target_pr
 # in this disposable unity (target size_t is a different 32-bit type).
 cp "$root/firmware/src/mdma_network_driver.c" firmware/src/mdma_network_driver.c
 cp "$root/firmware/src/mdma_hub.h" firmware/src/mdma_hub.h
+cp "$root/firmware/src/mdma_native_station_driver.h" firmware/src/mdma_native_station_driver.h
+git -C router show HEAD:src/device/wifi_own.c >router/src/device/wifi_own.c
+git -C router apply "$root/firmware/patches/hub.patch"
 cp "$root/firmware/hub/hub.c" hub/hub.c
 sed -i '/#include <stdint.h>/a #include <stddef.h>' firmware/src/mdma_network_driver.c
 sed -i 's/void \*memcpy(void \*,const void \*,unsigned);/void *memcpy(void *,const void *,size_t);/;s/void \*memset(void \*,int,unsigned);/void *memset(void *,int,size_t);/;s/int memcmp(const void \*,const void \*,unsigned);/int memcmp(const void *,const void *,size_t);/' firmware/src/mdma_network_driver.c
-printf '\n#include "link_budget_roots.c"\n' >>firmware/src/mdma_network_driver.c
+printf '\n#ifndef MDMA_NATIVE_STATION_LAB\n#include "link_budget_roots.c"\n#endif\n' >>firmware/src/mdma_network_driver.c
 # Compiler-rt archive shipped with pinned toolchain is used for local
 # measurement only; review its exact notices before any distribution.
 "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -c "$here/link_budget_libc.c" -o budget-probe/libc.o
@@ -49,8 +53,8 @@ f=$1; dest=$out/$(echo "$f" | tr / _).o
 for profile in radio narrow broad; do
   flags=
   case "$profile" in
-    narrow) flags="-DMDMA_LINK_BUDGET_TLS=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
-    broad) flags="-DMDMA_LINK_BUDGET_TLS=1 -DMDMA_NATIVE_TCP_LAB=1";;
+    narrow) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
+    broad) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_TCP_LAB=1";;
   esac
   "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
       -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_NATIVE_RADIO_LAB=1 \
@@ -63,7 +67,7 @@ import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
 plain="probe_step probe_begin probe_start probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx".split()
-tls="lab_station_begin lab_station_poll lab_station_receive lab_station_stop".split()
+tls="mdma_native_lab_begin mdma_native_lab_status mdma_native_lab_error".split()
 def report(name,path):
     s={}
     for m in re.finditer(r'^\.(text|ram_text|loop_audio|data|bss|pool)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?: load address 0x([0-9a-f]+))?',path.read_text(),re.M):
@@ -89,4 +93,11 @@ for profile in ("radio","narrow","broad"):
         assert "region `XIP' overflowed" in r.stdout and app>581564,r.stdout
     else:
         assert app<=581564
+        if profile!="radio":
+            symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(p/f"{profile}.elf")],text=True)
+            assert re.search(r"\.pool\s+[0-9a-f]+\s+native_session$",symbols,re.M)
+            for name in ("mdma_native_lab_begin","mdma_native_lab_status","mdma_native_lab_error","mdma_network_idle","mdma_network_service"):
+                assert re.search(r"\s"+name+r"$",symbols,re.M),name
+            assert not re.search(r"\s(?:probe_start|lab_station_begin)$",symbols,re.M)
+            print("Actual driver root and pool confirmed; no plaintext diagnostic root")
 PY

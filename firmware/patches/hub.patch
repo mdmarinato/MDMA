@@ -1,8 +1,22 @@
 diff --git a/src/device/wifi_own.c b/src/device/wifi_own.c
-index 83b079c..018a043 100644
 --- a/src/device/wifi_own.c
 +++ b/src/device/wifi_own.c
-@@ -386,6 +386,7 @@ static void wl_rx(const uint8_t *f, uint32_t len, int8_t rssi, int64_t now)   /*
+@@ -208,8 +208,13 @@
+         mpdu = fm1_wifi_rx_mpdu_len(fr);
+         own_rx_n++;
+         own_rx_rssi_sum += (int8_t)fm1_wifi_rx_rssi(fr);
+-        if (mpdu + FM1_WIFI_RXWI <= (uint32_t)n)
++        if (mpdu + FM1_WIFI_RXWI <= (uint32_t)n) {
++#ifdef MDMA_NATIVE_STATION_LAB
++            /* Pinned RXWI WCID, not a claim of MIC verification. */
++            mdma_native_rx_metadata(fr[0]);
++#endif
+             f(fr + FM1_WIFI_RXWI, mpdu, (int8_t)fm1_wifi_rx_rssi(fr), now);
++        }
+     }
+ }
+ static void own_rx_second(void)
+@@ -386,6 +391,7 @@
      hl = (f[0] & 0x80u) ? 26u : 24u;
      if (len < hl + 8u)
          return;
@@ -10,3 +24,33 @@ index 83b079c..018a043 100644
      if (!wifi_ip_early_filter(&wl.ip, f, len))
          return;
      wl.n_kept++;
+@@ -421,6 +427,9 @@
+ }
+ static void wl_attach(const struct wifi_sta *s)  /* the join ended connected: keep the station for the service */
+ {
++#ifdef MDMA_NATIVE_STATION_LAB
++    mdma_native_association_changed();
++#endif
+     wl.on = 0;
+     wl.sta = *s;
+     memset(wl.sta.pmk, 0, sizeof wl.sta.pmk);     /* (the PTK and GTK are all the service needs) */
+@@ -429,6 +438,9 @@
+ static void wl_start(void)                        /* the station is joined: DHCP, then the app's ports */
+ {
+     int64_t now = own_us();
++#ifdef MDMA_NATIVE_STATION_LAB
++    mdma_native_association_changed();
++#endif
+     wifi_ip_init(&wl.ip, wl.sta.mac, wl.sta.bssid, own_rand);
+     own_ip_attach();
+     wifi_ip_join(&wl.ip, own_group);
+@@ -456,6 +468,9 @@
+ static void wl_stop(void)                         /* the service off (the station stays joined as far as the AP knows) */
+ {
+     if (wl.on) {
++#ifdef MDMA_NATIVE_STATION_LAB
++        mdma_native_association_changed();
++#endif
+         wl.on = 0;
+         wl.ip.ip = 0;
+         own_on_addr(0, 0);

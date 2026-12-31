@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Opt-in experimental actual station hookup. Included ONLY in the network
+ * driver unity after wifi_own.c and shared PCM owner definitions. The lab
+ * dependency headers and TLS library must be explicitly supplied by the
+ * diagnostic target link. No shipping UI invokes the provisioned start.
+ */
+#ifndef MDMA_NATIVE_STATION_DRIVER_H
+#define MDMA_NATIVE_STATION_DRIVER_H
+#if !defined(MDMA_NATIVE_TCP_LAB) || !defined(MDMA_NATIVE_RADIO_LAB)
+#error Native station requires exclusive TCP and PCM lab gates
+#endif
+#define MINIMP3_IMPLEMENTATION
+#define MINIMP3_ONLY_MP3
+#define MINIMP3_NO_SIMD
+#define MINIMP3_RADIO_SYNTH_CHUNK 6
+#define MINIMP3_RADIO_FRAME_LIMIT 1441
+#define MINIMP3_RADIO_EXACT_FRAME 1
+#include "station_session.h"
+
+static NativeStationSession native_session __attribute__((section(".pool"),aligned(4)));
+static uint32_t native_association, native_poll_at;
+static uint8_t native_rx_wcid;
+static unsigned native_poll_valid;
+
+/* Called only from pinned driver hooks. No cleanup or crypto here, since
+ * the caller may be inside driver RX. A new association, even with the
+ * same MAC/lease, invalidates the previous foreground session. */
+static void mdma_native_association_changed(void)
+{
+    if(++native_association==0)++native_association;
+}
+static void mdma_native_rx_metadata(uint8_t wcid){native_rx_wcid=wcid;}
+static int mdma_native_running(void)
+{return native_session.state==NSS_ROUTE||native_session.state==NSS_STREAM;}
+
+static uint8_t *mdma_native_tx_buffer(void *ctx,size_t *cap)
+{
+    (void)ctx;
+    if(!wl.on||wl.lost||!wl.ip.ip)return 0;
+    *cap=sizeof wifi_txb-FM1_WIFI_TX_HDR-6u;
+    return own_frame();
+}
+static int mdma_native_tx_frame(void *ctx,size_t n)
+{
+    (void)ctx;
+    if(!wl.on||wl.lost||!wl.ip.ip||n>sizeof wifi_txb-FM1_WIFI_TX_HDR-6u)return -1;
+    memset(own_frame()+n,0,6);
+    uint32_t before=wl.n_tx_err;wl_send((uint32_t)n);
+    return wl.n_tx_err==before?0:-1;
+}
+static uint32_t mdma_native_pcm_begin(void *ctx){(void)ctx;return native_radio_begin();}
+static int mdma_native_pcm_write(void *ctx,uint32_t epoch,const uint8_t *p,uint32_t n)
+{(void)ctx;return native_radio_write(epoch,p,n);}
+static int mdma_native_pcm_stop(void *ctx,uint32_t epoch){(void)ctx;return native_radio_stop(epoch);}
+static unsigned mdma_native_pcm_fill(void *ctx){(void)ctx;return write_at-read_at;}
+
+/* Only a future qualified provisioner may call this. The currently shipped
+ * firmware does not establish trustworthy UTC, proven hardware entropy
+ * or verified CCMP integrity/replay behavior. No normal UI path calls it.
+ * A protected bit and WCID are necessary checks, not proof of MIC validity. */
+int mdma_native_lab_begin(int qualified_rx,const char *host,const char *path,
+        const br_x509_trust_anchor *anchors,size_t count,int trusted_time,uint32_t days,uint32_t seconds,
+        int trusted_entropy,const uint8_t *seed,size_t seed_n,uint16_t id,uint16_t dnsport,uint16_t tcpport)
+{
+    if(!wl.on||wl.lost||!wl.ip.ip||!native_association||plat_wifi_state()!=WIFI_CONNECTED)return 0;
+    static const NativeStationOps ops={mdma_native_tx_buffer,mdma_native_tx_frame,
+        mdma_native_pcm_begin,mdma_native_pcm_write,mdma_native_pcm_stop,mdma_native_pcm_fill,0};
+    if(!nss_begin(&native_session,&wl.ip,native_association,qualified_rx,&ops,host,path,anchors,count,
+        trusted_time,days,seconds,trusted_entropy,seed,seed_n,id,dnsport,tcpport,plat_ms()))return 0;
+    native_poll_valid=0;
+    return 1;
+}
+/* Existing mdma_hub_frame hook runs within the receive stack. Only admit
+ * data frames from the current keyed station WCID; route layer additionally
+ * checks addresses, FromDS and tuple. Unclaimed traffic follows legacy
+ * DHCP/ARP/EAPOL/browser paths. No TLS, send or decoder here. */
+static int mdma_native_frame(const uint8_t *f,uint32_t n)
+{
+    if(!mdma_native_running()||!wl.on||wl.lost||!nss_frame_eligible(native_rx_wcid,f,n))return 0;
+    return nss_receive(&native_session,native_session.epoch,native_association,plat_ms(),f,n);
+}
+/* At most once per 4 ms across idle/service callers, except fail closed
+ * promptly after owner/association loss. Budgets are action counts only,
+ * not measured target execution deadlines. */
+static void mdma_native_service(void)
+{
+    if(!mdma_native_running())return;
+    if(listening!=3){nss_stop(&native_session,native_session.epoch);return;}
+    uint32_t now=plat_ms();
+    int valid=wl.on&&!wl.lost&&wl.ip.ip&&native_association==native_session.association;
+    if(valid&&native_poll_valid&&now-native_poll_at<4u)return;
+    native_poll_valid=1;native_poll_at=now;
+    nss_poll(&native_session,valid?&wl.ip:0,native_association,now,4,2);
+}
+static void mdma_native_stop_current(void)
+{
+    if(mdma_native_running())nss_stop(&native_session,native_session.epoch);
+}
+unsigned mdma_native_lab_status(void){return native_session.state;}
+unsigned mdma_native_lab_error(void){return native_session.error;}
+#endif
