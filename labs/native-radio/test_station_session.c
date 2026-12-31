@@ -42,6 +42,10 @@ static uint8_t tx_frame[600],control_reply[600],rx_frame[600];
 static size_t control_len;
 static unsigned paced_renew_delay;
 static uint32_t control_due;
+#ifdef MDMA_TEST_RENEW_FAILURE_FIXTURE
+static unsigned renew_fault_mode,renew_early_attempts,renew_hard_attempts,renew_changed_replies;
+static const uint8_t changed_peer_mac[6]={2,31,32,33,34,35};
+#endif
 static unsigned arp_dns,arp_peer,dns_queries,tx_tcp,rx_tcp,real_retire,retired_actual_fill,retired_actual_capture;
 #ifdef MDMA_NATIVE_ISOLATED_BENCH
 static uint32_t isolated_bad_address;
@@ -108,6 +112,23 @@ static int fake_tx(void *ctx,size_t n)
         assert(n==60&&radio_be16(tx_frame+38)==1);
         uint32_t target=radio_be32(tx_frame+56);
         if(target==DNS_LOCAL)++arp_dns;else{assert(target==(((REMOTE^LOCAL)&route.mask)?GATEWAY:REMOTE));++arp_peer;}
+#ifdef MDMA_TEST_RENEW_FAILURE_FIXTURE
+        if(renew_fault_mode&&session.state==NSS_STREAM&&target!=DNS_LOCAL){
+            if(session.route.state==SR_READY){
+                ++renew_early_attempts;
+                if(renew_fault_mode==1&&renew_early_attempts==2){
+                    /* Well-formed solicited reply from a different MAC:
+                     * candidate must not extend the still-valid peer. */
+                    arp_answer(target);memcpy(control_reply+16,changed_peer_mac,6);
+                    memcpy(control_reply+40,changed_peer_mac,6);++renew_changed_replies;
+                    control_due=now+50;
+                }
+                return 0;
+            }
+            assert(session.route.state==SR_RENEW);++renew_hard_attempts;
+            if(renew_fault_mode==2)return 0;
+        }
+#endif
         arp_answer(target);
         control_due=now;
         if(paced_renew_delay&&session.state==NSS_STREAM)control_due+=paced_renew_delay;
@@ -741,6 +762,9 @@ static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsi
     int qualified=complete;
 #ifdef MDMA_NATIVE_CHAIN_RX_LAB
     if(stall_ms<=200
+#ifdef MDMA_TEST_RENEW_FAILURE_FIXTURE
+       &&!renew_fault_mode
+#endif
 #ifndef MDMA_NATIVE_EARLY_ARP_LAB
        &&!paced_renew_delay
 #endif
@@ -755,18 +779,105 @@ static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsi
            stall_ms,mode[recovery],complete?"completed":"incomplete",read,startup_silence,mid_silence,final_silence,final.primes,final.underruns,quanta);
     printf("paced ingress: %u deferrals, %u rejected callbacks, %u route-renewal drops (ARP reply delay %ums)\n",paced_deferred,paced_rejected,paced_route_renewal,paced_renew_delay);
 #ifdef MDMA_NATIVE_EARLY_ARP_LAB
-    if(paced_renew_delay)qualified=qualified&&!paced_route_renewal&&renewed&&
+    if(paced_renew_delay
+#ifdef MDMA_TEST_RENEW_FAILURE_FIXTURE
+       &&!renew_fault_mode
+#endif
+      )qualified=qualified&&!paced_route_renewal&&renewed&&
         arp_peer-original_probes==1&&refreshed_at-original_learned<RL_TTL_MS;
 #endif
     if(paced_renew_delay){
         printf("renew witness: %u probe(s), reply %s at age %ums\n",arp_peer-original_probes,
                renewed?"validated":"not observed",renewed?refreshed_at-original_learned:0);
         assert(renewed&&arp_peer>original_probes);
+#ifdef MDMA_TEST_RENEW_FAILURE_FIXTURE
+        if(renew_fault_mode==1){
+            assert(renew_early_attempts==RL_MAX_PROBES&&renew_hard_attempts==1&&renew_changed_replies==1&&
+                arp_peer-original_probes==RL_MAX_PROBES+1&&refreshed_at-original_learned>=RL_TTL_MS&&paced_route_renewal);
+            printf("early reply loss/changed peer: %u early attempts, %u changed reply, %u hard fallback, original TTL preserved\n",
+                renew_early_attempts,renew_changed_replies,renew_hard_attempts);
+        }
+#endif
     }
     assert(!paced_rejected);paced_ingress_limit=0;
     peer_response_allow=0;
     fclose(ref);peer_abort();rpos=wpos;control_len=0;
     return qualified;
+}
+#endif
+#ifdef MDMA_TEST_RENEW_FAILURE_FIXTURE
+/* Real authenticated partial stream, then all renew replies lost. The
+ * app remains incomplete intentionally so route expiry cannot be hidden
+ * by clean EOF. Production TLS/PCM teardown and explicit retry are used. */
+static void renewal_timeout_session(const char *refpath,uint32_t days,uint32_t seconds)
+{
+    FILE *ref=fopen(refpath,"rb");assert(ref&&test_pcm_clip_clear());
+    peer_response_allow=response_n/3;
+    start_session(49290,days,seconds);
+    unsigned loops=0;
+    while(test_pcm_fill()<8192){assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();}
+    assert(requests==1&&session.tcp.pump.handshake&&hub_native_active());
+    const uint32_t old=session.epoch,old_pcm=session.pcm;
+    const unsigned old_reads=entropy_reads;
+    StationRetry retry={0};nrr_begin(&retry,fixture_preset.choice,association,old);
+    session.route.link.learned=now-RL_REFRESH_MS;
+    const uint32_t old_learned=session.route.link.learned,started=now;
+    renew_fault_mode=2;renew_early_attempts=renew_hard_attempts=renew_changed_replies=0;
+    paced_ingress_limit=6;paced_deferred=paced_rejected=paced_route_renewal=0;
+    unsigned due=0,played=0,mid_silent=0;
+    while(session.state!=NSS_FAILED){
+        assert(now-started<=RL_MAX_PROBES*RL_PROBE_MS*2+10);
+        if(poll_observed()==NSS_FAILED)break;
+        if(now-old_learned<RL_TTL_MS){
+            assert(session.route.state==SR_READY&&session.route.link.learned==old_learned&&
+                   !memcmp(session.route.link.peer,gw_mac,6));
+        }else {
+            const uint8_t zero_mac[6]={0};
+            assert(session.route.state==SR_RENEW&&!memcmp(session.route.link.peer,zero_mac,6));
+        }
+        ensure_peer();peer_service(4);station_wire();++now;
+        due+=441;
+        while(due>=2560){
+            NativePcmReport before,after;int32_t out[512]={0};int16_t want[512];
+            assert(test_pcm_report(old_pcm,&before)&&before.active);
+            test_pcm_mix(out,256);assert(test_pcm_report(old_pcm,&after)&&after.active);
+            unsigned n=after.played-before.played;assert(n<=256&&fread(want,4,n,ref)==n);
+            for(unsigned i=0;i<2*n;i++)assert(out[i]==want[i]);
+            for(unsigned i=2*n;i<512;i++)assert(out[i]==0);
+            played+=n;mid_silent+=256-n;due-=2560;
+        }
+    }
+    StationStatus d;NativePcmReport pcm;
+    assert(renew_early_attempts==RL_MAX_PROBES&&renew_hard_attempts==RL_MAX_PROBES&&!renew_changed_replies);
+    assert(now-started==2*RL_MAX_PROBES*RL_PROBE_MS&&!paced_rejected&&
+           nss_report(&session,old,&d)&&d.error==NSE_ROUTE&&d.route_error==SRE_ARP&&
+           !strcmp(nsr_label(&d),"ARP TIMEOUT")&&nrr_transient(&d));
+    assert(test_pcm_report(old_pcm,&pcm)&&!pcm.active&&!pcm.finished&&pcm.played==played&&played&&mid_silent&&
+           pcm.accepted==pcm.played+pcm.discarded&&!test_pcm_fill()&&!test_pcm_capture_pending()&&
+           !session.tcp.wire.pcb&&!session.tcp.wire.held&&!session.ingest.active&&!hub_native_active());
+    assert(!nrr_fail(&retry,&d,association,now));
+    nrr_enable(&retry,1);
+    assert(nrr_fail(&retry,&d,association,now)&&!nrr_due(&retry,association,now+999,1));
+    printf("renew timeout: %u early + %u hard probes; exact %u played, %u silent, %u discarded; ARP timeout at %ums, retired PCM/TLS/Hub\n",
+           renew_early_attempts,renew_hard_attempts,played,mid_silent,pcm.discarded,now-started);
+    fclose(ref);peer_abort();rpos=wpos;control_len=0;
+    renew_fault_mode=0;peer_response_allow=0;paced_ingress_limit=0;
+    now+=1000;assert(nrr_due(&retry,association,now,nsa_ready(&arm,&provision,association,now)));
+    req_at=requests=server_sent=server_closing=server_fin=0;
+    assert(nsa_start(&arm,&provision,&session,&lease,association,&ops,&fixture_preset,now)&&
+           nrr_started(&retry,association,session.epoch));
+    assert(session.epoch!=old&&session.pcm!=old_pcm&&entropy_reads==old_reads+RT_SEED_WORDS&&!nss_stop(&session,old));
+    /* Stale old-generation frame cannot seed the new route or stop it. */
+    assert(poll_observed()!=NSS_FAILED&&session.route.state==SR_DNS_ARP&&control_len);
+    assert(!nss_receive(&session,old,association,now,control_reply,control_len));
+    assert(!nss_receive(&session,session.epoch,association-1,now,control_reply,control_len));
+    station_tick(); /* same genuine response under the fresh generation */
+    for(loops=0;test_pcm_fill()<8192;){assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();}
+    ref=fopen(refpath,"rb");assert(ref);int16_t want[512];int32_t out[512]={0};
+    assert(fread(want,4,256,ref)==256);fclose(ref);test_pcm_mix(out,256);
+    for(unsigned i=0;i<512;i++)assert(out[i]==want[i]);
+    assert(nss_stop(&session,session.epoch));nrr_cancel(&retry);peer_abort();rpos=wpos;control_len=0;
+    puts("renew timeout retry: disabled gate, explicit due retry creates fresh TLS/entropy/PCM generation, stale frame/association rejected and first 256 frames exact");
 }
 #endif
 static void retry_session(const char *refpath,uint32_t days,uint32_t seconds)
@@ -885,6 +996,13 @@ int main(int argc,char **argv)
     for(paced_renew_delay=100;paced_renew_delay<=500;paced_renew_delay+=200)
         paced_ok &= paced_session(argv[2],days,seconds,0,0);
     paced_renew_delay=0;
+#endif
+#ifdef MDMA_TEST_RENEW_FAILURE_FIXTURE
+    paced_renew_delay=300;renew_fault_mode=1;
+    renew_early_attempts=renew_hard_attempts=renew_changed_replies=0;
+    paced_ok &= paced_session(argv[2],days,seconds,0,0);
+    paced_renew_delay=renew_fault_mode=0;
+    renewal_timeout_session(argv[2],days,seconds);
 #endif
 #endif
 #ifdef MDMA_NATIVE_ISOLATED_BENCH
