@@ -389,7 +389,7 @@ static void prebuffer_deadline(const uint8_t *bytes,uint32_t days,uint32_t secon
         assert(++loops<5000&&poll_observed()!=NSS_FAILED);
         station_tick();
     }
-    assert(session.pipeline.resample.primed&&session.pipeline.initial_accepted<MDMA_NATIVE_PRIME_FRAMES);
+    assert(rp_resampler(&session.pipeline)->primed&&session.pipeline.initial_accepted<MDMA_NATIVE_PRIME_FRAMES);
     uint32_t begun=session.tcp.started,next=now+2000;
     while(session.state!=NSS_FAILED){
         assert(++loops<6000);

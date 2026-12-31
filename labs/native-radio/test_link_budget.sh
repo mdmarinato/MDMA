@@ -102,6 +102,11 @@ if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then
     recordflags=-DMDMA_NATIVE_FULL_RECORD_LAB=1
     echo "Full standard TLS record / compact 4 KiB ingest diagnostic"
 fi
+aaflags=
+if [ "${MDMA_NATIVE_AA_LAB:-0}" = 1 ]; then
+    aaflags=-DMDMA_NATIVE_AA_LAB=1
+    echo "Optional 48 kHz anti-alias candidate (unqualified physical timing)"
+fi
 rngflags=
 if [ "${MDMA_NATIVE_RNG_BENCH:-0}" = 1 ]; then rngflags=-DMDMA_NATIVE_RNG_BENCH=1; fi
 rxflags=
@@ -113,7 +118,7 @@ for profile in radio narrow broad; do
     narrow) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
     broad) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1";;
   esac
-  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags"; fi
+  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags $aaflags"; fi
   "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
       -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_NATIVE_RADIO_LAB=1 \
       -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $flags \

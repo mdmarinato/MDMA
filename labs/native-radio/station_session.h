@@ -190,7 +190,7 @@ static inline int nss_poll(NativeStationSession *s,struct wifi_ip *w,uint32_t as
          * resampled frame is accepted by the pipeline, its local PCM FIFO
          * cannot be full; an absolute connection-age deadline cannot confuse
          * normal steady-state mixer backpressure with an initial stall. */
-        if(!s->pipeline.resample.primed&&now-s->tcp.started>=NSS_FIRST_AUDIO_MS)
+        if(!rp_resampler(&s->pipeline)->primed&&now-s->tcp.started>=NSS_FIRST_AUDIO_MS)
             return nss_fail(s,NSE_FIRST_AUDIO);
         /* Count successful writes, not instantaneous fill, which the ISR
          * may reduce before this poll. A finite authenticated tail can be

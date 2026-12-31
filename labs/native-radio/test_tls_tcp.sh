@@ -21,6 +21,11 @@ cd "$tmp"
 synth_chunk=${MDMA_NATIVE_SYNTH_CHUNK:-6}
 case "$synth_chunk" in 2|6) ;; *) exit 2;; esac
 recordflags=-DMDMA_NATIVE_NO_REDIRECT_LOCATION=1
+aaflag=
+if [ "${MDMA_NATIVE_AA_LAB:-0}" = 1 ]; then
+    recordflags="$recordflags -DMDMA_NATIVE_AA_LAB=1"
+    aaflag=--aa
+fi
 if [ "${MDMA_TLS_ICY_FIXTURE:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_TEST_TLS_ICY=1"; fi
 if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_NATIVE_FULL_RECORD_LAB=1"; fi
 case "${MDMA_TLS_FIXTURE:-p256}" in
@@ -40,6 +45,9 @@ case "${MDMA_TLS_AUDIO_FIXTURE:-mono64}" in
     mono64)
         rate=48000;channels=1
         ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=997:sample_rate=48000:duration=4' -ac 1 -c:a libmp3lame -b:a 64k -write_xing 0 -id3v2_version 0 audio.mp3;;
+    stereo48)
+        rate=48000;channels=2
+        ffmpeg -nostdin -v error -f lavfi -i 'aevalsrc=0.12*sin(2*PI*997*t)|0.10*sin(2*PI*2113*t):s=48000:d=4' -ac 2 -c:a libmp3lame -b:a 320k -write_xing 0 -id3v2_version 0 audio.mp3;;
     stereo320)
         rate=32000;channels=2
         ffmpeg -nostdin -v error -f lavfi -i 'aevalsrc=0.12*sin(2*PI*997*t)|0.10*sin(2*PI*2113*t):s=32000:d=4' -ac 2 -c:a libmp3lame -b:a 320k -write_xing 0 -id3v2_version 0 audio.mp3
@@ -57,21 +65,7 @@ PYFRAME
 esac
 cc -std=c11 -O2 "$here/probe.c" -o probe
 ./probe audio.mp3 raw.pcm
-python3 - "$rate" "$channels" <<'PY'
-import pathlib,struct,sys
-rate,channels=map(int,sys.argv[1:])
-d=pathlib.Path("raw.pcm").read_bytes();pcm=struct.unpack("<"+"h"*(len(d)//2),d);out=[]
-frames=len(pcm)//channels
-assert frames*channels==len(pcm)
-for i in range((frames*44100+rate-1)//rate):
-    at,frac=divmod(i*rate,44100)
-    for ch in range(2):
-        source=ch if channels==2 else 0
-        a,b=pcm[at*channels+source],pcm[min(at+1,frames-1)*channels+source]
-        num=(b-a)*frac;v=a+(-1 if num<0 else 1)*((abs(num)+22050)//44100)
-        out.append(v)
-pathlib.Path("ref.pcm").write_bytes(struct.pack("<"+"h"*len(out),*out))
-PY
+python3 "$here/fixture_resample.py" raw.pcm ref.pcm "$rate" "$channels" $aaflag
 cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -Dmain=mdma_mixer_test_main \
     -I "$root/firmware/src" -c "$root/firmware/tests/test-network-native.c" -o mixer.o
 cd "$lwip";set --
@@ -98,16 +92,8 @@ if [ -n "$router" ]; then
     # A valid finite stream smaller than the 4096-frame native prebuffer.
     ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=997:sample_rate=48000:duration=0.025' -ac 1 -c:a libmp3lame -b:a 64k -write_xing 0 -id3v2_version 0 short.mp3
     ./probe short.mp3 short.raw
-    python3 - <<'PYSHORT'
-import pathlib,struct
-d=pathlib.Path("short.raw").read_bytes();pcm=struct.unpack("<"+"h"*(len(d)//2),d);out=[]
-for i in range((len(pcm)*44100+47999)//48000):
-    at,frac=divmod(i*48000,44100);a,b=pcm[at],pcm[min(at+1,len(pcm)-1)]
-    num=(b-a)*frac;v=a+(-1 if num<0 else 1)*((abs(num)+22050)//44100)
-    out.extend([v,v])
-assert 0<len(out)//2<4096
-pathlib.Path("short.pcm").write_bytes(struct.pack("<"+"h"*len(out),*out))
-PYSHORT
+    python3 "$here/fixture_resample.py" short.raw short.pcm 48000 1 $aaflag
+    test "$(wc -c < short.pcm)" -lt 16384
     cd "$lwip"
     test "$(git -C "$router" rev-parse HEAD)" = db71f370aa3b327e298b818855ba952dd3b9948f
     test -z "$(git -C "$router" status --porcelain)"

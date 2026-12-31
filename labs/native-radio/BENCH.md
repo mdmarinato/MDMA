@@ -46,6 +46,18 @@ the pinned source license. Host renderer verification:
 No visual differences were observed in exhaustive host glyph tests;
 hardware rendering time and recovery screens remain to be tested.
 
+The optional `MDMA_NATIVE_AA_LAB=1` link uses the experimental 31-tap
+48 kHz downsampling prefilter only. It does not change other source
+rates. Compare this variant independently against the default linear
+resampler; 48 kHz candidate has 15 input-frame causal delay, retains
+the finite output length, and intentionally trades some 20 kHz energy
+for lower above-Nyquist output energy. Measure actual foreground service
+time, ISR/stack/watermarks and capture alignment before qualification.
+Candidate host test: `labs/native-radio/test_antialias.sh /path/to/toolchain`.
+Full encrypted synthetic 48 kHz stereo fixture:
+`MDMA_NATIVE_AA_LAB=1 MDMA_NATIVE_FULL_RECORD_LAB=1 MDMA_TLS_FIXTURE=rsa MDMA_TLS_AUDIO_FIXTURE=stereo48 MDMA_TLS_ICY_FIXTURE=1 labs/native-radio/test_tls_tcp.sh /path/to/lwip-input /path/to/BearSSL /path/to/pinned/router`.
+
+
 ## 2. Mandatory trust gates
 
 - UTC: qualify platform counter and boot/association identity; independently review actual UTC before using explicit calendar entry. Check leap/date rejection, expiry after 24h, clock rollback and reassociation re-anchor. No clock derived from HTTP/network/build date.
