@@ -273,7 +273,7 @@ int main(int argc,char **argv)
     nst_ticks(&timing,0,178000,0,1);assert(timing.report.tick_invalid==1&&timing.report.tick_samples==2);
     timing.report.polls=UINT32_MAX;nst_timing(&timing,20,22);assert(timing.report.polls==UINT32_MAX);
     assert(sscanf(argv[3],"%u",&days)==1&&sscanf(argv[4],"%u",&seconds)==1);
-    FILE *f=fopen(argv[1],"rb");assert(f);uint8_t bytes[48000];size_t n=fread(bytes,1,sizeof bytes,f);
+    FILE *f=fopen(argv[1],"rb");assert(f);static uint8_t bytes[TEST_AUDIO_BYTES];size_t n=fread(bytes,1,sizeof bytes,f);
     assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
     int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
     assert(h>0);memcpy(response+h,bytes,n);response_n=(unsigned)h+(unsigned)n;

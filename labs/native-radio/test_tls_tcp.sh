@@ -33,16 +33,40 @@ openssl x509 -req -in leaf.csr -CA root.pem -CAkey root.key -CAcreateserial -out
 "$bear/build/brssl" chain -q leaf.pem >chain.h
 "$bear/build/brssl" skey -q -C leaf.key | sed -n "/^static const unsigned char ${keytag}/,\$p" >server_key.h
 test -s server_key.h
-ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=997:sample_rate=48000:duration=4' -ac 1 -c:a libmp3lame -b:a 64k -write_xing 0 -id3v2_version 0 audio.mp3
+case "${MDMA_TLS_AUDIO_FIXTURE:-mono64}" in
+    mono64)
+        rate=48000;channels=1
+        ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=997:sample_rate=48000:duration=4' -ac 1 -c:a libmp3lame -b:a 64k -write_xing 0 -id3v2_version 0 audio.mp3;;
+    stereo320)
+        rate=32000;channels=2
+        ffmpeg -nostdin -v error -f lavfi -i 'aevalsrc=0.12*sin(2*PI*997*t)|0.10*sin(2*PI*2113*t):s=32000:d=4' -ac 2 -c:a libmp3lame -b:a 320k -write_xing 0 -id3v2_version 0 audio.mp3
+        python3 - <<'PYFRAME'
+import pathlib
+d=pathlib.Path("audio.mp3").read_bytes()
+assert len(d)%1440==0 and len(d)>150000
+for i in range(0,len(d),1440):
+    h=d[i:i+4]
+    assert h[0]==255 and h[1]&0xfe==0xfa and h[2]>>4==14 and (h[2]>>2)&3==2 and not h[2]&2 and h[3]>>6!=3
+print(f"{len(d)//1440} actual 1440-byte MP3 stereo frames at 320 kbps / 32 kHz")
+PYFRAME
+        ;;
+    *) echo 'Unsupported audio fixture' >&2; exit 2;;
+esac
 cc -std=c11 -O2 "$here/probe.c" -o probe
 ./probe audio.mp3 raw.pcm
-python3 - <<'PY'
-import pathlib,struct
+python3 - "$rate" "$channels" <<'PY'
+import pathlib,struct,sys
+rate,channels=map(int,sys.argv[1:])
 d=pathlib.Path("raw.pcm").read_bytes();pcm=struct.unpack("<"+"h"*(len(d)//2),d);out=[]
-for i in range((len(pcm)*44100+47999)//48000):
-    at,frac=divmod(i*48000,44100);a,b=pcm[at],pcm[min(at+1,len(pcm)-1)]
-    num=(b-a)*frac;v=a+(-1 if num<0 else 1)*((abs(num)+22050)//44100)
-    out.extend([v,v])
+frames=len(pcm)//channels
+assert frames*channels==len(pcm)
+for i in range((frames*44100+rate-1)//rate):
+    at,frac=divmod(i*rate,44100)
+    for ch in range(2):
+        source=ch if channels==2 else 0
+        a,b=pcm[at*channels+source],pcm[min(at+1,frames-1)*channels+source]
+        num=(b-a)*frac;v=a+(-1 if num<0 else 1)*((abs(num)+22050)//44100)
+        out.append(v)
 pathlib.Path("ref.pcm").write_bytes(struct.pack("<"+"h"*len(out),*out))
 PY
 cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -Dmain=mdma_mixer_test_main \

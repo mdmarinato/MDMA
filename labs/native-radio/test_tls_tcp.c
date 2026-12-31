@@ -67,7 +67,8 @@ static void assert_record_size(void)
 }
 static uint32_t now=1;
 static struct {uint8_t bytes[576];unsigned n;} wire[256];
-static uint8_t response[65536];
+enum { TEST_AUDIO_BYTES=180000 };
+static uint8_t response[TEST_AUDIO_BYTES+512];
 static unsigned response_n,req_at;
 static char request[512];
 static const char expected_request[]="GET /fixture HTTP/1.1\r\nHost: radio.fixture\r\nConnection: close\r\nIcy-MetaData: 0\r\nAccept: audio/mpeg\r\n\r\n";
@@ -408,7 +409,7 @@ int main(int argc,char **argv)
     assert(netif_add(&net,&local,&mask,&gateway,0,setup,ip4_input));netif_set_default(&net);netif_set_link_up(&net);netif_set_up(&net);
 #endif
     listener=tcp_new();assert(listener&&tcp_bind(listener,&local,443)==ERR_OK);listener=tcp_listen(listener);assert(listener);tcp_accept(listener,accept_peer);
-    FILE *f=fopen(argv[1],"rb");assert(f);uint8_t bytes[48000];size_t n=fread(bytes,1,sizeof bytes,f);assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
+    FILE *f=fopen(argv[1],"rb");assert(f);static uint8_t bytes[TEST_AUDIO_BYTES];size_t n=fread(bytes,1,sizeof bytes,f);assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
     int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
     assert(h>0);memcpy(response+h,bytes,n);response_n=(unsigned)h+(unsigned)n;
     run_audio(argv[2],days,seconds);retune(days,seconds);wrong_host(days,seconds);reset_peer(days,seconds);timeout(days,seconds);
