@@ -141,6 +141,8 @@ def report(name,path):
     print(name,"application",app,"margin",581564-app,"data+BSS",ram,"margin",98304-ram,"pool",s["pool"][1],"margin",344064-s["pool"][1])
     return app
 report("packed-only",b/"mdma.map")
+baseline_symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(b/"dinghy.elf")],text=True)
+font_packed=bool(re.search(r"\sFONT_S_PACKED_DATA$",baseline_symbols,re.M))
 for profile in ("radio","narrow","broad"):
     objs=[b/x for x in ("fm1_vec.o","fm1_isr.o")]
     objs.append(pathlib.Path(sys.argv[6]) if profile!="radio" and sys.argv[6] else b/"dinghy.o")
@@ -161,6 +163,9 @@ for profile in ("radio","narrow","broad"):
         assert app<=581564
         if profile!="radio":
             symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(p/f"{profile}.elf")],text=True)
+            if font_packed:
+                assert re.search(r"\sFONT_S_PACKED_DATA$",symbols,re.M)
+                assert not re.search(r"\sFONT_S_DATA$",symbols,re.M)
             assert re.search(r"\.pool\s+[0-9a-f]+\s+native_session$",symbols,re.M)
             for name in ("mdma_native_lab_begin","mdma_native_lab_clock","mdma_native_lab_clock_utc","mdma_native_lab_entropy","mdma_native_lab_status","mdma_native_lab_error","mdma_native_lab_pcm_report","mdma_native_lab_provision_error","mdma_native_lab_epoch","mdma_native_lab_report","mdma_native_lab_stack","mdma_native_lab_select","mdma_native_lab_label","mdma_native_lab_stop","mdma_lab_fixture_ca","mdma_native_lab_arm","mdma_native_ui_ready","mdma_native_ui_select","mdma_native_ui_running","mdma_native_ui_phase","mdma_native_ui_reason","mdma_native_ui_choice_at","mdma_native_ui_current","mdma_network_idle","mdma_network_service"):
                 assert re.search(r"\s"+name+r"$",symbols,re.M),name

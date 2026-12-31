@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT / "firmware"))
 import build  # existing repo's pinned preparation and hash verification
+from pack_native_font import pack_font
 
 FLAGS = "-DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1 -DMDMA_PACKED_SPLASH_LAB=1 -Werror=implicit-function-declaration"
 
@@ -23,6 +24,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path)
     p.add_argument("--pack-mix", action="store_true", help="also losslessly pack compressor table")
+    p.add_argument("--pack-font", action="store_true", help="also losslessly pack pinned binary small font in prepared tree")
     p.add_argument("--allow-dirty", action="store_true", help="diagnostic only; records dirty provenance")
     a = p.parse_args()
     def git(*args):
@@ -38,6 +40,7 @@ def main():
     subprocess.run([str(build.FIRMWARE/"prepare-dinghy.sh"),str(source)],check=True)
     build.prepare_radio(source)
     subprocess.run([sys.executable,str(build.FIRMWARE/"hub/prepare.py"),str(source)],check=True)
+    font_pack=pack_font(source) if a.pack_font else None
     flags=FLAGS+(" -DMDMA_PACKED_MIX_LAB=1" if a.pack_mix else "")
     env=dict(os.environ,JIELI_TOOLCHAIN=str(compiler),AC79_SDK=str(sdk),PYTHON=sys.executable,
              BOARD="fm1",MODEL="pro",DINGHY_DEFS=flags)
@@ -55,11 +58,15 @@ def main():
     if a.pack_mix:
         names+=("mix_comp0_packed","mix_comp1_packed","mix_comp2_packed")
         for k in range(3):assert not re.search(r"\smix_comp"+str(k)+r"$",symbols,re.M)
+    if a.pack_font:
+        names+=("FONT_S_PACKED_DATA",)
+        assert not re.search(r"\sFONT_S_DATA$",symbols,re.M)
     for name in names:
         assert re.search(r"\s"+name+r"$",symbols,re.M),name
     for name in ("native_session","mdma_native_lab_begin","boot_ink","boot_title","boot_band","boot_credit","boot_motto"):
         assert not re.search(r"\s"+name+r"$",symbols,re.M),name
     report={"purpose":"noninstallable diagnostic baseline input","flags":flags,
+            "font_pack":font_pack,
             "source_tree":git("rev-parse","HEAD^{tree}"),"source_dirty":dirty,"memory":memory,
             "object_sha256":build.digest(output/"dinghy.o"),"elf_sha256":build.digest(elf),
             "package_sha256_discarded":package_sha,
