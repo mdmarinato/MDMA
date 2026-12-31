@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <string.h>
 #define MDMA_NETWORK_TEST 1
+#define MDMA_NATIVE_RADIO_LAB 1
 #define MDMA_NETWORK 1
 #define MDMA_RADIO 1
 enum { BTN_OCT_DOWN,BTN_OCT_UP,BTN_ENV,PAGE_ADVANCED,ADV_WIFI,ADV_RADIO };
@@ -118,6 +119,88 @@ static void test_stereo_stream(void)
     }
     hub_audio(0,0);
 }
+static void test_native_radio_owner(void)
+{
+    static Frame source[FRAMES];
+    uint8_t block[8192];
+    int32_t out[2]={0};
+    assert(!listening && !web);
+    web=1;assert(!native_radio_begin());web=0;
+    listen_set(1);assert(!native_radio_begin());listen_set(0);
+    hub_audio(block,0);
+    uint32_t epoch=native_radio_begin();
+    assert(epoch && listening==3 && !primed && !native_radio_begin());
+    /* Wrap both absolute counters and physical ring slots. */
+    read_at=write_at=UINT32_MAX-3000;
+    for(unsigned i=0;i<FRAMES;i++)source[i]=(Frame){(int16_t)(i*13u),(int16_t)(i*19u)};
+    for(unsigned i=0;i<FRAMES/2048;++i){
+        memcpy(block,source+2048*i,sizeof block);
+        assert(native_radio_write(epoch,block,sizeof block)==1);
+    }
+    assert(write_at-read_at==FRAMES);
+    assert(native_radio_write(epoch,block,sizeof block)==0);
+    assert(native_radio_write(epoch+1,block,4)==-1);
+    assert(native_radio_write(epoch,block,3)==-1);
+    hub_audio(block,8192);hub_audio(0,0);
+    receive_audio(NULL,1,1,block,512,0);
+    assert(listening==3 && write_at-read_at==FRAMES);
+    for(unsigned i=0;i<FRAMES;i++){
+        out[0]=out[1]=0;
+        mdma_network_mix(out,1,4096);
+        assert(out[0]==source[i].l && out[1]==source[i].r);
+    }
+    assert(primed && read_at==write_at);
+    out[0]=123;out[1]=-123;mdma_network_mix(out,1,4096);
+    assert(!primed && out[0]==123 && out[1]==-123);
+    /* Rebuffer from fresh data, and stop during capture. */
+    memset(block,0x11,sizeof block);
+    assert(native_radio_write(epoch,block,sizeof block)==1);
+    out[0]=out[1]=0;mdma_network_mix(out,1,4096);
+    assert(!primed&&!out[0]&&!out[1]);
+    assert(native_radio_write(epoch,block,sizeof block)==1);
+    mdma_network_mix(out,1,4096);
+    assert(primed&&out[0]==0x1111&&out[1]==0x1111);
+    assert(creative_action(CREATIVE_CAPTURE));assert(capture_pending);
+    assert(native_radio_stop(epoch));assert(!listening&&!capture_pending&&read_at==write_at);
+    uint32_t next=native_radio_begin();assert(next&&next!=epoch);
+    assert(native_radio_write(epoch,block,4)==-1 && !native_radio_stop(epoch));
+    assert(native_radio_write(next,block,4)==1);
+    assert(native_radio_stop(next));
+    assert(!listening && read_at==write_at && !primed);
+}
+
+/* End-to-end host proof: consume the lab's decoded/resampled fixture through
+ * the actual shared network mixer, not a second simulated PCM reader. */
+static void test_native_radio_fixture(const char *path)
+{
+    FILE *in=fopen(path,"rb"),*ref=fopen(path,"rb");
+    assert(in && ref);
+    Frame block[2048],expected[256];int32_t out[512];
+    uint32_t epoch=native_radio_begin();assert(epoch);
+    unsigned total=0;int eof=0;
+    while(!eof || write_at!=read_at){
+        while(!eof && write_at-read_at<=FRAMES-2048u){
+            size_t n=fread(block,sizeof(Frame),2048,in);
+            if(n)assert(native_radio_write(epoch,(const uint8_t *)block,(uint32_t)n*4u)==1);
+            if(n<2048){assert(!ferror(in));eof=1;}
+        }
+        uint32_t fill=write_at-read_at;
+        if(!fill)break;
+        assert(primed || fill>=2*START_FRAMES);
+        unsigned n=fill>256?256:fill;
+        assert(fread(expected,sizeof(Frame),n,ref)==n);
+        memset(out,0,sizeof out);mdma_network_mix(out,n,4096);
+        for(unsigned i=0;i<n;++i){
+            assert(out[2*i]==expected[i].l && out[2*i+1]==expected[i].r);
+        }
+        total+=n;
+    }
+    assert(total>=2*START_FRAMES && fgetc(ref)==EOF && !ferror(ref));
+    assert(native_radio_stop(epoch));
+    fclose(ref);fclose(in);
+    printf("Native lab PCM through real mixer: %u exact stereo frames\n",total);
+}
+
 static void scan_result_boundaries(void)
 {
     scan_fixture=1;
@@ -145,8 +228,9 @@ static void scan_result_boundaries(void)
     memset(&net,0,sizeof net);
 }
 
-int main(void)
+int main(int argc,char **argv)
 {
+    assert(argc==1 || argc==2);
     scan_result_boundaries();
     network_enter();
     safe_boot=1;accept();assert(!starts);
@@ -310,6 +394,8 @@ int main(void)
     assert(played>14500);
     hub_audio(0,0);assert(!primed && !listening && write_at==read_at);
     test_stereo_stream();
+    test_native_radio_owner();
+    if(argc==2)test_native_radio_fixture(argv[1]);
     network_enter();network_turn(5);accept();assert(net.screen==NET_ACTION);
     network_turn(2);accept();assert(net.screen==NET_FORGET);
     assert(back() && saved && net.screen==NET_ACTION);

@@ -32,10 +32,10 @@ static void listen_expire(uint32_t now)
     }
 }
 
-static void audio_write(const uint8_t *p,uint32_t n)
+static int audio_write(const uint8_t *p,uint32_t n)
 {
     const uint32_t w=write_at, count=n/4u, slot=write_slot;
-    if(count>FRAMES || w-read_at>FRAMES-count)return;
+    if(count>FRAMES || w-read_at>FRAMES-count)return 0;
     /* Network PCM and FM-1 both use little-endian signed stereo PCM16. */
     _Static_assert(sizeof(Frame)==4,"PCM frame layout");
     const uint32_t first=count<FRAMES-slot?count:FRAMES-slot;
@@ -45,6 +45,7 @@ static void audio_write(const uint8_t *p,uint32_t n)
     write_slot=slot+count>=FRAMES?slot+count-FRAMES:slot+count;
     write_at=w+count;
     plat_unlock(mask);
+    return 1;
 }
 
 static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *p,
@@ -104,12 +105,43 @@ void hub_audio(const uint8_t *data,uint32_t size)
 {
     if(!size){
         if(listening==2)listen_set(0);
-    }else if(listening!=1 && size<=8192 && !(size&3)){
+    }else if((listening==0 || listening==2) && size<=8192 && !(size&3)){
         last_packet=plat_ms();
         listening=2;
         audio_write(data,size);
     }
 }
+
+/* Experimental owner seam, enabled only by the host test for now.
+ * No additional PCM ring, no sockets or decoder in this compilation. All
+ * calls are foreground-only and must be serialized with other producers.
+ * The caller owns transport cancellation and timeout policy. */
+#ifdef MDMA_NATIVE_RADIO_LAB
+static uint32_t native_epoch;
+static uint32_t native_radio_begin(void)
+{
+    if(listening || hub_active())return 0;
+    listen_set(0);
+    if(++native_epoch==0)++native_epoch;
+    last_packet=plat_ms();
+    listening=3;
+    return native_epoch;
+}
+/* 1 = all bytes accepted, 0 = retry after ring drains, -1 = invalid/stale. */
+static int native_radio_write(uint32_t epoch,const uint8_t *data,uint32_t size)
+{
+    if(listening!=3 || !epoch || epoch!=native_epoch || !data || !size || size>8192 || (size&3))return -1;
+    if(!audio_write(data,size))return 0;
+    last_packet=plat_ms();
+    return 1;
+}
+static int native_radio_stop(uint32_t epoch)
+{
+    if(listening!=3 || !epoch || epoch!=native_epoch)return 0;
+    listen_set(0);
+    return 1;
+}
+#endif
 
 static unsigned prepare_clip_block(int playing)
 {
@@ -167,7 +199,12 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     if(slot>=FRAMES)slot-=FRAMES;
     /* The browser sends one block every 46 ms. Keep a full block in
      * reserve to absorb Wi-Fi jitter and avoid restarting at every edge. */
-    const int radio=listening==2;
+#ifdef MDMA_NATIVE_RADIO_LAB
+    const int native=listening==3;
+#else
+    const int native=0;
+#endif
+    const int radio=listening==2 || native;
     unsigned target=radio?2*START_FRAMES:START_FRAMES;
     const int level=radio?(int)((mdma_radio_level*4096u+50u)/100u):4096;
     /* An idle/stopped stream starts at its selected level, including mute. */
@@ -180,11 +217,12 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     int correction=((int)fill-(int)target)/4;
     if (correction>256) correction=256;
     if (correction< -256) correction= -256;
-    uint32_t step=65510+correction;
+    /* Native PCM already uses the DAC rate; producer backpressure handles pacing. */
+    uint32_t step=native?65536u:65510+correction;
     unsigned peak=0;
     for (uint32_t i=0; i<n; ++i) {
         int l=0,right=0;
-        if (!primed || fill<2) {
+        if (!primed || fill<(native?1u:2u)) {
             /* Only a running stream can leave a stale interpolation tail. */
             if(primed){
                 r+=fill;
@@ -199,7 +237,7 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
                 sequence=prepare_clip_block(1);
             }
         }else{
-            Frame a=samples[slot], b=samples[slot+1==FRAMES?0:slot+1];
+            Frame a=samples[slot], b=native?a:samples[slot+1==FRAMES?0:slot+1];
             int f=(int)(phase>>2);
             l=a.l+((b.l-a.l)*f>>14);
             right=a.r+((b.r-a.r)*f>>14);

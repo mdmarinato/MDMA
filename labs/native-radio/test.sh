@@ -36,6 +36,7 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined test_ingest.c -o "$tm
 "$tmp/ingest"
 cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined stream_decode.c -o "$tmp/stream"
 cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined test_stream_decoder.c -o "$tmp/stream-state"
+cc -std=gnu11 -Werror=implicit-function-declaration -I ../../firmware/src ../../firmware/tests/test-network-native.c -lm -o "$tmp/mixer"
 for format in '44100 2' '48000 1' '32000 2' '22050 1' '11025 1'; do
   set -- $format
   ffmpeg -nostdin -v error -f lavfi -i "sine=frequency=997:sample_rate=$1:duration=1" -ac "$2" -c:a libmp3lame -b:a 64k -write_xing 0 -id3v2_version 0 "$tmp/test.mp3" -y
@@ -76,6 +77,7 @@ for i in range((n*44100+hz-1)//hz):
 assert pathlib.Path(dst).read_bytes()==struct.pack('<'+'h'*len(out),*out)
 print(f'stereo44100 independent reference: {len(out)//2} frames exact')
 PY2
+  "$tmp/mixer" "$tmp/stereo.pcm"
 done
 # Reject a stream that ends inside a frame, and a bogus MP3 payload.
 python3 - "$tmp/test.mp3" "$tmp/truncated" <<'PY'
