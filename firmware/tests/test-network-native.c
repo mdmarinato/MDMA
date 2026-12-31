@@ -210,6 +210,8 @@ int test_pcm_write(void *ctx,uint32_t epoch,const uint8_t *data,uint32_t n)
 {(void)ctx;return native_radio_write(epoch,data,n);}
 int test_pcm_stop(uint32_t epoch){return native_radio_stop(epoch);}
 void test_pcm_mix(int32_t *out,unsigned n){mdma_network_mix(out,n,4096);}
+int test_pcm_capture(void){return creative_action(CREATIVE_CAPTURE);}
+int test_pcm_capture_pending(void){return capture_pending;}
 #endif
 
 static void scan_result_boundaries(void)

@@ -30,3 +30,26 @@ openssl x509 -req -in leaf.csr -CA root.pem -CAkey root.key -CAcreateserial -out
 cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover -DMDMA_TLS_P256_ONLY \
     -I "$bear/inc" -I "$tmp" "$here/test_tls_pump.c" "$bear/build/libbearssl.a" -o pump
 ASAN_OPTIONS=detect_leaks=0 python3 "$here/test_tls_ignoring_mfl.py" "$tmp"
+
+# Exercise the real decoder/resampler and physical ring host harness using
+# authenticated MP3 from the independent TLS peer, including a real late
+# over-limit record while the sample capture owner is armed.
+ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=997:sample_rate=48000:duration=4' -ac 1 -c:a libmp3lame -b:a 64k -write_xing 0 -id3v2_version 0 audio.mp3
+cc -std=c11 -O2 "$here/probe.c" -o probe
+./probe audio.mp3 raw.pcm
+python3 - <<'PY'
+import pathlib,struct
+d=pathlib.Path("raw.pcm").read_bytes()
+pcm=struct.unpack("<"+"h"*(len(d)//2),d);out=[]
+for i in range((len(pcm)*44100+47999)//48000):
+    at,frac=divmod(i*48000,44100);a,b=pcm[at],pcm[min(at+1,len(pcm)-1)]
+    num=(b-a)*frac;v=a+(-1 if num<0 else 1)*((abs(num)+22050)//44100)
+    out.extend([v,v])
+pathlib.Path("ref.pcm").write_bytes(struct.pack("<"+"h"*len(out),*out))
+PY
+root=$(CDPATH= cd -- "$here/../.." && pwd)
+cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -Dmain=mdma_mixer_test_main \
+    -I "$root/firmware/src" -c "$root/firmware/tests/test-network-native.c" -o mixer.o
+cc -std=c11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 \
+    -DMDMA_TLS_P256_ONLY -I "$bear/inc" -I "$tmp" "$here/test_tls_audio.c" mixer.o "$bear/build/libbearssl.a" -lm -o audio
+python3 "$here/test_tls_audio.py" "$tmp"

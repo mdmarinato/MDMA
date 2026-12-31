@@ -8,7 +8,7 @@
 #include "route.h"
 #include "lwip/tcp.h"
 enum { NT_IDLE,NT_CONNECT,NT_BODY,NT_DONE,NT_FAILED };
-typedef struct {
+typedef struct NativeTcp {
     RadioIngest *ingest;
     struct tcp_pcb *pcb;
     struct pbuf *held;
