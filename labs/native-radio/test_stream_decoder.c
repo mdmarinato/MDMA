@@ -13,6 +13,12 @@ static int blocked(void *ctx,const int16_t *p,unsigned n,unsigned channels,unsig
 {(void)ctx;(void)p;(void)n;(void)channels;(void)hz;++callbacks;return 0;}
 static int16_t reference[MINIMP3_MAX_SAMPLES_PER_FRAME];
 static unsigned reference_frames,reference_channels;
+static size_t pending_bytes(void)
+{
+    assert(d.channels==1 || d.channels==2);
+    assert(d.pending<=MINIMP3_MAX_SAMPLES_PER_FRAME/d.channels);
+    return (size_t)d.pending*d.channels*sizeof *reference;
+}
 /* The actual foreground service grants two decoder steps per poll. Keep
  * the byte limit exact, including when the first header straddles queues. */
 static void test_sync(const uint8_t *mp3,size_t size,unsigned prefix,unsigned split,uint8_t junk)
@@ -46,7 +52,7 @@ static void test_sync(const uint8_t *mp3,size_t size,unsigned prefix,unsigned sp
         if(d.pending){
             assert(prefix<=RD_SKIP_LIMIT&&d.frames==1&&!d.skipped);
             assert(d.pending==reference_frames&&d.channels==reference_channels);
-            assert(!memcmp(d.pcm,reference,d.pending*d.channels*sizeof *reference));
+            assert(!memcmp(d.pcm,reference,pending_bytes()));
             printf("sync: prefix=%u fill=%02x split=%u steps=%u, first PCM exact\n",prefix,junk,split,steps);
             assert(steps<=(prefix+255)/256+(split!=0));
             return;
@@ -66,7 +72,7 @@ int main(int argc,char **argv)
     for(unsigned i=0;i<300&&!d.pending;i++)assert(rd_step(&d,&r,old,blocked,0)==RD_PROGRESS);
     assert(d.pending&&rd_step(&d,&r,old,blocked,0)==RD_BLOCKED&&callbacks==1);
     reference_frames=d.pending;reference_channels=d.channels;
-    memcpy(reference,d.pcm,d.pending*d.channels*sizeof *reference);
+    memcpy(reference,d.pcm,pending_bytes());
     size_t count=r.used;assert(rd_step(&d,&r,old,blocked,0)==RD_BLOCKED&&r.used==count&&callbacks==2);
     ri_stop(&r);uint32_t next=ri_begin(&r);
     assert(rd_step(&d,&r,old,blocked,0)==RD_ERROR&&!d.pending&&callbacks==2);
@@ -91,7 +97,7 @@ int main(int argc,char **argv)
     assert(ri_feed(&r,epoch,buf,n)==n);
     assert(rd_step(&d,&r,epoch,blocked,0)==RD_PROGRESS&&d.skipped==sizeof noise);
     assert(rd_step(&d,&r,epoch,blocked,0)==RD_PROGRESS&&d.pending==reference_frames);
-    assert(!memcmp(d.pcm,reference,d.pending*d.channels*sizeof *reference)&&!callbacks);
+    assert(!memcmp(d.pcm,reference,pending_bytes())&&!callbacks);
     puts("stream decoder: stop/retune invalidates pending PCM, no duplicate consumption");
     return 0;
 }
