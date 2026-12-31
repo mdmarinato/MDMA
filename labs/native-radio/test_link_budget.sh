@@ -7,6 +7,18 @@
 # build with the normal pinned build.sh, 1.2.9, no radio/TLS roots.
 set -eu
 test "$#" = 3
+# This is a native-radio diagnostic, not an RF-coexistence build.
+if [ "${MDMA_BLE_INTEROP_LAB:-0}" = 1 ] || [ "${MDMA_VISUAL_MIDI_LAB:-0}" = 1 ]; then
+    echo "Use independent BLE/VS profile; direct BLE/VS flags are not propagated by native link" >&2; exit 2
+fi
+case "${DINGHY_DEFS:-}" in
+    *MDMA_BLE_INTEROP_LAB*|*MDMA_VISUAL_MIDI_LAB*)
+        echo "Native link ignores DINGHY_DEFS; use explicit native profile controls" >&2; exit 2;;
+esac
+if [ "${MDMA_NATIVE_VISUAL_MIDI_LAB:-0}" = 1 ] &&
+   { [ "${MDMA_NATIVE_ONLY_LAB:-0}" != 1 ] || [ "${MDMA_NATIVE_UI_LAB:-0}" != 1 ]; }; then
+    echo "Native USB VS link requires native-only UI" >&2; exit 2
+fi
 tc=$(CDPATH= cd -- "$1" && pwd)
 prepared=$(CDPATH= cd -- "$2" && pwd)
 bear=$(CDPATH= cd -- "$3" && pwd)
@@ -48,6 +60,9 @@ else
 fi
 if grep -q 'lab_tls_pump\|radio_pipeline\|native_session\|mdma_native_lab_begin' "$tmp/packed.symbols"; then
     echo "Refuse native-enabled input as baseline" >&2; exit 2
+fi
+if grep -Eq ' (mdma_ble_realtime|mdma_ble_tx_ready|le_tx_ready|visual_signal)$' "$tmp/packed.symbols"; then
+    echo "Refuse BLE-interop/VS-enabled prepared baseline; only packed stock baseline is supported" >&2; exit 2
 fi
 # For the optional triple-packed baseline, verify all five exact art data
 # symbols in XIP and no duplicate original table. Dual/mono remain valid.
@@ -108,6 +123,13 @@ if [ "${MDMA_NATIVE_EARLY_ARP_LAB:-0}" = 1 ]; then
     earlyarpflags=-DMDMA_NATIVE_EARLY_ARP_LAB=1
     echo "Native-only early next-hop refresh"
 fi
+visualflags=
+if [ "${MDMA_NATIVE_VISUAL_MIDI_LAB:-0}" = 1 ]; then
+    test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
+    test "${MDMA_NATIVE_UI_LAB:-0}" = 1
+    visualflags=-DMDMA_VISUAL_MIDI_LAB=1
+    echo "Optional native-only USB VS telemetry (link only; no BLE interop)"
+fi
 ui_object=
 if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     grep -q 'boot_ink_packed$' "$tmp/packed.symbols"
@@ -115,13 +137,13 @@ if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     if grep -q 'mix_comp0_packed$' "$tmp/packed.symbols"; then mixflags=-DMDMA_PACKED_MIX_LAB=1; fi
     leadflags=
     if grep -q 'lead_lowpass_packed$' "$tmp/packed.symbols"; then leadflags=-DMDMA_PACKED_LEAD_LAB=1; fi
-    for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_radio_meter.h mdma_sample_lcd.h mdma_sample_panel.h mdma_access.h mdma_native_audio_diag.h; do
+    for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_radio_meter.h mdma_sample_lcd.h mdma_sample_panel.h mdma_access.h mdma_visual_signal.h mdma_native_audio_diag.h; do
         cp "$root/firmware/src/$file" "firmware/src/$file"
     done
     "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function \
         -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
         $patternflags -DMDMA_PACKED_SPLASH_LAB=1 $mixflags $leadflags \
-        -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_UI_LAB=1 $benchflags $onlyflags -Werror=implicit-function-declaration \
+        -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_UI_LAB=1 $benchflags $onlyflags $visualflags -Werror=implicit-function-declaration \
         -c firmware/src/dinghy.c -o budget-probe/dinghy-native-ui.o
     ui_object=budget-probe/dinghy-native-ui.o
 fi
@@ -203,7 +225,7 @@ for profile in radio narrow broad; do
       -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
       -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
 done
-python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" "$rxflags" "$root" "$prepared" "$report_path" "$recordflags" "$synth_chunk" "$aaflags" "$benchflags" "$bear" "$onlyflags" "$ingest_bytes" "$pcm_frames" "$chainflags" "$earlyarpflags" <<'PY'
+python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" "$rxflags" "$root" "$prepared" "$report_path" "$recordflags" "$synth_chunk" "$aaflags" "$benchflags" "$bear" "$onlyflags" "$ingest_bytes" "$pcm_frames" "$chainflags" "$earlyarpflags" "$visualflags" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 evidence=None
@@ -213,7 +235,7 @@ if sys.argv[11]:
     from link_evidence import header,digest,link_input_digest,write_report
     flags={"ui":bool(sys.argv[6]),"rng_probe":bool(sys.argv[7]),"rx_probe":bool(sys.argv[8]),
            "full_record":bool(sys.argv[12]),"synth_chunk":int(sys.argv[13]),
-           "aa48":bool(sys.argv[14]),"isolated":bool(sys.argv[15]),"native_only":bool(sys.argv[17]),"ingest_bytes":int(sys.argv[18]),"pcm_frames":int(sys.argv[19]),"chain_rx":bool(sys.argv[20]),"early_arp":bool(sys.argv[21])}
+           "aa48":bool(sys.argv[14]),"isolated":bool(sys.argv[15]),"native_only":bool(sys.argv[17]),"ingest_bytes":int(sys.argv[18]),"pcm_frames":int(sys.argv[19]),"chain_rx":bool(sys.argv[20]),"early_arp":bool(sys.argv[21]),"native_visual":bool(sys.argv[22])}
     evidence=header(root,sys.argv[10],tc,sys.argv[16],
                     sys.argv[4],sys.argv[5],flags)
 
@@ -232,7 +254,9 @@ def report(name,path):
         s[m[1]]=(int(m[2],16),int(m[3],16),int(m[4],16) if m[4] else None)
     app=s["data"][2]+s["data"][1]-s["text"][0]
     ram=s["bss"][0]+s["bss"][1]-s["data"][0]
-    print(name,"application",app,"margin",581564-app,"data+BSS",ram,"margin",98304-ram,"pool",s["pool"][1],"margin",344064-s["pool"][1])
+    ramloop=s["loop_audio"][0]+s["loop_audio"][1]-s["ram_text"][0]
+    assert 0<=ramloop<=24576,"RAM code/loop budget"
+    print(name,"application",app,"margin",581564-app,"RAM code/loop",ramloop,"margin",24576-ramloop,"data+BSS",ram,"margin",98304-ram,"pool",s["pool"][1],"margin",344064-s["pool"][1])
     return {"application":app,"data_bss":ram,"pool":s["pool"][1]}
 report("packed-only",b/"mdma.map")
 baseline_symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(b/"dinghy.elf")],text=True)
@@ -265,6 +289,9 @@ for profile in ("radio","narrow","broad"):
         assert app<=581564
         if profile!="radio":
             symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(p/f"{profile}.elf")],text=True)
+            assert not re.search(r"\s(?:mdma_ble_realtime|mdma_ble_tx_ready|le_tx_ready)$",symbols,re.M)
+            have_visual=bool(re.search(r"\.bss\s+[0-9a-f]+\s+visual_signal$",symbols,re.M))
+            assert have_visual==bool(sys.argv[22]),"native USB VS symbol qualification"
             if sys.argv[17]:
                 for name in ("page_response","clients","picture","listener","accepted"):
                     assert not re.search(r"\s"+name+r"$",symbols,re.M),name

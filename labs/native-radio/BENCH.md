@@ -2,6 +2,8 @@
 
 The full-record, broad TLS native panel is compiled and linked. The experiments are **not a shipping firmware or a proven working physical radio**. The board's UTC, raw entropy and protected Wi-Fi receive integrity are not qualified. Do not set the arm's qualification flags just to make the screen play. A local synthetic test peer is provided to avoid public content and certificate uncertainty.
 
+Before selecting a build profile, use the [native radio / USB visual / BLE-MIDI profile matrix](PROFILE_MATRIX.md). It separates the exact link-only USB VS variant from the independent BLE-MIDI bench; neither qualifies simultaneous Wi-Fi/BLE RF operation.
+
 ## 1. Recovery and controlled input
 
 - Obtain explicit permission for installation later. Verify device model, USB **data** enumeration, known-good stock image hash and recovery method first. Preserve City/project export, SAMPLE/VOCAL recordings and backups separately; do not assume one settings JSON contains audio. Existing stock 1.2.9 hash is recorded in CHECKPOINT.md. If USB/rescue is uncertain, stop before flashing.

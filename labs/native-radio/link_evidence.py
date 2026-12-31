@@ -50,7 +50,7 @@ def header(root,prepared,tc,bear,fixture_small,fixture_broad,flags):
                  "mdma_network_listen.h","mdma_native_pcm_diag.h","mdma_native_ui.h",
                  "mdma_panel.c","mdma_network.h","mdma_advanced_lcd.h",
                  "mdma_radio_meter.h","mdma_sample_lcd.h","mdma_sample_panel.h",
-                 "mdma_access.h","mdma_native_audio_diag.h","gfx.c","dinghy.c"):
+                 "mdma_access.h","mdma_visual_signal.h","mdma_native_audio_diag.h","gfx.c","dinghy.c"):
         p=Path("firmware/src")/name
         if p.is_file():overlay[str(p)]=digest(p)
     for p in (Path("firmware/gen/felucca_font.h"),Path("firmware/app.ld"),
@@ -96,6 +96,7 @@ def validate(report):
     require(type(flags.get("native_only",False)) is bool,"native-only flag")
     require(type(flags.get("chain_rx",False)) is bool and (not flags.get("chain_rx",False) or flags.get("native_only",False)),"chain RX flag requires native-only")
     require(type(flags.get("early_arp",False)) is bool and (not flags.get("early_arp",False) or flags.get("native_only",False)),"early ARP flag requires native-only")
+    require(type(flags.get("native_visual",False)) is bool and (not flags.get("native_visual",False) or (flags.get("native_only",False) and flags["ui"])),"USB VS flag requires native-only UI")
     default_ingest=4096 if flags["full_record"] else 8192
     ingest=flags.get("ingest_bytes",default_ingest)
     require(type(ingest) is int and ingest in (4096,8192,16384),"compressed FIFO capacity")
