@@ -43,7 +43,7 @@ function parse(file){
   assert(!map.has(element.id),'duplicate actual HTML ID '+element.id);map.set(element.id,element);
  }
  for(const match of text.matchAll(/<button\b([^<>]*\bdata-tool="[^"]+"[^<>]*)>(.*?)<\/button>/gi))buttons.push(new Element('button',match[1],match[2]));
- const doc={readyState:'complete',body:new Element('body'),getElementById:id=>map.get(id)||null,querySelectorAll:q=>q==='[data-tool]'?buttons:[],createElement:tag=>new Element(tag),buttons};
+ const doc={readyState:'complete',body:new Element('body'),getElementById:id=>map.get(id)||null,querySelectorAll:q=>q==='[data-tool]'?buttons:[],createElement:tag=>new Element(tag,tag==='canvas'?'id="lcd-matte-copy"':''),buttons};
  doc.activeElement=doc.body;doc.body.ownerDocument=doc;for(const e of [...map.values(),...buttons])e.ownerDocument=doc;
  if(file==='visual-mask.html')doc.getElementById('matte').value='key';
  return doc;
@@ -68,7 +68,7 @@ choose('live');assert.equal(el('tool-frame-host').children[0].src,'live.html');a
 const live=load(),ld=id=>live.getElementById(id);
 assert.equal(el('capture-source').textContent,'FM-1 LCD');assert.equal(document.activeElement,el('capture-source'));assert(ld('full').hidden);assert(!ld('record').hidden);
 el('capture-project').click();assert.equal(opened,1);assert.equal(popupDoc.body.children[0].width,720);assert.deepEqual(trace.at(-1),['draw','display']);
-el('capture-png').click();assert.equal(urls.size,1);assert.match(el('capture-files').children[0].download,/mdma-lcd/);
+const beforeLCD=trace.length;el('capture-png').click();assert.equal(urls.size,1);assert.match(el('capture-files').children[0].download,/mdma-lcd/);assert(trace.slice(beforeLCD).some(t=>t[0]==='matte'));assert(trace.slice(beforeLCD).some(t=>t[0]==='draw'&&t[1]==='display'));
 el('capture-native').click();assert(ld('sources').focused);assert(!ld('record').focused);
 ld('connect').textContent='Disconnect';ld('ports').disabled=true;choose('mask');assert.equal(el('tool-frame-host').children[0].src,'live.html');assert.match(el('tool-status').textContent,/Disconnect/);
 ld('connect').textContent='Connect';ld('ports').disabled=false;confirm=false;choose('mask');assert.equal(el('tool-frame-host').children[0].src,'live.html');confirm=true;

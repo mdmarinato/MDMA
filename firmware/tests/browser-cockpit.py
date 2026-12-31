@@ -5,6 +5,7 @@
 Run with Playwright's Chromium installed, or set CHROMIUM to a compatible
 local executable. This checks browser behavior, not physical FM-1 timing.
 """
+import base64
 import json
 import os
 import shutil
@@ -41,6 +42,21 @@ def png_info(path):
     prefix = path.read_bytes()[:29]
     assert prefix[:8] == b"\x89PNG\r\n\x1a\n" and prefix[12:16] == b"IHDR"
     return (*struct.unpack(">II", prefix[16:24]), prefix[25])
+
+
+def png_alpha(page, path):
+    # Inspect pixels of the actual downloaded artifact, not the possibly
+    # unpainted underlying source canvas. No external network request.
+    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    return page.evaluate("""async encoded => {
+        const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+        const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+        const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+        const ctx=canvas.getContext('2d',{alpha:true});ctx.drawImage(bitmap,0,0);bitmap.close();
+        const d=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        let min=255,max=0;for(let i=3;i<d.length;i+=4){min=Math.min(min,d[i]);max=Math.max(max,d[i]);}
+        return [min,max];
+    }""", encoded)
 
 
 def main():
@@ -96,7 +112,7 @@ def main():
             lcd_link.wait_for()
             lcd_file = downloaded(page, lcd_link, downloads)
             assert png_info(lcd_file)[:2] == (720, 720)
-            assert live.locator("#display").evaluate("(c)=>c.getContext('2d').getImageData(0,0,1,1).data[3]") == 255
+            assert png_alpha(page, lcd_file) == [255, 255], "Shared LCD PNG must be opaque even before device paint"
 
             page.locator('[data-tool="mask"]').click()
             mask = page.frame_locator("#tool-frame-host iframe")
@@ -125,6 +141,8 @@ def main():
             mask_link.wait_for()
             mask_file = downloaded(page, mask_link, downloads)
             assert png_info(mask_file) == (1280, 720, 6), "Mask snapshot must retain RGBA"
+            low, high = png_alpha(page, mask_file)
+            assert low == 0 and high > 0, "Downloaded mask PNG must contain transparent and visible pixels"
 
             # No real microphone or MIDI access; the synthetic signal fixture
             # drives a video-only take through the native mask recorder.

@@ -9,7 +9,7 @@ function sourceFor(kind,doc){
  if(kind==='live'){
   const canvas=el('display'),record=el('record');if(!canvas||!record)return null;
   const recordFocus=record.disabled?[el('sources'),el('ports')].find(e=>e&&!e.disabled)||record:record;
-  return {kind,canvas,record,recordFocus,matte:MATTE.black,alpha:false,pixelated:true,label:'FM-1 LCD',capture:'Live Visual records the LCD plus MIDI/event files, with optional selected audio. PNG is an opaque screen frame.'};
+  return {kind,canvas,record,recordFocus,matte:MATTE.black,alpha:false,pixelated:true,label:'FM-1 LCD',capture:'Live Visual records the LCD plus MIDI/event files, with optional selected audio. PNG is an opaque black-matte screen frame.'};
  }
  if(kind==='mask'){
   const canvas=el('mask'),record=el('record'),finish=el('finish'),matte=el('matte');
@@ -44,8 +44,17 @@ function paint(target,source){
 }
 function snapshot(source,done){
  if(!source?.canvas||typeof source.canvas.toBlob!=='function')return false;
- // Capture the original canvas, NOT the projection's opaque matte.
- try{source.canvas.toBlob(blob=>done(blob,'mdma-'+(source.kind==='live'?'lcd':'mask')+'.png'),'image/png');}catch{return false;}
+ // The mask keeps original alpha. The LCD contract is opaque even before
+ // the first hardware frame paints: explicitly fill a fresh black matte and
+ // copy the LCD, rather than assuming an unpainted source canvas is opaque.
+ let canvas=source.canvas;
+ try{
+  if(!source.alpha){
+   canvas=source.canvas.ownerDocument?.createElement('canvas');
+   if(!canvas||!paint(canvas,source))return false;
+  }
+  canvas.toBlob(blob=>done(blob,'mdma-'+(source.kind==='live'?'lcd':'mask')+'.png'),'image/png');
+ }catch{return false;}
  return true;
 }
 class Projection{
