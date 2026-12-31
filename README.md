@@ -10,9 +10,11 @@ Use the [HTML updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3
 
 Performance firmware for the FM-1 with built-in Wi-Fi, Bluetooth audio, live radio, sampling, and FM Reader and Big Screen accessibility.
 
-[Product overview](docs/overview.html) · [Local performance cockpit](docs/performance-cockpit.html) (HTML: open from a local checkout; browser visual lab is experimental).
+[Download the 1.3.0 performance cockpit](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) · [Open the extracted tools](docs/install.md#verify-city-designer) · [Product overview](docs/overview.html)
 
-For the [LittleSeed connection guide](docs/interoperability.md), choose one clock leader and use a USB host or the separate BLE profiles. See [visual capture](docs/visual-mask.md) and the [binary distribution review](firmware/notices/ac79-distribution.md) for the experimental features and their limits.
+From a local checkout, open [the cockpit](docs/performance-cockpit.html) in a browser. The visual lab is experimental.
+
+The [LittleSeed 0.9.0 release](https://github.com/mdmarinato/littleseed/releases/tag/v0.9.0) contains the stock OTA application. The [connection guide](docs/interoperability.md) describes the separate MIDI experiments. Choose one clock leader and use a USB host or the separate BLE profiles. See [visual capture](docs/visual-mask.md) and the [binary distribution review](firmware/notices/ac79-distribution.md) for the experimental features and their limits.
 
 ## Features
 

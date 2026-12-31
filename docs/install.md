@@ -23,7 +23,7 @@ a404cb7c10bce4fee64705c964ec359c70f1f539e923322436f546022974c141  mdma-1.3.0.fws
 
 ## Verify City Designer
 
-Extract the [performance cockpit ZIP](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip). Open `MDMA-1.3.0/docs/performance-cockpit.html`. City Designer and Live Visual are also available as `backup.html` and `live.html` in the same folder. The instrument's existing Hub shortcuts may still point to older companions. Use the ZIP to get the release versions.
+Extract the [performance cockpit ZIP](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip). Open `MDMA-1.3.0/docs/performance-cockpit.html`. City Designer and Live Visual are also available as `backup.html` and `live.html` in the same folder. The [Hub shortcuts](stations.md#tools-in-the-hub) point to 1.2.8 copies of the same two standalone pages. The ZIP also contains the unified cockpit. Its bundled manuals reflect the original source snapshot. Use this page for 1.3.0 installation and rollback.
 
 ## Install over USB
 

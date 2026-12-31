@@ -1,4 +1,6 @@
-# Unified instrument review
+# Historical unified instrument review
+
+For 1.3.0 see the [current verification](qualification.md), [hardware checklist](hardware.md) and [installation guide](install.md).
 
 **0.9.9 preview** · [Preview changes](../CHANGELOG.md) · [Local City Designer](backup.html) · [Verification](qualification.md)
 
