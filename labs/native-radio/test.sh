@@ -55,6 +55,27 @@ PY
   "$tmp/stream" < "$tmp/response" > "$tmp/actual.pcm"
   cmp "$tmp/expected.pcm" "$tmp/actual.pcm"
   "$tmp/stream-state" "$tmp/test.mp3"
+  "$tmp/stream" --stereo44100 < "$tmp/response" > "$tmp/stereo.pcm"
+  python3 - "$tmp/expected.pcm" "$tmp/stereo.pcm" "$1" "$2" <<'PY2'
+import pathlib,struct,sys
+src,dst,hz,channels=sys.argv[1:]
+hz,channels=int(hz),int(channels)
+data=pathlib.Path(src).read_bytes()
+pcm=struct.unpack('<'+'h'*(len(data)//2),data)
+n=len(pcm)//channels
+out=[]
+for i in range((n*44100+hz-1)//hz):
+    at,frac=divmod(i*hz,44100)
+    for c in range(2):
+        ch=min(c,channels-1)
+        a=pcm[at*channels+ch]
+        b=pcm[min(at+1,n-1)*channels+ch]
+        num=(b-a)*frac
+        v=(abs(num)+22050)//44100
+        out.append(a+(-v if num<0 else v))
+assert pathlib.Path(dst).read_bytes()==struct.pack('<'+'h'*len(out),*out)
+print(f'stereo44100 independent reference: {len(out)//2} frames exact')
+PY2
 done
 # Reject a stream that ends inside a frame, and a bogus MP3 payload.
 python3 - "$tmp/test.mp3" "$tmp/truncated" <<'PY'
@@ -64,3 +85,6 @@ pathlib.Path(sys.argv[2]).write_bytes(b'HTTP/1.1 200 OK\r\nContent-Type: audio/m
 PY
 if "$tmp/stream" < "$tmp/truncated" > "$tmp/bad.pcm"; then echo 'truncated MP3 accepted'; exit 1; fi
 if (printf 'HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\n\r\n'; cat "$tmp/junk") | "$tmp/stream" > "$tmp/bad.pcm"; then echo 'junk MP3 accepted'; exit 1; fi
+
+cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined test_resample.c -o "$tmp/resample"
+"$tmp/resample"
