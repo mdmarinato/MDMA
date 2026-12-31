@@ -114,3 +114,53 @@ Next work: compare actual app-delivery burst policy and queue/backpressure
 under the synthetic model, then qualify physical mixer/poll deadlines,
 network behavior and heap watermark separately on explicitly authorized
 hardware. Keep public origins and default firmware unchanged until qualification.
+
+## Follow-up: distinguish transport and delivery policy
+
+Same pinned inputs, four-MSS chain, standard rings; **no driver/ISR changes**.
+The 1000ms application pause now exercises three explicitly different peer
+release policies. Instant catch-up (the earlier test) restores the original
+cumulative delivery target immediately. Shifted source resumes at nominal
+source rate and permanently delays the remaining finite stream by 1000ms.
+2× catch-up ramps the application delivery target at twice its nominal rate
+for 1000ms, then rejoins the original timeline. All retain 100ms source-byte
+batches and the same network/mixer scheduler, queue guard and reference.
+
+| 1000ms pause recovery policy | Exact played | Startup / final silent | Midstream silent | Primes / underruns | Hub deferrals / rejects |
+|---|---:|---:|---:|---:|---:|
+| Instant catch-up | 179399 | 256 / 57 | 567552 | 7 / 6 | 1 / 0 |
+| Shifted source | 179399 | 256 / 57 | 29952 | 3 / 2 | 0 / 0 |
+| 2× catch-up | 179399 | 256 / 57 | 517120 | 7 / 6 | 0 / 0 |
+
+No route-renewal drops in these examples. The 0/200ms instant modes remain
+gap-free. Shifted-source underflow is about 0.68s of synthetic mixer silence
+rather than ~12.87s, but preserves the source delay; it is not a way to
+ensure the latency of an uncontrolled live origin. The 2× policy remains
+poor despite zero handoff deferrals or rejects. Host regression now also
+requires the shifted-source silent-frame total not exceed the artificial
+pause plus one quantum. These are bounded model inputs, not network
+emulation, physical RF measurements or universal performance thresholds.
+
+Two separate target changes were deliberately **rejected**:
+
+- Once-per-foreground-poll, empty-held-chain replay of lwIP's
+  `tcp_process_refused_data` (pinned internal API, no window scaling).
+  Direct host assertions covered held guard, callback ownership, FIN
+  replay and no duplicate credit; full encrypted station/capture suite
+  completed, but 0/200/1000ms instant paced metrics were exactly unchanged.
+  Broad target linked 580656 B (908 free), +320 B over the four-MSS chain
+  without replay. No demonstrated recovery benefit, consumes scarce flash
+  and relies on an internal lwIP API: do not keep it.
+- Six-MSS (2880-byte) appended-chain bound, tested independently with
+  correct cap/ownership assertions. The host full raw encrypted fixture
+  asserted on packet allocation in `pump_wire` using the shared 24 KiB
+  lwIP heap. As with the earlier advertised-window cap trial, do not
+  retain this larger candidate or interpret the negative as a physical
+  target heap measurement. Preserve the demonstrated four-MSS bound.
+
+No production station can assume a remote server will shape delivery.
+The remaining question is how actual per-packet refusal, retransmission,
+application burst behavior, and prime/re-prime policy interact on the
+physical device; qualifying that requires separate hardware authorization.
+This follow-up keeps the earlier target implementation byte-identical and
+adds peer-policy regression evidence only.

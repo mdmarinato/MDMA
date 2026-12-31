@@ -644,16 +644,18 @@ static void capture_bar_session(const char *refpath,uint32_t days,uint32_t secon
 /* A separate paced fixture: release actual encrypted peer response bytes
  * according to source duration, with a 450ms initial lead and temporary
  * application-delivery pause. Simulated network service advances 1ms;
- * mixer emits exact 256-frame quanta at a rational 44.1k clock. This is
+ * mixer emits exact 256-frame quanta at a rational 44.1k clock. The
+ * recovery policy is an explicit peer-side input, not a client change. This is
  * an input model, not measured target time or RF packet loss. */
-static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsigned stall_ms)
+static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsigned stall_ms,unsigned recovery)
 {
+    assert(recovery<=2);
     FILE *ref=fopen(refpath,"rb");assert(ref);
     assert(!fseek(ref,0,SEEK_END));long size=ftell(ref);assert(size>0&&size%4==0);rewind(ref);
     unsigned total_frames=(unsigned)(size/4),loops=0;
     assert(test_pcm_clip_clear());
     peer_response_allow=1;
-    start_session((uint16_t)(49178+stall_ms/100),days,seconds);
+    start_session((uint16_t)(49178+stall_ms/100+recovery*20),days,seconds);
     while(!requests){assert(++loops<5000&&poll_observed()!=NSS_FAILED);station_tick();}
     assert(server);tcp_nagle_disable(server); /* paced synthetic peer */
     paced_ingress_limit=6;paced_deferred=paced_rejected=paced_route_renewal=0;
@@ -663,13 +665,20 @@ static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsi
     int complete=1;
     while(session.state!=NSS_DONE){
         if(++loops>=30000){
-            fprintf(stderr,"paced %ums stalled: now=%u allow=%u sent=%u response=%u session=%u tcp=%u pump=%u pipeline=%u decoded=%u http=%u fifo=%zu fill=%u played=%u finished=%u\n",
-                stall_ms,now-started,peer_response_allow,server_sent,response_n,session.state,session.tcp.state,session.tcp.pump.state,
+            fprintf(stderr,"paced %ums mode %u stalled: now=%u allow=%u sent=%u response=%u session=%u tcp=%u pump=%u pipeline=%u decoded=%u http=%u fifo=%zu fill=%u played=%u finished=%u\n",
+                stall_ms,recovery,now-started,peer_response_allow,server_sent,response_n,session.state,session.tcp.state,session.tcp.pump.state,
                 session.pipeline.state,session.pipeline.decoded,session.ingest.http.state,session.ingest.used,test_pcm_fill(),read,session.pcm_finished);
             complete=0;break;
         }
         unsigned elapsed=now-started,effective=elapsed;
         if(elapsed>=pause_at&&elapsed<pause_at+stall_ms)effective=pause_at;
+        else if(stall_ms&&elapsed>=pause_at+stall_ms&&recovery){
+            unsigned after=elapsed-pause_at-stall_ms;
+            /* Mode 1 resumes at source rate; mode 2 catches up at
+             * twice source rate until its original deadline. */
+            if(recovery==1)effective=elapsed-stall_ms;
+            else if(after<stall_ms)effective=pause_at+2*after;
+        }
         /* Bound tiny-record multiplication by releasing 100ms of source
          * bytes per application batch rather than flushing every 1ms. */
         effective=(effective/100)*100;
@@ -716,10 +725,14 @@ static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsi
     int qualified=complete;
 #ifdef MDMA_NATIVE_CHAIN_RX_LAB
     if(stall_ms<=200)qualified=complete&&!mid_silence&&!final.underruns&&final.primes==1;
+    /* A bounded synthetic shifted-source input need not meet live latency,
+     * but should recover within the imposed pause plus one mixer quantum. */
+    if(recovery==1)qualified=complete&&mid_silence<=(stall_ms*44100u/1000u)+256u;
 #endif
 
-    printf("paced %ums delivery pause (%s): %u exact played, %u startup silent, %u midstream silent, %u final silent, %u primes, %u underruns, %u 256-frame quanta (synthetic clock only)\n",
-           stall_ms,complete?"completed":"incomplete",read,startup_silence,mid_silence,final_silence,final.primes,final.underruns,quanta);
+    const char *mode[]={"instant catch-up","shifted source","2x catch-up"};
+    printf("paced %ums delivery pause %s (%s): %u exact played, %u startup silent, %u midstream silent, %u final silent, %u primes, %u underruns, %u 256-frame quanta (synthetic clock only)\n",
+           stall_ms,mode[recovery],complete?"completed":"incomplete",read,startup_silence,mid_silence,final_silence,final.primes,final.underruns,quanta);
     printf("paced ingress: %u deferrals, %u rejected callbacks, %u route-renewal drops\n",paced_deferred,paced_rejected,paced_route_renewal);
     assert(!paced_rejected);paced_ingress_limit=0;
     peer_response_allow=0;
@@ -830,9 +843,11 @@ int main(int argc,char **argv)
     capture_bar_session(argv[2],days,seconds,97);
 #ifdef MDMA_TEST_PACED_FIXTURE
     int paced_ok=1;
-    paced_ok &= paced_session(argv[2],days,seconds,0);
-    paced_ok &= paced_session(argv[2],days,seconds,200);
-    paced_ok &= paced_session(argv[2],days,seconds,1000);
+    paced_ok &= paced_session(argv[2],days,seconds,0,0);
+    paced_ok &= paced_session(argv[2],days,seconds,200,0);
+    paced_ok &= paced_session(argv[2],days,seconds,1000,0);
+    paced_ok &= paced_session(argv[2],days,seconds,1000,1);
+    paced_ok &= paced_session(argv[2],days,seconds,1000,2);
 #endif
 #ifdef MDMA_NATIVE_ISOLATED_BENCH
     isolated_route_reject(days,seconds);
