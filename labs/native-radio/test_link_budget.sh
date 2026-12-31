@@ -97,20 +97,23 @@ if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then
 fi
 rngflags=
 if [ "${MDMA_NATIVE_RNG_BENCH:-0}" = 1 ]; then rngflags=-DMDMA_NATIVE_RNG_BENCH=1; fi
+rxflags=
+if [ "${MDMA_NATIVE_RX_BENCH:-0}" = 1 ]; then rxflags=-DMDMA_NATIVE_RX_BENCH=1; fi
+test -z "$rngflags" || test -z "$rxflags"
 for profile in radio narrow broad; do
   flags=
   case "$profile" in
     narrow) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
     broad) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1";;
   esac
-  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags"; fi
+  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags"; fi
   "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
       -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_NATIVE_RADIO_LAB=1 \
       -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $flags \
       -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
       -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
 done
-python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" <<'PY'
+python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" "$rxflags" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
@@ -118,6 +121,8 @@ plain="probe_step probe_begin probe_start probe_query probe_dns probe_link probe
 tls="mdma_native_lab_begin mdma_native_lab_clock mdma_native_lab_clock_utc mdma_native_lab_entropy mdma_native_lab_status mdma_native_lab_error mdma_native_lab_provision_error mdma_native_lab_epoch mdma_native_lab_report mdma_native_lab_stack mdma_native_lab_select mdma_native_lab_label mdma_native_lab_stop mdma_lab_fixture_ca mdma_native_lab_arm mdma_native_ui_ready mdma_native_ui_select mdma_native_ui_running mdma_native_ui_phase mdma_native_ui_choice_at mdma_native_ui_current".split()
 if sys.argv[7]:
     tls+=["mdma_native_lab_rng_begin","mdma_native_lab_rng_cancel","mdma_native_lab_rng_report"]
+if sys.argv[8]:
+    tls+=["mdma_native_lab_rx_begin","mdma_native_lab_rx_cancel","mdma_native_lab_rx_report"]
 def report(name,path):
     s={}
     for m in re.finditer(r'^\.(text|ram_text|loop_audio|data|bss|pool)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?: load address 0x([0-9a-f]+))?',path.read_text(),re.M):

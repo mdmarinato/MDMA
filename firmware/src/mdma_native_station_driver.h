@@ -18,6 +18,13 @@
 #include "station_provision.h"
 #include "station_catalog.h"
 #include "station_arm.h"
+#if defined(MDMA_NATIVE_RX_BENCH) && defined(MDMA_NATIVE_RNG_BENCH)
+#error Separate RX and RNG bench diagnostics
+#endif
+#ifdef MDMA_NATIVE_RX_BENCH
+#include "rx_layout_screen.h"
+static RxLayoutScreen native_rx_screen __attribute__((section(".pool"),aligned(4)));
+#endif
 #ifdef MDMA_NATIVE_RNG_BENCH
 #include "rng_screen.h"
 static RngScreen native_rng_screen __attribute__((section(".pool"),aligned(4)));
@@ -38,6 +45,9 @@ static void mdma_native_association_changed(void)
     if(++native_association==0)++native_association;
     nsa_revoke(&native_arm);
     native_provision.clock.valid=0; /* new association must explicitly re-anchor */
+#ifdef MDMA_NATIVE_RX_BENCH
+    rxb_service(&native_rx_screen,0,plat_ms());
+#endif
 #ifdef MDMA_NATIVE_RNG_BENCH
     rbs_abort(&native_rng_screen,plat_ms());
 #endif
@@ -89,6 +99,9 @@ int mdma_native_lab_clock_utc(int qualified,uint32_t boot,unsigned year,unsigned
 }
 int mdma_native_lab_entropy(int qualified,RadioWordSource source,void *ctx)
 {
+#ifdef MDMA_NATIVE_RX_BENCH
+    if(native_rx_screen.report.state==RXB_RUNNING)return 0;
+#endif
 #ifdef MDMA_NATIVE_RNG_BENCH
     if(native_rng_screen.report.state==RBS_RUNNING)return 0;
 #endif
@@ -102,6 +115,9 @@ static int mdma_native_wifi_ready(void)
 int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,
         const br_x509_trust_anchor *anchors,size_t count,uint32_t boot)
 {
+#ifdef MDMA_NATIVE_RX_BENCH
+    if(native_rx_screen.report.state==RXB_RUNNING)return 0;
+#endif
 #ifdef MDMA_NATIVE_RNG_BENCH
     if(native_rng_screen.report.state==RBS_RUNNING)return 0;
 #endif
@@ -134,6 +150,9 @@ int mdma_native_lab_stop(uint32_t epoch)
  * lab provisioning may grant it for the present Wi-Fi association. */
 int mdma_native_lab_arm(int qualified_rx,const br_x509_trust_anchor *anchors,size_t count,uint32_t boot)
 {
+#ifdef MDMA_NATIVE_RX_BENCH
+    if(native_rx_screen.report.state==RXB_RUNNING)return 0;
+#endif
 #ifdef MDMA_NATIVE_RNG_BENCH
     if(native_rng_screen.report.state==RBS_RUNNING)return 0;
 #endif
@@ -179,6 +198,27 @@ int mdma_native_lab_rng_report(RngScreenReport *out)
     *out=native_rng_screen.report;return 1; /* counters only */
 }
 #endif
+#ifdef MDMA_NATIVE_RX_BENCH
+static void mdma_native_rx_observe(const uint8_t *fr,uint32_t n,uint32_t mpdu)
+{
+    if(native_rx_screen.report.state!=RXB_RUNNING)return;
+    uint32_t now=plat_ms();
+    if(hub_active()||listening||native_arm.association||native_provision.source)
+        rxb_service(&native_rx_screen,0,now);
+    else rxb_observe(&native_rx_screen,native_association,now,fr,n,mpdu);
+}
+int mdma_native_lab_rx_begin(unsigned count)
+{
+    if(!mdma_native_wifi_ready()||mdma_native_running()||hub_active()||listening||native_arm.association||native_provision.source)return 0;
+    return rxb_begin(&native_rx_screen,native_association,count,plat_ms());
+}
+void mdma_native_lab_rx_cancel(void){rxb_service(&native_rx_screen,0,plat_ms());}
+int mdma_native_lab_rx_report(RxLayoutReport *out)
+{
+    if(!out)return 0;
+    rxb_report(&native_rx_screen,out);return 1;
+}
+#endif
 /* Existing mdma_hub_frame hook runs within the receive stack. Only admit
  * data frames from the current keyed station WCID; route layer additionally
  * checks addresses, FromDS and tuple. Unclaimed traffic follows legacy
@@ -194,6 +234,12 @@ static int mdma_native_frame(const uint8_t *f,uint32_t n)
 static void mdma_native_service(void)
 {
     if(!mdma_native_running()){
+#ifdef MDMA_NATIVE_RX_BENCH
+        if(native_rx_screen.report.state==RXB_RUNNING){
+            uint32_t assoc=mdma_native_wifi_ready()&&!hub_active()&&!listening&&!native_arm.association&&!native_provision.source?native_association:0;
+            rxb_service(&native_rx_screen,assoc,plat_ms());
+        }
+#endif
 #ifdef MDMA_NATIVE_RNG_BENCH
         if(native_rng_screen.report.state==RBS_RUNNING){
             if(!mdma_native_wifi_ready()||hub_active()||listening||native_arm.association||native_provision.source)
@@ -230,6 +276,9 @@ static void mdma_native_service(void)
 static void mdma_native_stop_current(void)
 {
     nsa_revoke(&native_arm);native_provision.clock.valid=0;
+#ifdef MDMA_NATIVE_RX_BENCH
+    rxb_service(&native_rx_screen,0,plat_ms());
+#endif
 #ifdef MDMA_NATIVE_RNG_BENCH
     rbs_abort(&native_rng_screen,plat_ms());
 #endif

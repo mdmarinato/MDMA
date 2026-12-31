@@ -1,10 +1,13 @@
 diff --git a/src/device/wifi_own.c b/src/device/wifi_own.c
 --- a/src/device/wifi_own.c
 +++ b/src/device/wifi_own.c
-@@ -208,8 +208,13 @@
+@@ -208,8 +208,16 @@
          mpdu = fm1_wifi_rx_mpdu_len(fr);
          own_rx_n++;
          own_rx_rssi_sum += (int8_t)fm1_wifi_rx_rssi(fr);
++#ifdef MDMA_NATIVE_RX_BENCH
++        mdma_native_rx_observe(fr, (uint32_t)n, mpdu);
++#endif
 -        if (mpdu + FM1_WIFI_RXWI <= (uint32_t)n)
 +        if (mpdu + FM1_WIFI_RXWI <= (uint32_t)n) {
 +#ifdef MDMA_NATIVE_STATION_LAB
@@ -16,7 +19,7 @@ diff --git a/src/device/wifi_own.c b/src/device/wifi_own.c
      }
  }
  static void own_rx_second(void)
-@@ -386,6 +391,7 @@
+@@ -386,6 +394,7 @@
      hl = (f[0] & 0x80u) ? 26u : 24u;
      if (len < hl + 8u)
          return;
@@ -24,7 +27,7 @@ diff --git a/src/device/wifi_own.c b/src/device/wifi_own.c
      if (!wifi_ip_early_filter(&wl.ip, f, len))
          return;
      wl.n_kept++;
-@@ -421,6 +427,9 @@
+@@ -421,6 +430,9 @@
  }
  static void wl_attach(const struct wifi_sta *s)  /* the join ended connected: keep the station for the service */
  {
@@ -34,7 +37,7 @@ diff --git a/src/device/wifi_own.c b/src/device/wifi_own.c
      wl.on = 0;
      wl.sta = *s;
      memset(wl.sta.pmk, 0, sizeof wl.sta.pmk);     /* (the PTK and GTK are all the service needs) */
-@@ -429,6 +438,9 @@
+@@ -429,6 +441,9 @@
  static void wl_start(void)                        /* the station is joined: DHCP, then the app's ports */
  {
      int64_t now = own_us();
@@ -44,7 +47,7 @@ diff --git a/src/device/wifi_own.c b/src/device/wifi_own.c
      wifi_ip_init(&wl.ip, wl.sta.mac, wl.sta.bssid, own_rand);
      own_ip_attach();
      wifi_ip_join(&wl.ip, own_group);
-@@ -456,6 +468,9 @@
+@@ -456,6 +471,9 @@
  static void wl_stop(void)                         /* the service off (the station stays joined as far as the AP knows) */
  {
      if (wl.on) {

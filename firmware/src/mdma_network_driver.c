@@ -164,6 +164,9 @@ static int mdma_hub_frame(const uint8_t *,uint32_t,uint32_t);
 #ifdef MDMA_NATIVE_STATION_LAB
 static int mdma_native_frame(const uint8_t *,uint32_t);
 static void mdma_native_rx_metadata(uint8_t);
+#ifdef MDMA_NATIVE_RX_BENCH
+static void mdma_native_rx_observe(const uint8_t *,uint32_t,uint32_t);
+#endif
 static void mdma_native_association_changed(void);
 #endif
 #include "wifi_own.c"
