@@ -8,6 +8,10 @@
 
 Performance firmware for the FM-1 with built-in Wi-Fi, Bluetooth audio, live radio, sampling, and FM Reader and Big Screen accessibility.
 
+[Product overview](docs/overview.html) · [Local performance cockpit](docs/performance-cockpit.html) (HTML: open from a local checkout; browser visual lab is experimental).
+
+For the [LittleSeed connection guide](docs/interoperability.md), choose one clock leader and use a USB host or the separate BLE profiles. See [visual capture](docs/visual-mask.md) and the [binary distribution review](firmware/notices/ac79-distribution.md) for the experimental features and their limits.
+
 ## Features
 
 - Six instrument layers, synthesized voice, sampler, sequencer and performance tools.
@@ -27,7 +31,7 @@ Back up your cities before updating. Keep the original JSON available for recove
 | Install, update or recover firmware | [Installation and recovery](docs/install.md) · [Hardware checklist](docs/hardware.md) |
 | Learn controls and perform | [Controls](docs/controls.md) · [Live performance](docs/performance.md) |
 | Create sounds and projects | [Sampling, Vocal and Scenes](docs/creative-tools.md) · [Skins](docs/skins.md) |
-| Connect audio, Bluetooth, Wi-Fi and MIDI | [Advanced connectivity](docs/advanced.md) · [MIDI Monitor](docs/midi-monitor.md) |
+| Connect audio, Bluetooth, Wi-Fi and MIDI | [Advanced connectivity](docs/advanced.md) · [MIDI Monitor](docs/midi-monitor.md) · [MDMA × LittleSeed connection matrix](docs/interoperability.md) |
 | Use accessibility features | [FM-1 Reader and Big Screen](docs/accessibility.md) |
 | Verify firmware and compatibility | [Qualification report](docs/qualification.md) · [Checksums and archived builds](downloads/README.md) |
 
@@ -36,6 +40,7 @@ Back up your cities before updating. Keep the original JSON available for recove
 - [City Designer 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-City-Designer-1.2.9.html)
 - [Live Visual 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-Live-Visual-1.2.9.html)
 - [Live Visual guide](docs/live.md)
+- [Optional wired LittleSeed MIDI host bridge](docs/usb-midi-bridge.md)
 
 ## Development
 

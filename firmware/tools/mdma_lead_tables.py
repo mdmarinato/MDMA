@@ -31,14 +31,44 @@ def main():
         "static const uint32_t lead_brightness[129] = {",
         lines([round(256 * 400 * 2 ** (3.2 * i / 128)) for i in range(129)]),
         "};",
+        "#if !defined(MDMA_PACKED_LEAD_LAB) || defined(MDMA_PACKED_LEAD_REFERENCE)",
         "static const LeadCoefficients lead_lowpass[3][241] = {",
     ]
-    for macro in profiles:
+    lowpass_rows = [[lowpass(max(10, i * 50), 1 + 9 * macro) for i in range(241)]
+                    for macro in profiles]
+    for row in lowpass_rows:
         output.append("  {")
-        output.extend("    {" + ", ".join(map(str, lowpass(max(10, i * 50), 1 + 9 * macro))) + "},"
-                      for i in range(241))
+        output.extend("    {" + ", ".join(map(str, coefficients)) + "}," for coefficients in row)
         output.append("  },")
-    output.append("};")
+    output.extend(["};", "#endif", "#ifdef MDMA_PACKED_LEAD_LAB",
+                   "static const struct { int32_t a1, a2; } lead_lowpass_packed[3][241] = {"])
+    corrections = []
+    for row in lowpass_rows:
+        output.append("  {")
+        bits = [0] * 31
+        for i, (b0, a1, a2) in enumerate(row):
+            # RBJ normalized lowpass has 4*b0 = 1+a1+a2 before
+            # quantization. Independent Q28 rounding needs at most one
+            # correction bit for these exact tables.
+            predicted = (Q + a1 + a2 + 2) // 4
+            assert 0 <= Q + a1 + a2 + 2 < 2**31
+            assert predicted - b0 in (0, 1)
+            bits[i//8] |= (predicted - b0) << (i%8)
+            output.append(f"    {{{a1}, {a2}}},")
+        output.append("  },")
+        corrections.append(bits)
+    output.extend(["};", "static const uint8_t lead_lowpass_correction[3][31] = {"])
+    for bits in corrections:
+        output.append("  { " + ", ".join(map(str, bits)) + " },")
+    output.extend(["};",
+                   "static inline LeadCoefficients lead_lowpass_unpack(unsigned profile, unsigned bin)",
+                   "{",
+                   "    int32_t a1=lead_lowpass_packed[profile][bin].a1;",
+                   "    int32_t a2=lead_lowpass_packed[profile][bin].a2;",
+                   "    int32_t b0=((1<<28)+a1+a2+2)>>2;",
+                   "    b0-=(lead_lowpass_correction[profile][bin>>3]>>(bin&7u))&1u;",
+                   "    return (LeadCoefficients){b0,a1,a2};",
+                   "}", "#endif"])
     output.append("static const uint32_t lead_edit_gain[129] = {")
     output.append(lines([round(65536 * 2 ** (i / 32 - 2)) for i in range(129)]))
     output.append("};")

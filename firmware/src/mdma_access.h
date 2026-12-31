@@ -15,6 +15,48 @@ static bool access_send(const uint8_t *p,unsigned n)
 #include "mdma_mirror.h"
 #include "mdma_map_capture.h"
 
+#ifdef MDMA_VISUAL_MIDI_LAB
+#include "mdma_visual_signal.h"
+static VisualSignal visual_signal;
+
+static bool visual_send(bool connected,bool hidden)
+{
+    if(!visual_due(&visual_signal,fm1_ms,connected,hidden))return false;
+#ifdef MDMA_TARGET
+    /* Do not build up stale snapshots behind a stalled USB host or other
+     * SysEx producer. Standard USB messages retain the existing priority. */
+    if(so_w!=so_r)return false;
+#endif
+    VisualSnapshot v={0};
+#ifdef MDMA_TARGET
+    uint32_t mask=plat_lock();
+#endif
+    v.frame=mdma_audio_frame;
+    /* Use the same external-clock authority and published internal tempo
+     * as the renderer (including the opt-in BLE clock leader/follower). */
+    v.running=qa_source?qa_running:(groove_enabled || sample_pattern.solo);
+    v.city=v.running?playing_city:active_city;
+    v.scene=v.running?live_scene:groove_edits[active_city].scene;
+    v.bpm=qa_source && qa_running?qa_tempo():
+        v.running && v.city==active_city?groove_command&255u:
+        groove_edits[v.city<CITY_COUNT?v.city:active_city].bpm;
+    if(v.city>=CITY_COUNT)v.city=127;
+    v.step_valid=panel_drum_position!=~0u;
+    v.step=panel_drum_position&15u;
+    /* Observe meters already computed for the hardware display. Do not
+     * turn on extra metering or add any per-sample processing. */
+    v.peak_valid=panel_meter_active && v.running;
+    if(v.peak_valid)for(unsigned i=0;i<LAYER_COUNT;i++)
+        if(panel_pcm_peaks[i]>v.peak)v.peak=panel_pcm_peaks[i];
+#ifdef MDMA_TARGET
+    plat_unlock(mask);
+#endif
+    uint8_t p[VISUAL_PACKET_SIZE];
+    visual_encode(p,visual_signal.token,v);
+    return access_send(p,sizeof p);
+}
+#endif
+
 enum { SAY_MAX=144, DESCRIPTION=640 };
 static struct {
     uint32_t hello,changed,started;
@@ -72,12 +114,37 @@ static void reader_private_summary(void)
 {
     if(advanced_row==ADV_BT){
         reader_word("Bluetooth");
+#if MDMA_BLE_INTEROP_LAB
+        reader_word(bt_role==BT_MIDI?"BLE MIDI in and out":bt_role==BT_HEADPHONES?"Headphones":"Audio input");
+#else
         reader_word(bt_role==BT_MIDI?"BLE MIDI input":bt_role==BT_HEADPHONES?"Headphones":"Audio input");
+#endif
         reader_word(bt_status());
         reader_word("Octave plus enable or pair. Envelope disables.");
     }else if(advanced_row==ADV_RADIO){
         static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio","F I P Jazz","FIP Groove","Chillsynth","R M F F M","Datawave","Allow one backup for thirty seconds","Search stations"};
         reader_word("Radio");
+#ifdef MDMA_NATIVE_UI_LAB
+        if(native_radio_ui.mode){
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+            reader_word("Isolated radio test");
+#else
+            reader_word("Native radio lab");
+#endif
+            reader_word("Radio volume");reader_number(mdma_radio_level);
+            const char *label=mdma_native_lab_label(mdma_native_ui_choice_at(native_radio_ui.index));
+            if(label){reader_word("Selected");reader_word(label);}
+            const char *playing=mdma_native_lab_label(mdma_native_ui_current());
+            if(mdma_native_ui_running()&&playing){reader_word("Current station");reader_word(playing);}
+            if(mdma_native_ui_running())reader_word(mdma_native_ui_capture_ready()?
+                (creative_input()?"Radio live. Choose radio input in sampler.":"Radio input live. Rec opens sampler."):"Radio input not yet live.");
+            const char *reason=mdma_native_ui_reason();
+            if(reason)reader_word(reason);
+            reader_word(mdma_native_ui_retry_pending()?"Retry waiting":mdma_native_ui_retry_on()?"Auto retry on":"Auto retry off");
+            reader_word(mdma_native_ui_ready()?"Octave plus choose. Envelope stop.":"Qualified lab trust required.");
+            return;
+        }
+#endif
         if(radio_screen==RADIO_KEYBOARD){
             reader_word("Station search. Query text is hidden. Select character. Octave plus insert. Select button search.");
             return;
@@ -205,7 +272,13 @@ static void reader_begin(const char *title)
     }
     if(page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX || page==PAGE_FX){
         reader_word((groove_enabled || qa_running)?"Playing":"Stopped");
-        reader_word("Tempo");reader_number(qa_source && qa_running?qa_external_bpm:groove_edits[active_city].bpm);
+        reader_word("Tempo");
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
+        const unsigned tempo=qa_source && qa_running?qa_tempo():groove_edits[active_city].bpm;
+        if(tempo)reader_number(tempo);else reader_word("Unknown");
+#else
+        reader_number(qa_source && qa_running?qa_external_bpm:groove_edits[active_city].bpm);
+#endif
         reader_word((listen_mask&(1u<<selected_layer))?
                     ((qa_ready_mask&(1u<<selected_layer))?"Enabled":"Disabled"):"Muted");
         reader_word("Variation");reader_number(layer_variation[active_city][selected_layer]+1);
@@ -307,6 +380,9 @@ static bool reader_send(void)
 
 static bool access_request(const uint8_t *p,unsigned n)
 {
+#ifdef MDMA_VISUAL_MIDI_LAB
+    if(visual_request(&visual_signal,p,n,fm1_ms))return true;
+#endif
     if(mobile_request(p,n) || map_request(p,n))return true;
     if(n<4 || p[0]!=0x7d)return false;
     if(p[1]=='S' && p[2]=='R'){
@@ -354,6 +430,9 @@ static void access_poll(bool connected)
     }
     if(map_send(connected,hidden))return;
     if(reader.active && reader_send())return;
+#ifdef MDMA_VISUAL_MIDI_LAB
+    if(visual_send(connected,hidden))return;
+#endif
     if(mirror.active)mirror_send();
 }
 #else

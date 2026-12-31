@@ -98,7 +98,12 @@ static void panel_sample(uint16_t ink)
         reader_focus(2,true);
         panel_row(108,27,false,ink);
         panel_text(15,124,1,C_WHITE,ALIGN_LEFT,recording?"K3 LOCKED":"K3 INPUT");
-        panel_text(224,124,1,ink,ALIGN_RIGHT,input==1?"BLUETOOTH":input==2?"USB":"RADIO / UDP");
+#ifdef MDMA_NATIVE_UI_LAB
+        const char *radio_input=mdma_native_ui_running()?"NATIVE RADIO":"RADIO / UDP";
+#else
+        const char *radio_input="RADIO / UDP";
+#endif
+        panel_text(224,124,1,ink,ALIGN_RIGHT,input==1?"BLUETOOTH":input==2?"USB":radio_input);
         reader_focus(2,false);
         reader_focus(3,true);
         panel_row(140,30,false,ink);

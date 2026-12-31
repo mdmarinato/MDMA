@@ -43,7 +43,15 @@ static void sample_apply(unsigned action)
     clear_armed=false;
     bool ok;
     if(action==CREATIVE_CAPTURE && sample_capture_loop){
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
+        unsigned bpm=qa_source?qa_tempo():groove_edits[active_city].bpm;
+        if(qa_source && (bpm<60 || bpm>240)){
+            panel_feedback(!bpm?"WAIT FOR MIDI TEMPO":"BAR NEEDS 60-240 BPM");
+            return;
+        }
+#else
         unsigned bpm=qa_source && qa_running && qa_external_bpm?qa_external_bpm:groove_edits[active_city].bpm;
+#endif
         if(bpm<60)bpm=60;else if(bpm>240)bpm=240;
         ok=creative_capture_setup(bpm,qa_source?qa_running:groove_enabled,sample_loop_tone);
     }else if(action==CREATIVE_CAPTURE){
@@ -51,7 +59,11 @@ static void sample_apply(unsigned action)
     }else ok=creative_action(action);
     if(!ok){
         const char *source=creative_input()==1?"PLAY BLUETOOTH AUDIO":creative_input()==2?
-            "PLAY USB AUDIO":"PLAY RADIO OR UDP FIRST";
+            "PLAY USB AUDIO":
+#ifdef MDMA_NATIVE_UI_LAB
+            mdma_native_ui_running()?"WAIT FOR NATIVE RADIO":
+#endif
+            "PLAY RADIO OR UDP FIRST";
         panel_feedback(action==CREATIVE_CAPTURE?source:creative_bar()?"CHOP ONLY":"CAPTURE AUDIO FIRST");
     }
     else if(creative_playing(action))sample_last=action;

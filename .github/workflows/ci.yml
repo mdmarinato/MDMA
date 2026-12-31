@@ -44,6 +44,21 @@ jobs:
           python -m pip install playwright==1.62.0
           CHROMIUM="$(command -v google-chrome)" python firmware/tests/browser-radio.py
 
+  cockpit:
+    name: Offline performance cockpit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test the cockpit with synthetic signals in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cockpit"
+          . "$RUNNER_TEMP/cockpit/bin/activate"
+          python -m pip install playwright==1.62.0
+          CHROMIUM="$(command -v google-chrome)" python firmware/tests/browser-cockpit.py
+
   advanced-storage:
     name: Advanced storage recovery
     runs-on: ubuntu-24.04

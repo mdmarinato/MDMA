@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+const assert=require('node:assert/strict');
+const {tools,switchGuard,hubUrl}=require('../../docs/performance-cockpit.js');
+assert.deepEqual(Object.keys(tools),['live','city','mask']);
+assert.equal(new Set(Object.values(tools).map(t=>t.source)).size,3);
+const doc=(entries,readyState='complete')=>({readyState,getElementById:id=>entries[id]});
+const button=(disabled,textContent='',live=false)=>({disabled,textContent,classList:{contains:kind=>kind==='live'&&live}});
+const healthyLive={record:button(true),connect:button(true,'Connect'),ports:button(false),mark:button(true)};
+assert.equal(switchGuard('live',doc(healthyLive)),'');
+assert.match(switchGuard('live',doc({...healthyLive,record:button(false,'Stop',true)})),/recording/);
+assert.match(switchGuard('live',doc({...healthyLive,mark:button(false)})),/recording/);
+assert.match(switchGuard('live',doc({...healthyLive,connect:button(false,'Disconnect')})),/Disconnect/);
+assert.match(switchGuard('live',doc({...healthyLive,ports:button(true)})),/operation/);
+assert.match(switchGuard('live',doc({},'loading')),/loading/);
+assert.match(switchGuard('live',doc({})),/Cannot verify/);
+assert.equal(switchGuard('city',doc({work:button(false)})),'');
+assert.match(switchGuard('city',doc({work:button(true)})),/transfer/);
+assert.match(switchGuard('city',doc({})),/Cannot verify/);
+const mask={finish:button(true),start:button(false), 'midi-permission':button(false)};
+assert.equal(switchGuard('mask',doc(mask)),'');
+assert.match(switchGuard('mask',doc({...mask,finish:button(false)})),/recording/);
+assert.match(switchGuard('mask',doc({...mask,start:button(true)})),/audio input/);
+assert.match(switchGuard('mask',doc({...mask,'midi-permission':button(true)})),/Disconnect MIDI/);
+assert.match(switchGuard('mask',null),/loading/);
+assert.match(switchGuard('unknown',doc({})),/Unknown/);
+assert(hubUrl('http://192.168.0.1:8080/'));assert.equal(hubUrl('https://example.com/'),null);
+console.log('Cockpit routes are distinct; Live recording/connect/operation, City transfer, Mask recording/input, missing state guards PASS; no external Hub frame route');

@@ -1450,7 +1450,35 @@ static void test_clock_switch_resets_phase(void)
     assert(qa_source==1 && !qa_running && !groove_enabled &&
            !qa_ticks && !qa_clock_count && !qa_beat_count && !qa_clock_seen);
     assert(qa_start_serial==serial+3);
+#if MDMA_BLE_INTEROP_LAB
+    sample_capture_loop=true;
+    qa_running=qa_clock_seen=1;qa_last_clock=fm1_ms;
+    qa_external_bpm=125;
+    for(unsigned i=0;i<3;i++){
+        qa_measured_bpm=i==0?0:i==1?40:120;
+        clear_armed=true;
+        sample_apply(CREATIVE_CAPTURE);
+        /* Without audio the eligible request reaches the source check. */
+        assert(!strcmp(panel_event,i==0?"WAIT FOR MIDI TEMPO":i==1?"BAR NEEDS 60-240 BPM":"PLAY RADIO OR UDP FIRST"));
+    }
+    sample_capture_loop=false;qa_running=0;
+    panel_clock_turn(1,true);
+    assert(qa_source==2);
+    preferences_saved.clock=2;
+    panel_clock_turn(1,true);
+    assert(qa_source==3 && !qa_running && !groove_enabled);
+    assert(preferences_current().clock==2);
+    page=PAGE_GLO;global_row=GLO_CLOCK;review();
+    panel_clock_turn(1,true);
+    assert(!qa_source && ble_clock_leader && !groove_enabled);
+    assert(preferences_current().clock==2);
+    review();
+    panel_clock_turn(1,false);
+    assert(!qa_source && !qa_running && !ble_clock_leader && !groove_enabled);
+    puts("Master change USB/TRS/internal/USB: position resets and layer mask preserved; session-only BLE clock");
+#else
     puts("Master change USB/TRS/internal/USB: position resets and layer mask preserved");
+#endif
 }
 
 int main(void)

@@ -24,47 +24,7 @@ static void advanced_strip(unsigned k,const char *name,int value,int low,int hig
     advanced_strip_focus(k,k,name,value,low,high,ink);
 }
 
-enum { RADIO_VU_X=135,RADIO_VU_W=55,RADIO_VU_H=6 };
-static unsigned radio_vu_width;
-static int radio_vu_y;
-
-static unsigned radio_meter_width(void)
-{
-    if(!hub_active() || !mdma_radio_level)return 0;
-    unsigned width=mdma_radio_peak*RADIO_VU_W/16384u;
-    return width>RADIO_VU_W?RADIO_VU_W:width;
-}
-
-static uint16_t radio_meter_ink(uint16_t ink)
-{
-    return panel_skin==SKIN_CLASSIC?C_WHITE:ink;
-}
-
-static void radio_live_meter(void)
-{
-    if(radio_screen || !hub_active())return;
-    unsigned next=radio_meter_width();
-    if(mdma_radio_level && next+4<radio_vu_width)next=radio_vu_width-4;
-    if(next==radio_vu_width)return;
-    radio_vu_width=next;
-    cv_begin(RADIO_VU_W,RADIO_VU_H,PANEL_DIM);
-    if(next)cv_rect(0,0,next,RADIO_VU_H,radio_meter_ink(panel_city_colour(active_city)));
-    panel_blit(RADIO_VU_X,radio_vu_y);
-}
-
-static void radio_level_line(int y,uint16_t ink)
-{
-    char level[5];
-    panel_uint(level,mdma_radio_level);
-    unsigned n=panel_text_length(level);
-    level[n]='%';level[n+1]=0;
-    panel_text(15,y,1,ink,ALIGN_LEFT,"KNOB1  RADIO VOLUME");
-    radio_vu_width=radio_meter_width();
-    radio_vu_y=y-6;
-    cv_rect(RADIO_VU_X,radio_vu_y,RADIO_VU_W,RADIO_VU_H,PANEL_DIM);
-    if(radio_vu_width)cv_rect(RADIO_VU_X,radio_vu_y,radio_vu_width,RADIO_VU_H,radio_meter_ink(ink));
-    panel_text(225,y,1,C_WHITE,ALIGN_RIGHT,level);
-}
+#include "mdma_radio_meter.h"
 
 static void radio_search_draw(uint16_t ink)
 {
@@ -117,6 +77,42 @@ static void panel_radio(uint16_t ink)
         "BROWSER","NIGHTRIDE","FIP","FIP ELECTRO","STOP AUDIO","FIP JAZZ","FIP GROOVE","CHILLSYNTH","RMF FM","DATAWAVE","ALLOW BACKUP","SEARCH STATIONS"
     };
     panel_header("RADIO",ink);
+#ifdef MDMA_NATIVE_UI_LAB
+    if(native_radio_ui.mode){
+        const char *const phase[]={"STOPPED","ROUTING","AUTHENTICATING","REQUESTING","BUFFERING","PCM QUEUED","DRAINING","ENDED","FAILED"};
+        unsigned state=mdma_native_ui_phase(),choice=mdma_native_ui_choice_at(native_radio_ui.index);
+        const char *label=mdma_native_lab_label(choice);
+        const char *status=mdma_native_ui_retry_pending()?"RETRY WAIT":state<=NSD_FAILED?phase[state]:"UNAVAILABLE";
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+        panel_text(120,55,1,ink,ALIGN_CENTER,"ISOLATED RADIO TEST");
+#else
+        panel_text(120,55,1,ink,ALIGN_CENTER,"NATIVE RADIO LAB");
+#endif
+        panel_row(68,42,true,ink);
+        panel_text(120,94,2,C_WHITE,ALIGN_CENTER,label?label:"NO STATION");
+        panel_text(120,128,1,ink,ALIGN_CENTER,status);
+        const char *playing=mdma_native_lab_label(mdma_native_ui_current());
+        if(mdma_native_ui_running()&&playing)panel_text(120,144,1,C_WHITE,ALIGN_CENTER,playing);
+        else if(state==NSD_FAILED){
+            const char *reason=mdma_native_ui_reason();
+            if(reason)panel_text(120,144,1,C_WHITE,ALIGN_CENTER,reason);
+        }
+        panel_text(120,161,1,ink,ALIGN_CENTER,mdma_native_ui_retry_on()?"SEL RETRY ON":"SEL RETRY OFF");
+        panel_text(120,177,1,PANEL_OFF,ALIGN_CENTER,net.state!=NET_CONNECTED?"OCT+ OPEN WI-FI":
+                   mdma_native_ui_ready()?"SELECT STATION   OCT+ PLAY":"QUALIFIED LAB TRUST REQUIRED");
+        radio_level_line(194,ink);
+        if(mdma_native_ui_running())
+            panel_text(120,210,1,PANEL_OFF,ALIGN_CENTER,mdma_native_ui_capture_ready()?
+                       (creative_input()?"REC SAMPLER: CHOOSE RADIO":"REC RADIO INPUT LIVE"):
+                       "REC SAMPLER: WAIT FOR RADIO");
+#ifdef MDMA_NATIVE_ONLY_LAB
+        panel_hint(panel_event?panel_event:"ENV STOP   OCT- BACK",PANEL_OFF);
+#else
+        panel_hint(panel_event?panel_event:"ENV STOP   LFO BROWSER   OCT- BACK",PANEL_OFF);
+#endif
+        return;
+    }
+#endif
     if(radio_screen){radio_search_draw(ink);return;}
     if(!hub_active()){
         bool ready=net.state==NET_CONNECTED && net.ip;
@@ -126,7 +122,11 @@ static void panel_radio(uint16_t ink)
         panel_text(120,149,1,C_WHITE,ALIGN_CENTER,"USE THE SAME PRIVATE NETWORK");
         panel_text(120,172,1,PANEL_OFF,ALIGN_CENTER,"KEEP THE BROWSER OPEN FOR AUDIO");
         radio_level_line(194,ink);
+#ifdef MDMA_NATIVE_UI_LAB
+        panel_hint(panel_event?panel_event:"LFO NATIVE LAB   OCT- BACK",panel_event?ALERT:PANEL_OFF);
+#else
         panel_hint(panel_event?panel_event:"OCT- BACK",panel_event?ALERT:PANEL_OFF);
+#endif
         return;
     }
     char url[24]="http://";
@@ -156,7 +156,13 @@ static void panel_scenes(uint16_t ink)
     panel_row(43,30,true,ink);
     panel_text(15,62,1,C_WHITE,ALIGN_LEFT,"SELECT");
     panel_text(222,62,1,ink,ALIGN_RIGHT,flow_names[scene_choice]);
+#if MDMA_USB_LEAD_LAB
+    panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,ble_clock_leader?"USB LEAD":qa_source==1?"USB CLOCK":qa_source?"TRS CLOCK":"INTERNAL");
+#elif MDMA_BLE_INTEROP_LAB
+    panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,ble_clock_leader?"BLE LEAD":qa_source==1?"USB CLOCK":qa_source==2?"TRS CLOCK":qa_source==3?"BLE FOLLOW":"INTERNAL");
+#else
     panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,qa_source==1?"USB CLOCK":qa_source?"TRS CLOCK":"INTERNAL");
+#endif
     panel_text(222,89,1,ink,ALIGN_RIGHT,flow_names[current]);
     for(unsigned k=0;k<4;k++){
         int y=98+28*k;
@@ -298,7 +304,11 @@ static void panel_advanced(void)
     if(advanced_row==ADV_BT || advanced_row==ADV_USB){
         bool bt=advanced_row==ADV_BT;
         panel_row(53,56,true,ink);
+#if MDMA_BLE_INTEROP_LAB
+        panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,!bt?"USB AUDIO":bt_role==BT_MIDI?"BLE MIDI I/O":bt_role==BT_HEADPHONES?"HEADPHONES OUT":"BLUETOOTH AUDIO IN");
+#else
         panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,!bt?"USB AUDIO":bt_role==BT_MIDI?"BLE MIDI IN":bt_role==BT_HEADPHONES?"HEADPHONES OUT":"BLUETOOTH AUDIO IN");
+#endif
         panel_text(120,94,1,C_WHITE,ALIGN_CENTER,bt?bt_status():mdma_usb_status());
         if(bt && bt_role!=BT_RECEIVE){
             bool midi=bt_role==BT_MIDI;

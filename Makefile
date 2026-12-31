@@ -6,6 +6,7 @@ help:
 	  'make resume    Print the current checkpoint, versions and next tests' \
 	  'make quick     Run offline smoke tests, optionally TESTS="studio project"' \
 	  'make rc-host   Test Labs and Remote DSP without opening devices' \
+	  'make visual-host  Verify cockpit and signal fixtures without devices or browser' \
 	  'make radio-ab-loopback  Test two decoders against local HTTP fixtures (FFmpeg)' \
 	  'make bench     Run the emulator suite on the verified package already in build/' \
 	  'make panel     Verify menus and gestures with EMU_DIR=/path/to/web/dist' \
@@ -61,6 +62,7 @@ rc-host:
 	  python3 tools/e4_retro_host.py --self-test; \
 	  python3 tools/e5_midi_host.py --out "$$tmp/deck"; \
 	  python3 -B tools/test_e5_deck_midi.py; \
+	  python3 -B tools/test_usb_midi_bridge.py; \
 	  python3 tools/e6_studio_host.py --self-test; \
 	  python3 tools/e7_set_host.py self-test; \
 	  python3 tools/t08.py --self-test; \
@@ -76,3 +78,9 @@ rc-host:
 .PHONY: radio-ab-loopback
 radio-ab-loopback:
 	@python3 -B labs/radio-ab/test_radio_ab.py --ffmpeg-loopback
+
+.PHONY: visual-host
+visual-host:
+	@set -eu; for suite in visual-signals visual-mask visual-vs visual-vs-ui performance-cockpit cockpit-projection cockpit-lifecycle; do \
+	  node firmware/tests/test-$$suite.cjs; \
+	done

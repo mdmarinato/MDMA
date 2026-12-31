@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <string.h>
 #define MDMA_NETWORK_TEST 1
+#define MDMA_NATIVE_RADIO_LAB 1
 #define MDMA_NETWORK 1
 #define MDMA_RADIO 1
 enum { BTN_OCT_DOWN,BTN_OCT_UP,BTN_ENV,PAGE_ADVANCED,ADV_WIFI,ADV_RADIO };
@@ -24,10 +25,12 @@ uint32_t mdma_ble_overflows(void){return 0;}
 int mdma_ble_connected(void){return ble;}
 static int powered;
 int mdma_radio_power_ready(void){return powered;}
+#ifndef MDMA_NATIVE_HUB_FIXTURE
 int hub_active(void){return web;}
 unsigned hub_revision(void){return web;}
 int hub_open(uint32_t ip){assert(ip==0xc0000201u);web=1;return 0;}
 void hub_close(void){web=0;}
+#endif
 static uint32_t now=10;
 static uint32_t plat_ms(void){return now;}
 static uint32_t plat_lock(void){return 0;}
@@ -118,6 +121,142 @@ static void test_stereo_stream(void)
     }
     hub_audio(0,0);
 }
+static void test_native_radio_owner(void)
+{
+    static Frame source[FRAMES];
+    uint8_t block[8192];
+    int32_t out[2]={0};
+    assert(!listening && !web);
+    web=1;assert(!native_radio_begin());web=0;
+    listen_set(1);assert(!native_radio_begin());listen_set(0);
+    hub_audio(block,0);
+    uint32_t epoch=native_radio_begin();
+    assert(epoch && listening==3 && !primed && !native_radio_begin());
+    assert(!native_radio_capture_ready(epoch)&&!native_radio_capture_ready(0));
+    /* Wrap both absolute counters and physical ring slots. */
+    read_at=write_at=UINT32_MAX-3000;native_read_base=read_at;native_write_base=write_at;
+    for(unsigned i=0;i<FRAMES;i++)source[i]=(Frame){(int16_t)(i*13u),(int16_t)(i*19u)};
+    for(unsigned i=0;i<FRAMES/2048;++i){
+        memcpy(block,source+2048*i,sizeof block);
+        assert(native_radio_write(epoch,block,sizeof block)==1);
+    }
+    assert(write_at-read_at==FRAMES&&!native_radio_capture_ready(epoch));
+    assert(native_radio_write(epoch,block,sizeof block)==0);
+    assert(native_radio_write(epoch+1,block,4)==-1);
+    assert(native_radio_write(epoch,block,3)==-1);
+    hub_audio(block,8192);hub_audio(0,0);
+    receive_audio(NULL,1,1,block,512,0);
+    assert(listening==3 && write_at-read_at==FRAMES);
+    for(unsigned i=0;i<FRAMES;i++){
+        out[0]=out[1]=0;
+        mdma_network_mix(out,1,4096);
+        assert(out[0]==source[i].l && out[1]==source[i].r);
+        assert(native_radio_capture_ready(epoch)==(i+1<FRAMES));
+        assert(!native_radio_capture_ready(epoch+1));
+    }
+    assert(primed && read_at==write_at&&!native_radio_capture_ready(epoch));
+    out[0]=123;out[1]=-123;mdma_network_mix(out,1,4096);
+    assert(!primed && out[0]==123 && out[1]==-123);
+    /* Rebuffer from fresh data, and stop during capture. */
+    memset(block,0x11,sizeof block);
+    assert(native_radio_write(epoch,block,sizeof block)==1);
+    out[0]=out[1]=0;mdma_network_mix(out,1,4096);
+    assert(!primed&&!out[0]&&!out[1]);
+    assert(native_radio_write(epoch,block,sizeof block)==1);
+    mdma_network_mix(out,1,4096);
+    assert(primed&&out[0]==0x1111&&out[1]==0x1111&&native_radio_capture_ready(epoch));
+    assert(creative_action(CREATIVE_CAPTURE));assert(capture_pending);
+    assert(native_radio_stop(epoch));assert(!listening&&!capture_pending&&read_at==write_at&&!native_radio_capture_ready(epoch));
+    NativePcmReport report;
+    assert(native_radio_report(epoch,&report)&&!report.active&&!report.finished&&report.primes==2&&report.underruns==1);
+    assert(report.accepted==FRAMES+4096&&report.played==FRAMES+1&&report.discarded==4095);
+    uint32_t next=native_radio_begin();assert(next&&next!=epoch);
+    assert(native_radio_write(epoch,block,4)==-1 && !native_radio_stop(epoch));
+    assert(native_radio_write(next,block,4)==1);
+    assert(native_radio_stop(next));
+    /* A sub-prime finite authenticated tail is audible only after exact
+     * owner completion, and stale/non-final tails cannot bypass priming. */
+    uint32_t tail=native_radio_begin();assert(tail&&tail!=next);
+    assert(native_radio_write(tail,block,400)==1);
+    out[0]=out[1]=0;mdma_network_mix(out,1,4096);assert(!primed&&!out[0]&&read_at+100==write_at);
+    assert(!native_radio_finish(next)&&native_radio_finish(tail)&&native_radio_finish(tail));
+    assert(!native_radio_capture_ready(tail));
+    assert(native_radio_write(tail,block,4)==-1);
+    for(unsigned i=0;i<100;i++){out[0]=out[1]=0;mdma_network_mix(out,1,4096);assert(out[0]==0x1111&&out[1]==0x1111&&!native_radio_capture_ready(tail));}
+    assert(read_at==write_at&&native_radio_stop(tail));
+    assert(native_radio_report(tail,&report)&&report.finished&&report.primes==1&&!report.underruns&&report.accepted==100&&report.played==100&&!report.discarded);
+    assert(!native_radio_report(epoch,&report));
+    assert(!listening && read_at==write_at && !primed);
+}
+
+/* End-to-end host proof: consume the lab's decoded/resampled fixture through
+ * the actual shared network mixer, not a second simulated PCM reader. */
+static void test_native_radio_fixture(const char *path)
+{
+    FILE *in=fopen(path,"rb"),*ref=fopen(path,"rb");
+    assert(in && ref);
+    Frame block[2048],expected[256];int32_t out[512];
+    uint32_t epoch=native_radio_begin();assert(epoch);
+    unsigned total=0;int eof=0;
+    while(!eof || write_at!=read_at){
+        while(!eof && write_at-read_at<=FRAMES-2048u){
+            size_t n=fread(block,sizeof(Frame),2048,in);
+            if(n)assert(native_radio_write(epoch,(const uint8_t *)block,(uint32_t)n*4u)==1);
+            if(n<2048){assert(!ferror(in));eof=1;}
+        }
+        uint32_t fill=write_at-read_at;
+        if(!fill)break;
+        assert(primed || fill>=2*START_FRAMES);
+        unsigned n=fill>256?256:fill;
+        assert(fread(expected,sizeof(Frame),n,ref)==n);
+        memset(out,0,sizeof out);mdma_network_mix(out,n,4096);
+        for(unsigned i=0;i<n;++i){
+            assert(out[2*i]==expected[i].l && out[2*i+1]==expected[i].r);
+        }
+        total+=n;
+    }
+    assert(total>=2*START_FRAMES && fgetc(ref)==EOF && !ferror(ref));
+    assert(native_radio_stop(epoch));
+    fclose(ref);fclose(in);
+    printf("Native lab PCM through real mixer: %u exact stereo frames\n",total);
+}
+
+/* Standalone TCP pipeline fixture links this existing real mixer harness
+ * as a separate translation unit. No new firmware allocation or symbols. */
+#ifdef MDMA_NATIVE_TCP_FIXTURE
+uint32_t test_pcm_begin(void){return native_radio_begin();}
+unsigned test_pcm_fill(void){return write_at-read_at;}
+unsigned test_pcm_capacity(void){return FRAMES;}
+int test_pcm_write(void *ctx,uint32_t epoch,const uint8_t *data,uint32_t n)
+{(void)ctx;return native_radio_write(epoch,data,n);}
+int test_pcm_stop(uint32_t epoch){return native_radio_stop(epoch);}
+int test_pcm_finish(uint32_t epoch){return native_radio_finish(epoch);}
+int test_pcm_report(uint32_t epoch,NativePcmReport *out){return native_radio_report(epoch,out);}
+void test_pcm_mix(int32_t *out,unsigned n){mdma_network_mix(out,n,4096);}
+int test_pcm_capture(void){return creative_action(CREATIVE_CAPTURE);}
+int test_pcm_capture_pending(void){return capture_pending;}
+unsigned test_pcm_chop_frames(void){return CLIP_LEN;}
+unsigned test_pcm_clip_revision(void){return creative_wave_revision();}
+int test_pcm_chop_snapshot(int16_t *out,unsigned n)
+{
+    if(!out||n!=CLIP_LEN||!creative_ready()||bar.frames)return 0;
+    memcpy(out,clip_pcm,n*sizeof *out);return 1;
+}
+int test_pcm_clip_live(void){return creative_action(CREATIVE_LIVE);}
+int test_pcm_clip_clear(void){return creative_action(CREATIVE_CLEAR);}
+int test_pcm_bar_begin(unsigned bpm,int wait){return creative_capture_bar(bpm,wait);}
+int test_pcm_bar_waiting(void){return creative_bar_waiting();}
+unsigned test_pcm_capture_progress(void){return capture_progress;}
+void test_pcm_downbeat(unsigned offset){creative_step(offset,0,0,0,0,0);}
+void test_pcm_clock_stop(void){creative_transport(0);}
+int test_pcm_clock_stopped(void){return creative_clock_stopped();}
+int test_pcm_bar_snapshot(uint8_t *out,unsigned count,unsigned frames,unsigned period)
+{
+    if(!out||!creative_ready()||bar.count!=count||bar.frames!=frames||bar.period!=period)return 0;
+    memcpy(out,clip_bar_pcm,count);return 1;
+}
+#endif
+
 static void scan_result_boundaries(void)
 {
     scan_fixture=1;
@@ -145,8 +284,9 @@ static void scan_result_boundaries(void)
     memset(&net,0,sizeof net);
 }
 
-int main(void)
+int main(int argc,char **argv)
 {
+    assert(argc==1 || argc==2);
     scan_result_boundaries();
     network_enter();
     safe_boot=1;accept();assert(!starts);
@@ -279,17 +419,17 @@ int main(void)
      * a long HTTP stream at the FM-1 256-frame quantum. */
     read_at=write_at=UINT32_MAX-1000;
     for(unsigned k=0;k<sizeof block;k+=sizeof packet)memcpy(block+k,packet,sizeof packet);
-    /* Six contiguous HTTP blocks survive a burst even across counter wrap.
-     * A seventh must leave every unread sample intact. */
-    for(unsigned k=0;k<7;k++){
+    /* Fill the configured ring across counter wrap. One extra HTTP block
+     * must leave every unread sample intact. */
+    for(unsigned k=0;k<FRAMES/2048+1;k++){
         for(unsigned i=0;i<sizeof block;i+=4)block[i]=k;
         hub_audio(block,sizeof block);
     }
-    assert(write_at-read_at==6*2048);
-    for(unsigned i=0;i<6*2048;i++){
+    assert(write_at-read_at==FRAMES);
+    for(unsigned i=0;i<FRAMES;i++){
         int32_t out[2]={0};
         mdma_network_mix(out,1,4096);
-        if(i<6*2048-64)assert(primed);
+        if(i<FRAMES-64)assert(primed);
         if(i%2048==1024)assert(out[0]==32512+(int)(i/2048) && out[1]==-32768);
     }
     hub_audio(0,0);
@@ -310,6 +450,8 @@ int main(void)
     assert(played>14500);
     hub_audio(0,0);assert(!primed && !listening && write_at==read_at);
     test_stereo_stream();
+    test_native_radio_owner();
+    if(argc==2)test_native_radio_fixture(argv[1]);
     network_enter();network_turn(5);accept();assert(net.screen==NET_ACTION);
     network_turn(2);accept();assert(net.screen==NET_FORGET);
     assert(back() && saved && net.screen==NET_ACTION);

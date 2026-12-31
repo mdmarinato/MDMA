@@ -45,15 +45,31 @@ static void lead_cutoff_turn(int32_t detents)
     lead_cutoff_position = position;
 }
 
+#if (MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB) && (defined(MDMA_TARGET) || defined(MDMA_BLE_CLOCK_HOST_TEST))
+#include "mdma_ble_clock.h"
+static BleClockLeader ble_clock_state;
+static volatile uint8_t ble_clock_peer;
+#endif
 #include "mdma_groove.c"
 
-#ifdef MDMA_PANEL_LCD
+#if defined(MDMA_PANEL_LCD) || defined(MDMA_BLE_CLOCK_HOST_TEST)
 static volatile uint32_t mdma_audio_frame;
 #endif
 static void app_audio(int32_t *out, uint32_t n)
 {
-#ifdef MDMA_PANEL_LCD
+#if defined(MDMA_PANEL_LCD) || defined(MDMA_BLE_CLOCK_HOST_TEST)
     mdma_audio_frame+=n;
+#endif
+#if (MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB) && (defined(MDMA_TARGET) || defined(MDMA_BLE_CLOCK_HOST_TEST))
+    const unsigned clock_bpm=playing_city==active_city?(groove_command&255u):groove_edits[playing_city].bpm;
+    ble_clock_begin(&ble_clock_state,ble_clock_leader && !qa_source,ble_clock_peer,
+             groove_enabled
+#if MDMA_NETWORK
+             || sample_pattern.solo
+#endif
+             ,clock_bpm,mdma_audio_frame-n,fm1_ms);
+#endif
+#ifdef MDMA_PANEL_LCD
 #if MDMA_NETWORK
     creative_transport(qa_source?qa_running:(groove_enabled || sample_pattern.solo));
 #endif
@@ -80,6 +96,9 @@ static void app_audio(int32_t *out, uint32_t n)
     lead_hand_brightness = (lead_cutoff_position - LEAD_CUTOFF_DEFAULT) * 1024;
 #endif
     groove_audio(out, n, voice.gate);
+#if (MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB) && (defined(MDMA_TARGET) || defined(MDMA_BLE_CLOCK_HOST_TEST))
+    if(ble_clock_state.active)ble_clock_advance(&ble_clock_state,n);
+#endif
 }
 
 /* ---- notes (main loop) */
@@ -216,6 +235,9 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
         }
     }
     if (!qa_source || src != qa_source || qa_save_pending) return;
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
+    if(st==0xFAu || st==0xFBu || st==0xFCu)qa_measured_bpm=0;
+#endif
     if(st==0xFAu || st==0xFBu)clock_previous_gap=0;
     if(st==0xFAu)clock_gap_max=clock_jitter_max=clock_gaps=0;
     if (st == 0xFAu) {
@@ -236,6 +258,12 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
         qa_running = 0;
         groove_enabled = 0;
     } else if (st == 0xF8u) {
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
+        if(!qa_running)return;
+        qa_measure_pulse();
+        qa_last_clock=fm1_ms;
+        qa_clock_seen=true;
+#else
         if(qa_running && qa_clock_seen && qa_beat_count)clock_measure(fm1_ms-qa_last_clock);
         qa_last_clock = fm1_ms;
         qa_clock_seen = true;
@@ -245,6 +273,7 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
             qa_beat_count = 0;
         }
         if (!qa_beat_count++) qa_beat_clock = fm1_ms;
+#endif
         if (qa_running && qa_clock_count++ % 6u == 0) ++qa_ticks;
     }
 }
@@ -271,14 +300,155 @@ static void midi_usb_session_lost(void)
     }
 }
 
+#if MDMA_BLE_INTEROP_LAB
+/* The BLE receiver has released its tracked notes before this boundary.
+ * Also clear any BLE-owned voices and clock, never USB/TRS/manual ownership. */
+static void midi_ble_session_lost(void)
+{
+    key_release_midi_channels(33,16);
+    if(voice.source>=33 && voice.source<=48)voice.gate=false;
+    monitor_message(3,0xff,0,0,fm1_ms);
+    if(qa_source==3){
+        if(qa_running)qa_running=groove_enabled=0;
+        qa_clock_seen=false;
+        qa_beat_count=0;
+    }
+}
+
+/* Only explicit local-output sites call this. Incoming MIDI is never echoed. */
+static void local_midi_send(uint8_t st,uint8_t d1,uint8_t d2)
+{
+    midi_send(st,d1,d2);
+    mdma_ble_note(st,d1,d2);
+}
+#else
+#define local_midi_send midi_send
+#endif
+
+#if MDMA_BLE_INTEROP_LAB && defined(MDMA_TARGET)
+/* Foreground only. ISR produces sample-timed transport events; the existing
+ * idle callback also services this handoff during LCD DMA. */
+static void ble_clock_service(void)
+{
+    static uint32_t seen_epoch,last_sent;
+    static uint8_t sent_running;
+    const uint32_t epoch=mdma_ble_tx_epoch();
+    const unsigned ready=mdma_ble_tx_ready();
+    if(epoch!=seen_epoch || ready!=ble_clock_peer){
+        uint32_t lock=irq_save();
+        ble_clock_reset(&ble_clock_state);
+        ble_clock_peer=ready;
+        irq_restore(lock);
+        seen_epoch=epoch;
+        sent_running=0;
+    }
+    if(!ready)return;
+    if(!ble_clock_leader){
+        /* Leaving the role never sends a Start that was still queued. Stop
+         * an already announced peer even if the next render is delayed. */
+        if(sent_running || ble_clock_state.read!=ble_clock_state.write || ble_clock_state.fault){
+            uint32_t lock=irq_save();
+            ble_clock_reset(&ble_clock_state);
+            irq_restore(lock);
+            if(sent_running && !mdma_ble_realtime(0xfc,fm1_ms))mdma_ble_clock_abort();
+            sent_running=0;
+            seen_epoch=mdma_ble_tx_epoch();
+        }
+        return;
+    }
+    if(ble_clock_state.fault || (sent_running && ble_clock_silent(fm1_ms,last_sent))){
+        uint32_t lock=irq_save();
+        ble_clock_reset(&ble_clock_state);
+        irq_restore(lock);
+        mdma_ble_clock_abort();
+        sent_running=0;
+        seen_epoch=mdma_ble_tx_epoch();
+        return;
+    }
+    BleClockEvent event;
+    while(ble_clock_pop(&ble_clock_state,&event)){
+        if(ble_clock_stale(fm1_ms,event.ms) || !mdma_ble_realtime(event.status,event.ms)){
+            uint32_t lock=irq_save();
+            ble_clock_reset(&ble_clock_state);
+            irq_restore(lock);
+            mdma_ble_clock_abort();
+            sent_running=0;
+            seen_epoch=mdma_ble_tx_epoch();
+            break;
+        }
+        if(event.status==0xfa)sent_running=1;
+        else if(event.status==0xfc)sent_running=0;
+        last_sent=fm1_ms;
+    }
+}
+
+#endif
+
+#if MDMA_USB_LEAD_LAB && defined(MDMA_TARGET)
+#include "mdma_usb_clock.h"
+static void usb_clock_volume(unsigned layer,uint8_t level)
+{
+    const uint32_t lock=irq_save();
+    if(layer<6 && level<128 && mo_w-mo_r<MQ/2)midi_send(0xb0u|layer,7,level);
+    irq_restore(lock);
+}
+static void usb_clock_send(uint8_t status){midi_send(status,0,0);}
+static void panel_feedback(const char *message);
+static void usb_clock_service(int lost)
+{
+    static UsbClockTx tx;
+    static uint32_t pending_end;
+    static int pending;
+    if(!ble_clock_leader && !ble_clock_peer && !tx.running)return;
+    const uint32_t lock=irq_save();
+    const int ready=!lost && usb.config && !usb.suspended && !usb_midi_session.ended;
+    const unsigned space=MQ-(mo_w-mo_r);
+    const uint32_t before=mo_w;
+    /* mo_r advances when the endpoint takes a packet from the ring.
+     * Do not queue another due pulse behind one still in software. */
+    if(pending && (int32_t)(mo_r-pending_end)>=0)pending=0;
+    if(pending && ble_clock_state.read!=ble_clock_state.write){
+        const BleClockEvent *event=&ble_clock_state.events[ble_clock_state.read&(BLE_CLOCK_QUEUE-1)];
+        if(event->status==0xf8 && (int32_t)(fm1_ms-event->ms)>=0)ble_clock_state.fault=1;
+    }
+    const unsigned result=usb_clock_handoff(&tx,&ble_clock_state,
+        ble_clock_leader && !qa_source,ready,fm1_ms,space,usb_clock_send);
+    if(!tx.running)pending=0;
+    else if(mo_w!=before){pending_end=mo_w;pending=1;}
+    const int fault=ble_clock_leader && result!=USB_CLOCK_OK;
+    if(fault)ble_clock_leader=0;
+    ble_clock_peer=ble_clock_leader && ready;
+    irq_restore(lock);
+    if(result==USB_CLOCK_STOP_UNCONFIRMED)panel_feedback("CHECK PEER STOP");
+    else if(fault)panel_feedback("USB LEAD DISARMED");
+}
+#endif
+
 static void midi_in(void)
 {
+#if MDMA_USB_LEAD_LAB && defined(MDMA_TARGET)
+    usb_clock_service(0);
+#elif MDMA_BLE_INTEROP_LAB && defined(MDMA_TARGET)
+    ble_clock_service();
+#endif
     uint8_t st, d1, d2;
     int src;
     while ((src = midi_get(&st, &d1, &d2)) != 0 ||
            (src = mdma_ble_get(&st, &d1, &d2)) != 0) { /* USB, TRS, BLE */
+#if MDMA_BLE_INTEROP_LAB
+        if(src==MDMA_BLE_SESSION_END){
+            midi_ble_session_lost();
+#ifdef MDMA_PANEL_LCD
+            panel_show();
+#endif
+            continue;
+        }
+#endif
 #ifdef MDMA_PANEL_LCD
         if(src==USB_MIDI_SESSION_END){
+#if MDMA_USB_LEAD_LAB && defined(MDMA_TARGET)
+            usb_clock_service(1);
+#endif
             midi_usb_session_lost();
             panel_show();
             continue;
@@ -303,11 +473,32 @@ static void midi_in(void)
         if (st == 0xFAu) { clk_run = 1; clk_n = 0; continue; }   /* START: the next clock is beat 1 */
         if (st == 0xFBu) { clk_run = 1; continue; }              /* CONTINUE */
         if (st == 0xFCu) { clk_run = 0; continue; }              /* STOP */
+#if MDMA_BLE_INTEROP_LAB
+        /* A BLE-owned release must survive a channel-filter change while
+         * the note was held. No new attacks or control edits bypass it. */
+        const bool ble_release=src==3 && (ty==0x80u || (ty==0x90u && !d2) ||
+                                          (ty==0xB0u && d1==123));
+        if (!ble_release && set.ch && (st & 15u) != set.ch - 1u) continue;
+#elif MDMA_USB_LEAD_LAB
+        const bool usb_release=src==1 && (ty==0x80u || (ty==0x90u && !d2) || (ty==0xB0u && d1==123));
+        if(!usb_release && set.ch && (st&15u)!=set.ch-1u)continue;
+#else
         if (set.ch && (st & 15u) != set.ch - 1u) continue;      /* not our channel */
+#endif
         const unsigned source = 1u + ((unsigned)src - 1u) * 16u + (st & 15u);
         #ifdef MDMA_PANEL_LCD
+#if MDMA_BLE_INTEROP_LAB
+        if(ty==0xB0u && d1==123 && ((st&15u)<6 || src==3)){
+            key_release_midi_channel(source);
+            if(src==3 && voice.source==source)voice.gate=false;
+#elif MDMA_USB_LEAD_LAB
+        if(ty==0xB0u && d1==123 && ((st&15u)<6 || src==1)){
+            key_release_midi_channel(source);
+            if(src==1 && voice.source==source)voice.gate=false;
+#else
         if(ty==0xB0u && d1==123 && (st&15u)<6){
             key_release_midi_channel(source);
+#endif
             continue;
         }
         #if MDMA_NETWORK
@@ -512,10 +703,10 @@ static void app_main(void)
             uint32_t event=melody_midi_event[lane];
             bool enabled=lane==4 || ((groove_enabled & (1u<<ch))!=0 && !mix_break);
             if(seen_event[lane]!=event || (!enabled && sent_note[lane])){
-                if(sent_note[lane])midi_send(0x80u|sent_channel[lane],sent_note[lane],0);
+                if(sent_note[lane])local_midi_send(0x80u|sent_channel[lane],sent_note[lane],0);
                 sent_channel[lane]=ch;
                 sent_note[lane]=enabled?(event&127u):0;
-                if(sent_note[lane])midi_send(0x90u|ch,sent_note[lane],100);
+                if(sent_note[lane])local_midi_send(0x90u|ch,sent_note[lane],100);
                 seen_event[lane]=event;
             }
         }
@@ -589,32 +780,32 @@ static void app_main(void)
                     const unsigned layer=page==PAGE_SEQ?seq_layer:selected_layer;
                     panel_play_key(k,layer,degree,note);
                     held[k]=(uint8_t)note;
-                    midi_send(0x90u|out_ch,note,vel);
+                    local_midi_send(0x90u|out_ch,note,vel);
                     continue;
                 }
 #endif
                 held[k] = (uint8_t)note;
                 play(held[k], vel);
-                midi_send(0x90u | out_ch, held[k], vel);
+                local_midi_send(0x90u | out_ch, held[k], vel);
             }
             if ((up >> k & 1u) && held[k]) {
 #ifdef MDMA_PANEL_LCD
                 key_release(k);
 #endif
-                stop(held[k]); midi_send(0x80u | out_ch, held[k], 0); held[k]=0; }
+                stop(held[k]); local_midi_send(0x80u | out_ch, held[k], 0); held[k]=0; }
         }
 #if BOARD_SMK37
         while ((e = smk_extkey_take()) >= 0) {  /* the keys left and right of the FM-1's 27: key << 8 | velocity */
             uint32_t key = (uint32_t)e >> 8, vel = (uint32_t)e & 0x7Fu;
             if (key >= FM1_NKEY) continue;
-            if (vel) { ext_note[key] = (uint8_t)(base + key - SMK_KEY_F3); play(ext_note[key], vel); midi_send(0x90u | out_ch, ext_note[key], vel); }
-            else if (ext_note[key]) { stop(ext_note[key]); midi_send(0x80u | out_ch, ext_note[key], 0); ext_note[key] = 0; }
+            if (vel) { ext_note[key] = (uint8_t)(base + key - SMK_KEY_F3); play(ext_note[key], vel); local_midi_send(0x90u | out_ch, ext_note[key], vel); }
+            else if (ext_note[key]) { stop(ext_note[key]); local_midi_send(0x80u | out_ch, ext_note[key], 0); ext_note[key] = 0; }
         }
         while ((e = smk_pad_take()) >= 0) {     /* a pad: hardware pad << 8 | velocity (0 = let go) */
             uint32_t pad = ((uint32_t)e >> 8) & 15u, vel = (uint32_t)e & 0x7Fu;
             uint32_t w = pad < 8u ? pad + 8u : pad - 8u;   /* bottom row = white keys 1-8, top row 9-16 */
-            if (vel) { pad_note[pad] = (uint8_t)(base + WHITE[w]); play(pad_note[pad], vel); midi_send(0x90u | out_ch, pad_note[pad], vel); }
-            else if (pad_note[pad]) { stop(pad_note[pad]); midi_send(0x80u | out_ch, pad_note[pad], 0); pad_note[pad] = 0; }
+            if (vel) { pad_note[pad] = (uint8_t)(base + WHITE[w]); play(pad_note[pad], vel); local_midi_send(0x90u | out_ch, pad_note[pad], vel); }
+            else if (pad_note[pad]) { stop(pad_note[pad]); local_midi_send(0x80u | out_ch, pad_note[pad], 0); pad_note[pad] = 0; }
         }
         {
             int32_t bd = smk_pw_bend(&wheel, fm1_in.wheel[0], fm1_ms);   /* 1/4096 semitone */

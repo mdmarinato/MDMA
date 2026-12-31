@@ -16,7 +16,24 @@ typedef struct {
     int8_t note[16];
     uint16_t accent, slide;
 } GroovePattern;
+#ifdef MDMA_PACKED_GROOVE_LAB
+#include "mdma_groove_packed.h"
+#ifndef MDMA_TARGET
+/* Host tests retain reference lookup for exact comparison only. */
 #include "mdma_groove_patterns.h"
+#endif
+typedef struct {const uint16_t *hit; const int8_t *note; uint16_t accent,slide;} GrooveView;
+static inline GrooveView groove_lookup_view(unsigned bank,unsigned scene,unsigned var)
+{
+    uint16_t id=groove_packed_patterns[bank][scene][var];
+    const GrooveBassRow *b=groove_packed_bass(id);
+    return (GrooveView){groove_packed_hits(id),b->note,b->accent,b->slide};
+}
+#define GROOVE_REF(name,bank,scene,var) GrooveView name##_view=groove_lookup_view(bank,scene,var); const GrooveView *name=&name##_view
+#else
+#include "mdma_groove_patterns.h"
+#define GROOVE_REF(name,bank,scene,var) const GroovePattern *name=&groove_patterns[bank][scene][var]
+#endif
 enum { DAC_HZ=44100, MIX_DIV=4, MIX_HZ=DAC_HZ/MIX_DIV, TICKS_PER_FRAME=544 };
 
 
@@ -425,6 +442,10 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                     }
                     ++city_switch_serial;
                 }
+#if (MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB) && (defined(MDMA_TARGET) || defined(MDMA_BLE_CLOCK_HOST_TEST))
+                if(!external && (groove_enabled || solo_sample))
+                    ble_clock_bar(&ble_clock_state,i,playing_city==active_city?(cfg&255u):groove_edits[playing_city].bpm);
+#endif
                 pattern_city = playing_city;
                 if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
                 static SceneFlow flow;
@@ -467,8 +488,8 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
             voice_edits(pattern_city);
             const unsigned drum_variation = patterns & 7u;
             const unsigned bass_variation = (patterns >> 3) & 7u;
-            const GroovePattern *drums = &groove_patterns[city_pattern_bank(pattern_origin(origins, 0))][current_scene][drum_variation];
-            const GroovePattern *bass = &groove_patterns[city_pattern_bank(pattern_origin(origins, 1))][0][bass_variation];
+            GROOVE_REF(drums,city_pattern_bank(pattern_origin(origins,0)),current_scene,drum_variation);
+            GROOVE_REF(bass,city_pattern_bank(pattern_origin(origins,1)),0,bass_variation);
 #ifdef MDMA_PANEL_LCD
             if(vocal_beat_on && vocal_mode==VOCAL_BEAT && (enabled || (external && running)
 #if defined(MDMA_TARGET) && MDMA_NETWORK
@@ -641,7 +662,7 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
         }
         if((enabled&1u) && !external && groove_remaining==706 && groove_step!=0){
             const unsigned slot=current_scene+4u*(patterns&7u);
-            const GroovePattern *pat=&groove_patterns[voice_bank[0]][current_scene][patterns&7u];
+            GROOVE_REF(pat,voice_bank[0],current_scene,patterns&7u);
             for(unsigned lane=0;lane<6;++lane){
                 int idx=shape_index(step_key(pattern_city,slot,lane,groove_step));
                 if(idx<0 || step_shapes[idx].value[1]>=-1)continue;

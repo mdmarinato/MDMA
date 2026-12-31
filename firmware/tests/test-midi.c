@@ -1,5 +1,9 @@
 #include <assert.h>
 #define DINGHY_HOST 1
+#if MDMA_BLE_INTEROP_LAB
+#define MDMA_BLE_CLOCK_HOST_TEST 1
+#define RING_PUBLISH() __asm__ volatile("" ::: "memory")
+#endif
 #define APP_VER "test"
 #define main original_dinghy_main
 #include "dinghy.c"
@@ -95,6 +99,130 @@ static void usb_continue_phase(void)
     puts("USB Continue: all six pulse phases match Stop/Continue; rival ports and repeated loss isolated");
 }
 
+#if MDMA_BLE_INTEROP_LAB
+static void follower_estimate(void)
+{
+    const unsigned rates[]={120,60,240,40};
+    for(unsigned src=1;src<=3;++src)for(unsigned k=0;k<4;++k){
+        qa_source=src;
+        fm1_ms=UINT32_MAX-120;
+        const uint32_t start=fm1_ms;
+        qa_midi(src,0xfa,0,0);
+        assert(!qa_tempo());
+        for(unsigned i=0;i<=24;++i){
+            fm1_ms=start+(2500u*i+rates[k]/2)/rates[k];
+            qa_midi(src,0xf8,0,0);
+            if(i<24)assert(!qa_tempo());
+        }
+        assert(qa_tempo()==rates[k] && qa_ticks==5);
+        fm1_ms+=71;
+        assert(!qa_tempo());
+        qa_midi(src,0xfc,0,0);qa_midi(src,0xfb,0,0);
+        assert(!qa_tempo() && qa_ticks==5);
+        for(unsigned i=0;i<=24;++i){fm1_ms+=20;qa_midi(src,0xf8,0,0);}
+        assert(qa_tempo()==125);
+        fm1_ms+=40;qa_midi(src,0xf8,0,0);
+        assert(!qa_tempo() && qa_clock_count==51 && qa_ticks==9);
+        for(unsigned i=1;i<=24;++i){
+            fm1_ms+=20;qa_midi(src,0xf8,0,0);
+            assert(qa_tempo()==(i==24?125:0));
+        }
+        qa_midi(src,0xf8,0,0); /* same-ms batch */
+        assert(!qa_tempo() && qa_clock_count==76);
+        qa_midi(src,0xfc,0,0);
+    }
+    puts("MIDI follower: clean 24 intervals, wrap, loss, batching and resume passed");
+}
+
+/* Exercise actual native app_audio + groove_audio bar hook, not simulated UI time. */
+static void ble_leader_render(void)
+{
+    int32_t out[512]={0};
+    BleClockEvent event;
+    qa_source=0;ble_clock_leader=1;ble_clock_peer=1;
+    groove_enabled=0;
+    groove_command=(groove_command&~255u)|120;
+    groove_edits[active_city].bpm=120;
+    app_audio(out,256);
+    assert(ble_clock_state.armed);
+    groove_enabled=GROOVE_DRUMS;
+    uint32_t origin=mdma_audio_frame;
+    app_audio(out,256);
+    assert(ble_clock_pop(&ble_clock_state,&event) && event.status==0xfa && event.frame==origin);
+    assert(ble_clock_pop(&ble_clock_state,&event) && event.status==0xf8 && event.frame==origin);
+    unsigned count=0;
+    for(unsigned block=0;block<180;++block){
+        memset(out,0,sizeof out);
+        app_audio(out,256);
+        while(ble_clock_pop(&ble_clock_state,&event)){
+            assert(event.status==0xf8);
+            const uint32_t expected=origin+(uint32_t)(((uint64_t)++count*BLE_CLOCK_PERIOD+2879)/2880);
+            assert(event.frame==expected);
+        }
+    }
+    assert(count==((uint64_t)(mdma_audio_frame-origin)*2880/BLE_CLOCK_PERIOD));
+    groove_enabled=0;
+    app_audio(out,256);
+    assert(ble_clock_pop(&ble_clock_state,&event) && event.status==0xfc);
+    assert(!ble_clock_pop(&ble_clock_state,&event));
+    ble_clock_leader=0;ble_clock_peer=0;
+    puts("Native groove render drives actual BLE leader downbeat and 24PPQN, stop at next audio block");
+}
+
+static void ble_clock_session(void)
+{
+    unsigned expected[12];
+    for(unsigned phase=0;phase<6;++phase){
+        for(unsigned loss=0;loss<2;++loss){
+            qa_source=3;
+            qa_midi(1,0xfa,0,0);
+            qa_midi(2,0xfa,0,0);
+            assert(!qa_running);
+            qa_midi(3,0xfa,0,0);
+            assert(qa_running && !qa_ticks && !qa_clock_count);
+            for(unsigned i=0;i<6+phase;++i)qa_midi(3,0xf8,0,0);
+            unsigned step=qa_ticks;
+            if(loss)midi_ble_session_lost();
+            else qa_midi(3,0xfc,0,0);
+            assert(!qa_running && !groove_enabled);
+            qa_midi(3,0xf8,0,0);
+            qa_midi(1,0xfa,0,0);
+            qa_midi(2,0xfb,0,0);
+            assert(!qa_running && qa_ticks==step);
+            qa_midi(3,0xfb,0,0);
+            assert(qa_running && qa_ticks==step);
+            for(unsigned i=0;i<12;++i){
+                qa_midi(1,0xf8,0,0);
+                qa_midi(2,0xfc,0,0);
+                qa_midi(3,0xf8,0,0);
+                assert(qa_running);
+                if(!loss)expected[i]=qa_ticks;
+                else assert(expected[i]==qa_ticks);
+            }
+            qa_midi(3,0xfc,0,0);
+        }
+    }
+    key_press(77,1,48,100);
+    key_press(midi_key_id(2,48),1,48,200);
+    key_press(midi_key_id(18,48),1,48,300);
+    key_press(midi_key_id(34,48),1,48,400);
+    play_from(60,100,48);
+    qa_source=2;
+    qa_midi(2,0xfa,0,0);
+    monitor_message(1,0x91,48,100,fm1_ms);
+    monitor_message(2,0x91,48,100,fm1_ms);
+    monitor_message(3,0x91,48,100,fm1_ms);
+    midi_ble_session_lost();
+    assert(key_used==3 && key_gate[1]==300 && !voice.gate);
+    assert(monitors[0].active==1 && monitors[1].active==1 && !monitors[2].active);
+    assert(qa_running && groove_enabled);
+    key_release_midi_channels(1,32);
+    key_release(77);
+    qa_midi(2,0xfc,0,0);
+    puts("BLE selected clock: Start/Stop/Continue, six phases, rival ports and disconnect ownership passed");
+}
+#endif
+
 int main(void)
 {
     panel_defaults();
@@ -161,5 +289,10 @@ int main(void)
     qa_save_pending=false;
     usb_loss_ownership();
     usb_continue_phase();
+#if MDMA_BLE_INTEROP_LAB
+    follower_estimate();
+    ble_clock_session();
+    ble_leader_render();
+#endif
     puts("MIDI: isolated source, clock/6, BPM, START/STOP/CONTINUE, CC7 passed");
 }

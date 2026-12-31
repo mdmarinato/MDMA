@@ -12,12 +12,21 @@ typedef struct {
 } ScreenSaver;
 static ScreenSaver saver;
 
+#ifdef MDMA_PACKED_SPLASH_LAB
+static void saver_layer(const uint8_t *runs,unsigned count,int x,int y,uint16_t accent)
+#else
 static void saver_layer(const BootRun *runs,unsigned count,int x,int y,uint16_t accent)
+#endif
 {
     const uint16_t ink[]={0,C_BLACK,RGB(250,248,255),RGB(91,0,241),RGB(48,0,142),accent,
                           saver_color?C_BLACK:RGB(248,19,21)};
+#ifdef MDMA_PACKED_SPLASH_LAB
+    BootPacked p={runs,runs+count,0,0,0};BootRun r;
+    while(boot_next(&p,&r)){
+#else
     for(unsigned i=0;i<count;i++){
         BootRun r=runs[i];
+#endif
         if(!(r.y&1))continue;
         int left=(r.left+1)/2;
         int end=(r.left+2+(r.packed&31))/2;
@@ -25,6 +34,11 @@ static void saver_layer(const BootRun *runs,unsigned count,int x,int y,uint16_t 
     }
 }
 
+#ifdef MDMA_PACKED_SPLASH_LAB
+#define SAVER_LAYER(name,x,y,accent) saver_layer(boot_##name##_packed,sizeof boot_##name##_packed,x,y,accent)
+#else
+#define SAVER_LAYER(name,x,y,accent) saver_layer(boot_##name,sizeof boot_##name/sizeof *boot_##name,x,y,accent)
+#endif
 static void saver_photo(const uint8_t *photo,unsigned x,unsigned y)
 {
     for(unsigned row=0;row<BG_SIDE;row++){
@@ -105,10 +119,12 @@ static bool saver_poll(uint32_t now,bool busy)
     if(photo){
         saver_photo(photo,x,y);
         y+=(CUSTOM_H-LOGO_H)/2;
-    }else if(logo)saver_layer(boot_ink,sizeof boot_ink/sizeof *boot_ink,x,y,accent);
+    }else if(logo)SAVER_LAYER(ink,x,y,accent);
     else{x-=16;y-=25;} /* Keep the original TYPE artwork crop and movement. */
-    saver_layer(boot_title,sizeof boot_title/sizeof *boot_title,x,y,accent);
-    saver_layer(boot_band,sizeof boot_band/sizeof *boot_band,x,y,accent);
+    SAVER_LAYER(title,x,y,accent);
+    SAVER_LAYER(band,x,y,accent);
     cv_blit(left,top);
     return true;
 }
+
+#undef SAVER_LAYER

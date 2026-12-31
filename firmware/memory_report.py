@@ -30,6 +30,15 @@ def check_buffers(addresses, sizes, sections):
 
 def melody_flash(sizes, sections):
     """The runtime uses only seven pointers per pattern, never a RAM expansion."""
+    if "melody_packed_patterns" in sections:
+        rows_size=sizes.get("melody_packed_rows",0)
+        index_size=19 * 4 * 8 * 9
+        if ("melody_patterns" in sections or any(k.startswith("melody_row_") for k in sections)
+                or sections.get("melody_packed_rows") != ".text" or not rows_size or rows_size % 16
+                or rows_size//16 > 1024 or sections["melody_packed_patterns"] != ".text"
+                or sizes["melody_packed_patterns"] != index_size):
+            raise ValueError("Expected packed melody index and rows in XIP flash")
+        return {"rows":rows_size//16,"rows_bytes":rows_size,"index_table_bytes":index_size}
     rows = sorted(name for name in sections if name.startswith("melody_row_"))
     if not rows or any(sections[name] != ".text" or sizes[name] != 16 for name in rows):
         raise ValueError("Expected deduplicated 16-byte melody rows in XIP flash")
@@ -37,6 +46,20 @@ def melody_flash(sizes, sections):
     if sections.get("melody_patterns") != ".text" or sizes.get("melody_patterns") != pointers:
         raise ValueError("Expected the compact melody pointer table in XIP flash")
     return {"rows": len(rows), "rows_bytes": 16 * len(rows), "pointer_table_bytes": pointers}
+
+
+def groove_flash(sizes, sections):
+    """Validate opt-in independent drum/bass XIP rows, without a RAM copy."""
+    cols = ("groove_packed_patterns", "groove_packed_drums", "groove_packed_basses")
+    if not any(k in sections for k in cols):
+        return None
+    index, drums, basses = (sizes.get(k, 0) for k in cols)
+    if ("groove_patterns" in sections or any(sections.get(k) != ".text" for k in cols)
+            or index != 19 * 4 * 8 * 2 or not drums or drums % 12 or drums // 12 > 512
+            or not basses or basses % 20 or basses // 20 > 128):
+        raise ValueError("Expected packed groove index and independent rows in XIP flash")
+    return {"drum_rows": drums // 12, "bass_rows": basses // 20,
+            "drum_bytes": drums, "bass_bytes": basses, "index_table_bytes": index}
 
 
 def check_native_symbols(addresses, sizes):
@@ -67,6 +90,7 @@ def measure(compiler, build):
 
     check_buffers(addresses, sizes, sections)
     melody = melody_flash(sizes, sections)
+    groove = groove_flash(sizes, sections)
     check_native_symbols(addresses, sizes)
 
     def span(end, start):
@@ -101,6 +125,7 @@ def measure(compiler, build):
     return {
         "regions": {k: {"bytes": v, "limit": limit} for k, (v, limit) in regions.items()},
         "melody_xip": melody,
+        **({"groove_xip": groove} if groove else {}),
         "selected_symbols": {group: {k: sizes[k] for k in keys} for group, keys in groups.items()},
         "stack_reserved": {s: span(s + "_top", s + "_lo") for s in ("ustack", "sstack")},
     }

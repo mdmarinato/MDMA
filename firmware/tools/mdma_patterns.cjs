@@ -71,6 +71,32 @@ const melody = table('melody_patterns', 'MelodyPattern', get => {
 });
 fs.writeFileSync('firmware/src/mdma_groove_patterns.h', header + drums);
 fs.writeFileSync('firmware/src/mdma_melody_patterns.h', header + melody);
+// Lab-only independent drum/bass row lookup. Preserve every existing
+// hit mask, signed note and articulation; no RAM expansion or new notes.
+const drumRows=new Map(),bassRows=new Map();
+function internRow(map,values) {
+  const key=literal(values);
+  if(!map.has(key))map.set(key,{id:map.size,values});
+  return map.get(key).id;
+}
+const packedGroove=table('groove_packed_patterns','uint16_t',get=>{
+  const drum=get(0),bass=get(1);
+  const drumRow=rows.map(row=>mask(drum[row]));
+  const bassRow=[literal(bass.bass_notes.map((note,i)=>note<0?note:note+bass.bass_octave[i]*12)),
+    mask(bass.bass_accent),mask(bass.bass_slide)];
+  const d=internRow(drumRows,drumRow),b=internRow(bassRows,bassRow);
+  if(d>=512||b>=128)throw new Error('groove row index exceeds 9+7-bit capacity');
+  return String(d|(b<<9));
+});
+fs.writeFileSync('firmware/src/mdma_groove_packed.h',header+
+  'typedef struct { int8_t note[16]; uint16_t accent, slide; } GrooveBassRow;\n'+
+  'static const uint16_t groove_packed_drums['+drumRows.size+'][6]={\n'+
+  [...drumRows.values()].map(r=>literal(r.values)).join(',\n')+'\n};\n'+
+  'static const GrooveBassRow groove_packed_basses['+bassRows.size+']={\n'+
+  [...bassRows.values()].map(r=>literal(r.values)).join(',\n')+'\n};\n'+packedGroove+
+  'static inline const uint16_t *groove_packed_hits(uint16_t id){return groove_packed_drums[id&511u];}\n'+
+  'static inline const GrooveBassRow *groove_packed_bass(uint16_t id){return &groove_packed_basses[id>>9];}\n');
+
 
 // Only these seven lanes are read by the instrument. Store each distinct
 // row once. Reusing the same table traversal preserves city and scene order.
@@ -83,13 +109,42 @@ const compact = table('melody_patterns', 'MelodyPattern', get => {
     const key = type + ':' + literal(row);
     if (!lanes.has(key)) {
       const name = 'melody_row_' + lanes.size;
-      lanes.set(key, {name, code: 'static const ' + type + ' ' + name + '[16]=' + literal(row) + ';'});
+      lanes.set(key, {name, index: lanes.size, row, code: 'static const ' + type + ' ' + name + '[16]=' + literal(row) + ';'});
     }
     return lanes.get(key).name;
   }));
 });
 fs.writeFileSync('firmware/src/mdma_melody_rows.h',
   header + [...lanes.values()].map(r => r.code).join('\n') + '\n' + compact);
+// Lab-only flash reduction. Same exact source rows and traversal; a 10-bit
+// index replaces each 32-bit pointer, packed as nine bytes per pattern.
+if (lanes.size > 1024) throw new Error('too many melody rows for 10-bit index');
+const packed = table('melody_packed_patterns', 'MelodyPacked', get => {
+  const p=get(2), l=get(3), s=get(5);
+  const ids = [p.pluck_notes,p.pluck_density,p.pluck_spacing,l.lead_notes,
+    s.spk_pitch,s.spk_density,s.spk_pan].map((row,i) => {
+      const type = i === 0 || i === 3 ? 'int8_t' : 'uint8_t';
+      const entry = lanes.get(type + ':' + literal(row));
+      if (!entry) throw new Error('packed row differs from reference traversal');
+      return entry.index;
+    });
+  const bytes = Array(9).fill(0);
+  ids.forEach((id,i) => {
+    const bit=i*10, at=bit>>3, shift=bit&7;
+    bytes[at] |= (id << shift)&255;
+    bytes[at+1] |= (id << shift)>>8;
+  });
+  return literal(bytes);
+});
+fs.writeFileSync('firmware/src/mdma_melody_packed.h',header +
+  'typedef uint8_t MelodyPacked[9];\n' +
+  'static const uint8_t melody_packed_rows['+lanes.size+'][16] = {\n' +
+  [...lanes.values()].map(r=>literal(r.row.map(v=>v&255))).join(',\n')+'\n};\n'+packed+
+  'static inline const uint8_t *melody_packed_row(const uint8_t *pattern,unsigned lane) {\n'+
+  '    unsigned bit=lane*10u, at=bit>>3;\n'+
+  '    unsigned id=((pattern[at] | ((unsigned)pattern[at+1]<<8))>>(bit&7u))&1023u;\n'+
+  '    return melody_packed_rows[id];\n}\n');
+
 
 const colours = ['BBE46E','38BFFF','EAC568','FF704F','A69CFF','74D192','E8DF9F','FF80A7',
   'E986EA','DEA368','FFB35C','DBF54B','80A4E7','4ADDCC','CBA3DB','B6CCD9'];

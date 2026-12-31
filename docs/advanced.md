@@ -72,6 +72,8 @@ In Layer Mixer, FX and EQ, SELECT or ALGORITHM steps through all eight strips wi
 
 **Bluetooth roles.** Start with Wi-Fi off. While Bluetooth is off, turn SELECT to choose a role. Use OCT+ to start BLE MIDI input or to scan for [headphones](bluetooth-out.md). Choose a device with SELECT, then press OCT+ to connect. Use ENV to stop and allow teardown to finish before switching. Pairing and sustained playback need physical confirmation.
 
+**BLE MIDI I/O (opt-in development lab).** Build with `DINGHY_DEFS=-DMDMA_BLE_INTEROP_LAB=1`; ordinary builds retain the existing input-only BLE UI and clock selection. Do not distribute a lab image as the stock release. Choose the MIDI role and connect an external BLE-MIDI central, such as a compatible Cardputer running LittleSeed. No browser is needed for this MIDI link. The central must subscribe to the BLE-MIDI characteristic notifications. Local note events already sent by the instrument to MIDI output are also sent to the subscribed central; incoming MIDI is not forwarded back as MIDI Thru. If the outgoing queue overloads, queued notes are dropped and the affected output channels get All Notes Off before normal traffic resumes. The central must clear only its BLE-owned notes when unsubscribing or losing the link. For synchronized playback, select **GLO → CLOCK → BLE FOLLOW** after enabling BLE MIDI I/O. Set LittleSeed to clock leader. The FM-1 follows Start, Stop, Continue and 24 clock pulses per quarter note from BLE only; USB and TRS timing are monitored but do not control playback while BLE is selected. Link loss or input queue overload releases BLE-owned notes and stops the selected clock without resetting its position; clock silence stops playback after 500 ms. Pulses alone never resume playback. Choose Start to reset or Continue to resume. BLE clock selection is for this session only; earlier persisted clock preferences remain compatible. For the reverse direction choose **BLE LEAD** and set LittleSeed as follower. Select the leader role while stopped, with LittleSeed subscribed; if selected while playing, stop all sequencer layers and restart. The next actual native bar downbeat emits Start and the first Clock, then 24 pulses per quarter from the 44.1 kHz render phase. A native stop or leaving the role sends Stop; the internal engine has no phase-preserving pause so this mode does not send Continue. A link or notification loss stops the receiving transport by its source-local disconnect policy; an overfull or stale handoff sends Stop where the link permits, then waits for a fresh local stop/start. Never switch both devices to leader. Clock timestamps are generated from render offsets, not display cadence; physical BLE jitter and receiver audio alignment still need a loopback bench. Radio and MIDI cannot be used together for the initial Bluetooth test. The separate host lab suite (`firmware/tests/ble-interop-lab.sh` with prepared Dinghy and pinned router checkouts) exercises the selectable clock, BLE encoder/decoder and stack; pairing, latency and sustained audio on the two physical instruments remain unverified.
+
 **Bluetooth Classic.** Open Bluetooth, press OCT+ to enable it, then press OCT+ again to start pairing. On your phone, choose **FM1 BT Receiver** within 60 seconds. The native receiver targets SBC stereo at 44.1 or 48 kHz. It mixes at half level with the instrument. OFF disables the receiver and frees the radio for Wi-Fi. READY keeps pairing closed but allows a known phone to reconnect during this session. The paired list records devices seen during this session. Check CONNECTED for the current link. PAIRING opens discovery for up to 60 seconds. CONNECTED requires a secure audio link. CLOSING means the radio is still shutting down. Up to four paired audio sources appear with the last four hexadecimal digits of their Bluetooth address. They are held in RAM. Pair again after power cycling.
 
 **USB Audio.** Set host playback to 16-bit stereo at 44.1 kHz. Raise knob 1 slowly. Recording on the computer uses 16-bit stereo at 44.1 or 48 kHz. The monitor mixes host playback after the recording tap so the host return stays out of its own recording.
@@ -194,3 +196,115 @@ USB audio is class compliant, stereo in and out at 16 bits and 44.1 kHz. Test di
 - **Visualizers** opens Home. HOME cycles available meters, waveforms, spectrum and vectorscope. SELECT changes the source. K1 adjusts the waveform window. K1 and K2 set the spectrum range and K3 sets decay. EDIT offers colors and automatic scaling. A mono signal appears vertical in the vectorscope.
 
 </details>
+
+### BLE musical note interoperability (lab)
+
+Use an explicit channel map when sending LittleSeed sequencer events to the
+FM-1. MDMA follows its native instrument routing, not a General MIDI drum
+kit. Channel numbers in this table are conventional MIDI 1–16.
+
+| MIDI channel | Native destination |
+| --- | --- |
+| 1 | Drum one-shots: note modulo 6 selects KICK, HAT, OPEN, CLAP, PERC, NOISE. Suggested LittleSeed profile: kick 36, clap 39, snare 45 (same clap lane), closed hat 37, open hat 38, shaker 41, percussion 40. |
+| 2 | Bass, held-note stack |
+| 3 | Sparks, one-shot |
+| 4 | Lead, held-note stack |
+| 5 | Atmosphere/pad, held-note stack |
+| 6 | Vocal, one-shot |
+| 7 | Short-sample CHOP if available, otherwise mono note path |
+| 8–16 | Existing single-voice fallback; not extra polyphonic monitor voices |
+
+On held layers the original instrument uses last-note priority, shared with
+the hardware keys and other MIDI ports. Releasing a BLE note restores the
+previous owner if one exists. The fallback voice retains its original
+single-voice behavior. One-shot drums, sparks, vocal and CHOP complete
+naturally; Note Off does not truncate an already triggered sample. The
+existing drum trigger is not a full GM velocity-sensitive kit.
+
+Note Off, note-on with velocity zero and CC123 clear only the matching BLE
+source ownership, including when the MIDI channel selection was changed
+while a note was held. New attacks still respect the channel filter. BLE
+session loss clears exactly its 16 channel owners and no manual, USB or TRS
+keys. Clock selection is independent of note ownership: the BLE follower's
+Stop does not forcibly release manually held remote notes, and BLE leader
+ignores incoming transport as an engine control. Receive traffic is not
+echoed into MIDI output.
+
+The LittleSeed receiver can optionally monitor remote notes in its own
+eight-voice sine monitor (separate from the native sequencer). This is not
+the same voice model as MDMA's native channel routing. Do not infer
+identical timbres or polyphony across devices. In the tested LittleSeed
+follower revision, local sequencer note transmission is separate work;
+the cross-device host trace exercises its actual wire codec for input
+note packets, not a claim that this revision sends native sequencer notes.
+
+For a host cross-device rehearsal:
+
+```sh
+ASAN_OPTIONS=detect_leaks=0 firmware/tests/ble-cross-device.sh \
+  <pinned-router> <LittleSeed-local-checkout> <prepared-Dinghy> \
+  56b447621987cd5f90759a52749f903475cd995e
+```
+
+The command uses the exact committed LittleSeed codec, independent remote
+monitor and Terminal follower engine, the pinned FM-1 BLE codec, and the
+actual MDMA native MIDI dispatch/held-note engine extracted into the host
+panel fixture. Tests cover both directions' wire messages, native drum
+lane mapping, note-off and CC123 through a filter change, competing source
+ownership, selected and unselected clock transport, disconnect/overflow,
+no MIDI echo, remote monitor release and actual LS follower transport.
+The old dispatch failed the channel-filter release regression before the
+correction. This is a host reproduction, not a physical pairing or latency
+measurement.
+
+Canonical stock SHA-256 remains
+`fe5bd26058ab56d20993802d49152d4d7a090124a910f16f6cda59e982649b0d`.
+The BLE-only lab package for the narrow release correction linked as
+`6c662bb8e2321221987462eaf0bbbc70fdd57df606286c5db4afa0e6e23e8009`:
+518224/581564 B application, 96952/98304 B data+BSS, 23856/24576 B RAM
+code/loop, and 298436/344064 B pool. No native-radio flag or hardware flash.
+
+#### Actual reciprocal sequencer rehearsal
+
+The subsequent LittleSeed note-TX revision
+`72f0a957397ed93a32aa3fd16fe55463d2091dfa` adds the explicit leader-only
+`ble tx notes on` workflow (choose leader and TX before connecting;
+if already playing, stop then start to arm). Its factory scene generator,
+native Player, note gate/refcount owner, clock owner and 20-byte BLE
+packetizer can be exercised directly with:
+
+```sh
+ASAN_OPTIONS=detect_leaks=0 firmware/tests/ble-sequencers-cross.sh \
+  <pinned-router> <LittleSeed-local-checkout> <prepared-Dinghy> \
+  72f0a957397ed93a32aa3fd16fe55463d2091dfa
+```
+
+The ASan/UBSan host trace generated LittleSeed's actual study D1 sequence,
+not a hand-built note list. LittleSeed leader → native FM-1 follower
+delivered 48 balanced note-on/off pairs (22 native drum hits), 210 clocks,
+249 packets (FNV trace `2b8821f0`), with 84,992 LittleSeed native PCM
+frames identical to the non-TX control. Both a filter change during an
+actual held-note pause and normal pause/continue/stop clear the remote
+owners without disturbing the FM-1's local/TRS/USB held keys. The FM-1
+audibly sequenced a host-programmed native Bass/Lead pattern and its
+actual local melody export sent 10 balanced return-note pairs to the
+LittleSeed independent monitor. There was no immediate retransmission
+of received packets; FM-1 follower sent no clock/transport upstream.
+
+In the reverse valid role, the native FM-1 leader's render-phase clock
+and programmed melody export delivered 92 clocks and four balanced
+local melody note pairs (95 packets) to LittleSeed's actual Terminal
+follower and independent monitor. LittleSeed follower local note TX
+remained silent. Stop released the native output notes and halted
+follower position until a real start. This intentionally does not make
+both instruments clock leaders at the same time.
+
+**Current AUTO export limitation:** MDMA's existing melody-output event
+publishes explicit programmed steps and positive generated phrase
+notes. Some untouched stock AUTO bass/lead paths audibly play but don't
+publish explicit MIDI note events. The reciprocal trace therefore
+programs real native Bass/Lead steps (notes, ties and rests), rather than
+inventing MIDI notes for unreported AUTO audio. Drums and effects retain
+their original native behaviors. Host wiring and generated note
+ownership are verified; physical RF timing, audio alignment and sustained
+performance still require the two instruments.

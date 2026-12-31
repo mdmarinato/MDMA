@@ -1,15 +1,25 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Foreground-only raw lwIP service. Photos live in RAM only. */
 #include "mdma_background.h"
+#if defined(MDMA_NATIVE_ONLY_LAB) && !defined(MDMA_NATIVE_TCP_LAB)
+#error Native-only lab requires native TCP
+#endif
+#ifndef MDMA_NATIVE_ONLY_LAB
 static uint8_t picture[2][BG_SIZE] __attribute__((section(".pool"),aligned(4)));
 static unsigned picture_active;
 const uint8_t *hub_background(void){return picture_active&1u?picture[0]:0;}
 const uint8_t *hub_saver_background(void){return picture_active&2u?picture[1]:0;}
+#else
+const uint8_t *hub_background(void){return 0;}
+const uint8_t *hub_saver_background(void){return 0;}
+#endif
 #include "lwip/init.h"
 #include "lwip/tcp.h"
 #include "lwip/priv/tcp_priv.h"
 #include "mdma_hub.h"
+#ifndef MDMA_NATIVE_ONLY_LAB
 #include "page.h"
+#endif
 #include <string.h>
 
 extern uint32_t plat_ms(void);
@@ -21,6 +31,13 @@ uint32_t hub_random(void)
     return value;
 }
 
+#ifdef MDMA_NATIVE_ONLY_LAB
+/* Only shared IPv4 netif and monotonic timer are retained. No HTTP
+ * listener, client buffers, browser page, pictures, or browser PIN. */
+static struct netif station;
+static uint32_t tick;
+static unsigned initialized;
+#else
 enum { HEADER_MAX=1536, BLOCK=8192, TITLE_MAX=28, CLIENTS=2 };
 enum { READING, PAGE, POLL, TITLE, PCM, STOP, SNAPSHOT, BACKGROUND, SAVER_IMAGE, SEARCH_RESULTS, INVALID };
 typedef struct {
@@ -37,6 +54,16 @@ static uint32_t address,owner,last_ms,tick,denied_at;
 static unsigned permit;
 static uint32_t granted;
 static unsigned initialized,denied,command,serial;
+#endif
+#ifdef MDMA_NATIVE_TCP_LAB
+static struct {
+    HubNativeSend send;void *ctx;
+    uint32_t local,remote;
+    uint16_t local_port;
+} native;
+int hub_native_active(void){return native.send!=0;}
+#endif
+#ifndef MDMA_NATIVE_ONLY_LAB
 static uint8_t paused;
 static char pin[7],title[TITLE_MAX+1];
 /* A login, station change or close changes the display. Streaming
@@ -131,6 +158,17 @@ void hub_theme(unsigned skin,uint16_t colour)
 {
     appearance=((skin<3?skin:1u)<<16)|colour;
 }
+#else
+unsigned hub_search_status(void){return HUB_SEARCH_IDLE;}
+unsigned hub_search_count(void){return 0;}
+unsigned hub_search_total(void){return 0;}
+const char *hub_search_label(unsigned row){(void)row;return "";}
+void hub_search_cancel(void){}
+int hub_search_start(const char *q){(void)q;return 0;}
+int hub_search_pick(unsigned row){(void)row;return 0;}
+unsigned hub_revision(void){return 0;}
+void hub_theme(unsigned skin,uint16_t colour){(void)skin;(void)colour;}
+#endif
 
 /* A station poll hands off at most six frames. Keep TCP callbacks, reply
  * generation and PCM publication out of the radio driver receive stack.
@@ -140,6 +178,15 @@ static struct pbuf *pending[BATCH];
 static unsigned queued;
 static uint8_t tx_packet[538] __attribute__((aligned(4),section(".pool")));
 
+#ifdef MDMA_NATIVE_ONLY_LAB
+int hub_active(void){return 0;}
+int hub_connected(void){return 0;}
+const char *hub_code(void){return "";}
+const char *hub_title(void){return "";}
+void hub_command(unsigned choice){(void)choice;}
+int hub_paused(void){return 0;}
+int hub_play_toggle(void){return 0;}
+#else
 int hub_active(void){return listener!=0;}
 int hub_connected(void){return owner!=0;}
 const char *hub_code(void){return pin;}
@@ -392,6 +439,8 @@ static err_t accepted(void *arg,struct tcp_pcb *pcb,err_t err)
     return ERR_ABRT;
 }
 
+#endif /* browser listener implementation */
+
 static err_t send_ip(struct netif *iface,struct pbuf *p,const ip4_addr_t *ip)
 {
     (void)iface;
@@ -401,7 +450,14 @@ static err_t send_ip(struct netif *iface,struct pbuf *p,const ip4_addr_t *ip)
         if(pbuf_copy_partial(p,tx_packet,p->tot_len,0)!=p->tot_len)return ERR_BUF;
         bytes=tx_packet;
     }
+#ifdef MDMA_NATIVE_TCP_LAB
+    if(native.send)return native.send(native.ctx,lwip_ntohl(ip->addr),bytes,p->tot_len)?ERR_IF:ERR_OK;
+#endif
+#ifdef MDMA_NATIVE_ONLY_LAB
+    return ERR_IF;
+#else
     return hub_output(lwip_ntohl(ip->addr),bytes,p->tot_len)?ERR_IF:ERR_OK;
+#endif
 }
 static err_t setup(struct netif *iface)
 {
@@ -410,9 +466,15 @@ static err_t setup(struct netif *iface)
     iface->name[0]='m';iface->name[1]='d';
     return ERR_OK;
 }
+#ifdef MDMA_NATIVE_TCP_LAB
+static int queue_ip(const uint8_t *ip,uint32_t length)
+{
+    if(!ip || queued>=BATCH || length<40 || ip[0]!=0x45 || ip[9]!=6)return -1;
+#else
 int hub_input(const uint8_t *ip,uint32_t length)
 {
     if(!listener || !ip || queued>=BATCH || length<40 || ip[0]!=0x45 || ip[9]!=6)return -1;
+#endif
     /* The MAC can include padding beyond the IP datagram. Never copy it. */
     unsigned total=((unsigned)ip[2]<<8)|ip[3];
     unsigned tcp_header=(ip[32]>>4)*4u;
@@ -427,12 +489,85 @@ int hub_input(const uint8_t *ip,uint32_t length)
     pending[queued++]=p;
     return 0;
 }
+#ifdef MDMA_NATIVE_TCP_LAB
+int hub_input(const uint8_t *ip,uint32_t length)
+{
+#ifdef MDMA_NATIVE_ONLY_LAB
+    (void)ip;(void)length;return -1;
+#else
+    return listener?queue_ip(ip,length):-1;
+#endif
+}
+static uint32_t native_be32(const uint8_t *p)
+{return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];}
+int hub_native_input(const uint8_t *ip,uint32_t length)
+{
+    if(!native.send||!ip||length<40||ip[0]!=0x45||ip[9]!=6||
+       (ip[6]&0xbfu)||ip[7]||native_be32(ip+12)!=native.remote||
+       native_be32(ip+16)!=native.local||((unsigned)ip[20]<<8|ip[21])!=443||
+       ((unsigned)ip[22]<<8|ip[23])!=native.local_port)return -1;
+    return queue_ip(ip,length);
+}
+static int native_host(uint32_t ip,uint32_t mask)
+{
+    unsigned top=ip>>24;uint32_t part=ip&~mask;
+    return top&&top<224&&top!=127&&(ip&0xffff0000u)!=0xa9fe0000u&&part&&part!=~mask;
+}
+int hub_native_open(uint32_t local,uint32_t mask,uint32_t gateway,uint32_t remote,
+                    uint16_t local_port,HubNativeSend send,void *ctx)
+{
+    if(
+#ifndef MDMA_NATIVE_ONLY_LAB
+       listener||
+#endif
+       native.send||!send||!mask||!~mask||((~mask)&((~mask)+1u))||
+       !native_host(local,mask)||local==remote||local_port<49153)return -1;
+    if(!((remote^local)&mask)){
+        if(!native_host(remote,mask))return -1;
+    }else if(!native_host(gateway,mask)||gateway==local||((gateway^local)&mask)||
+             !native_host(remote,0))return -1;
+    if(!initialized){
+        lwip_init();
+        if(!netif_add(&station,0,0,0,0,setup,ip4_input))return -1;
+        netif_set_default(&station);initialized=1;
+    }
+    ip4_addr_t addr={lwip_htonl(local)},netmask={lwip_htonl(mask)},gw={lwip_htonl(gateway)};
+    netif_set_addr(&station,&addr,&netmask,&gw);
+    netif_set_link_up(&station);netif_set_up(&station);
+    native.local=local;native.remote=remote;native.local_port=local_port;native.ctx=ctx;native.send=send;
+    tick=plat_ms();
+    return 0;
+}
+void hub_native_close(void)
+{
+    if(!native.send)return;
+    while(queued)pbuf_free(pending[--queued]);
+    while(tcp_active_pcbs)tcp_abort(tcp_active_pcbs);
+    while(tcp_tw_pcbs)tcp_abort(tcp_tw_pcbs);
+    netif_set_down(&station);
+    memset(&native,0,sizeof native);
+}
+void hub_native_poll(uint32_t ip)
+{
+    if(!native.send)return;
+    if(ip!=native.local){hub_native_close();return;}
+    hub_drain();
+    uint32_t now=plat_ms();
+    if(now-tick>=TCP_TMR_INTERVAL){tick=now;tcp_tmr();}
+}
+#endif
 void hub_drain(void)
 {
     for(unsigned i=0;i<queued;i++)
         if(ip4_input(pending[i],&station)!=ERR_OK)pbuf_free(pending[i]);
     queued=0;
 }
+#ifdef MDMA_NATIVE_ONLY_LAB
+/* Browser actions are inert even if invoked through a stale UI event. */
+void hub_close(void){}
+int hub_open(uint32_t ip){(void)ip;return -1;}
+void hub_poll(uint32_t ip){(void)ip;}
+#else
 void hub_close(void)
 {
     if(!listener)return;
@@ -455,6 +590,9 @@ void hub_close(void)
 int hub_open(uint32_t ip)
 {
     if(!ip || listener)return -1;
+#ifdef MDMA_NATIVE_TCP_LAB
+    if(native.send)return -1;
+#endif
     if(!initialized){
         lwip_init();
         if(!netif_add(&station,0,0,0,0,setup,ip4_input))return -1;
@@ -462,7 +600,12 @@ int hub_open(uint32_t ip)
         initialized=1;
     }
     ip4_addr_t addr={lwip_htonl(ip)};
+#ifdef MDMA_NATIVE_TCP_LAB
+    ip4_addr_t zero={0};
+    netif_set_addr(&station,&addr,&zero,&zero);
+#else
     netif_set_ipaddr(&station,&addr);
+#endif
     netif_set_link_up(&station);
     netif_set_up(&station);
     struct tcp_pcb *pcb=tcp_new();
@@ -503,3 +646,4 @@ void hub_poll(uint32_t ip)
         title[0]=0;
     }
 }
+#endif /* browser open/poll/close */

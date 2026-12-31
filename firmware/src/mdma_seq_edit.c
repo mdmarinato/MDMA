@@ -19,7 +19,7 @@ static void read_pattern(PatternClip *clip,unsigned layer,bool preview)
         clip->kind=CLIP_NOTES;
     }else{
         const unsigned slot=seq_current_slot();
-        const GroovePattern *p=&groove_patterns[city_pattern_bank(layer_origin[city][0])][slot&3][variation];
+        GROOVE_REF(p,city_pattern_bank(layer_origin[city][0]),slot&3,variation);
         for(unsigned l=0;l<6;l++)
             clip->hits[l]=p->hit[l]^(preview?draft.mask[l]:drum_edit_mask(city,l,slot));
         clip->kind=CLIP_DRUMS;
@@ -67,7 +67,7 @@ static bool apply_pattern(unsigned layer,const PatternClip *clip)
             panel_feedback("FULL / CLEAR STEP EDITS FIRST");return false;
         }
     }else{
-        const GroovePattern *p=&groove_patterns[city_pattern_bank(layer_origin[city][0])][slot&3][variation];
+        GROOVE_REF(p,city_pattern_bank(layer_origin[city][0]),slot&3,variation);
         for(unsigned l=0;l<6;l++){
             masks[l]=clip->hits[l]^p->hit[l];
             if(masks[l]!=drum_edit_mask(city,l,slot))changed=true;
@@ -173,7 +173,7 @@ static void panel_draft(unsigned knob,int direction)
     const unsigned slot=seq_current_slot();
     panel_event=0;shape_full=false;
     if(knob==0){
-        const GroovePattern *p=&groove_patterns[city_pattern_bank(layer_origin[active_city][0])][slot&3][slot>>2];
+        GROOVE_REF(p,city_pattern_bank(layer_origin[active_city][0]),slot&3,slot>>2);
         draft.preview=false;draft.ready=false;draft.city=active_city;draft.slot=slot;
         for(unsigned l=0;l<6;++l){
             draft.mask[l]=drum_edit_mask(active_city,l,slot);
@@ -229,7 +229,7 @@ static void panel_seq_activate_held(void)
 {
     const unsigned slot=held_seq_slot, lane=held_seq_lane, bit=1u<<held_seq_step;
     const bool drafting=draft_matches(active_city,slot);
-    const GroovePattern *g=&groove_patterns[city_pattern_bank(layer_origin[active_city][0])][slot&3][slot>>2];
+    GROOVE_REF(g,city_pattern_bank(layer_origin[active_city][0]),slot&3,slot>>2);
     const uint16_t mask=g->hit[lane]^(drafting?draft.mask[lane]:drum_edit_mask(active_city,lane,slot));
     if(mask&bit)return;
     if(drafting)draft.mask[lane]^=bit;

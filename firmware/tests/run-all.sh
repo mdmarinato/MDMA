@@ -28,7 +28,7 @@ run_sanitized router
 run_sanitized usb-playback
 run_sanitized usb-midi-session
 # The RC host suite exercises Labs and licensed DSP without opening devices.
-make -C "$(dirname "$package")" rc-host
+make -C "$(dirname "$package")" rc-host visual-host
 run_sanitized capture
 run_sanitized deck
 run_sanitized input

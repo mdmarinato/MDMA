@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from memory_report import melody_flash
+from memory_report import melody_flash, groove_flash
 
 table = "melody_patterns"
 row = "melody_row_0"
@@ -27,6 +27,45 @@ for sized, placed in (
     else:
         raise AssertionError("invalid melody layout accepted")
 print("Melody XIP layout guard: valid and five invalid layouts checked.")
+packed_sizes={"melody_packed_rows":11712,"melody_packed_patterns":5472}
+packed_sections={k:".text" for k in packed_sizes}
+assert melody_flash(packed_sizes,packed_sections)=={"rows":732,"rows_bytes":11712,"index_table_bytes":5472}
+for sized,placed in (
+    ({**packed_sizes,"melody_packed_rows":11711},packed_sections),
+    ({**packed_sizes,"melody_packed_rows":16400},packed_sections),
+    ({**packed_sizes,"melody_packed_patterns":5473},packed_sections),
+    (packed_sizes,{**packed_sections,"melody_packed_rows":".pool"}),
+    ({**packed_sizes,"melody_patterns":17024},{**packed_sections,"melody_patterns":".text"}),
+):
+    try:
+        melody_flash(sized,placed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid packed melody layout accepted")
+print("Packed melody XIP layout guard: valid and five invalid layouts checked.")
+
+groove_sizes = {"groove_packed_patterns": 1216, "groove_packed_drums": 5376, "groove_packed_basses": 1360}
+groove_sections = {k: ".text" for k in groove_sizes}
+assert groove_flash({}, {}) is None
+assert groove_flash(groove_sizes, groove_sections) == {
+    "drum_rows": 448, "bass_rows": 68, "drum_bytes": 5376, "bass_bytes": 1360, "index_table_bytes": 1216,
+}
+for sized, placed in (
+    ({**groove_sizes, "groove_packed_patterns": 1218}, groove_sections),
+    ({**groove_sizes, "groove_packed_drums": 6156}, groove_sections),
+    ({**groove_sizes, "groove_packed_basses": 1361}, groove_sections),
+    (groove_sizes, {**groove_sections, "groove_packed_basses": ".pool"}),
+    (groove_sizes, {**groove_sections, "groove_patterns": ".text"}),
+):
+    try:
+        groove_flash(sized, placed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid packed groove layout accepted")
+print("Packed groove XIP layout guard: valid and five invalid layouts checked.")
+
 
 from memory_report import check_buffers, check_native_symbols
 

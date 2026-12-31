@@ -11,13 +11,27 @@ typedef struct {
     const int8_t *lead;
     const uint8_t *sparks_pitch, *sparks_density, *sparks_pan;
 } MelodyPattern;
+#ifdef MDMA_PACKED_MELODY_LAB
+#include "mdma_melody_packed.h"
+static inline MelodyPattern melody_unpack(const uint8_t *p)
+{
+    return (MelodyPattern){
+        (const int8_t *)melody_packed_row(p,0),melody_packed_row(p,1),melody_packed_row(p,2),
+        (const int8_t *)melody_packed_row(p,3),melody_packed_row(p,4),melody_packed_row(p,5),melody_packed_row(p,6)};
+}
+#else
 #include "mdma_melody_rows.h"
+#endif
 
 /* Walk the selected stable phrase forward and back. GRID samples the phrase on
  * beats; STABLE can follow every step. A high accent resolves after two steps. */
 static int scene_lead_note(unsigned bank,unsigned scene,unsigned variation,unsigned position,bool grid)
 {
+#ifdef MDMA_PACKED_MELODY_LAB
+    const int8_t *notes=(const int8_t *)melody_packed_row(melody_packed_patterns[bank][scene][variation],3);
+#else
     const int8_t *notes=melody_patterns[bank][scene][variation].lead;
+#endif
     unsigned clock=scene==0?position/2u:position;
     unsigned slot=clock&15u;
     if(grid || (lead_modes & (1u<<LEAD_EDIT_RATE))){
@@ -44,9 +58,15 @@ static struct {unsigned inc,len,vel,profile;} pending_pluck;
 static void melody_step(unsigned scene, uint32_t patterns, uint32_t origins, unsigned step,
                         unsigned position, unsigned step_frames, unsigned enabled)
 {
+#ifdef MDMA_PACKED_MELODY_LAB
+    const MelodyPattern pp=melody_unpack(melody_packed_patterns[city_pattern_bank(pattern_origin(origins,2))][scene][(patterns>>6)&7u]);
+    const MelodyPattern sp=melody_unpack(melody_packed_patterns[city_pattern_bank(pattern_origin(origins,5))][scene][(patterns>>15)&7u]);
+    const MelodyPattern *pluck=&pp,*sparks=&sp;
+#else
     const MelodyPattern *pluck = &melody_patterns[city_pattern_bank(pattern_origin(origins, 2))][scene][(patterns >> 6) & 7u];
 
     const MelodyPattern *sparks = &melody_patterns[city_pattern_bank(pattern_origin(origins, 5))][scene][(patterns >> 15) & 7u];
+#endif
     if (enabled & GROOVE_PLUCK) {
         const bool buzios = !pattern_origin(origins, 2) && !((patterns >> 6) & 7u);
         const int note = buzios ? city_buzios_pluck[position & 31u] : pluck->pluck[step];

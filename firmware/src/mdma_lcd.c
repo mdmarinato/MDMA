@@ -202,7 +202,11 @@ static const char *panel_status(void)
 {
     if(safe_boot)return "SAFE";
     if(page==PAGE_SAVE && !groove_save_ready)return "LOCK";
+#if MDMA_BLE_INTEROP_LAB
+    if(qa_source)return qa_running?(qa_source==1?"USB":qa_source==2?"TRS":"BLE"):"WAIT";
+#else
     if(qa_source)return qa_running?(qa_source==1?"USB":"TRS"):"WAIT";
+#endif
     return 0;
 }
 
@@ -266,8 +270,12 @@ static void panel_header(const char *title, uint16_t colour)
         reader_word(panel_city_name(queued_city<CITY_COUNT?queued_city:active_city));
     }
     const uint16_t city = panel_city_colour(active_city);
-    const unsigned bpm = qa_source && qa_running ? qa_external_bpm : groove_edits[active_city].bpm;
+    const unsigned bpm = qa_source && qa_running ? qa_tempo() : groove_edits[active_city].bpm;
     char tempo[12] = "BPM ";
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
+    if(!bpm)memcpy(tempo+4,"--",3);
+    else
+#endif
     panel_uint(tempo + 4, bpm);
     const char *note = note_names[city_tonic[active_city]];
     char key[12] = "KEY ";
@@ -832,7 +840,13 @@ static void panel_global(void)
         "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","RECORD MONITOR",
         "SCREEN SAVER","IDLE TIME","ANIMATION SPEED","COLORS","SAVER STYLE","START SAVER","WALLPAPER","SILENT STARTUP",
         "MIDI LEARN","ADVANCED"};
+#if MDMA_USB_LEAD_LAB
+    static const char *const sources[] = {"INTERNAL","USB","TRS","USB LEAD"};
+#elif MDMA_BLE_INTEROP_LAB
+    static const char *const sources[] = {"INTERNAL","USB","TRS","BLE FOLLOW","BLE LEAD"};
+#else
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
+#endif
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("GLOBAL", colour);
     if (global_confirmation) {
@@ -877,7 +891,13 @@ static void panel_global(void)
     char minutes[12];
     memcpy(panel_uint(minutes,idle_minutes[saver_time])," MIN",5);
     const char *const values[GLO_COUNT]={
+#if MDMA_USB_LEAD_LAB
+        sources[ble_clock_leader?3:qa_source],
+#elif MDMA_BLE_INTEROP_LAB
+        sources[ble_clock_leader?4:qa_source],
+#else
         sources[qa_source],
+#endif
         skin_names[panel_skin],palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
         reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF",
         saver_on?"ON":"OFF",minutes,speed[saver_speed],colors[saver_color],styles[saver_style],"OCT+",walls[wallpaper_style],
@@ -1368,7 +1388,7 @@ static void panel_render(void)
     }
     if(page==PAGE_PERF && !!arp_keys!=!!(arp_display&65535u))panel_dirty=true;
     const unsigned fill = fill_active ? 2u : fill_queued ? 1u : 0u;
-    const unsigned bpm = qa_source && qa_running ? qa_external_bpm : 0;
+    const unsigned bpm = qa_source && qa_running ? qa_tempo() : 0;
     const unsigned master = panel_master_level();
     const unsigned transport = (qa_running?2u:0u) | !!(groove_enabled || sample_pattern.solo);
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
