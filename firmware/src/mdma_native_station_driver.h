@@ -69,8 +69,11 @@ int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,
     if(!wl.on||wl.lost||!wl.ip.ip||!native_association||plat_wifi_state()!=WIFI_CONNECTED)return 0;
     static const NativeStationOps ops={mdma_native_tx_buffer,mdma_native_tx_frame,
         mdma_native_pcm_begin,mdma_native_pcm_write,mdma_native_pcm_stop,mdma_native_pcm_fill,0};
+    uint32_t ms=plat_ms(),ticks=plat_ticks24();
     if(!nsp_begin(&native_provision,&native_session,&wl.ip,native_association,qualified_rx,&ops,url,url_n,
-        anchors,count,boot,plat_ms()))return 0;
+        anchors,count,boot,ms))return 0;
+    uint32_t ended=plat_ticks24();
+    nst_ticks(&native_session.stats,1,plat_ms()-ms,ticks,ended);
     native_poll_valid=0;
     return 1;
 }
@@ -96,9 +99,12 @@ static void mdma_native_service(void)
     native_poll_valid=1;native_poll_at=now;
     /* Static boot identity was explicitly provisioned during this same run.
      * All state is zeroed on a device reboot, no persisted/stale anchor. */
+    uint32_t ticks=plat_ticks24();
     nsp_poll(&native_provision,&native_session,valid?&wl.ip:0,native_association,
         native_provision.clock.boot,now,4,2);
-    nss_observe(&native_session,now,plat_ms());
+    uint32_t ended=plat_ticks24(),end_ms=plat_ms();
+    nss_observe(&native_session,now,end_ms);
+    nst_ticks(&native_session.stats,0,end_ms-now,ticks,ended);
 }
 static void mdma_native_stop_current(void)
 {

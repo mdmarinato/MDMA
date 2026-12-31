@@ -153,9 +153,10 @@ static int poll_observed(void)
 {
     int state=nsp_poll(&provision,&session,&lease,association,boot,now,8,16);
     nss_observe(&session,now,now+2); /* synthetic counter step, not execution time */
+    nst_ticks(&session.stats,0,2,now*24000u,now*24000u+48001u);
     StationStatus report;
     assert(nss_report(&session,session.epoch,&report));
-    assert(report.max_poll_ms==2&&report.pcm_high<=12288&&report.fifo_high<=RI_CAP);
+    assert(report.max_poll_ms==2&&report.max_poll_ticks==48001u&&report.tick_samples==report.polls&&report.pcm_high<=12288&&report.fifo_high<=RI_CAP);
     phases|=1u<<report.phase;return state;
 }
 static void start_session(uint16_t port,uint32_t days,uint32_t seconds)
@@ -213,7 +214,7 @@ static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
     printf("station session ARP -> DNS -> ARP -> TCP443 -> TLS -> PCM: %u exact frames, %u full FIFO steps\n",total,full);
     StationStatus report;
     assert(nss_report(&session,session.epoch,&report)&&report.phase==NSD_DONE&&report.polls==loops&&
-        report.max_gap_ms==10&&report.max_poll_ms==2&&report.pcm_high>=4096&&report.fifo_high==RI_CAP&&report.blocked);
+        report.max_gap_ms==10&&report.max_poll_ms==2&&report.max_poll_ticks==48001u&&report.tick_samples==report.polls&&report.pcm_high>=4096&&report.fifo_high==RI_CAP&&report.blocked);
     assert((phases&(1u<<NSD_ROUTE))&&(phases&(1u<<NSD_HANDSHAKE))&&(phases&(1u<<NSD_PCM))&&(phases&(1u<<NSD_DONE)));
     printf("station report: %u polls, PCM high %u, FIFO high %u, %u blocked samples (synthetic timing only)\n",
         report.polls,report.pcm_high,report.fifo_high,report.blocked);
@@ -261,6 +262,12 @@ int main(int argc,char **argv)
     assert(argc==5);uint32_t days,seconds;
     StationStats timing;nst_reset(&timing,13);nst_timing(&timing,UINT32_MAX-1,1);
     nst_timing(&timing,8,12);assert(timing.report.polls==2&&timing.report.max_gap_ms==10&&timing.report.max_poll_ms==4);
+    nst_ticks(&timing,1,1,UINT32_MAX-150,99);
+    assert(timing.report.start_ticks==250);
+    nst_ticks(&timing,0,4,UINT32_MAX-95999,0);
+    assert(timing.report.max_poll_ticks==96000&&timing.report.polls_over_period==1&&timing.report.tick_samples==1);
+    nst_ticks(&timing,0,1,100,230);assert(timing.report.max_poll_ticks==96000&&timing.report.tick_samples==2);
+    nst_ticks(&timing,0,178000,0,1);assert(timing.report.tick_invalid==1&&timing.report.tick_samples==2);
     timing.report.polls=UINT32_MAX;nst_timing(&timing,20,22);assert(timing.report.polls==UINT32_MAX);
     assert(sscanf(argv[3],"%u",&days)==1&&sscanf(argv[4],"%u",&seconds)==1);
     FILE *f=fopen(argv[1],"rb");assert(f);uint8_t bytes[48000];size_t n=fread(bytes,1,sizeof bytes,f);
