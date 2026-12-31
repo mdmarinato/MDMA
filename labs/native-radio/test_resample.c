@@ -40,8 +40,40 @@ static void run(unsigned hz,unsigned channels)
     assert(!rs_push(&s,input,N,sink,&split));
     printf("resample %u Hz %u ch: %zu frames, split/backpressure bit-exact\n",hz,channels,base.n);
 }
+static int16_t original_lerp(int16_t a,int16_t b,uint32_t phase)
+{
+    int64_t num=(int64_t)((int)b-(int)a)*phase;
+    return (int16_t)((int64_t)a+(num+(num<0?-(RS_TARGET/2):(RS_TARGET/2)))/RS_TARGET);
+}
+static void exact_arithmetic(void)
+{
+    uint64_t comparisons=0;
+    /* Every signed PCM16 delta and all 32k/48k/16k/24k/8k/12k phases
+     * (multiples of 100); the other MP3 rates use quarter/half/whole
+     * endpoints, also checked at every integer phase below. */
+    for(int d=-65535;d<=65535;d++){
+        int16_t a=d<0?32767:-32768,b=(int16_t)(a+d);
+        for(unsigned phase=0;phase<=RS_TARGET;phase+=100){
+            assert(rs_lerp(a,b,phase)==original_lerp(a,b,phase));++comparisons;
+        }
+    }
+    const int16_t edges[]={-32768,-32767,-1,0,1,32766,32767};
+    for(unsigned i=0;i<sizeof edges/sizeof *edges;i++)
+        for(unsigned j=0;j<sizeof edges/sizeof *edges;j++)
+            for(unsigned phase=0;phase<=RS_TARGET;phase++){
+                assert(rs_lerp(edges[i],edges[j],phase)==original_lerp(edges[i],edges[j],phase));++comparisons;
+            }
+    for(int d=-65535;d<=65535;d++){
+        int16_t a=d<0?32767:-32768,b=(int16_t)(a+d);
+        for(unsigned phase=11025;phase<RS_TARGET;phase+=11025){
+            assert(rs_lerp(a,b,phase)==original_lerp(a,b,phase));++comparisons;
+        }
+    }
+    printf("32-bit interpolation: %llu exact signed reference comparisons\n",(unsigned long long)comparisons);
+}
 int main(void)
 {
+    exact_arithmetic();
     unsigned rates[]={11025,22050,32000,44100,48000};
     for(unsigned i=0;i<sizeof rates/sizeof *rates;i++){run(rates[i],1);run(rates[i],2);}
     RadioResampler s;assert(!rs_begin(&s,0,1));assert(!rs_begin(&s,44100,3));

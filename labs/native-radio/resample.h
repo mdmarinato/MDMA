@@ -23,9 +23,15 @@ static inline int rs_begin(RadioResampler *s,unsigned hz,unsigned channels)
 }
 static inline int16_t rs_lerp(int16_t a,int16_t b,uint32_t phase)
 {
-    int64_t num=(int64_t)((int)b-(int)a)*phase;
-    int64_t v=(int64_t)a+(num+(num<0?-(RS_TARGET/2):(RS_TARGET/2)))/RS_TARGET;
-    return (int16_t)v;
+    /* phase is in [0, RS_TARGET]. With signed PCM16, the maximum
+     * absolute rounded numerator is 65535*44100+22050 = 2890115550,
+     * safely inside uint32_t but not int32_t. Round magnitude then
+     * restore sign to match the original C signed division exactly. */
+    if(phase==RS_TARGET)return b;
+    int delta=(int)b-(int)a;
+    uint32_t magnitude=(uint32_t)(delta<0?-delta:delta);
+    uint32_t q=(magnitude*phase+RS_TARGET/2u)/RS_TARGET;
+    return (int16_t)((int)a+(delta<0?-(int)q:(int)q));
 }
 /* Returns whole input frames consumed. A blocked sink may already have
  * accepted some interpolated outputs for the first unconsumed frame;
