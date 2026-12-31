@@ -55,6 +55,9 @@ printf '\n#ifndef MDMA_NATIVE_STATION_LAB\n#include "link_budget_roots.c"\n#endi
 # Compiler-rt archive shipped with pinned toolchain is used for local
 # measurement only; review its exact notices before any distribution.
 "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -c "$here/link_budget_libc.c" -o budget-probe/libc.o
+# Root eight independently generated synthetic P-256 anchors in narrow
+# diagnostic to measure actual linked table budget, never as production trust.
+"$here/test_trust_bundle.sh" "$bear" "$tc" "$tmp/fixture-ca.o"
 mkdir "$tmp/bear-obj"
 export src="$bear" out="$tmp/bear-obj" TC="$tc/pi32v2/bin/clang" mdma="$root"
 (cd "$bear";find src -name '*.c' -print0 | xargs -0 -P4 -I{} sh -c '
@@ -77,12 +80,12 @@ for profile in radio narrow broad; do
       -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
       -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
 done
-python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" <<'PY'
+python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
 plain="probe_step probe_begin probe_start probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx".split()
-tls="mdma_native_lab_begin mdma_native_lab_clock mdma_native_lab_entropy mdma_native_lab_status mdma_native_lab_error mdma_native_lab_provision_error mdma_native_lab_epoch mdma_native_lab_report mdma_native_lab_stack mdma_native_lab_select mdma_native_lab_label mdma_native_lab_stop".split()
+tls="mdma_native_lab_begin mdma_native_lab_clock mdma_native_lab_entropy mdma_native_lab_status mdma_native_lab_error mdma_native_lab_provision_error mdma_native_lab_epoch mdma_native_lab_report mdma_native_lab_stack mdma_native_lab_select mdma_native_lab_label mdma_native_lab_stop mdma_lab_fixture_ca".split()
 def report(name,path):
     s={}
     for m in re.finditer(r'^\.(text|ram_text|loop_audio|data|bss|pool)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?: load address 0x([0-9a-f]+))?',path.read_text(),re.M):
@@ -98,7 +101,7 @@ for profile in ("radio","narrow","broad"):
     objs += [p/f"network-{profile}.o",b/"mdma_bluetooth.o",b/"mdma_bluetooth_tx.o"]
     objs += [b/(x.stem+".o") for x in sorted(pathlib.Path("router/src/bt/br/sbc_dec").glob("*.c"))]
     objs += [b/"hub.o" if profile=="radio" else p/"hub-native.o"]+[b/(x.split("/")[-1]+".o") for x in "timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr".split()]
-    if profile!="radio":objs+=sorted(bear.glob("*.o"))
+    if profile!="radio":objs+=sorted(bear.glob("*.o"))+[pathlib.Path(sys.argv[4])]
     objs += [p/"libc.o",tc/"pi32v2/lib/libcompiler-rt.a"]
     names=tls if profile!="radio" else common+plain
     args=[str(tc/"pi32v2/bin/ld"),"--gc-sections","-e","_start","-T","firmware/app.ld"]+[x for r in names for x in ("-u",r)]+[str(o) for o in objs]+["-Map",str(p/f"{profile}.map"),"-o",str(p/f"{profile}.elf")]
@@ -112,7 +115,7 @@ for profile in ("radio","narrow","broad"):
         if profile!="radio":
             symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(p/f"{profile}.elf")],text=True)
             assert re.search(r"\.pool\s+[0-9a-f]+\s+native_session$",symbols,re.M)
-            for name in ("mdma_native_lab_begin","mdma_native_lab_clock","mdma_native_lab_entropy","mdma_native_lab_status","mdma_native_lab_error","mdma_native_lab_provision_error","mdma_native_lab_epoch","mdma_native_lab_report","mdma_native_lab_stack","mdma_native_lab_select","mdma_native_lab_label","mdma_native_lab_stop","mdma_network_idle","mdma_network_service"):
+            for name in ("mdma_native_lab_begin","mdma_native_lab_clock","mdma_native_lab_entropy","mdma_native_lab_status","mdma_native_lab_error","mdma_native_lab_provision_error","mdma_native_lab_epoch","mdma_native_lab_report","mdma_native_lab_stack","mdma_native_lab_select","mdma_native_lab_label","mdma_native_lab_stop","mdma_lab_fixture_ca","mdma_network_idle","mdma_network_service"):
                 assert re.search(r"\s"+name+r"$",symbols,re.M),name
             assert not re.search(r"\s(?:probe_start|lab_station_begin)$",symbols,re.M)
             print("Actual driver root and pool confirmed; no plaintext diagnostic root")

@@ -283,6 +283,9 @@ int main(int argc,char **argv)
     assert(nsp_clock(&provision,&session,1,boot,days,seconds,now));
     assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_ENTROPY&&!entropy_reads);
     assert(nsp_source(&provision,&session,1,fixture_word,0));
+    br_x509_trust_anchor bad=TAs[0];bad.flags=0;
+    assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,&bad,1,boot,now)&&
+        provision.error==NSP_SESSION&&!entropy_reads&&!session.pcm_owned);
     for(unsigned i=0;i<NSC_COUNT;i++){
         const NativePreset *preset=nsc_by_index(i);StationEndpoint e;
         assert(nsu_parse(&e,preset->url,strlen(preset->url))==NSU_OK);

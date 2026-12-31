@@ -30,9 +30,14 @@ openssl x509 -req -in leaf.csr -CA other.pem -CAkey other.key -CAcreateserial -o
 openssl req -x509 -newkey rsa:2048 -nodes -keyout rsa-root.key -out rsa-root.pem -days 2 -subj '/CN=MDMA lab RSA CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' >/dev/null 2>&1
 openssl req -new -newkey rsa:2048 -nodes -keyout rsa-leaf.key -out rsa-leaf.csr -subj '/CN=radio.fixture' >/dev/null 2>&1
 openssl x509 -req -in rsa-leaf.csr -CA rsa-root.pem -CAkey rsa-root.key -CAcreateserial -out rsa-leaf.pem -days 1 -extfile leaf.ext >/dev/null 2>&1
-"$src/build/brssl" ta -q root.pem rsa-root.pem >anchors.h
 for profile in broad p256; do
-    if [ "$profile" = p256 ]; then flag=-DMDMA_TLS_P256_ONLY; else flag=; fi
+    if [ "$profile" = p256 ]; then
+        flag=-DMDMA_TLS_P256_ONLY
+        "$src/build/brssl" ta -q root.pem >anchors.h
+    else
+        flag=
+        "$src/build/brssl" ta -q root.pem rsa-root.pem >anchors.h
+    fi
     cc -std=c11 -O2 -Wall -Wextra -Werror $flag -I "$src/inc" -I "$tmp" "$here/test_tls_client.c" "$src/build/libbearssl.a" -o client
     echo "Host profile: $profile"
     python3 "$here/test_tls_fixture.py" "$tmp" "$profile"

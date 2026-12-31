@@ -31,6 +31,14 @@ int main(int argc,char **argv)
     assert(!radio_tls_begin(&client,&validator,TAs,TAs_NUM,buffer,cap,argv[2],1,days,seconds,0,entropy,sizeof entropy));
     assert(!radio_tls_begin(&client,&validator,0,0,buffer,cap,argv[2],1,days,seconds,1,entropy,sizeof entropy));
     assert(!radio_tls_begin(&client,&validator,TAs,TAs_NUM,buffer,cap,"",1,days,seconds,1,entropy,sizeof entropy));
+    br_x509_trust_anchor bad=TAs[0];bad.flags=0;
+    assert(!radio_tls_anchors_valid(&bad,1));bad=TAs[0];bad.dn.data=0;
+    assert(!radio_tls_anchors_valid(&bad,1));
+#ifdef MDMA_TLS_P256_ONLY
+    bad=TAs[0];bad.pkey.key.ec.curve=BR_EC_secp384r1;assert(!radio_tls_anchors_valid(&bad,1));
+    bad=TAs[0];bad.pkey.key.ec.qlen=64;assert(!radio_tls_anchors_valid(&bad,1));
+    assert(!radio_tls_anchors_valid(TAs,9));
+#endif
     if(!radio_tls_begin(&client,&validator,TAs,TAs_NUM,buffer,cap,argv[2],1,days,seconds,1,entropy,sizeof entropy))return 2;
     memset(entropy,0,sizeof entropy);
     signal(SIGPIPE,SIG_IGN);

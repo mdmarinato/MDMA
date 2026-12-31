@@ -8,6 +8,23 @@
 #define MDMA_NATIVE_TLS_PROFILE_H
 #include "bearssl.h"
 enum { RADIO_TLS_SMALL=4096+325 };
+static inline int radio_tls_anchors_valid(const br_x509_trust_anchor *anchors,size_t count)
+{
+#ifdef MDMA_TLS_P256_ONLY
+    if(!anchors||!count||count>8)return 0;
+#else
+    if(!anchors||!count||count>32)return 0;
+#endif
+    for(size_t i=0;i<count;i++){
+        const br_x509_trust_anchor *a=&anchors[i];
+        if(!(a->flags&BR_X509_TA_CA)||!a->dn.data||!a->dn.len)return 0;
+#ifdef MDMA_TLS_P256_ONLY
+        if(a->pkey.key_type!=BR_KEYTYPE_EC||a->pkey.key.ec.curve!=BR_EC_secp256r1||
+           !a->pkey.key.ec.q||a->pkey.key.ec.qlen!=65||a->pkey.key.ec.q[0]!=4)return 0;
+#endif
+    }
+    return 1;
+}
 static inline int radio_tls_begin(br_ssl_client_context *cc,br_x509_minimal_context *xc,
         const br_x509_trust_anchor *anchors,size_t count,
         uint8_t *iobuf,size_t capacity,const char *host,
@@ -27,7 +44,7 @@ static inline int radio_tls_begin(br_ssl_client_context *cc,br_x509_minimal_cont
     if(!cc||!xc||!anchors||!count||count>32||!iobuf||capacity<RADIO_TLS_SMALL||
        capacity>BR_SSL_BUFSIZE_MONO||!host||!*host||!trusted_time||
        days<719528u||seconds>86400u||!trusted_entropy||!seed||entropy_bytes<32)return 0;
-    for(size_t i=0;i<count;i++)if(!(anchors[i].flags&BR_X509_TA_CA))return 0;
+    if(!radio_tls_anchors_valid(anchors,count))return 0;
     size_t len=0;
     for(const unsigned char *p=(const unsigned char *)host;*p;p++){
         unsigned c=*p;

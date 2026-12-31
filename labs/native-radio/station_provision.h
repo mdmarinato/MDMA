@@ -43,7 +43,7 @@ static inline int nsp_begin(StationProvision *p,NativeStationSession *s,struct w
         uint32_t boot,uint32_t now)
 {
     if(nsp_running(s)||hub_active()||hub_native_active()){p->error=NSP_ACTIVE;return 0;}
-    if(!qualified_rx||!w||!association||!anchors||!count){p->error=NSP_SESSION;return 0;}
+    if(!qualified_rx||!w||!association||!radio_tls_anchors_valid(anchors,count)){p->error=NSP_SESSION;return 0;}
     StationEndpoint endpoint;
     if(nsu_parse(&endpoint,url,url_n)!=NSU_OK){p->error=NSP_URL;return 0;}
     if(!nt_request(&s->tcp.wire,endpoint.host,endpoint.path)){
