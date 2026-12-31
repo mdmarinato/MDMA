@@ -92,6 +92,7 @@ def validate(report):
     require(report.get("limits")==LIMITS,"limits")
     flags=report["flags"]
     require(all(type(flags.get(k)) is bool for k in BOOL_FLAGS),"flags")
+    require(type(flags.get("native_only",False)) is bool,"native-only flag")
     require(flags.get("synth_chunk") in (2,6) and not(flags["rng_probe"] and flags["rx_probe"]),"profile flags")
     source=report["source"]
     require(hexsha(source["head"],40) and hexsha(source["tree"],40) and

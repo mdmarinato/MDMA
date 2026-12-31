@@ -134,6 +134,9 @@ static void native_open(uint16_t port)
     assert(!hub_active()&&!hub_native_active());
     assert(hub_native_open(LOCAL,route.mask,GATEWAY,REMOTE,port,native_output,0)==0);
     assert(hub_native_active()&&!hub_active()&&hub_open(LOCAL)<0);
+#ifdef MDMA_NATIVE_ONLY_LAB
+    hub_close();assert(hub_native_active()&&!hub_active());
+#endif
 }
 static void native_close(void)
 {
@@ -451,9 +454,18 @@ int main(int argc,char **argv)
     run_audio(argv[2],days,seconds);retune(days,seconds);wrong_host(days,seconds);reset_peer(days,seconds);timeout(days,seconds);
     assert(routed&&classified);tcp_close(listener);
 #ifdef MDMA_TEST_HUB_NATIVE
+#ifdef MDMA_NATIVE_ONLY_LAB
+    assert(!hub_native_active()&&!hub_active()&&hub_open(LOCAL)<0&&!hub_active());
+    assert(!hub_connected()&&!hub_search_start("test")&&!hub_search_pick(0)&&
+           !hub_background()&&!hub_saver_background()&&!hub_play_toggle());
+    assert(!netif_is_up(netif_default));
+    hub_native_close();hub_close();assert(!hub_active()&&!hub_native_active());
+    puts("native-only shared netif: native TCP exclusive, strict ingress, browser unavailable");
+#else
     assert(!hub_native_active()&&!hub_active()&&hub_open(LOCAL)==0&&hub_active());
     assert(!ip4_addr_get_u32(netif_ip4_netmask(netif_default))&&!ip4_addr_get_u32(netif_ip4_gw(netif_default)));
     hub_native_close();assert(hub_active());hub_close();assert(!hub_active());
     puts("shared Hub netif: native TCP exclusive, strict ingress, browser mode opens again");
+#endif
 #endif
 }

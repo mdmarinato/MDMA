@@ -6,6 +6,13 @@
 int main(void)
 {
     NativeRadioUi u={0};
+#ifdef MDMA_NATIVE_ONLY_LAB
+    assert(!nui_toggle(&u,0,0)&&u.mode==1);
+    assert(!nui_toggle(&u,1,1)&&u.mode==1);
+    nui_turn(&u,INT_MIN);assert(u.index<NUI_COUNT);
+    puts("native-only UI cannot switch to browser");
+    return 0;
+#endif
     assert(!nui_toggle(&u,1,0)&&!u.mode);
     assert(nui_toggle(&u,0,0)&&u.mode);
     nui_turn(&u,-1);assert(u.index==NUI_COUNT-1);

@@ -12,8 +12,12 @@ enum { NUI_COUNT=8 };
 typedef struct {uint8_t mode,index;} NativeRadioUi;
 static inline int nui_toggle(NativeRadioUi *u,int browser,int playing)
 {
+#ifdef MDMA_NATIVE_ONLY_LAB
+    (void)browser;(void)playing;u->mode=1;return 0;
+#else
     if(browser||playing)return 0;
     u->mode=!u->mode;return 1;
+#endif
 }
 static inline void nui_turn(NativeRadioUi *u,int delta)
 {

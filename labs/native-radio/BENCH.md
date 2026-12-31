@@ -47,6 +47,17 @@ UTC, entropy, or Wi-Fi RX. Keep the bench AP isolated from the WAN,
 even with this guard. Run the identical synthetic pinned host fixture
 with the same flag; it checks external DNS and public/off-subnet DNS
 answers are refused before native TCP or audio.
+
+For the genuinely browser-free candidate, add
+`MDMA_NATIVE_ONLY_LAB=1` alongside the isolated and UI/full-record flags.
+This removes the browser listener, page, HTTP client buffers, photo
+buffers and browser PIN/search path from the native link; the radio
+panel begins in native mode and cannot toggle to browser. Stale
+browser commands are inert even while native PCM is active. The
+ordinary stock build and default dual-mode native candidate remain
+unchanged. Only the isolated/native-only combination is intended for
+the first private test peer; no user content or public radio is needed.
+
 The three optional
 switches add exact compressor, small-font and lead-filter packs to the original three.
 The font pack checks the exact pinned renderer/font hashes before editing

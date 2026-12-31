@@ -70,7 +70,11 @@ static uint32_t held_seq_at;
 static unsigned advanced_row,radio_choice;
 #ifdef MDMA_NATIVE_UI_LAB
 #include "mdma_native_ui.h"
+#ifdef MDMA_NATIVE_ONLY_LAB
+static NativeRadioUi native_radio_ui={.mode=1};
+#else
 static NativeRadioUi native_radio_ui;
+#endif
 #endif
 enum { RADIO_MAIN,RADIO_KEYBOARD,RADIO_RESULTS };
 static unsigned radio_screen,radio_key,radio_len,radio_row;
@@ -1293,7 +1297,11 @@ static void panel_advanced_buttons(uint32_t b)
 #ifdef MDMA_NATIVE_UI_LAB
     }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_LFO)){
         if(!nui_toggle(&native_radio_ui,hub_active(),mdma_native_ui_running()||mdma_native_ui_retry_pending()))
+#ifdef MDMA_NATIVE_ONLY_LAB
+            panel_feedback("NATIVE ONLY");
+#else
             panel_feedback("ENV STOP FIRST");
+#endif
     }else if(advanced_detail && advanced_row==ADV_RADIO && native_radio_ui.mode && b==(1u<<BTN_SEL)){
         mdma_native_ui_retry_toggle();panel_feedback(mdma_native_ui_retry_on()?"AUTO RETRY ON":"AUTO RETRY OFF");
 #endif

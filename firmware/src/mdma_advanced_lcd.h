@@ -105,7 +105,11 @@ static void panel_radio(uint16_t ink)
             panel_text(120,210,1,PANEL_OFF,ALIGN_CENTER,mdma_native_ui_capture_ready()?
                        (creative_input()?"REC SAMPLER: CHOOSE RADIO":"REC RADIO INPUT LIVE"):
                        "REC SAMPLER: WAIT FOR RADIO");
+#ifdef MDMA_NATIVE_ONLY_LAB
+        panel_hint(panel_event?panel_event:"ENV STOP   OCT- BACK",PANEL_OFF);
+#else
         panel_hint(panel_event?panel_event:"ENV STOP   LFO BROWSER   OCT- BACK",PANEL_OFF);
+#endif
         return;
     }
 #endif

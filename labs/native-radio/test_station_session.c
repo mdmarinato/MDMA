@@ -728,5 +728,10 @@ int main(int argc,char **argv)
     isolated_route_reject(days,seconds);
 #endif
     if(listener)tcp_close(listener);
-    assert(hub_open(LOCAL)==0);hub_close();
+    #ifdef MDMA_NATIVE_ONLY_LAB
+    assert(hub_open(LOCAL)<0&&!hub_active());
+#else
+    assert(hub_open(LOCAL)==0);
+#endif
+    hub_close();
 }

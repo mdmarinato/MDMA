@@ -26,6 +26,11 @@ if [ "${MDMA_NATIVE_ISOLATED_BENCH:-0}" = 1 ]; then
     recordflags="$recordflags -DMDMA_NATIVE_ISOLATED_BENCH=1"
     fixture_host=radio.fixture.test
 fi
+hubflags=
+if [ "${MDMA_NATIVE_ONLY_LAB:-0}" = 1 ]; then
+    hubflags=-DMDMA_NATIVE_ONLY_LAB=1
+    recordflags="$recordflags $hubflags"
+fi
 aaflag=
 if [ "${MDMA_NATIVE_AA_LAB:-0}" = 1 ]; then
     recordflags="$recordflags -DMDMA_NATIVE_AA_LAB=1"
@@ -105,7 +110,7 @@ if [ -n "$router" ]; then
     # Test-only wrapper redirects only fake server-side frames, while
     # client uses actual production Hub output, Wi-Fi frame construction,
     # route/address/neighbor lifecycle and bounded queues.
-    cc -std=c11 -O1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -Dhub_native_open=hub_native_open_impl \
+    cc -std=c11 -O1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 $hubflags -Dhub_native_open=hub_native_open_impl \
         -fsanitize=undefined -fno-sanitize-recover -Ihub -Ilwip/src/include -I"$root/firmware/src" \
         -c "$root/firmware/hub/hub.c" -o "$tmp/hub-session.o"
     cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 \

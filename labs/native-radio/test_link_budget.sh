@@ -70,6 +70,12 @@ if [ "${MDMA_NATIVE_ISOLATED_BENCH:-0}" = 1 ]; then
     benchflags=-DMDMA_NATIVE_ISOLATED_BENCH=1
     echo "Isolated native bench catalog: one reserved fixture only"
 fi
+onlyflags=
+if [ "${MDMA_NATIVE_ONLY_LAB:-0}" = 1 ]; then
+    test "${MDMA_NATIVE_UI_LAB:-0}" = 1
+    onlyflags=-DMDMA_NATIVE_ONLY_LAB=1
+    echo "Native-only lab: browser listener/page/clients omitted"
+fi
 ui_object=
 if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     grep -q 'boot_ink_packed$' "$tmp/packed.symbols"
@@ -83,7 +89,7 @@ if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function \
         -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
         -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1 -DMDMA_PACKED_SPLASH_LAB=1 $mixflags $leadflags \
-        -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_UI_LAB=1 $benchflags -Werror=implicit-function-declaration \
+        -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_UI_LAB=1 $benchflags $onlyflags -Werror=implicit-function-declaration \
         -c firmware/src/dinghy.c -o budget-probe/dinghy-native-ui.o
     ui_object=budget-probe/dinghy-native-ui.o
 fi
@@ -106,8 +112,9 @@ f=$1; dest=$out/$(echo "$f" | tr / _).o
 "$TC" -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -DBR_USE_UNIX_TIME=0 -DBR_USE_URANDOM=0 -DBR_USE_WIN32_TIME=0 -DBR_USE_WIN32_RAND=0 -DBR_RDRAND=0 -DBR_64=0 -Werror=implicit-function-declaration -I "$mdma/firmware/hub/freestanding" -I "$src/inc" -I "$src/src" -c "$f" -o "$dest"
 ' sh {})
 # Native-owner Hub translation unit compiled only for TLS diagnostic.
+cp "$root/firmware/hub/hub.c" hub/hub.c
 "$TC" -target pi32v2 -Ihub -Ihub/freestanding -Ilwip/src/include -fdata-sections -Os -ffunction-sections -fno-builtin \
-    -Wall -Wno-unused-function -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -Werror=implicit-function-declaration \
+    -Wall -Wno-unused-function -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 $onlyflags -Werror=implicit-function-declaration \
     -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c hub/hub.c -o budget-probe/hub-native.o
 synth_chunk=${MDMA_NATIVE_SYNTH_CHUNK:-6}
 case "$synth_chunk" in 2|6) ;; *) echo "Unsupported target synthesis chunk" >&2; exit 2;; esac
@@ -133,14 +140,14 @@ for profile in radio narrow broad; do
     narrow) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
     broad) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1";;
   esac
-  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags $aaflags $benchflags"; fi
+  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags $aaflags $benchflags $onlyflags"; fi
   "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
       -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_NATIVE_RADIO_LAB=1 \
       -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $flags \
       -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
       -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
 done
-python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" "$rxflags" "$root" "$prepared" "$report_path" "$recordflags" "$synth_chunk" "$aaflags" "$benchflags" "$bear" <<'PY'
+python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" "$rxflags" "$root" "$prepared" "$report_path" "$recordflags" "$synth_chunk" "$aaflags" "$benchflags" "$bear" "$onlyflags" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 evidence=None
@@ -150,7 +157,7 @@ if sys.argv[11]:
     from link_evidence import header,digest,link_input_digest,write_report
     flags={"ui":bool(sys.argv[6]),"rng_probe":bool(sys.argv[7]),"rx_probe":bool(sys.argv[8]),
            "full_record":bool(sys.argv[12]),"synth_chunk":int(sys.argv[13]),
-           "aa48":bool(sys.argv[14]),"isolated":bool(sys.argv[15])}
+           "aa48":bool(sys.argv[14]),"isolated":bool(sys.argv[15]),"native_only":bool(sys.argv[17])}
     evidence=header(root,sys.argv[10],tc,sys.argv[16],
                     sys.argv[4],sys.argv[5],flags)
 
@@ -201,6 +208,9 @@ for profile in ("radio","narrow","broad"):
         assert app<=581564
         if profile!="radio":
             symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(p/f"{profile}.elf")],text=True)
+            if sys.argv[17]:
+                for name in ("page_response","clients","picture","listener","accepted"):
+                    assert not re.search(r"\s"+name+r"$",symbols,re.M),name
             if font_packed:
                 assert re.search(r"\sFONT_S_PACKED_DATA$",symbols,re.M)
                 assert not re.search(r"\sFONT_S_DATA$",symbols,re.M)
