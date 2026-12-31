@@ -38,6 +38,22 @@ if [ "${MDMA_NATIVE_AA_LAB:-0}" = 1 ]; then
 fi
 if [ "${MDMA_TLS_ICY_FIXTURE:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_TEST_TLS_ICY=1"; fi
 if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_NATIVE_FULL_RECORD_LAB=1"; fi
+if [ "${MDMA_NATIVE_CHAIN_RX_LAB:-0}" = 1 ]; then
+    test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
+    recordflags="$recordflags -DMDMA_NATIVE_CHAIN_RX_LAB=1"
+fi
+if [ "${MDMA_TEST_PACED_FIXTURE:-0}" = 1 ]; then
+    # This regression model is specifically calibrated to the broad, full
+    # record, 320kbps stereo synthetic ICY path. Other experiments differ.
+    test -n "$router"
+    test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
+    test "${MDMA_NATIVE_ISOLATED_BENCH:-0}" = 1
+    test "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1
+    test "${MDMA_TLS_FIXTURE:-p256}" = rsa
+    test "${MDMA_TLS_AUDIO_FIXTURE:-mono64}" = stereo320
+    test "${MDMA_TLS_ICY_FIXTURE:-0}" = 1
+    recordflags="$recordflags -DMDMA_TEST_PACED_FIXTURE=1"
+fi
 if [ -n "${MDMA_NATIVE_INGEST_CAP:-}" ]; then
     test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
     test "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1
@@ -126,7 +142,7 @@ if [ -n "$router" ]; then
     # Test-only wrapper redirects only fake server-side frames, while
     # client uses actual production Hub output, Wi-Fi frame construction,
     # route/address/neighbor lifecycle and bounded queues.
-    cc -std=c11 -O1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 $hubflags -Dhub_native_open=hub_native_open_impl \
+    cc -std=c11 -O1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 $hubflags -Dhub_native_open=hub_native_open_impl -Dhub_native_input=hub_native_input_impl \
         -fsanitize=undefined -fno-sanitize-recover -Ihub -Ilwip/src/include -I"$root/firmware/src" \
         -c "$root/firmware/hub/hub.c" -o "$tmp/hub-session.o"
     cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 \

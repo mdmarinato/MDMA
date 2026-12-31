@@ -129,6 +129,14 @@ static int pcm_stop(void *ctx,uint32_t epoch)
 static int pcm_finish(void *ctx,uint32_t epoch){(void)ctx;return test_pcm_finish(epoch);}
 static NativeStationOps ops={fake_buffer,fake_tx,pcm_start,test_pcm_write,pcm_finish,pcm_stop,pcm_fill,0};
 
+static unsigned paced_ingress_limit,paced_deferred,paced_rejected,paced_route_renewal;
+extern int hub_native_input_impl(const uint8_t *,uint32_t);
+int hub_native_input(const uint8_t *ip,uint32_t len)
+{
+    int result=hub_native_input_impl(ip,len);
+    if(paced_ingress_limit&&result<0)++paced_rejected;
+    return result;
+}
 static void station_wire(void)
 {
     if(control_len){
@@ -139,22 +147,30 @@ static void station_wire(void)
         assert(!nss_frame_eligible(1,control_reply,n));control_reply[1]|=0x40u;
         assert(nss_receive(&session,session.epoch,association,now,control_reply,n)==1);
     }
-    unsigned loops=0;
+    unsigned loops=0,inbound=0;
     while(rpos!=wpos){
         assert(++loops<10000);
-        unsigned k=rpos++%256;uint8_t *b=wire[k].bytes;
+        unsigned k=rpos%256;uint8_t *b=wire[k].bytes;
+        if(paced_ingress_limit&&radio_be16(b+22)!=443&&inbound>=paced_ingress_limit){
+            ++paced_deferred;break;
+        }
+        ++rpos;
         if(radio_be16(b+22)==443){
             /* Fake server only, no real station listener on native path. */
             struct pbuf *p=pbuf_alloc(PBUF_RAW,(u16_t)wire[k].n,PBUF_RAM);assert(p);
             assert(pbuf_take(p,b,(u16_t)wire[k].n)==ERR_OK);
             if(ip4_input(p,netif_default)!=ERR_OK)pbuf_free(p);
         }else{
+            ++inbound;
             size_t h=from_ap(rx_frame,0x0800);
             assert(h+wire[k].n<=sizeof rx_frame);
             memcpy(rx_frame+h,b,wire[k].n);++rx_tcp;
             if(session.state==NSS_STREAM){
                 assert(nss_frame_eligible(1,rx_frame,h+wire[k].n));
-                assert(nss_receive(&session,session.epoch,association,now,rx_frame,h+wire[k].n)==1);
+                int claimed=nss_receive(&session,session.epoch,association,now,rx_frame,h+wire[k].n);
+                if(!claimed&&paced_ingress_limit&&session.route.state==SR_RENEW){
+                    ++paced_route_renewal;
+                }else assert(claimed==1);
             }
         }
     }
@@ -624,6 +640,93 @@ static void capture_bar_session(const char *refpath,uint32_t days,uint32_t secon
     mdma_radio_level=prior_level;fclose(ref);peer_abort();rpos=wpos;control_len=0;
     printf("real HTTPS-to-sampler BAR %u BPM: exact %u source frames starting at in-block downbeat31, %u independent companded bytes, stopped clock preserves previous take\n",bpm,duration,count);
 }
+#ifdef MDMA_TEST_PACED_FIXTURE
+/* A separate paced fixture: release actual encrypted peer response bytes
+ * according to source duration, with a 450ms initial lead and temporary
+ * application-delivery pause. Simulated network service advances 1ms;
+ * mixer emits exact 256-frame quanta at a rational 44.1k clock. This is
+ * an input model, not measured target time or RF packet loss. */
+static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsigned stall_ms)
+{
+    FILE *ref=fopen(refpath,"rb");assert(ref);
+    assert(!fseek(ref,0,SEEK_END));long size=ftell(ref);assert(size>0&&size%4==0);rewind(ref);
+    unsigned total_frames=(unsigned)(size/4),loops=0;
+    assert(test_pcm_clip_clear());
+    peer_response_allow=1;
+    start_session((uint16_t)(49178+stall_ms/100),days,seconds);
+    while(!requests){assert(++loops<5000&&poll_observed()!=NSS_FAILED);station_tick();}
+    assert(server);tcp_nagle_disable(server); /* paced synthetic peer */
+    paced_ingress_limit=6;paced_deferred=paced_rejected=paced_route_renewal=0;
+    uint32_t started=now;
+    unsigned due=0,read=0,startup_silence=0,mid_silence=0,final_silence=0,quanta=0;
+    const unsigned pause_at=1200,lead_ms=450;
+    int complete=1;
+    while(session.state!=NSS_DONE){
+        if(++loops>=30000){
+            fprintf(stderr,"paced %ums stalled: now=%u allow=%u sent=%u response=%u session=%u tcp=%u pump=%u pipeline=%u decoded=%u http=%u fifo=%zu fill=%u played=%u finished=%u\n",
+                stall_ms,now-started,peer_response_allow,server_sent,response_n,session.state,session.tcp.state,session.tcp.pump.state,
+                session.pipeline.state,session.pipeline.decoded,session.ingest.http.state,session.ingest.used,test_pcm_fill(),read,session.pcm_finished);
+            complete=0;break;
+        }
+        unsigned elapsed=now-started,effective=elapsed;
+        if(elapsed>=pause_at&&elapsed<pause_at+stall_ms)effective=pause_at;
+        /* Bound tiny-record multiplication by releasing 100ms of source
+         * bytes per application batch rather than flushing every 1ms. */
+        effective=(effective/100)*100;
+        uint64_t allowed=(uint64_t)response_n*(effective+lead_ms)*44100u/
+                          ((uint64_t)total_frames*1000u);
+        if(allowed>response_n)allowed=response_n;
+        assert(allowed>=peer_response_allow);
+        peer_response_allow=(unsigned)allowed;
+        assert(poll_observed()!=NSS_FAILED);
+        if(session.state==NSS_DONE)break;
+        /* Advance the peer by at most four foreground actions per
+         * tick. Unlike the burst stress fixture, don't intentionally
+         * overflow the six-packet receiver handoff every 1ms. */
+        ensure_peer();peer_service(4);station_wire();now+=1;
+        due+=441; /* tenths of a frame: exactly 1ms of 44.1k audio */
+        while(due>=2560){
+            NativePcmReport before,after;
+            assert(test_pcm_report(session.pcm,&before)&&before.active);
+            int32_t out[512]={0};int16_t wanted[512];
+            test_pcm_mix(out,256);
+            assert(test_pcm_report(session.pcm,&after)&&after.active);
+            unsigned n=after.played-before.played;
+            assert(n<=256&&read+n<=total_frames);
+            assert(fread(wanted,4,n,ref)==n);
+            for(unsigned j=0;j<2*n;j++)assert(out[j]==wanted[j]);
+            for(unsigned j=2*n;j<512;j++)assert(out[j]==0);
+            read+=n;due-=2560;++quanta;
+            if(after.finished)final_silence+=256-n;
+            else if(!after.primes)startup_silence+=256-n;
+            else mid_silence+=256-n;
+        }
+    }
+    NativePcmReport final;
+    assert(test_pcm_report(session.pcm,&final)&&final.played==read&&!final.discarded);
+    if(complete){
+        assert(final.finished&&!final.active&&final.accepted==total_frames&&read==total_frames);
+        assert(fgetc(ref)==EOF&&!ferror(ref)&&!hub_native_active()&&!test_pcm_fill());
+    }else{
+        assert(final.active&&read<total_frames&&nss_stop(&session,session.epoch));
+        assert(!hub_native_active()&&!test_pcm_fill());
+    }
+    assert(startup_silence&&quanta&&now-started>=pause_at+stall_ms&&
+           read+startup_silence+mid_silence+final_silence==quanta*256);
+    int qualified=complete;
+#ifdef MDMA_NATIVE_CHAIN_RX_LAB
+    if(stall_ms<=200)qualified=complete&&!mid_silence&&!final.underruns&&final.primes==1;
+#endif
+
+    printf("paced %ums delivery pause (%s): %u exact played, %u startup silent, %u midstream silent, %u final silent, %u primes, %u underruns, %u 256-frame quanta (synthetic clock only)\n",
+           stall_ms,complete?"completed":"incomplete",read,startup_silence,mid_silence,final_silence,final.primes,final.underruns,quanta);
+    printf("paced ingress: %u deferrals, %u rejected callbacks, %u route-renewal drops\n",paced_deferred,paced_rejected,paced_route_renewal);
+    assert(!paced_rejected);paced_ingress_limit=0;
+    peer_response_allow=0;
+    fclose(ref);peer_abort();rpos=wpos;control_len=0;
+    return qualified;
+}
+#endif
 static void retry_session(const char *refpath,uint32_t days,uint32_t seconds)
 {
     start_session(49164,days,seconds);
@@ -725,6 +828,12 @@ int main(int argc,char **argv)
     capture_session(argv[2],days,seconds);
     capture_bar_session(argv[2],days,seconds,240);
     capture_bar_session(argv[2],days,seconds,97);
+#ifdef MDMA_TEST_PACED_FIXTURE
+    int paced_ok=1;
+    paced_ok &= paced_session(argv[2],days,seconds,0);
+    paced_ok &= paced_session(argv[2],days,seconds,200);
+    paced_ok &= paced_session(argv[2],days,seconds,1000);
+#endif
 #ifdef MDMA_NATIVE_ISOLATED_BENCH
     isolated_route_reject(days,seconds);
 #endif
@@ -735,4 +844,7 @@ int main(int argc,char **argv)
     assert(hub_open(LOCAL)==0);
 #endif
     hub_close();
+#ifdef MDMA_TEST_PACED_FIXTURE
+    return paced_ok?0:1; /* incomplete transport or broken short-pause regression is not a pass */
+#endif
 }

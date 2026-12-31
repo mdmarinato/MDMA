@@ -9,6 +9,12 @@
 #include "tls_pump.h"
 enum { TTC_IDLE,TTC_CONNECT,TTC_ACTIVE,TTC_DONE,TTC_FAILED };
 enum { TTC_HANDSHAKE_MS=15000,TTC_STALL_MS=10000 };
+#ifdef MDMA_NATIVE_CHAIN_RX_LAB
+#ifndef MDMA_NATIVE_ONLY_LAB
+#error "Native chain RX requires the native-only laboratory profile"
+#endif
+enum { TTC_HELD_CAP=4*TCP_MSS };
+#endif
 enum { TTC_WIRE_IO=1,TTC_WIRE_RESET=2 };
 typedef struct {
     NativeTcp wire; /* reuse request, exact tuple, PCB and held buffer */
@@ -46,8 +52,25 @@ static inline err_t ttc_recv(void *arg,struct tcp_pcb *pcb,struct pbuf *p,err_t 
         return ERR_OK;
     }
     if(!p){c->wire.eof=1;return ERR_OK;}
+#ifdef MDMA_NATIVE_CHAIN_RX_LAB
+    /* The first callback can already contain a lwIP-coalesced chain.
+     * Do not reject that indefinitely; only bound additional appends.
+     * The TCP receive callback may deliver several segments during one
+     * foreground netif drain. Retain them as an ordered pbuf chain up to
+     * four nominal segments (well below the advertised window), without acknowledging ciphertext
+     * consumption until BearSSL takes it. Reject an excess callback
+     * wholly (lwIP keeps that pbuf) instead of partially ingesting it. */
+    if(c->wire.held){
+        if(c->wire.held->tot_len>TTC_HELD_CAP||p->tot_len>TTC_HELD_CAP-c->wire.held->tot_len)return ERR_MEM;
+        pbuf_cat(c->wire.held,p); /* transfer ownership; no payload copy */
+    }else{
+        c->wire.held=p;c->wire.offset=0;
+    }
+#else
     if(c->wire.held)return ERR_MEM;
-    c->wire.held=p;c->wire.offset=0;return ERR_OK;
+    c->wire.held=p;c->wire.offset=0;
+#endif
+    return ERR_OK;
 }
 static inline err_t ttc_connected(void *arg,struct tcp_pcb *pcb,err_t err)
 {

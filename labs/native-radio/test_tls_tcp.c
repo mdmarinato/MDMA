@@ -425,6 +425,41 @@ static void timeout(uint32_t days,uint32_t seconds)
 #endif
     puts("TLS TCP timeout: no peer, old owner retired");
 }
+#ifdef MDMA_NATIVE_CHAIN_RX_LAB
+static void test_chain_rx(void)
+{
+    NativeTlsTcp candidate={0};
+    struct tcp_pcb *pcb=tcp_new();assert(pcb);
+    candidate.wire.pcb=pcb;
+    uint8_t data[TCP_MSS],out[TCP_MSS];memset(data,0x5a,sizeof data);
+    struct pbuf *first=pbuf_alloc(PBUF_RAW,TCP_MSS,PBUF_RAM);
+    struct pbuf *second=pbuf_alloc(PBUF_RAW,3*TCP_MSS,PBUF_RAM);
+    struct pbuf *excess=pbuf_alloc(PBUF_RAW,1,PBUF_RAM);
+    assert(first&&second&&excess&&pbuf_take(first,data,sizeof data)==ERR_OK);
+    memset(data,0xa5,sizeof data);
+    for(unsigned offset=0;offset<3*TCP_MSS;offset+=TCP_MSS)
+        assert(pbuf_take_at(second,data,sizeof data,offset)==ERR_OK);
+    assert(ttc_recv(&candidate,pcb,first,ERR_OK)==ERR_OK);
+    candidate.wire.offset=37; /* already consumed prefix stays consumed */
+    assert(ttc_recv(&candidate,pcb,second,ERR_OK)==ERR_OK);
+    assert(candidate.wire.held==first&&first->tot_len==TTC_HELD_CAP&&first->next==second&&
+           candidate.wire.offset==37&&first->ref==1&&second->ref==1);
+    assert(ttc_recv(&candidate,pcb,excess,ERR_OK)==ERR_MEM&&excess->ref==1&&
+           first->tot_len==TTC_HELD_CAP&&!second->next);
+    assert(pbuf_copy_partial(first,out,sizeof out,TCP_MSS)==sizeof out&&!memcmp(data,out,sizeof out));
+    assert(pbuf_copy_partial(first,out,2,TCP_MSS-1)==2&&out[0]==0x5a&&out[1]==0xa5);
+    assert(pbuf_free(excess)==1);
+    nt_release(&candidate.wire);
+    assert(!candidate.wire.held&&!candidate.wire.offset);
+    struct pbuf *coalesced=pbuf_alloc(PBUF_RAW,TTC_HELD_CAP+1,PBUF_RAM);
+    excess=pbuf_alloc(PBUF_RAW,1,PBUF_RAM);assert(coalesced&&excess);
+    assert(ttc_recv(&candidate,pcb,coalesced,ERR_OK)==ERR_OK);
+    assert(ttc_recv(&candidate,pcb,excess,ERR_OK)==ERR_MEM&&excess->ref==1);
+    pbuf_free(excess);nt_release(&candidate.wire);
+    tcp_abort(pcb);
+    puts("optional RX append: exact cap, first-coalesced allowance, ordered bytes, rejected ownership, released chain");
+}
+#endif
 int main(int argc,char **argv)
 {
     assert(argc==5);
@@ -447,6 +482,9 @@ int main(int argc,char **argv)
 #else
     lwip_init();ip4_addr_t mask={lwip_htonl(route.mask)},gateway={lwip_htonl(GATEWAY)};
     assert(netif_add(&net,&local,&mask,&gateway,0,setup,ip4_input));netif_set_default(&net);netif_set_link_up(&net);netif_set_up(&net);
+#endif
+#ifdef MDMA_NATIVE_CHAIN_RX_LAB
+    test_chain_rx();
 #endif
     listener=tcp_new();assert(listener&&tcp_bind(listener,&local,443)==ERR_OK);listener=tcp_listen(listener);assert(listener);tcp_accept(listener,accept_peer);
     FILE *f=fopen(argv[1],"rb");assert(f);static uint8_t bytes[TEST_AUDIO_BYTES];size_t n=fread(bytes,1,sizeof bytes,f);assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
