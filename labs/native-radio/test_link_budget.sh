@@ -23,6 +23,14 @@ tmp=$(mktemp -d);trap 'rm -rf "$tmp"' EXIT
 "$tc/common/bin/objdump" -t "$prepared/build/dinghy.elf" >"$tmp/packed.symbols"
 grep -q 'melody_packed_patterns' "$tmp/packed.symbols"
 ! grep -q 'lab_tls_pump\|radio_pipeline\|native_session\|mdma_native_lab_begin' "$tmp/packed.symbols"
+# For the optional triple-packed baseline, verify all five exact art data
+# symbols in XIP and no duplicate original table. Dual/mono remain valid.
+if grep -q 'boot_ink_packed$' "$tmp/packed.symbols"; then
+    for layer in ink title band credit motto; do
+        grep -Eq "\.text[[:space:]]+[0-9a-f]+[[:space:]]+boot_${layer}_packed$" "$tmp/packed.symbols"
+        ! grep -q "boot_${layer}$" "$tmp/packed.symbols"
+    done
+fi
 cp -a "$prepared" "$tmp/dinghy"
 cd "$tmp/dinghy"
 mkdir -p budget-probe

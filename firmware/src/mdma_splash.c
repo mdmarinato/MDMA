@@ -1,13 +1,22 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-typedef struct { uint8_t left,y,packed; } BootRun;
+#include "mdma_splash_runs.h"
 #include "mdma_splash.h"
 
+#ifdef MDMA_PACKED_SPLASH_LAB
+static void boot_print(const uint8_t *runs,unsigned count,int zoom,int dx,int dy)
+#else
 static void boot_print(const BootRun *runs,unsigned count,int zoom,int dx,int dy)
+#endif
 {
     static const uint16_t palette[]={0,C_BLACK,RGB(250,248,255),RGB(91,0,241),
                                      RGB(48,0,142),RGB(255,246,0),RGB(248,19,21)};
+#ifdef MDMA_PACKED_SPLASH_LAB
+    BootPacked p={runs,runs+count,0,0,0};BootRun r;
+    while(boot_next(&p,&r)){
+#else
     for(unsigned i=0;i<count;i++){
         const BootRun r=runs[i];
+#endif
         const int right=r.left+1+(r.packed&31);
         int x=120+dx+(((int)r.left-120)*zoom>>8);
         int end=120+dx+((right-120)*zoom>>8);
@@ -17,7 +26,11 @@ static void boot_print(const BootRun *runs,unsigned count,int zoom,int dx,int dy
     }
 }
 
+#ifdef MDMA_PACKED_SPLASH_LAB
+#define PRINT_LAYER(name,z,x,y) boot_print(boot_##name##_packed,sizeof boot_##name##_packed,z,x,y)
+#else
 #define PRINT_LAYER(name,z,x,y) boot_print(boot_##name,sizeof boot_##name/sizeof(BootRun),z,x,y)
+#endif
 static void boot_draw_band(unsigned step)
 {
     static const int splash[]={66,156,225,267,256};
