@@ -69,10 +69,31 @@ static void assert_record_size(void)
 static uint32_t now=1;
 static struct {uint8_t bytes[576];unsigned n;} wire[256];
 enum { TEST_AUDIO_BYTES=180000 };
-static uint8_t response[TEST_AUDIO_BYTES+512];
+static uint8_t response[TEST_AUDIO_BYTES+8192];
 static unsigned response_n,req_at;
 static char request[512];
 static const char expected_request[]="GET /fixture HTTP/1.1\r\nHost: radio.fixture\r\nConnection: close\r\nIcy-MetaData: 0\r\nAccept: audio/mpeg\r\n\r\n";
+static void prepare_response(const uint8_t *audio,size_t n)
+{
+#ifdef MDMA_TEST_TLS_ICY
+    const size_t interval=997,blocks=n/interval;
+    size_t body=n+blocks+((blocks+1)/2)*16u;
+    int h=snprintf((char *)response,sizeof response,"ICY 200 OK\r\nContent-Type: audio/mpeg\r\nIcy-MetaInt: 997\r\nContent-Length: %zu\r\n\r\n",body);
+    assert(h>0&&(size_t)h+body<sizeof response);
+    size_t in=0,out=(size_t)h;
+    for(size_t block=0;block<blocks;block++){
+        memcpy(response+out,audio+in,interval);in+=interval;out+=interval;
+        unsigned count=(block&1u)?0:1;response[out++]=(uint8_t)count;
+        if(count)for(unsigned k=0;k<16;k++)response[out++]=(uint8_t)(block+k*31u);
+    }
+    memcpy(response+out,audio+in,n-in);out+=n-in;
+    assert(out==(size_t)h+body);response_n=(unsigned)out;
+#else
+    int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
+    assert(h>0&&(size_t)h+n<sizeof response);memcpy(response+h,audio,n);response_n=(unsigned)h+(unsigned)n;
+#endif
+}
+
 
 uint32_t test_pcm_begin(void);
 unsigned test_pcm_fill(void);
@@ -413,8 +434,7 @@ int main(int argc,char **argv)
 #endif
     listener=tcp_new();assert(listener&&tcp_bind(listener,&local,443)==ERR_OK);listener=tcp_listen(listener);assert(listener);tcp_accept(listener,accept_peer);
     FILE *f=fopen(argv[1],"rb");assert(f);static uint8_t bytes[TEST_AUDIO_BYTES];size_t n=fread(bytes,1,sizeof bytes,f);assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
-    int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
-    assert(h>0);memcpy(response+h,bytes,n);response_n=(unsigned)h+(unsigned)n;
+    prepare_response(bytes,n);
     run_audio(argv[2],days,seconds);retune(days,seconds);wrong_host(days,seconds);reset_peer(days,seconds);timeout(days,seconds);
     assert(routed&&classified);tcp_close(listener);
 #ifdef MDMA_TEST_HUB_NATIVE

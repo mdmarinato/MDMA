@@ -301,8 +301,7 @@ static void lease_loss(uint32_t days,uint32_t seconds)
 static void short_session(const char *audio,const char *reference,uint32_t days,uint32_t seconds)
 {
     FILE *f=fopen(audio,"rb");assert(f);uint8_t data[4096];size_t n=fread(data,1,sizeof data,f);assert(n&&n<sizeof data&&feof(f));fclose(f);
-    int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
-    assert(h>0);memcpy(response+h,data,n);response_n=(unsigned)h+(unsigned)n;
+    prepare_response(data,n);
     FILE *ref=fopen(reference,"rb");assert(ref);
     unsigned before=real_retire,loops=0,total=0;
     start_session(49160,days,seconds);
@@ -341,8 +340,7 @@ int main(int argc,char **argv)
     assert(sscanf(argv[3],"%u",&days)==1&&sscanf(argv[4],"%u",&seconds)==1);
     FILE *f=fopen(argv[1],"rb");assert(f);static uint8_t bytes[TEST_AUDIO_BYTES];size_t n=fread(bytes,1,sizeof bytes,f);
     assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
-    int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
-    assert(h>0);memcpy(response+h,bytes,n);response_n=(unsigned)h+(unsigned)n;
+    prepare_response(bytes,n);
     wifi_ip_init(&lease,sta_mac,ap_mac,0);lease.ip=LOCAL;lease.netmask=route.mask;lease.gw=GATEWAY;
     lease.dns=DNS_LOCAL;lease.protect=1;lease.dhcp_state=WIFI_IP_DHCP_BOUND;
     wifi_ip_arp_learn(&lease,GATEWAY,ap_mac); /* poisoned generic cache must be ignored */

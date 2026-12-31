@@ -19,7 +19,8 @@ tmp=$(mktemp -d);trap 'rm -rf "$tmp"' EXIT
 make -C "$bear" -j4 >"$tmp/host-build.log" 2>&1 || { tail -30 "$tmp/host-build.log"; exit 1; }
 cd "$tmp"
 recordflags=
-if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then recordflags=-DMDMA_NATIVE_FULL_RECORD_LAB=1; fi
+if [ "${MDMA_TLS_ICY_FIXTURE:-0}" = 1 ]; then recordflags=-DMDMA_TEST_TLS_ICY=1; fi
+if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_NATIVE_FULL_RECORD_LAB=1"; fi
 case "${MDMA_TLS_FIXTURE:-p256}" in
     p256) keyflags="-newkey ec -pkeyopt ec_paramgen_curve:P-256"; tlsflags=-DMDMA_TLS_P256_ONLY; keytag=EC_X;;
     rsa) keyflags="-newkey rsa:2048"; tlsflags=-DMDMA_TEST_TLS_RSA; keytag=RSA_P;;

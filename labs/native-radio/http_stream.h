@@ -8,10 +8,10 @@
 #include <string.h>
 enum { RH_STATUS, RH_HEADERS, RH_BODY, RH_CHUNK, RH_DATA, RH_DATA_CR,
        RH_DATA_LF, RH_TRAILER, RH_DONE, RH_REDIRECT, RH_ERROR };
-enum { RH_LINE_MAX=512, RH_HEADERS_MAX=4096, RH_CHUNK_MAX=1024*1024 };
+enum { RH_LINE_MAX=512, RH_HEADERS_MAX=4096, RH_CHUNK_MAX=1024*1024,RH_ICY_MAX=1024*1024 };
 typedef struct {
-    uint32_t remaining, content_length, header_bytes;
-    unsigned line_len, state, status, got_cr, got_type, got_length, chunked, got_location;
+    uint32_t remaining, content_length, header_bytes,icy_interval,icy_audio_left,icy_meta_left;
+    unsigned line_len, state, status, got_cr, got_type, got_length, chunked, got_location,got_icy;
     char line[RH_LINE_MAX], location[RH_LINE_MAX];
 } RadioHttp;
 typedef int (*RadioHttpSink)(void *,const uint8_t *,size_t);
@@ -43,6 +43,12 @@ static inline int rh_hex(const char *s,uint32_t *n)
     *n=v;return 1;
 }
 static inline void rh_bad(RadioHttp *h){h->state=RH_ERROR;}
+/* Clean entity boundary cannot stop inside an ICY length or metadata
+ * block. A final partial AUDIO interval is valid. */
+static inline void rh_body_end(RadioHttp *h)
+{
+    h->state=h->icy_interval&&(!h->icy_audio_left||h->icy_meta_left)?RH_ERROR:RH_DONE;
+}
 static inline int rh_redirect_code(unsigned c){return c==301||c==302||c==303||c==307||c==308;}
 static inline void rh_line(RadioHttp *h)
 {
@@ -63,15 +69,17 @@ static inline void rh_line(RadioHttp *h)
         h->state=h->remaining?RH_DATA:RH_TRAILER;return;
     }
     if(h->state==RH_TRAILER){
-        if(!*s)h->state=RH_DONE;
+        if(!*s)rh_body_end(h);
         else if(!rh_find(s,':')||*s==' '||*s=='\t')rh_bad(h);
         return;
     }
     if(!*s){
         if(rh_redirect_code(h->status)){h->state=h->got_location?RH_REDIRECT:RH_ERROR;return;}
         if(!h->got_type||(h->chunked&&h->got_length)){rh_bad(h);return;}
-        h->remaining=h->content_length;
-        h->state=h->chunked?RH_CHUNK:h->got_length&&!h->remaining?RH_DONE:RH_BODY;
+        h->remaining=h->content_length;h->icy_audio_left=h->icy_interval;
+        if(h->chunked)h->state=RH_CHUNK;
+        else if(h->got_length&&!h->remaining)rh_body_end(h);
+        else h->state=RH_BODY;
         return;
     }
     char *v=rh_find(s,':');
@@ -97,7 +105,8 @@ static inline void rh_line(RadioHttp *h)
     }else if(rh_equal(s,"content-encoding")){
         if(!rh_equal(v,"identity"))rh_bad(h);
     }else if(rh_equal(s,"icy-metaint")){
-        uint32_t interval;if(!rh_decimal(v,&interval)||interval)rh_bad(h);
+        if(h->got_icy||!rh_decimal(v,&h->icy_interval)||h->icy_interval>RH_ICY_MAX)rh_bad(h);
+        else h->got_icy=1;
     }
 }
 /* Returns bytes consumed. Sink's zero return leaves next payload byte unconsumed
@@ -110,11 +119,27 @@ static inline size_t rh_feed(RadioHttp *h,const uint8_t *p,size_t n,RadioHttpSin
             size_t take=n-i;
             if((h->state==RH_DATA||h->got_length)&&take>h->remaining)take=h->remaining;
             if(!take){rh_bad(h);break;}
-            if(!sink||!sink(arg,p+i,take))break;
+            if(h->icy_interval){
+                if(h->icy_meta_left){
+                    if(take>h->icy_meta_left)take=h->icy_meta_left;
+                    h->icy_meta_left-=(uint32_t)take;
+                    if(!h->icy_meta_left)h->icy_audio_left=h->icy_interval;
+                }else if(!h->icy_audio_left){
+                    take=1;h->icy_meta_left=(uint32_t)p[i]*16u;
+                    if(!h->icy_meta_left)h->icy_audio_left=h->icy_interval;
+                }else{
+                    if(take>h->icy_audio_left)take=h->icy_audio_left;
+                    if(!sink||!sink(arg,p+i,take))break;
+                    h->icy_audio_left-=(uint32_t)take;
+                }
+            }else if(!sink||!sink(arg,p+i,take))break;
             i+=take;
             if(h->state==RH_DATA||h->got_length){
                 h->remaining-=(uint32_t)take;
-                if(!h->remaining)h->state=h->state==RH_DATA?RH_DATA_CR:RH_DONE;
+                if(!h->remaining){
+                    if(h->state==RH_DATA)h->state=RH_DATA_CR;
+                    else rh_body_end(h);
+                }
             }
             continue;
         }
@@ -135,7 +160,7 @@ static inline size_t rh_feed(RadioHttp *h,const uint8_t *p,size_t n,RadioHttpSin
 }
 static inline int rh_eof(RadioHttp *h)
 {
-    if(h->state==RH_BODY&&!h->got_length)h->state=RH_DONE;
+    if(h->state==RH_BODY&&!h->got_length)rh_body_end(h);
     else if(h->state!=RH_DONE&&h->state!=RH_REDIRECT)rh_bad(h);
     return h->state==RH_DONE;
 }
