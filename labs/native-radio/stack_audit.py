@@ -69,6 +69,20 @@ def audit(symbols, disassembly):
         if m:
             # objdump may show pseudo parallel instructions with spacing.
             insns[int(m[1],16)] = m[2].strip()
+    # Exact startup machine code: the inserted loop starts after CLI and
+    # saved old SSP, ends before new SP/SSP and first C call. Check targets
+    # against linked absolute reservations, not a hard-coded board address.
+    boot = re.search(r"^_start:\n(.*?)\n\n",disassembly,re.M|re.S)[1]
+    ops = [x.split("\t",1)[1].strip() for x in boot.splitlines() if "\t" in x]
+    mark = next(i for i,x in enumerate(ops) if x.startswith("r3 = 2774181210"))
+    assert ops.index("cli")<mark and ops[mark-1]=="[r3+48] = r1"
+    for j, stack in ((1,"u"),(7,"s")):
+        assert ops[mark+j].startswith(f"r1 = {absolutes['_'+stack+'stack_lo']}")
+        assert ops[mark+j+1].startswith(f"r2 = {absolutes['_'+stack+'stack_top']}")
+        assert ops[mark+j+2:mark+j+5]==["r4 = r1 ^ r3","[r1+0] = r4","r1 = r1 + 4"]
+        assert ops[mark+j+5].startswith("if (r1 < r2) goto ")
+    assert ops[mark+13].startswith("sp = ") and ops[mark+14].startswith("ssp = ") and "<fm1_cstart :" in ops[mark+15]
+    print("Exact diagnostic startup: two address-mixed paint loops inside linked ranges, before SP/SSP/C call; guards unchanged, no runtime execution.")
     for path in PATHS:
         total = 0
         frames = []

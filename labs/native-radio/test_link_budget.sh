@@ -25,7 +25,20 @@ grep -q 'melody_packed_patterns' "$tmp/packed.symbols"
 ! grep -q 'lab_tls_pump\|radio_pipeline\|native_session\|mdma_native_lab_begin' "$tmp/packed.symbols"
 cp -a "$prepared" "$tmp/dinghy"
 cd "$tmp/dinghy"
-mkdir -p budget-probe;cp "$here/"*.h "$here/target_probe.c" "$here/tls_target_probe.c" "$here/link_budget_roots.c" budget-probe/
+mkdir -p budget-probe
+# Use pinned startup only. Paint exact stack reservations before first C
+# call, with interrupts already disabled; only disposable native image.
+python3 - "$here/stack_boot.inc" <<'PYBOOT'
+import pathlib,sys
+p=pathlib.Path("firmware/crt0.S")
+src=p.read_text()
+point="\tsp = _ustack_top"
+assert src.count(point)==1 and src.index("\tcli")<src.index(point)<src.index("\tcall fm1_cstart")
+assert src.index("[r3 + 0x30] = r1")<src.index(point)
+pathlib.Path("budget-probe/crt0-native.S").write_text(src.replace(point,pathlib.Path(sys.argv[1]).read_text()+point))
+PYBOOT
+"$tc/pi32v2/bin/clang" -target pi32v2 -c budget-probe/crt0-native.S -o budget-probe/crt0-native.o
+cp "$here/"*.h "$here/target_probe.c" "$here/tls_target_probe.c" "$here/link_budget_roots.c" budget-probe/
 # Always start from repo's original driver; harmonize declarations ONLY
 # in this disposable unity (target size_t is a different 32-bit type).
 cp "$root/firmware/src/mdma_network_driver.c" firmware/src/mdma_network_driver.c
@@ -53,8 +66,8 @@ f=$1; dest=$out/$(echo "$f" | tr / _).o
 for profile in radio narrow broad; do
   flags=
   case "$profile" in
-    narrow) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
-    broad) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_TCP_LAB=1";;
+    narrow) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
+    broad) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1";;
   esac
   "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
       -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_NATIVE_RADIO_LAB=1 \
@@ -67,7 +80,7 @@ import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
 plain="probe_step probe_begin probe_start probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx".split()
-tls="mdma_native_lab_begin mdma_native_lab_clock mdma_native_lab_entropy mdma_native_lab_status mdma_native_lab_error mdma_native_lab_provision_error mdma_native_lab_epoch mdma_native_lab_report".split()
+tls="mdma_native_lab_begin mdma_native_lab_clock mdma_native_lab_entropy mdma_native_lab_status mdma_native_lab_error mdma_native_lab_provision_error mdma_native_lab_epoch mdma_native_lab_report mdma_native_lab_stack".split()
 def report(name,path):
     s={}
     for m in re.finditer(r'^\.(text|ram_text|loop_audio|data|bss|pool)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?: load address 0x([0-9a-f]+))?',path.read_text(),re.M):
@@ -78,7 +91,8 @@ def report(name,path):
     return app
 report("packed-only",b/"mdma.map")
 for profile in ("radio","narrow","broad"):
-    objs=[b/x for x in ("crt0.o","fm1_vec.o","fm1_isr.o","dinghy.o")]
+    objs=[b/x for x in ("fm1_vec.o","fm1_isr.o","dinghy.o")]
+    objs.insert(0,b/"crt0.o" if profile=="radio" else p/"crt0-native.o")
     objs += [p/f"network-{profile}.o",b/"mdma_bluetooth.o",b/"mdma_bluetooth_tx.o"]
     objs += [b/(x.stem+".o") for x in sorted(pathlib.Path("router/src/bt/br/sbc_dec").glob("*.c"))]
     objs += [b/"hub.o" if profile=="radio" else p/"hub-native.o"]+[b/(x.split("/")[-1]+".o") for x in "timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr".split()]
@@ -96,7 +110,7 @@ for profile in ("radio","narrow","broad"):
         if profile!="radio":
             symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(p/f"{profile}.elf")],text=True)
             assert re.search(r"\.pool\s+[0-9a-f]+\s+native_session$",symbols,re.M)
-            for name in ("mdma_native_lab_begin","mdma_native_lab_clock","mdma_native_lab_entropy","mdma_native_lab_status","mdma_native_lab_error","mdma_native_lab_provision_error","mdma_native_lab_epoch","mdma_native_lab_report","mdma_network_idle","mdma_network_service"):
+            for name in ("mdma_native_lab_begin","mdma_native_lab_clock","mdma_native_lab_entropy","mdma_native_lab_status","mdma_native_lab_error","mdma_native_lab_provision_error","mdma_native_lab_epoch","mdma_native_lab_report","mdma_native_lab_stack","mdma_network_idle","mdma_network_service"):
                 assert re.search(r"\s"+name+r"$",symbols,re.M),name
             assert not re.search(r"\s(?:probe_start|lab_station_begin)$",symbols,re.M)
             print("Actual driver root and pool confirmed; no plaintext diagnostic root")

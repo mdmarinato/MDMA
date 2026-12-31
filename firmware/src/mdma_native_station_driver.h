@@ -110,4 +110,20 @@ unsigned mdma_native_lab_provision_error(void){return native_provision.error;}
 uint32_t mdma_native_lab_epoch(void){return native_session.stats.report.epoch;}
 int mdma_native_lab_report(uint32_t epoch,StationStatus *out)
 {return nss_report(&native_session,epoch,out);}
+#ifdef MDMA_NATIVE_STACK_LAB
+#include "stack_watermark.h"
+/* Explicit foreground diagnostic only, no scan inside scheduled poll/ISR.
+ * Stack paint is inserted only by the exact diagnostic link script.
+ * Read-only scan includes its own caller frames; IRQ writes may race
+ * supervisor observations. Neither result is a measured stack peak. */
+int mdma_native_lab_stack(StackWatermark *user,StackWatermark *supervisor)
+{
+    extern uint32_t _ustack_lo[],_ustack_top[],_sstack_lo[],_sstack_top[];
+    if(!user||!supervisor||user==supervisor)return 0;
+    return nsw_measure(_ustack_lo,((uintptr_t)_ustack_top-(uintptr_t)_ustack_lo)/4u,
+        (uint32_t)(uintptr_t)_ustack_lo,user)&&
+        nsw_measure(_sstack_lo,((uintptr_t)_sstack_top-(uintptr_t)_sstack_lo)/4u,
+        (uint32_t)(uintptr_t)_sstack_lo,supervisor);
+}
+#endif
 #endif
