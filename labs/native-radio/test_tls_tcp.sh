@@ -18,6 +18,8 @@ cmp "$root/firmware/hub/lwipopts.h" "$lwip/hub/lwipopts.h"
 tmp=$(mktemp -d);trap 'rm -rf "$tmp"' EXIT
 make -C "$bear" -j4 >"$tmp/host-build.log" 2>&1 || { tail -30 "$tmp/host-build.log"; exit 1; }
 cd "$tmp"
+synth_chunk=${MDMA_NATIVE_SYNTH_CHUNK:-6}
+case "$synth_chunk" in 2|6) ;; *) exit 2;; esac
 recordflags=
 if [ "${MDMA_TLS_ICY_FIXTURE:-0}" = 1 ]; then recordflags=-DMDMA_TEST_TLS_ICY=1; fi
 if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_NATIVE_FULL_RECORD_LAB=1"; fi
@@ -76,7 +78,7 @@ cd "$lwip";set --
 for unit in timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr; do
     set -- "$@" "lwip/src/core/$unit.c"
 done
-cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $tlsflags $recordflags \
+cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $tlsflags $recordflags \
     -fsanitize=undefined -fno-sanitize-recover -Ihub -Ilwip/src/include -I"$bear/inc" -I"$tmp" -I"$root/firmware/src" "$here/test_tls_tcp.c" "$@" \
     "$tmp/mixer.o" "$bear/build/libbearssl.a" -lm -o "$tmp/test"
 now=$(date +%s)
@@ -85,7 +87,7 @@ now=$(date +%s)
 # gated exclusive native owner. Only test peer ingress bypasses admission.
 cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -DMDMA_NATIVE_HUB_FIXTURE \
     -Dmain=mdma_mixer_test_main -I "$root/firmware/src" -c "$root/firmware/tests/test-network-native.c" -o "$tmp/hub-mixer.o"
-cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $tlsflags $recordflags \
+cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $tlsflags $recordflags \
     -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TEST_HUB_NATIVE=1 -fsanitize=undefined -fno-sanitize-recover \
     -Ihub -Ilwip/src/include -I"$bear/inc" -I"$tmp" -I"$root/firmware/src" "$here/test_tls_tcp.c" "$root/firmware/hub/hub.c" "$@" \
     "$tmp/hub-mixer.o" "$bear/build/libbearssl.a" -lm -o "$tmp/test-hub"
@@ -115,7 +117,7 @@ PYSHORT
     cc -std=c11 -O1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -Dhub_native_open=hub_native_open_impl \
         -fsanitize=undefined -fno-sanitize-recover -Ihub -Ilwip/src/include -I"$root/firmware/src" \
         -c "$root/firmware/hub/hub.c" -o "$tmp/hub-session.o"
-    cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 \
+    cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 \
         $tlsflags $recordflags -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -fsanitize=undefined -fno-sanitize-recover \
         -Ihub -Ilwip/src/include -I"$bear/inc" -I"$tmp" -I"$router/src/wifi" -I"$root/firmware/src" \
         "$here/test_station_session.c" "$tmp/hub-session.o" "$@" "$tmp/hub-mixer.o" "$bear/build/libbearssl.a" -lm -o "$tmp/test-station"

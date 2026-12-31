@@ -28,11 +28,14 @@ for spec in '32000 2 320k' '44100 2 128k' '48000 2 192k' '24000 2 64k' '22050 1 
     ffmpeg -nostdin -v error -i "$tmp/$1.wav" -ac "$2" -c:a libmp3lame -b:a "$3" -write_xing 0 -id3v2_version 0 "$tmp/$1.mp3"
 done
 ffmpeg -nostdin -v error -i "$tmp/44100.wav" -ac 2 -c:a libmp3lame -q:a 3 -write_xing 0 -id3v2_version 0 "$tmp/vbr.mp3"
-# Exercise both the 6-band candidate and smallest 2-band window, with
+# Exercise qualified 6-band and smallest 2-band windows, with
 # sanitizer and state equality against untouched upstream.
 flags="-std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined,address -fno-sanitize-recover"
 cc $flags -Dmp3dec_init=baseline_init -Dmp3dec_decode_frame=baseline_decode -c scratch_decoder.c -o "$tmp/base.o"
-for chunk in 6 2; do
+# Optional explicit research probe (4-band failed persistent-state test).
+chunks="6 2"
+if [ "${MDMA_SYNTH_PROBE:-}" = 4 ]; then chunks=4; fi
+for chunk in $chunks; do
     cc $flags -DMINIMP3_RADIO_SYNTH_CHUNK="$chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 -Dmp3dec_init=bounded_init -Dmp3dec_decode_frame=bounded_decode -c scratch_decoder.c -o "$tmp/bounded.o"
     cc $flags test_scratch.c "$tmp/base.o" "$tmp/bounded.o" -o "$tmp/test"
     ASAN_OPTIONS=detect_leaks=0 "$tmp/test" "$tmp"/*.mp3

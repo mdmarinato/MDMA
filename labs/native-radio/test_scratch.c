@@ -45,7 +45,13 @@ int main(int argc,char **argv)
             assert(na==nb&&!memcmp(&ia,&ib,sizeof ia));
             assert(!memcmp(left,right,sizeof left));
             assert(!memcmp(a.mdct_overlap,b.mdct_overlap,sizeof a.mdct_overlap));
-            assert(!memcmp(a.qmf_state,b.qmf_state,sizeof a.qmf_state));
+            if(memcmp(a.qmf_state,b.qmf_state,sizeof a.qmf_state)){
+                for(unsigned j=0;j<sizeof a.qmf_state/sizeof(float);j++)if(memcmp(a.qmf_state+j,b.qmf_state+j,sizeof(float))){
+                    uint32_t x,y;memcpy(&x,a.qmf_state+j,4);memcpy(&y,b.qmf_state+j,4);
+                    fprintf(stderr,"qmf mismatch fixture %d frame %u channel %u index %u bits %08x vs %08x\n",f,frames,channels,j,x,y);break;
+                }
+                assert(0&&"persistent decoder state differs");
+            }
             assert(a.reserv==b.reserv&&a.reserv>=0&&a.reserv<=511);
             assert(!memcmp(a.reserv_buf,b.reserv_buf,(size_t)a.reserv));
             if(n>max_frame)max_frame=n;

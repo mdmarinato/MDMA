@@ -12,7 +12,12 @@
 #define MINIMP3_IMPLEMENTATION
 #define MINIMP3_ONLY_MP3
 #define MINIMP3_NO_SIMD
+#ifndef MINIMP3_RADIO_SYNTH_CHUNK
 #define MINIMP3_RADIO_SYNTH_CHUNK 6
+#endif
+#if MINIMP3_RADIO_SYNTH_CHUNK != 2 && MINIMP3_RADIO_SYNTH_CHUNK != 6
+#error Native station only qualifies 2- or 6-band synthesis windows
+#endif
 #define MINIMP3_RADIO_FRAME_LIMIT 1441
 #define MINIMP3_RADIO_EXACT_FRAME 1
 #include "station_provision.h"
