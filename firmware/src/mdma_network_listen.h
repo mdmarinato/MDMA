@@ -4,11 +4,24 @@
 #pragma once
 #include <stdint.h>
 
+#ifdef MDMA_NATIVE_PCM_FRAMES
+#if !defined(MDMA_NATIVE_ONLY_LAB) || !defined(MDMA_NATIVE_FULL_RECORD_LAB)
+#error Wider PCM ring requires the native-only full-record lab
+#endif
+#if MDMA_NATIVE_PCM_FRAMES!=12288 && MDMA_NATIVE_PCM_FRAMES!=14336 && MDMA_NATIVE_PCM_FRAMES!=16384
+#error Native PCM frame capacity must be 12288, 14336 or 16384
+#endif
+#if MDMA_NATIVE_PCM_FRAMES==16384 && defined(MDMA_NATIVE_INGEST_CAP) && MDMA_NATIVE_INGEST_CAP==16384
+#error This lab budget cannot combine both largest rings
+#endif
+enum { AUDIO_PORT=49152, FRAMES=MDMA_NATIVE_PCM_FRAMES, START_FRAMES=2048 };
+#else
 enum { AUDIO_PORT=49152, FRAMES=12288, START_FRAMES=2048 };
+#endif
 typedef struct { int16_t l, r; } Frame;
 static Frame samples[FRAMES] __attribute__((aligned(4),section(".pool")));
 /* Counters wrap modulo 2^32. The physical slot wraps independently after
- * six HTTP blocks. Only the foreground publishes the slot and counter. */
+ * the configured ring size. Only the foreground publishes the slot and counter. */
 static volatile uint32_t write_at, read_at, write_slot;
 static volatile unsigned primed;
 #ifdef MDMA_NATIVE_RADIO_LAB

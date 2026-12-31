@@ -171,6 +171,7 @@ static void station_tick(void)
     ensure_peer();peer_service(32);station_wire();now+=10;
 }
 static unsigned phases;
+unsigned test_pcm_capacity(void);
 static int poll_observed(void)
 {
     int state=nsp_poll(&provision,&session,&lease,association,boot,now,8,16);
@@ -178,7 +179,7 @@ static int poll_observed(void)
     nst_ticks(&session.stats,0,2,now*24000u,now*24000u+48001u);
     StationStatus report;
     assert(nss_report(&session,session.epoch,&report));
-    assert(report.max_poll_ms==2&&report.max_poll_ticks==48001u&&report.tick_samples==report.polls&&report.pcm_high<=12288&&report.fifo_high<=RI_CAP);
+    assert(report.max_poll_ms==2&&report.max_poll_ticks==48001u&&report.tick_samples==report.polls&&report.pcm_high<=test_pcm_capacity()&&report.fifo_high<=RI_CAP);
     phases|=1u<<report.phase;return state;
 }
 static void start_session(uint16_t port,uint32_t days,uint32_t seconds)

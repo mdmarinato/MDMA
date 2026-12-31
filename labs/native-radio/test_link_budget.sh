@@ -155,6 +155,19 @@ if [ -n "${MDMA_NATIVE_INGEST_CAP:-}" ]; then
     ingestflags="-DMDMA_NATIVE_INGEST_CAP=$ingest_bytes"
 fi
 echo "Compressed FIFO: $ingest_bytes bytes"
+pcmflags=
+pcm_frames=12288
+if [ -n "${MDMA_NATIVE_PCM_FRAMES:-}" ]; then
+    test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
+    test "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1
+    case "$MDMA_NATIVE_PCM_FRAMES" in 12288|14336|16384) ;; *) exit 2;; esac
+    if [ "$MDMA_NATIVE_PCM_FRAMES" = 16384 ] && [ "$ingest_bytes" = 16384 ]; then
+        echo "Largest combined rings exceed lab pool budget" >&2; exit 2
+    fi
+    pcm_frames=$MDMA_NATIVE_PCM_FRAMES
+    pcmflags="-DMDMA_NATIVE_PCM_FRAMES=$pcm_frames"
+fi
+echo "PCM ring: $pcm_frames stereo frames (4096 native initial prime unchanged)"
 aaflags=
 if [ "${MDMA_NATIVE_AA_LAB:-0}" = 1 ]; then
     aaflags=-DMDMA_NATIVE_AA_LAB=1
@@ -171,14 +184,14 @@ for profile in radio narrow broad; do
     narrow) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
     broad) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1";;
   esac
-  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags $aaflags $benchflags $onlyflags $ingestflags"; fi
+  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags $aaflags $benchflags $onlyflags $ingestflags $pcmflags"; fi
   "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
       -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function $patternflags -DMDMA_NATIVE_RADIO_LAB=1 \
       -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $flags \
       -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
       -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
 done
-python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" "$rxflags" "$root" "$prepared" "$report_path" "$recordflags" "$synth_chunk" "$aaflags" "$benchflags" "$bear" "$onlyflags" "$ingest_bytes" <<'PY'
+python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" "$ui_object" "$rngflags" "$rxflags" "$root" "$prepared" "$report_path" "$recordflags" "$synth_chunk" "$aaflags" "$benchflags" "$bear" "$onlyflags" "$ingest_bytes" "$pcm_frames" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 evidence=None
@@ -188,7 +201,7 @@ if sys.argv[11]:
     from link_evidence import header,digest,link_input_digest,write_report
     flags={"ui":bool(sys.argv[6]),"rng_probe":bool(sys.argv[7]),"rx_probe":bool(sys.argv[8]),
            "full_record":bool(sys.argv[12]),"synth_chunk":int(sys.argv[13]),
-           "aa48":bool(sys.argv[14]),"isolated":bool(sys.argv[15]),"native_only":bool(sys.argv[17]),"ingest_bytes":int(sys.argv[18])}
+           "aa48":bool(sys.argv[14]),"isolated":bool(sys.argv[15]),"native_only":bool(sys.argv[17]),"ingest_bytes":int(sys.argv[18]),"pcm_frames":int(sys.argv[19])}
     evidence=header(root,sys.argv[10],tc,sys.argv[16],
                     sys.argv[4],sys.argv[5],flags)
 

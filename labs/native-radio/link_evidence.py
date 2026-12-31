@@ -98,6 +98,10 @@ def validate(report):
     ingest=flags.get("ingest_bytes",default_ingest)
     require(type(ingest) is int and ingest in (4096,8192,16384),"compressed FIFO capacity")
     require(ingest==default_ingest or (flags.get("native_only",False) and flags["full_record"]),"larger FIFO requires native-only full-record mode")
+    pcm=flags.get("pcm_frames",12288)
+    require(type(pcm) is int and pcm in (12288,14336,16384),"PCM capacity")
+    require(pcm==12288 or(flags.get("native_only",False) and flags["full_record"]),"wider PCM requires native-only full record")
+    require(not(pcm==16384 and ingest==16384),"combined ring budget")
     require(flags.get("synth_chunk") in (2,6) and not(flags["rng_probe"] and flags["rx_probe"]),"profile flags")
     source=report["source"]
     require(hexsha(source["head"],40) and hexsha(source["tree"],40) and

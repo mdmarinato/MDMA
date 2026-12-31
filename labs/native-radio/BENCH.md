@@ -82,6 +82,19 @@ not a demonstrated reduction in physical CPU time or underruns.
 Compare the exact same test peer and observed foreground/ISR timing
 before picking a capacity.
 
+Two additional native-only full-record options have been linked and
+host-tested: `MDMA_NATIVE_PCM_FRAMES=16384 MDMA_NATIVE_INGEST_CAP=8192`
+(approximately 372 ms maximum stereo PCM queue), or
+`MDMA_NATIVE_PCM_FRAMES=14336 MDMA_NATIVE_INGEST_CAP=16384`
+(approximately 325 ms maximum queue). Both retain the 4096-frame
+initial prime (approximately 93 ms), occupy the same pool and leave
+8,148 bytes in the current display-only target link. The default
+12288-frame ring remains (approximately 279 ms max). The two largest
+rings together are rejected by the current budget. An expanded queue
+can absorb more time at the cost of greater potential source latency;
+real Wi-Fi jitter and capture/ISR timing still need qualification.
+
+
 
 
 The three optional

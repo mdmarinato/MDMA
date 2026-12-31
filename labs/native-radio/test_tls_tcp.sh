@@ -44,6 +44,16 @@ if [ -n "${MDMA_NATIVE_INGEST_CAP:-}" ]; then
     case "$MDMA_NATIVE_INGEST_CAP" in 4096|8192|16384) ;; *) exit 2;; esac
     recordflags="$recordflags -DMDMA_NATIVE_INGEST_CAP=$MDMA_NATIVE_INGEST_CAP"
 fi
+pcmflags=
+if [ -n "${MDMA_NATIVE_PCM_FRAMES:-}" ]; then
+    test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
+    test "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1
+    case "$MDMA_NATIVE_PCM_FRAMES" in 12288|14336|16384) ;; *) exit 2;; esac
+    if [ "$MDMA_NATIVE_PCM_FRAMES" = 16384 ] && [ "${MDMA_NATIVE_INGEST_CAP:-4096}" = 16384 ]; then
+        echo "Largest combined rings exceed lab pool budget" >&2; exit 2
+    fi
+    pcmflags="-DMDMA_NATIVE_ONLY_LAB=1 -DMDMA_NATIVE_FULL_RECORD_LAB=1 -DMDMA_NATIVE_PCM_FRAMES=$MDMA_NATIVE_PCM_FRAMES"
+fi
 case "${MDMA_TLS_FIXTURE:-p256}" in
     p256) keyflags="-newkey ec -pkeyopt ec_paramgen_curve:P-256"; tlsflags=-DMDMA_TLS_P256_ONLY; keytag=EC_X;;
     rsa) keyflags="-newkey rsa:2048"; tlsflags=-DMDMA_TEST_TLS_RSA; keytag=RSA_P;;
@@ -82,7 +92,7 @@ esac
 cc -std=c11 -O2 "$here/probe.c" -o probe
 ./probe audio.mp3 raw.pcm
 python3 "$here/fixture_resample.py" raw.pcm ref.pcm "$rate" "$channels" $aaflag
-cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -Dmain=mdma_mixer_test_main \
+cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE $pcmflags -Dmain=mdma_mixer_test_main \
     -I "$root/firmware/src" -c "$root/firmware/tests/test-network-native.c" -o mixer.o
 cd "$lwip";set --
 for unit in timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr; do
@@ -95,7 +105,7 @@ now=$(date +%s)
 "$tmp/test" "$tmp/audio.mp3" "$tmp/ref.pcm" $((719528+now/86400)) $((now%86400))
 # Same encrypted fixture now uses shared production Hub netif/queue,
 # gated exclusive native owner. Only test peer ingress bypasses admission.
-cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -DMDMA_NATIVE_HUB_FIXTURE \
+cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -DMDMA_NATIVE_HUB_FIXTURE $pcmflags \
     -Dmain=mdma_mixer_test_main -I "$root/firmware/src" -c "$root/firmware/tests/test-network-native.c" -o "$tmp/hub-mixer.o"
 cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $tlsflags $recordflags \
     -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TEST_HUB_NATIVE=1 -fsanitize=undefined -fno-sanitize-recover \

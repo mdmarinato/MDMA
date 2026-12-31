@@ -226,6 +226,7 @@ static void test_native_radio_fixture(const char *path)
 #ifdef MDMA_NATIVE_TCP_FIXTURE
 uint32_t test_pcm_begin(void){return native_radio_begin();}
 unsigned test_pcm_fill(void){return write_at-read_at;}
+unsigned test_pcm_capacity(void){return FRAMES;}
 int test_pcm_write(void *ctx,uint32_t epoch,const uint8_t *data,uint32_t n)
 {(void)ctx;return native_radio_write(epoch,data,n);}
 int test_pcm_stop(uint32_t epoch){return native_radio_stop(epoch);}
@@ -418,17 +419,17 @@ int main(int argc,char **argv)
      * a long HTTP stream at the FM-1 256-frame quantum. */
     read_at=write_at=UINT32_MAX-1000;
     for(unsigned k=0;k<sizeof block;k+=sizeof packet)memcpy(block+k,packet,sizeof packet);
-    /* Six contiguous HTTP blocks survive a burst even across counter wrap.
-     * A seventh must leave every unread sample intact. */
-    for(unsigned k=0;k<7;k++){
+    /* Fill the configured ring across counter wrap. One extra HTTP block
+     * must leave every unread sample intact. */
+    for(unsigned k=0;k<FRAMES/2048+1;k++){
         for(unsigned i=0;i<sizeof block;i+=4)block[i]=k;
         hub_audio(block,sizeof block);
     }
-    assert(write_at-read_at==6*2048);
-    for(unsigned i=0;i<6*2048;i++){
+    assert(write_at-read_at==FRAMES);
+    for(unsigned i=0;i<FRAMES;i++){
         int32_t out[2]={0};
         mdma_network_mix(out,1,4096);
-        if(i<6*2048-64)assert(primed);
+        if(i<FRAMES-64)assert(primed);
         if(i%2048==1024)assert(out[0]==32512+(int)(i/2048) && out[1]==-32768);
     }
     hub_audio(0,0);
