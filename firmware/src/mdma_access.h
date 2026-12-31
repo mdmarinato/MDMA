@@ -273,7 +273,7 @@ static void reader_begin(const char *title)
     if(page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX || page==PAGE_FX){
         reader_word((groove_enabled || qa_running)?"Playing":"Stopped");
         reader_word("Tempo");
-#if MDMA_BLE_INTEROP_LAB
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
         const unsigned tempo=qa_source && qa_running?qa_tempo():groove_edits[active_city].bpm;
         if(tempo)reader_number(tempo);else reader_word("Unknown");
 #else

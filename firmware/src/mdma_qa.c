@@ -3,8 +3,12 @@ static int32_t lead_sin(uint32_t phase);
 
 /* Lab controls, clock handoff and bounded stereo echo. */
 static volatile unsigned qa_source, qa_running;
-#if MDMA_BLE_INTEROP_LAB
-static volatile uint8_t ble_clock_leader; /* session-only: internal engine, external notification clock */
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
+#if MDMA_BLE_INTEROP_LAB && MDMA_USB_LEAD_LAB
+#error Select one MIDI clock leader profile
+#endif
+/* The two isolated profiles reuse the same producer and session flag. */
+static volatile uint8_t ble_clock_leader;
 #endif
 static volatile uint32_t qa_ticks, qa_start_serial, qa_external_bpm = 132;
 #include "mdma_mod.c"
@@ -26,7 +30,7 @@ static void clock_measure(unsigned gap)
 static uint32_t qa_last_clock, qa_beat_clock;
 static unsigned qa_beat_count;
 static bool qa_clock_seen, qa_save_pending;
-#if MDMA_BLE_INTEROP_LAB
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
 /* Foreground arrival-time estimate. Keep the last DSP rate separate so
  * invalidating the display/capture estimate cannot retime the renderer. */
 static unsigned qa_measured_bpm;

@@ -36,6 +36,7 @@ fi
 cd "$root"
 make check visual-host
 python3 labs/native-radio/test_link_evidence.py
+firmware/tests/usb-lead.sh "$dinghy" "$seed" "$seed_rev"
 firmware/tests/ble-interop-lab.sh "$dinghy" "$router"
 firmware/tests/ble-vs-coexist.sh "$dinghy" "$router"
 firmware/tests/ble-sequencers-cross.sh "$router" "$seed" "$dinghy" "$seed_rev"

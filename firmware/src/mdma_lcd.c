@@ -272,7 +272,7 @@ static void panel_header(const char *title, uint16_t colour)
     const uint16_t city = panel_city_colour(active_city);
     const unsigned bpm = qa_source && qa_running ? qa_tempo() : groove_edits[active_city].bpm;
     char tempo[12] = "BPM ";
-#if MDMA_BLE_INTEROP_LAB
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
     if(!bpm)memcpy(tempo+4,"--",3);
     else
 #endif
@@ -840,7 +840,9 @@ static void panel_global(void)
         "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","RECORD MONITOR",
         "SCREEN SAVER","IDLE TIME","ANIMATION SPEED","COLORS","SAVER STYLE","START SAVER","WALLPAPER","SILENT STARTUP",
         "MIDI LEARN","ADVANCED"};
-#if MDMA_BLE_INTEROP_LAB
+#if MDMA_USB_LEAD_LAB
+    static const char *const sources[] = {"INTERNAL","USB","TRS","USB LEAD"};
+#elif MDMA_BLE_INTEROP_LAB
     static const char *const sources[] = {"INTERNAL","USB","TRS","BLE FOLLOW","BLE LEAD"};
 #else
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
@@ -889,7 +891,9 @@ static void panel_global(void)
     char minutes[12];
     memcpy(panel_uint(minutes,idle_minutes[saver_time])," MIN",5);
     const char *const values[GLO_COUNT]={
-#if MDMA_BLE_INTEROP_LAB
+#if MDMA_USB_LEAD_LAB
+        sources[ble_clock_leader?3:qa_source],
+#elif MDMA_BLE_INTEROP_LAB
         sources[ble_clock_leader?4:qa_source],
 #else
         sources[qa_source],

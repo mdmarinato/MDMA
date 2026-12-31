@@ -12,6 +12,7 @@ it never has to generate the instruments' audio or their clock.
 | **Direct BLE, LittleSeed leads** | Enable MIDI I/O, select **GLO → CLOCK → BLE FOLLOW**. `MDMA_BLE_INTEROP_LAB=1` | Separate compile flag `SEED_BLE_MIDI_PROBE`. While disconnected: `ble leader`; `ble scan`; `ble connect MDMA-xxxx` using the current exact name. Stop/play locally to arm from a fresh start. | Native leader/follower logic and prepared ATT stack tested; target links built. Physical pair, jitter and phase untested. |
 | **Direct BLE, MDMA leads** | Enable MIDI I/O and choose **BLE LEAD** while stopped; play only after central subscribes. Same MDMA flag. | `ble follower` while disconnected, scan/connect as above; load one local scene first. Remote Start owns transport; local transport changes disarm it. | Render-phase clock/receiver state tested on host; target links built. Physical pair untested. |
 | **Wired, LittleSeed leads instead** | USB MIDI input, select **USB** clock; alternatively proper TRS MIDI input and select **TRS**. | Separate `SEED_USB_MIDI_PROBE=1`: connect both USB devices through a real host, `usb arm leader`, fresh stop/play. | USB packet and owner fixtures, host route and target compilation passed. Enumeration, CDC console, jitter and hardware routing untested. |
+| **Wired, MDMA leads** | Separate `MDMA_USB_LEAD_LAB=1` build. With the host connected and transport stopped choose **USB LEAD**. | Separate `SEED_USB_MIDI_PROBE=1` build. Load a scene, select `usb arm follower` and route FM-1 output to Cardputer input through the host. | Virtual packet handoff at 60/120/240 BPM. Hardware timing and delivery untested. |
 | **Visuals only on the site** | Enable `MDMA_VISUAL_MIDI_LAB=1`; connect FM-1 USB data cable to browser host. | No visual rendering or extra connection needed; can use the separate BLE profile. | VS/1 host tests, browser fixtures and MDMA BLE+VS target matrix passed; real USB permission, RF, audio timing and capture untested. |
 | **Native radio without a browser** | Separate native-only, isolated fixture lab: `MDMA_NATIVE_ONLY_LAB=1` plus UI/full-record bench flags. | Independent instrument; not needed for radio. | Synthetic host radio fixtures and target link budgets only. Native radio plus BLE/VS has not been qualified. |
 
@@ -41,9 +42,31 @@ not implemented by its USB probe.
   limit sequencer TX to lead notes. The default lanes are 1/2/4/5. Opt into
   the audible receive monitor separately. CC123 clears remote channel
   ownership. General remote track control is unavailable.
-- MDMA BLE LEAD produces Start/Clock/Stop; it has no Continue-producing
+- MDMA BLE LEAD and USB LEAD produce Start/Clock/Stop; MDMA has no Continue-producing
   pause. LittleSeed leaders support Continue. On loss or timeout, follow
   each receiver's documented re-arm policy; pulses alone do not restart.
+
+## Wired leader lab
+
+Build from the repository root with
+`DINGHY_DEFS=-DMDMA_USB_LEAD_LAB=1 python3 firmware/build.py build`
+in a separate checkout. Do not combine it with the BLE interop profile.
+Use one host route with no return or MIDI Thru. In **GLO → CLOCK**, turn
+back one position from INTERNAL while stopped. The choice lasts for this
+session only. Start locally after both instruments are ready.
+
+The audio renderer schedules 24 pulses per quarter. The foreground admits
+Start and downbeat together, waits for the due millisecond, and disarms on
+late or stalled output. It attempts Stop when the ring has room. USB loss
+clears queued data. A packet leaving the ring does not confirm delivery.
+On a warning, stop both instruments, check the route, re-arm and start
+again. A reconnect never restarts playback by itself.
+
+Run `firmware/tests/usb-lead.sh PREPARED_DINGHY LITTLESEED LITTLESEED_SHA`
+to exercise the patched encoder and LittleSeed decoder and follower with a
+virtual endpoint and an observer in place of LittleSeed's audio engine.
+The millisecond offsets in that fixture are simulated. They cannot measure
+USB latency, RF performance or audible phase.
 
 ## Follower tempo and BAR capture
 

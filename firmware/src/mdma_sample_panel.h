@@ -43,7 +43,7 @@ static void sample_apply(unsigned action)
     clear_armed=false;
     bool ok;
     if(action==CREATIVE_CAPTURE && sample_capture_loop){
-#if MDMA_BLE_INTEROP_LAB
+#if MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB
         unsigned bpm=qa_source?qa_tempo():groove_edits[active_city].bpm;
         if(qa_source && (bpm<60 || bpm>240)){
             panel_feedback(!bpm?"WAIT FOR MIDI TEMPO":"BAR NEEDS 60-240 BPM");

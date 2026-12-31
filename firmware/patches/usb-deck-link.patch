@@ -1,6 +1,6 @@
 --- a/firmware/src/usb.c
 +++ b/firmware/src/usb.c
-@@ -163,11 +163,15 @@
+@@ -163,16 +163,26 @@
  static volatile uint32_t mi_w, mi_r, mo_w, mo_r;
  #ifdef MDMA_TARGET
  #include "mdma_usb_midi_session.h"
@@ -13,10 +13,21 @@
  {
      usb_midi_end(&usb_midi_session,mi_w);
 +    usb_deck_cc=0;
++#if MDMA_USB_LEAD_LAB
++    mo_r=mo_w; /* no queued clock/notes for a resumed or different host */
++#endif
      usb_midi_drop_pending=1;
  }
  #endif
-@@ -943,11 +947,18 @@
+ static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
+ {
++#if MDMA_USB_LEAD_LAB && defined(MDMA_TARGET)
++    if(usb.suspended || usb_midi_session.ended)return;
++#endif
+     if (usb.config && mo_w - mo_r < MQ) {
+         midi_out_q[mo_w % MQ] = pkt;
+         RING_PUBLISH();
+@@ -943,11 +953,18 @@
  static void ep1_tx(void)
  {
      uint32_t csr, n = 0;
@@ -29,15 +40,17 @@
 +#endif
  #if FELUCCA_OTA
 -    if (mo_w == mo_r && so_w == so_r)
-+    if (mo_w == mo_r && so_w == so_r && (!deck || sx_busy))
-         return;
- #else
+-        return;
+-#else
 -    if (mo_w == mo_r)
++    if (mo_w == mo_r && so_w == so_r && (!deck || sx_busy))
++        return;
++#else
 +    if (mo_w == mo_r && !deck)
          return;
  #endif
      sie_wr(S_INDEX, 1);
-@@ -981,6 +992,21 @@
+@@ -981,6 +998,21 @@
          RING_PUBLISH();
          mo_r++;
      }

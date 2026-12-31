@@ -511,7 +511,24 @@ static int panel_key(unsigned key)
     return 0;
 }
 
-#if MDMA_BLE_INTEROP_LAB
+#if MDMA_USB_LEAD_LAB
+static void panel_clock(int direction)
+{
+    const unsigned current=ble_clock_leader?3:qa_source;
+    const unsigned next=panel_cycle(current,direction,4);
+    if(next==current)return;
+    if(next==3){
+        if(groove_enabled || qa_running || sample_pattern.solo){
+            panel_feedback("STOP BEFORE USB LEAD");return;
+        }
+        qa_source=qa_ticks=qa_clock_count=qa_beat_count=0;
+        qa_clock_seen=false;
+        ++qa_start_serial;
+        ble_clock_leader=1;
+        return;
+    }
+    ble_clock_leader=0;
+#elif MDMA_BLE_INTEROP_LAB
 static void panel_clock_turn(int direction,bool ble_available)
 {
     /* BLE follower and leader are explicit session-only choices. The
