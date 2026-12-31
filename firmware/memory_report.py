@@ -30,6 +30,15 @@ def check_buffers(addresses, sizes, sections):
 
 def melody_flash(sizes, sections):
     """The runtime uses only seven pointers per pattern, never a RAM expansion."""
+    if "melody_packed_patterns" in sections:
+        rows_size=sizes.get("melody_packed_rows",0)
+        index_size=19 * 4 * 8 * 9
+        if ("melody_patterns" in sections or any(k.startswith("melody_row_") for k in sections)
+                or sections.get("melody_packed_rows") != ".text" or not rows_size or rows_size % 16
+                or rows_size//16 > 1024 or sections["melody_packed_patterns"] != ".text"
+                or sizes["melody_packed_patterns"] != index_size):
+            raise ValueError("Expected packed melody index and rows in XIP flash")
+        return {"rows":rows_size//16,"rows_bytes":rows_size,"index_table_bytes":index_size}
     rows = sorted(name for name in sections if name.startswith("melody_row_"))
     if not rows or any(sections[name] != ".text" or sizes[name] != 16 for name in rows):
         raise ValueError("Expected deduplicated 16-byte melody rows in XIP flash")

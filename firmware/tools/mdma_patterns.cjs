@@ -83,13 +83,42 @@ const compact = table('melody_patterns', 'MelodyPattern', get => {
     const key = type + ':' + literal(row);
     if (!lanes.has(key)) {
       const name = 'melody_row_' + lanes.size;
-      lanes.set(key, {name, code: 'static const ' + type + ' ' + name + '[16]=' + literal(row) + ';'});
+      lanes.set(key, {name, index: lanes.size, row, code: 'static const ' + type + ' ' + name + '[16]=' + literal(row) + ';'});
     }
     return lanes.get(key).name;
   }));
 });
 fs.writeFileSync('firmware/src/mdma_melody_rows.h',
   header + [...lanes.values()].map(r => r.code).join('\n') + '\n' + compact);
+// Lab-only flash reduction. Same exact source rows and traversal; a 10-bit
+// index replaces each 32-bit pointer, packed as nine bytes per pattern.
+if (lanes.size > 1024) throw new Error('too many melody rows for 10-bit index');
+const packed = table('melody_packed_patterns', 'MelodyPacked', get => {
+  const p=get(2), l=get(3), s=get(5);
+  const ids = [p.pluck_notes,p.pluck_density,p.pluck_spacing,l.lead_notes,
+    s.spk_pitch,s.spk_density,s.spk_pan].map((row,i) => {
+      const type = i === 0 || i === 3 ? 'int8_t' : 'uint8_t';
+      const entry = lanes.get(type + ':' + literal(row));
+      if (!entry) throw new Error('packed row differs from reference traversal');
+      return entry.index;
+    });
+  const bytes = Array(9).fill(0);
+  ids.forEach((id,i) => {
+    const bit=i*10, at=bit>>3, shift=bit&7;
+    bytes[at] |= (id << shift)&255;
+    bytes[at+1] |= (id << shift)>>8;
+  });
+  return literal(bytes);
+});
+fs.writeFileSync('firmware/src/mdma_melody_packed.h',header +
+  'typedef uint8_t MelodyPacked[9];\n' +
+  'static const uint8_t melody_packed_rows['+lanes.size+'][16] = {\n' +
+  [...lanes.values()].map(r=>literal(r.row.map(v=>v&255))).join(',\n')+'\n};\n'+packed+
+  'static inline const uint8_t *melody_packed_row(const uint8_t *pattern,unsigned lane) {\n'+
+  '    unsigned bit=lane*10u, at=bit>>3;\n'+
+  '    unsigned id=((pattern[at] | ((unsigned)pattern[at+1]<<8))>>(bit&7u))&1023u;\n'+
+  '    return melody_packed_rows[id];\n}\n');
+
 
 const colours = ['BBE46E','38BFFF','EAC568','FF704F','A69CFF','74D192','E8DF9F','FF80A7',
   'E986EA','DEA368','FFB35C','DBF54B','80A4E7','4ADDCC','CBA3DB','B6CCD9'];

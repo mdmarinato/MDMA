@@ -27,6 +27,24 @@ for sized, placed in (
     else:
         raise AssertionError("invalid melody layout accepted")
 print("Melody XIP layout guard: valid and five invalid layouts checked.")
+packed_sizes={"melody_packed_rows":11712,"melody_packed_patterns":5472}
+packed_sections={k:".text" for k in packed_sizes}
+assert melody_flash(packed_sizes,packed_sections)=={"rows":732,"rows_bytes":11712,"index_table_bytes":5472}
+for sized,placed in (
+    ({**packed_sizes,"melody_packed_rows":11711},packed_sections),
+    ({**packed_sizes,"melody_packed_rows":16400},packed_sections),
+    ({**packed_sizes,"melody_packed_patterns":5473},packed_sections),
+    (packed_sizes,{**packed_sections,"melody_packed_rows":".pool"}),
+    ({**packed_sizes,"melody_patterns":17024},{**packed_sections,"melody_patterns":".text"}),
+):
+    try:
+        melody_flash(sized,placed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid packed melody layout accepted")
+print("Packed melody XIP layout guard: valid and five invalid layouts checked.")
+
 
 from memory_report import check_buffers, check_native_symbols
 
