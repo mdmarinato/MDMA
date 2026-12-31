@@ -58,14 +58,16 @@ static unsigned mdma_native_pcm_fill(void *ctx){(void)ctx;return write_at-read_a
  * firmware does not establish trustworthy UTC, proven hardware entropy
  * or verified CCMP integrity/replay behavior. No normal UI path calls it.
  * A protected bit and WCID are necessary checks, not proof of MIC validity. */
-int mdma_native_lab_begin(int qualified_rx,const char *host,const char *path,
+int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,
         const br_x509_trust_anchor *anchors,size_t count,int trusted_time,uint32_t days,uint32_t seconds,
         int trusted_entropy,const uint8_t *seed,size_t seed_n,uint16_t id,uint16_t dnsport,uint16_t tcpport)
 {
     if(!wl.on||wl.lost||!wl.ip.ip||!native_association||plat_wifi_state()!=WIFI_CONNECTED)return 0;
+    StationEndpoint endpoint;
+    if(nsu_parse(&endpoint,url,url_n)!=NSU_OK)return 0;
     static const NativeStationOps ops={mdma_native_tx_buffer,mdma_native_tx_frame,
         mdma_native_pcm_begin,mdma_native_pcm_write,mdma_native_pcm_stop,mdma_native_pcm_fill,0};
-    if(!nss_begin(&native_session,&wl.ip,native_association,qualified_rx,&ops,host,path,anchors,count,
+    if(!nss_begin(&native_session,&wl.ip,native_association,qualified_rx,&ops,endpoint.host,endpoint.path,anchors,count,
         trusted_time,days,seconds,trusted_entropy,seed,seed_n,id,dnsport,tcpport,plat_ms()))return 0;
     native_poll_valid=0;
     return 1;

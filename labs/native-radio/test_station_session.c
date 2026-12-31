@@ -142,11 +142,25 @@ static void station_tick(void)
 static void start_session(uint16_t port,uint32_t days,uint32_t seconds)
 {
     uint8_t entropy[32];seed(entropy,sizeof entropy);
+    StationEndpoint endpoint;
+    const char url[]="https://RADIO.Fixture:443/fixture";
+    assert(nsu_parse(&endpoint,url,sizeof url-1)==NSU_OK);
+    assert(!strcmp(endpoint.host,"radio.fixture")&&!strcmp(endpoint.path,"/fixture"));
     req_at=requests=server_sent=server_closing=server_fin=0;
     assert(!nss_begin(&session,&lease,association,0,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
     assert(!nss_begin(&session,&lease,association,1,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,0,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
     assert(!nss_begin(&session,&lease,association,1,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,1,days,seconds,0,entropy,sizeof entropy,1234,port-1,port,now));
-    assert(nss_begin(&session,&lease,association,1,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    uint32_t old=session.epoch;
+    assert(!nss_begin(&session,&lease,association,1,&ops,endpoint.host,"/bad#fragment",TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    assert(!nss_begin(&session,&lease,association,1,&ops,endpoint.host,"/%0d%0a",TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    char long_host[254],long_path[NSS_PATH_MAX];
+    memset(long_host,'a',sizeof long_host-1);
+    long_host[63]=long_host[127]=long_host[191]='.';long_host[253]=0;
+    memset(long_path,'a',sizeof long_path-1);long_path[0]='/';long_path[255]=0;
+    assert(nsu_host(long_host,253)&&nsu_target(long_path,255));
+    assert(!nss_begin(&session,&lease,association,1,&ops,long_host,long_path,TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    assert(session.epoch==old&&!session.pcm_owned&&!hub_native_active());
+    assert(nss_begin(&session,&lease,association,1,&ops,endpoint.host,endpoint.path,TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
     memset(entropy,0,sizeof entropy);
 }
 static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)

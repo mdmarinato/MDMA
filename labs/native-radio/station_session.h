@@ -9,9 +9,10 @@
 #include "tls_tcp_client.h"
 #include "pcm_pipeline.h"
 #include "mdma_hub.h"
+#include "station_url.h"
 enum { NSS_IDLE,NSS_ROUTE,NSS_STREAM,NSS_DONE,NSS_FAILED };
 enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE };
-enum { NSS_FRAME_MAX=576,NSS_PATH_MAX=256 };
+enum { NSS_FRAME_MAX=576 };
 typedef struct {
     uint8_t *(*tx_buffer)(void *,size_t *capacity);
     int (*tx_frame)(void *,size_t length);
@@ -78,9 +79,12 @@ static inline int nss_begin(NativeStationSession *s,struct wifi_ip *w,uint32_t a
     size_t n=0;
     for(const char *p=path;*p;p++){
         unsigned c=(unsigned char)*p;if(c<=32||c>126||n>=sizeof s->path-1)return 0;
-        s->path[n++]=*p;
+        ++n;
     }
-    s->path[n]=0;
+    size_t hn=0;
+    while(hn<DNS_NAME&&host[hn])++hn;
+    if(!nsu_target(path,n)||!nsu_host(host,hn)||!nt_request(&s->tcp.wire,host,path))return 0;
+    memcpy(s->path,path,n+1);
     if(++s->epoch==0)++s->epoch;
     sr_stop(&s->route,s->route.epoch);
     if(!sr_begin(&s->route,w,s->epoch,association,trusted_entropy,dns_id,dns_port,tcp_port,host))return 0;
