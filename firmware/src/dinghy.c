@@ -295,7 +295,7 @@ static void midi_usb_session_lost(void)
  * Also clear any BLE-owned voices and clock, never USB/TRS/manual ownership. */
 static void midi_ble_session_lost(void)
 {
-    key_release_midi_channels(33,48);
+    key_release_midi_channels(33,16);
     if(voice.source>=33 && voice.source<=48)voice.gate=false;
     monitor_message(3,0xff,0,0,fm1_ms);
     if(qa_source==3){
@@ -418,7 +418,15 @@ static void midi_in(void)
         if (st == 0xFAu) { clk_run = 1; clk_n = 0; continue; }   /* START: the next clock is beat 1 */
         if (st == 0xFBu) { clk_run = 1; continue; }              /* CONTINUE */
         if (st == 0xFCu) { clk_run = 0; continue; }              /* STOP */
+#if MDMA_BLE_INTEROP_LAB
+        /* A BLE-owned release must survive a channel-filter change while
+         * the note was held. No new attacks or control edits bypass it. */
+        const bool ble_release=src==3 && (ty==0x80u || (ty==0x90u && !d2) ||
+                                          (ty==0xB0u && d1==123));
+        if (!ble_release && set.ch && (st & 15u) != set.ch - 1u) continue;
+#else
         if (set.ch && (st & 15u) != set.ch - 1u) continue;      /* not our channel */
+#endif
         const unsigned source = 1u + ((unsigned)src - 1u) * 16u + (st & 15u);
         #ifdef MDMA_PANEL_LCD
 #if MDMA_BLE_INTEROP_LAB

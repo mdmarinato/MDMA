@@ -196,3 +196,70 @@ USB audio is class compliant, stereo in and out at 16 bits and 44.1 kHz. Test di
 - **Visualizers** opens Home. HOME cycles available meters, waveforms, spectrum and vectorscope. SELECT changes the source. K1 adjusts the waveform window. K1 and K2 set the spectrum range and K3 sets decay. EDIT offers colors and automatic scaling. A mono signal appears vertical in the vectorscope.
 
 </details>
+
+### BLE musical note interoperability (lab)
+
+Use an explicit channel map when sending LittleSeed sequencer events to the
+FM-1. MDMA follows its native instrument routing, not a General MIDI drum
+kit. Channel numbers in this table are conventional MIDI 1–16.
+
+| MIDI channel | Native destination |
+| --- | --- |
+| 1 | Drum one-shots: note modulo 6 selects KICK, HAT, OPEN, CLAP, PERC, NOISE. Suggested LittleSeed profile: kick 36, clap 39, snare 45 (same clap lane), closed hat 37, open hat 38, shaker 41, percussion 40. |
+| 2 | Bass, held-note stack |
+| 3 | Sparks, one-shot |
+| 4 | Lead, held-note stack |
+| 5 | Atmosphere/pad, held-note stack |
+| 6 | Vocal, one-shot |
+| 7 | Short-sample CHOP if available, otherwise mono note path |
+| 8–16 | Existing single-voice fallback; not extra polyphonic monitor voices |
+
+On held layers the original instrument uses last-note priority, shared with
+the hardware keys and other MIDI ports. Releasing a BLE note restores the
+previous owner if one exists. The fallback voice retains its original
+single-voice behavior. One-shot drums, sparks, vocal and CHOP complete
+naturally; Note Off does not truncate an already triggered sample. The
+existing drum trigger is not a full GM velocity-sensitive kit.
+
+Note Off, note-on with velocity zero and CC123 clear only the matching BLE
+source ownership, including when the MIDI channel selection was changed
+while a note was held. New attacks still respect the channel filter. BLE
+session loss clears exactly its 16 channel owners and no manual, USB or TRS
+keys. Clock selection is independent of note ownership: the BLE follower's
+Stop does not forcibly release manually held remote notes, and BLE leader
+ignores incoming transport as an engine control. Receive traffic is not
+echoed into MIDI output.
+
+The LittleSeed receiver can optionally monitor remote notes in its own
+eight-voice sine monitor (separate from the native sequencer). This is not
+the same voice model as MDMA's native channel routing. Do not infer
+identical timbres or polyphony across devices. In the tested LittleSeed
+follower revision, local sequencer note transmission is separate work;
+the cross-device host trace exercises its actual wire codec for input
+note packets, not a claim that this revision sends native sequencer notes.
+
+For a host cross-device rehearsal:
+
+```sh
+ASAN_OPTIONS=detect_leaks=0 firmware/tests/ble-cross-device.sh \
+  <pinned-router> <LittleSeed-local-checkout> <prepared-Dinghy> \
+  56b447621987cd5f90759a52749f903475cd995e
+```
+
+The command uses the exact committed LittleSeed codec, independent remote
+monitor and Terminal follower engine, the pinned FM-1 BLE codec, and the
+actual MDMA native MIDI dispatch/held-note engine extracted into the host
+panel fixture. Tests cover both directions' wire messages, native drum
+lane mapping, note-off and CC123 through a filter change, competing source
+ownership, selected and unselected clock transport, disconnect/overflow,
+no MIDI echo, remote monitor release and actual LS follower transport.
+The old dispatch failed the channel-filter release regression before the
+correction. This is a host reproduction, not a physical pairing or latency
+measurement.
+
+Canonical stock SHA-256 remains
+`fe5bd26058ab56d20993802d49152d4d7a090124a910f16f6cda59e982649b0d`.
+The BLE-only lab package for the narrow release correction linked as
+`6c662bb8e2321221987462eaf0bbbc70fdd57df606286c5db4afa0e6e23e8009`:
+518224/581564 B application, 96952/98304 B data+BSS, 23856/24576 B RAM
+code/loop, and 298436/344064 B pool. No native-radio flag or hardware flash.
