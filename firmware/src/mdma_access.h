@@ -37,7 +37,7 @@ static bool visual_send(bool connected,bool hidden)
     v.running=qa_source?qa_running:(groove_enabled || sample_pattern.solo);
     v.city=v.running?playing_city:active_city;
     v.scene=v.running?live_scene:groove_edits[active_city].scene;
-    v.bpm=qa_source && qa_running?qa_external_bpm:
+    v.bpm=qa_source && qa_running?qa_tempo():
         v.running && v.city==active_city?groove_command&255u:
         groove_edits[v.city<CITY_COUNT?v.city:active_city].bpm;
     if(v.city>=CITY_COUNT)v.city=127;
@@ -272,7 +272,13 @@ static void reader_begin(const char *title)
     }
     if(page==PAGE_HOME || page==PAGE_STAGE || page==PAGE_MIX || page==PAGE_FX){
         reader_word((groove_enabled || qa_running)?"Playing":"Stopped");
-        reader_word("Tempo");reader_number(qa_source && qa_running?qa_external_bpm:groove_edits[active_city].bpm);
+        reader_word("Tempo");
+#if MDMA_BLE_INTEROP_LAB
+        const unsigned tempo=qa_source && qa_running?qa_tempo():groove_edits[active_city].bpm;
+        if(tempo)reader_number(tempo);else reader_word("Unknown");
+#else
+        reader_number(qa_source && qa_running?qa_external_bpm:groove_edits[active_city].bpm);
+#endif
         reader_word((listen_mask&(1u<<selected_layer))?
                     ((qa_ready_mask&(1u<<selected_layer))?"Enabled":"Disabled"):"Muted");
         reader_word("Variation");reader_number(layer_variation[active_city][selected_layer]+1);

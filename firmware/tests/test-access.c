@@ -185,6 +185,9 @@ static void visual_capture(void)
     /* BLE, USB and TRS external clock sources share the same authority. */
     for(unsigned source=1;source<=3;source++){
         qa_source=source;qa_running=1;qa_external_bpm=175;playing_city=2;
+#if MDMA_BLE_INTEROP_LAB
+        qa_measured_bpm=175;qa_clock_seen=true;qa_last_clock=fm1_ms;
+#endif
         live_scene=1;panel_drum_position=15;panel_pcm_peaks[0]=16384;
         panel_pcm_peaks[LAYER_COUNT-1]=0xffffffffu;
         fm1_ms+=50;access_poll(true);

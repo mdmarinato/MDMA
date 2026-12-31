@@ -33,16 +33,33 @@ not implemented by its USB probe.
   peers release only their owned notes on loss.
 - In LittleSeed's reciprocal BLE profile, `ble notes on` enables an
   optional bounded, eight-voice **audible sine monitor** for received
-  notes, not a sequencer track or sampler mapping. With `ble notes off`,
-  the receive ledger is silent. Native outgoing LittleSeed notes are a
-  separate experimental workstream; do not infer note TX from a
-  clock/monitor test or claim arbitrary bidirectional instrument control.
-- The separate LittleSeed USB profile's `usb arm monitor` tracks RX notes
-  silently; `usb arm leader` sends clock/transport. It does not implement
-  incoming-clock following, audible RX or native note TX.
+  notes. Use `ble tx notes on` with an explicit leader role for local
+  sequencer TX. The remote monitor does not change track synths.
+- In LittleSeed's separate USB build, use `usb arm follower` for remote
+  transport, `usb arm monitor` for notes alone or `usb arm leader` for
+  clock TX. Before arming a leader, `usb tx lanes 4` and `usb tx notes on`
+  limit sequencer TX to lead notes. The default lanes are 1/2/4/5. Opt into
+  the audible receive monitor separately. CC123 clears remote channel
+  ownership. General remote track control is unavailable.
 - MDMA BLE LEAD produces Start/Clock/Stop; it has no Continue-producing
   pause. LittleSeed leaders support Continue. On loss or timeout, follow
   each receiver's documented re-arm policy; pulses alone do not restart.
+
+## Follower tempo and BAR capture
+
+In the interop build, USB, TRS and BLE followers report a measured tempo
+only after 24 consecutive intervals from the selected input. Start and
+Continue require a fresh measurement. A gap outside 8–70 ms or an adjacent
+interval ratio above 1.5 resets the observation. After 70 ms without a pulse,
+the display shows `--`, Reader says “Unknown” and VS/1 reports zero BPM.
+Batched arrivals may hide the tempo even on a working link. No substitute
+pulses are inserted. The DSP retains its working rate independently.
+
+With an external source selected, **BAR** needs a running clock and a
+qualified 60–240 BPM estimate. At 40 BPM the sequencer still follows the
+observed ticks, but BAR refuses capture. Short capture remains available.
+This gate applies at the capture request. It cannot reconstruct wire
+timestamps, detect every dropped pulse or prove acoustic alignment.
 
 ## First physical rehearsal — separate authorization required
 

@@ -1451,6 +1451,17 @@ static void test_clock_switch_resets_phase(void)
            !qa_ticks && !qa_clock_count && !qa_beat_count && !qa_clock_seen);
     assert(qa_start_serial==serial+3);
 #if MDMA_BLE_INTEROP_LAB
+    sample_capture_loop=true;
+    qa_running=qa_clock_seen=1;qa_last_clock=fm1_ms;
+    qa_external_bpm=125;
+    for(unsigned i=0;i<3;i++){
+        qa_measured_bpm=i==0?0:i==1?40:120;
+        clear_armed=true;
+        sample_apply(CREATIVE_CAPTURE);
+        /* Without audio the eligible request reaches the source check. */
+        assert(!strcmp(panel_event,i==0?"WAIT FOR MIDI TEMPO":i==1?"BAR NEEDS 60-240 BPM":"PLAY RADIO OR UDP FIRST"));
+    }
+    sample_capture_loop=false;qa_running=0;
     panel_clock_turn(1,true);
     assert(qa_source==2);
     preferences_saved.clock=2;

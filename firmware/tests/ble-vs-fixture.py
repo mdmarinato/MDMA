@@ -60,6 +60,8 @@ static void plat_unlock(uint32_t mask){assert(mask==0 && usb_locks);--usb_locks;
 enum { CITY_COUNT=8,LAYER_COUNT=6 };
 static uint32_t mdma_audio_frame,panel_drum_position=~0u,groove_command;
 static unsigned groove_enabled,qa_running,qa_source,qa_external_bpm;
+/* The endpoint test supplies a qualified rate. test-midi.c exercises the actual estimator. */
+static unsigned qa_tempo(void){return qa_external_bpm;}
 static unsigned playing_city,active_city,live_scene,panel_meter_active;
 static unsigned panel_pcm_peaks[LAYER_COUNT];
 static struct { unsigned solo; } sample_pattern;

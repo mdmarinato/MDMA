@@ -235,6 +235,9 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
         }
     }
     if (!qa_source || src != qa_source || qa_save_pending) return;
+#if MDMA_BLE_INTEROP_LAB
+    if(st==0xFAu || st==0xFBu || st==0xFCu)qa_measured_bpm=0;
+#endif
     if(st==0xFAu || st==0xFBu)clock_previous_gap=0;
     if(st==0xFAu)clock_gap_max=clock_jitter_max=clock_gaps=0;
     if (st == 0xFAu) {
@@ -255,6 +258,12 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
         qa_running = 0;
         groove_enabled = 0;
     } else if (st == 0xF8u) {
+#if MDMA_BLE_INTEROP_LAB
+        if(!qa_running)return;
+        qa_measure_pulse();
+        qa_last_clock=fm1_ms;
+        qa_clock_seen=true;
+#else
         if(qa_running && qa_clock_seen && qa_beat_count)clock_measure(fm1_ms-qa_last_clock);
         qa_last_clock = fm1_ms;
         qa_clock_seen = true;
@@ -264,6 +273,7 @@ static void qa_midi(uint32_t src, uint8_t st, uint8_t d1, uint8_t d2)
             qa_beat_count = 0;
         }
         if (!qa_beat_count++) qa_beat_clock = fm1_ms;
+#endif
         if (qa_running && qa_clock_count++ % 6u == 0) ++qa_ticks;
     }
 }

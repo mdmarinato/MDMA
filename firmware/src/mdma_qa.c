@@ -26,6 +26,36 @@ static void clock_measure(unsigned gap)
 static uint32_t qa_last_clock, qa_beat_clock;
 static unsigned qa_beat_count;
 static bool qa_clock_seen, qa_save_pending;
+#if MDMA_BLE_INTEROP_LAB
+/* Foreground arrival-time estimate. Keep the last DSP rate separate so
+ * invalidating the display/capture estimate cannot retime the renderer. */
+static unsigned qa_measured_bpm;
+static unsigned qa_tempo(void)
+{
+    return qa_running && qa_clock_seen && fm1_ms-qa_last_clock<=70u?qa_measured_bpm:0;
+}
+static void qa_measure_pulse(void)
+{
+    const unsigned gap=fm1_ms-qa_last_clock;
+    const unsigned prev=clock_previous_gap;
+    if(qa_beat_count){
+        clock_measure(gap);
+        if(gap<8 || gap>70 || (prev && (gap>prev+prev/2 || prev>gap+gap/2))){
+            qa_measured_bpm=qa_beat_count=0;
+            clock_previous_gap=0;
+        }
+    }
+    if(qa_beat_count==24){
+        const uint32_t elapsed=fm1_ms-qa_beat_clock;
+        qa_measured_bpm=elapsed>=250 && elapsed<=1500?(60000u+elapsed/2)/elapsed:0;
+        if(qa_measured_bpm>=60)qa_external_bpm=qa_measured_bpm;
+        qa_beat_count=0;
+    }
+    if(!qa_beat_count++)qa_beat_clock=fm1_ms;
+}
+#else
+#define qa_tempo() qa_external_bpm
+#endif
 typedef struct {
     unsigned phase;
     int32_t phase_state[2][4];

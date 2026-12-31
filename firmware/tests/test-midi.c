@@ -100,6 +100,40 @@ static void usb_continue_phase(void)
 }
 
 #if MDMA_BLE_INTEROP_LAB
+static void follower_estimate(void)
+{
+    const unsigned rates[]={120,60,240,40};
+    for(unsigned src=1;src<=3;++src)for(unsigned k=0;k<4;++k){
+        qa_source=src;
+        fm1_ms=UINT32_MAX-120;
+        const uint32_t start=fm1_ms;
+        qa_midi(src,0xfa,0,0);
+        assert(!qa_tempo());
+        for(unsigned i=0;i<=24;++i){
+            fm1_ms=start+(2500u*i+rates[k]/2)/rates[k];
+            qa_midi(src,0xf8,0,0);
+            if(i<24)assert(!qa_tempo());
+        }
+        assert(qa_tempo()==rates[k] && qa_ticks==5);
+        fm1_ms+=71;
+        assert(!qa_tempo());
+        qa_midi(src,0xfc,0,0);qa_midi(src,0xfb,0,0);
+        assert(!qa_tempo() && qa_ticks==5);
+        for(unsigned i=0;i<=24;++i){fm1_ms+=20;qa_midi(src,0xf8,0,0);}
+        assert(qa_tempo()==125);
+        fm1_ms+=40;qa_midi(src,0xf8,0,0);
+        assert(!qa_tempo() && qa_clock_count==51 && qa_ticks==9);
+        for(unsigned i=1;i<=24;++i){
+            fm1_ms+=20;qa_midi(src,0xf8,0,0);
+            assert(qa_tempo()==(i==24?125:0));
+        }
+        qa_midi(src,0xf8,0,0); /* same-ms batch */
+        assert(!qa_tempo() && qa_clock_count==76);
+        qa_midi(src,0xfc,0,0);
+    }
+    puts("MIDI follower: clean 24 intervals, wrap, loss, batching and resume passed");
+}
+
 /* Exercise actual native app_audio + groove_audio bar hook, not simulated UI time. */
 static void ble_leader_render(void)
 {
@@ -256,6 +290,7 @@ int main(void)
     usb_loss_ownership();
     usb_continue_phase();
 #if MDMA_BLE_INTEROP_LAB
+    follower_estimate();
     ble_clock_session();
     ble_leader_render();
 #endif

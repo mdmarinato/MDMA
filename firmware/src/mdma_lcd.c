@@ -270,8 +270,12 @@ static void panel_header(const char *title, uint16_t colour)
         reader_word(panel_city_name(queued_city<CITY_COUNT?queued_city:active_city));
     }
     const uint16_t city = panel_city_colour(active_city);
-    const unsigned bpm = qa_source && qa_running ? qa_external_bpm : groove_edits[active_city].bpm;
+    const unsigned bpm = qa_source && qa_running ? qa_tempo() : groove_edits[active_city].bpm;
     char tempo[12] = "BPM ";
+#if MDMA_BLE_INTEROP_LAB
+    if(!bpm)memcpy(tempo+4,"--",3);
+    else
+#endif
     panel_uint(tempo + 4, bpm);
     const char *note = note_names[city_tonic[active_city]];
     char key[12] = "KEY ";
@@ -1380,7 +1384,7 @@ static void panel_render(void)
     }
     if(page==PAGE_PERF && !!arp_keys!=!!(arp_display&65535u))panel_dirty=true;
     const unsigned fill = fill_active ? 2u : fill_queued ? 1u : 0u;
-    const unsigned bpm = qa_source && qa_running ? qa_external_bpm : 0;
+    const unsigned bpm = qa_source && qa_running ? qa_tempo() : 0;
     const unsigned master = panel_master_level();
     const unsigned transport = (qa_running?2u:0u) | !!(groove_enabled || sample_pattern.solo);
     const unsigned interval=compact_fx?125u:audio_lite?80u:40u;
