@@ -474,6 +474,57 @@ static void retry_policy_tests(void)
     nrr_begin(&r,HUB_FIP,17,d.epoch);assert(nrr_fail(&r,&d,17,now));nrr_enable(&r,0);assert(!r.pending);
     puts("retry policy: explicit opt-in, 1/2/4s capped, security/redirect/local IO blocked, stale/association/stop cancels");
 }
+/* Test-only observation wrappers read the actual active creative take.
+ * The receiver and sampler remain the production implementation. */
+extern volatile unsigned mdma_radio_level;
+unsigned test_pcm_chop_frames(void),test_pcm_clip_revision(void);
+int test_pcm_chop_snapshot(int16_t *,unsigned),test_pcm_clip_live(void),test_pcm_clip_clear(void);
+static void capture_session(const char *refpath,uint32_t days,uint32_t seconds)
+{
+    FILE *ref=fopen(refpath,"rb");assert(ref);
+    start_session(49172,days,seconds);
+    unsigned loops=0;
+    while(test_pcm_fill()<8192){assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();}
+    int32_t out[512]={0};int16_t want[512];
+    assert(fread(want,4,256,ref)==256);test_pcm_mix(out,256);
+    for(unsigned j=0;j<512;j++)assert(out[j]==want[j]);
+    unsigned frames=test_pcm_chop_frames(),rev=test_pcm_clip_revision(),prior_level=mdma_radio_level;
+    assert(frames==4096&&test_pcm_capture()&&test_pcm_capture_pending());
+    /* Capture upstream of the radio's listening volume. Mute while the
+     * actual authenticated stream is sampled, not source PCM itself. */
+    mdma_radio_level=0;
+    int16_t expected[4096],snapshot[4096],old[4096];
+    unsigned produced=0;
+    for(unsigned i=0;i<frames*4;i+=256){
+        while(test_pcm_fill()<256){
+            assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();
+        }
+        assert(fread(want,4,256,ref)==256);
+        for(unsigned k=0;k<512;k+=8){
+            int sum=0;for(unsigned x=0;x<8;x++)sum+=want[k+x];
+            expected[produced++]=(int16_t)(sum>>3);
+        }
+        memset(out,0,sizeof out);test_pcm_mix(out,256);
+        if(i>256&&i+256<frames*4)for(unsigned j=0;j<512;j++)assert(out[j]==0);
+        assert(poll_observed()!=NSS_FAILED);station_tick();
+    }
+    assert(!test_pcm_capture_pending()&&produced==frames&&test_pcm_clip_revision()==rev+1);
+    assert(test_pcm_chop_snapshot(snapshot,frames)&&!memcmp(expected,snapshot,frames*2));
+    memcpy(old,snapshot,frames*2);
+    assert(test_pcm_clip_live()&&test_pcm_capture()&&test_pcm_capture_pending());
+    while(test_pcm_fill()<256){assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();}
+    memset(out,0,sizeof out);test_pcm_mix(out,256);
+    assert(test_pcm_capture_pending()&&test_pcm_clip_revision()==rev+1);
+    peer_abort();station_wire();
+    for(loops=0;session.state!=NSS_FAILED;){assert(++loops<5000);poll_observed();station_tick();}
+    StationStatus d;
+    assert(nss_report(&session,session.epoch,&d)&&d.transport_error==TLE_TCP_RESET&&!test_pcm_capture_pending());
+    assert(test_pcm_clip_revision()==rev+1&&test_pcm_chop_snapshot(snapshot,frames)&&!memcmp(snapshot,old,frames*2));
+    assert(!hub_native_active()&&!test_pcm_fill());
+    assert(test_pcm_clip_clear());mdma_radio_level=prior_level;
+    fclose(ref);peer_abort();rpos=wpos;control_len=0;
+    printf("real HTTPS-to-sampler: %u exact stored CHOP samples while radio muted; reset during replacement preserves all prior samples/revision\n",frames);
+}
 static void retry_session(const char *refpath,uint32_t days,uint32_t seconds)
 {
     start_session(49164,days,seconds);
@@ -572,6 +623,7 @@ int main(int argc,char **argv)
     short_session(argv[5],argv[6],days,seconds);redirect_session(days,seconds);
     first_audio_deadline(days,seconds);
     prepare_response(bytes,n);prebuffer_deadline(bytes,days,seconds);media_stall(bytes,days,seconds);retry_session(argv[2],days,seconds);
+    capture_session(argv[2],days,seconds);
     if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

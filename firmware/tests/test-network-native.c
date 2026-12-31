@@ -234,6 +234,15 @@ int test_pcm_report(uint32_t epoch,NativePcmReport *out){return native_radio_rep
 void test_pcm_mix(int32_t *out,unsigned n){mdma_network_mix(out,n,4096);}
 int test_pcm_capture(void){return creative_action(CREATIVE_CAPTURE);}
 int test_pcm_capture_pending(void){return capture_pending;}
+unsigned test_pcm_chop_frames(void){return CLIP_LEN;}
+unsigned test_pcm_clip_revision(void){return creative_wave_revision();}
+int test_pcm_chop_snapshot(int16_t *out,unsigned n)
+{
+    if(!out||n!=CLIP_LEN||!creative_ready()||bar.frames)return 0;
+    memcpy(out,clip_pcm,n*sizeof *out);return 1;
+}
+int test_pcm_clip_live(void){return creative_action(CREATIVE_LIVE);}
+int test_pcm_clip_clear(void){return creative_action(CREATIVE_CLEAR);}
 #endif
 
 static void scan_result_boundaries(void)
