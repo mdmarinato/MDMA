@@ -81,6 +81,7 @@ static void reader_private_summary(void)
 #ifdef MDMA_NATIVE_UI_LAB
         if(native_radio_ui.mode){
             reader_word("Native radio lab");
+            reader_word("Radio volume");reader_number(mdma_radio_level);
             const char *label=mdma_native_lab_label(mdma_native_ui_choice_at(native_radio_ui.index));
             if(label)reader_word(label);
             const char *reason=mdma_native_ui_reason();

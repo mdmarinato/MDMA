@@ -62,7 +62,7 @@ if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     grep -q 'boot_ink_packed$' "$tmp/packed.symbols"
     mixflags=
     if grep -q 'mix_comp0_packed$' "$tmp/packed.symbols"; then mixflags=-DMDMA_PACKED_MIX_LAB=1; fi
-    for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_access.h mdma_native_audio_diag.h; do
+    for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_radio_meter.h mdma_access.h mdma_native_audio_diag.h; do
         cp "$root/firmware/src/$file" "firmware/src/$file"
     done
     "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function \
