@@ -8,6 +8,10 @@ The newly numbered package has not been tested on physical FM-1 hardware. The ea
 
 ## Verify the download
 
+**Already have `mdma-1.3.0.fwsc`?** Verify its size (612,252 bytes) and SHA-256 against the [stock manifest](../firmware/release.sha256). If both match, go directly to [Install over USB](#install-over-usb). The complete file works without the incremental tools or an installed 1.2.9 version.
+
+If you have only the incremental release files, prepare the complete image on your computer first.
+
 1. Keep an authorized copy of the [1.2.9 base file](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/mdma-1.2.9.fwsc). You only need the file. Leave the device disconnected while preparing the update.
 2. Check your chosen updater against [the published manifest](../downloads/v1.3.0/SHA256SUMS-RELEASE.txt). Download the HTML file and open it locally in a current browser. Select the base file and save the verified result. Alternatively run `python3 mdma-1.3.0.py mdma-1.2.9.fwsc` in the download directory.
 3. Check both hashes below. The release manifest covers downloads. The [build manifest](../firmware/release.sha256) covers the locally generated output. Stop on any mismatch.
