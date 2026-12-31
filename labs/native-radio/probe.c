@@ -15,9 +15,11 @@ static int16_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
 
 int main(int argc,char **argv)
 {
-    if(argc!=2) return 2;
+    if(argc!=2 && argc!=3) return 2;
     FILE *f=fopen(argv[1],"rb");
     if(!f) return 2;
+    FILE *out=argc==3?fopen(argv[2],"wb"):0;
+    if(argc==3&&!out){fclose(f);return 2;}
     mp3dec_init(&decoder);
     size_t used=0;
     unsigned frames=0, samples=0, hz=0, channels=0, peak=0;
@@ -35,6 +37,7 @@ int main(int argc,char **argv)
                (channels && channels!=(unsigned)info.channels)){rc=3;break;}
             hz=(unsigned)info.hz;channels=(unsigned)info.channels;
             ++frames;samples+=(unsigned)decoded;
+            if(out && fwrite(pcm,sizeof *pcm,(size_t)decoded*info.channels,out)!=(size_t)decoded*info.channels){rc=2;break;}
             for(int i=0;i<decoded*info.channels;i++){
                 unsigned amplitude=pcm[i]<0?(unsigned)-(int)pcm[i]:(unsigned)pcm[i];
                 if(amplitude>peak)peak=amplitude;
@@ -45,6 +48,7 @@ int main(int argc,char **argv)
         memmove(input,input+info.frame_bytes,used);
     }
     fclose(f);
+    if(out && fclose(out))rc=2;
     printf("frames=%u samples=%u hz=%u channels=%u peak=%u static_bytes=%zu\n",
         frames,samples,hz,channels,peak,sizeof decoder+sizeof input+sizeof pcm);
     return rc?rc:(!frames||!peak);
