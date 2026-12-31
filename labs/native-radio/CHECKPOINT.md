@@ -366,3 +366,6 @@ Explicit MDMA_NATIVE_EARLY_ARP_LAB=1: refresh cached peer at 27s, same MAC only 
 
 ## Checkpoint 91 — realistic variable pause matrix and re-prime negative results (Git checkpoint 90/100)
 Host-only 100/200/300/400/500ms synthetic variability, chain: gap-free through300ms; 400ms instant gap-free/shifted3584 silence and 2 underruns; 500ms instant572160/7, shifted7936/2; exact all. Optional 6144/8192 post-underrun re-prime may reduce count but increases silence, no clear general benefit; rejected target changes. Actual encrypted model verified isolated; no physical timing claim.
+
+## Checkpoint 92 — wire cockpit regression gates into ordinary host and PR CI (Git checkpoint 91/100)
+Added make visual-host (seven explicit Node suites) and invocation from standard prepared firmware host test runner; actual new target passed all seven. Existing pinned Chrome/Playwright pattern extended with independent offline cockpit browser job in PR/normal CI; synthetic localhost-only harness, no real MIDI/audio or external stations. Shell and Python syntax pass; browser job not run locally (missing Chromium) and CI not dispatched. This makes previously isolated regressions visible on consolidation; no deploy or workflow execution triggered by this commit on dot/checkpoints.
