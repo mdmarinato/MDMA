@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Real localhost Chromium smoke for the shared cockpit; no real USB/audio.
+
+Run with Playwright's Chromium installed, or set CHROMIUM to a compatible
+local executable. This checks browser behavior, not physical FM-1 timing.
+"""
+import json
+import os
+import shutil
+import struct
+import subprocess
+import tempfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[2] / "docs"
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def downloaded(page, locator, folder):
+    with page.expect_download() as event:
+        locator.click()
+    take = event.value
+    path = Path(folder) / take.suggested_filename
+    take.save_as(path)
+    assert path.stat().st_size > 64, f"Empty download: {path.name}"
+    return path
+
+
+def png_info(path):
+    prefix = path.read_bytes()[:29]
+    assert prefix[:8] == b"\x89PNG\r\n\x1a\n" and prefix[12:16] == b"IHDR"
+    return (*struct.unpack(">II", prefix[16:24]), prefix[25])
+
+
+def main():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT))
+    Thread(target=server.serve_forever, daemon=True).start()
+    origin = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with sync_playwright() as p, tempfile.TemporaryDirectory() as downloads:
+            executable = os.environ.get("CHROMIUM")
+            options = {"headless": True}
+            if executable:
+                options["executable_path"] = executable
+            browser = p.chromium.launch(**options)
+            context = browser.new_context(accept_downloads=True, viewport={"width": 1280, "height": 900})
+            # Never fetch any station, asset or external page.
+            context.route("**/*", lambda route: route.continue_() if (route.request.url.startswith(origin + "/") or route.request.url.startswith("blob:" + origin + "/")) else route.abort())
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on("dialog", lambda dialog: dialog.accept())
+            page.goto(origin + "/performance-cockpit.html")
+            assert page.locator("#tool-frame-host iframe").count() == 0
+
+            page.locator('[data-tool="live"]').click()
+            live = page.frame_locator("#tool-frame-host iframe")
+            live.locator("#display").wait_for()
+            page.wait_for_function("document.getElementById('capture-source').textContent==='FM-1 LCD'")
+            assert live.locator("#full").is_hidden()
+            assert live.locator("#record").is_visible()
+            with page.expect_popup() as event:
+                page.locator("#capture-project").click()
+            popup = event.value
+            popup.on("pageerror", lambda error: errors.append(str(error)))
+            popup.locator("canvas").wait_for()
+            popup.wait_for_function("document.querySelector('canvas').width===720")
+            assert popup.locator("canvas").evaluate("(c)=>getComputedStyle(c).imageRendering") == "pixelated"
+            page.locator("#capture-png").click()
+            lcd_link = page.locator("#capture-files a").first
+            lcd_link.wait_for()
+            lcd_file = downloaded(page, lcd_link, downloads)
+            assert png_info(lcd_file)[:2] == (720, 720)
+            assert live.locator("#display").evaluate("(c)=>c.getContext('2d').getImageData(0,0,1,1).data[3]") == 255
+
+            page.locator('[data-tool="mask"]').click()
+            mask = page.frame_locator("#tool-frame-host iframe")
+            mask.locator("#midi-demo").wait_for()
+            assert page.locator("#tool-frame-host iframe").count() == 1
+            page.wait_for_function("document.getElementById('capture-source').textContent==='Psychedelic mask'")
+            for duplicate in ("#project", "#full", "#snapshot"):
+                assert mask.locator(duplicate).is_hidden()
+            assert mask.locator("#record").is_visible()
+            mask.locator("#midi-demo").click()
+            mask.locator("#matte").select_option("key")
+            popup.wait_for_function("document.querySelector('canvas').width===1280")
+            popup.wait_for_function("""() => {
+                const c=document.querySelector('canvas'),p=c.getContext('2d').getImageData(0,0,1,1).data;
+                return p[0]===0&&p[1]===255&&p[2]===0&&p[3]===255;
+            }""")
+            child = next(f for f in page.frames if f.url.endswith("/visual-mask.html"))
+            child.wait_for_function("""() => {
+                const c=document.querySelector('#mask'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+                let empty=false,ink=false;
+                for(let i=3;i<d.length;i+=4){empty ||= d[i]===0;ink ||= d[i]>0;if(empty&&ink)return true;}
+                return false;
+            }""")
+            page.locator("#capture-png").click()
+            mask_link = page.locator("#capture-files a").nth(1)
+            mask_link.wait_for()
+            mask_file = downloaded(page, mask_link, downloads)
+            assert png_info(mask_file) == (1280, 720, 6), "Mask snapshot must retain RGBA"
+
+            # No real microphone or MIDI access; the synthetic signal fixture
+            # drives a video-only take through the native mask recorder.
+            if mask.locator("#record").is_enabled():
+                mask.locator("#record").click()
+                child.wait_for_function("!document.getElementById('finish').disabled")
+                page.wait_for_timeout(1200)
+                mask.locator("#finish").click()
+                webm_link = mask.locator("#files a").first
+                webm_link.wait_for()
+                take = downloaded(page, webm_link, downloads)
+                assert take.read_bytes()[:4] == b"\x1a\x45\xdf\xa3", "Missing WebM/EBML header"
+                ffprobe = shutil.which("ffprobe")
+                if ffprobe:
+                    result = json.loads(subprocess.check_output([ffprobe, "-v", "error", "-show_streams", "-of", "json", str(take)]))
+                    assert [(s["codec_type"], s.get("width"), s.get("height")) for s in result["streams"]] == [("video", 1280, 720)]
+                print("Native opaque WebM smoke PASS (synthetic signals; video-only)")
+            else:
+                print("Native WebM smoke unavailable in this browser; no recording claim")
+
+            page.locator('[data-tool="city"]').click()
+            assert "Disconnect MIDI" in page.locator("#tool-status").inner_text()
+            mask.locator("#midi-stop").click()
+            page.locator('[data-tool="city"]').click()
+            city = page.frame_locator("#tool-frame-host iframe")
+            city.locator("#work").wait_for()
+            assert page.locator("#tool-frame-host iframe").count() == 1
+            popup.wait_for_function("""() => {
+                const p=document.querySelector('canvas').getContext('2d').getImageData(0,0,1,1).data;
+                return p[0]===0&&p[1]===0&&p[2]===0&&p[3]===255;
+            }""")
+            with popup.expect_event("close"):
+                page.locator("#capture-close").click()
+            assert popup.is_closed()
+            page.locator("#tool-close").click()
+            page.locator("#capture-clear").click()
+            assert page.locator("#capture-workspace").is_hidden()
+            assert page.locator("#tool-frame-host iframe").count() == 0
+            page.set_viewport_size({"width": 390, "height": 844})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            assert not errors, errors
+            browser.close()
+            print("Browser cockpit smoke PASS: one tool/popup, source switch, alpha PNG, opaque matte, guard, cleanup, narrow viewport")
+    finally:
+        server.shutdown()
+
+
+if __name__ == "__main__":
+    main()
