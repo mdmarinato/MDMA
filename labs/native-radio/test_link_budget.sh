@@ -58,7 +58,7 @@ cp "$root/firmware/src/mdma_native_ui.h" firmware/src/mdma_native_ui.h
 ui_object=
 if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     grep -q 'boot_ink_packed$' "$tmp/packed.symbols"
-    for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_access.h; do
+    for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_access.h mdma_native_audio_diag.h; do
         cp "$root/firmware/src/$file" "firmware/src/$file"
     done
     "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function \
@@ -121,6 +121,8 @@ plain="probe_step probe_begin probe_start probe_query probe_dns probe_link probe
 tls="mdma_native_lab_begin mdma_native_lab_clock mdma_native_lab_clock_utc mdma_native_lab_entropy mdma_native_lab_status mdma_native_lab_error mdma_native_lab_provision_error mdma_native_lab_epoch mdma_native_lab_report mdma_native_lab_stack mdma_native_lab_select mdma_native_lab_label mdma_native_lab_stop mdma_lab_fixture_ca mdma_native_lab_arm mdma_native_ui_ready mdma_native_ui_select mdma_native_ui_running mdma_native_ui_phase mdma_native_ui_choice_at mdma_native_ui_current".split()
 if sys.argv[7]:
     tls+=["mdma_native_lab_rng_begin","mdma_native_lab_rng_cancel","mdma_native_lab_rng_report"]
+if sys.argv[6]:
+    tls+=["mdma_native_lab_audio_report"]
 if sys.argv[8]:
     tls+=["mdma_native_lab_rx_begin","mdma_native_lab_rx_cancel","mdma_native_lab_rx_report"]
 def report(name,path):

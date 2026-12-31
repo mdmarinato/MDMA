@@ -115,6 +115,27 @@ static void network_refresh(void)
     }
     if(net.row>=net.count+network_first_ssid())net.row=0;
 }
+#ifdef MDMA_NATIVE_UI_LAB
+#include "mdma_native_audio_diag.h"
+#ifndef MDMA_NETWORK_TEST
+static NativeAudioWindow native_audio_window;
+static void native_audio_observe(uint32_t epoch,int active)
+{
+    /* Existing single-core audio ISR updates stock counters. Read a
+     * coherent snapshot with at most three tries, never lock/disable IRQ. */
+    for(unsigned i=0;i<3;i++){
+        uint32_t before=audio_timing.blocks;
+        uint32_t late=audio_timing.overruns,maximum=audio_timing.maximum;
+        if(before==audio_timing.blocks){
+            naw_observe(&native_audio_window,epoch,active,plat_ms(),before,late,maximum,HALF_FRAMES*544u);
+            return;
+        }
+    }
+}
+int mdma_native_lab_audio_report(uint32_t epoch,NativeAudioReport *out)
+{return naw_report(&native_audio_window,epoch,out);}
+#endif
+#endif
 static void network_poll(void)
 {
     if(safe_boot || (!net.active && net.state==NET_OFF && net.save<=0))return;
@@ -148,6 +169,9 @@ static void network_poll(void)
 #ifdef MDMA_NATIVE_UI_LAB
     unsigned native_phase=mdma_native_ui_phase();
     uint32_t native_epoch=mdma_native_lab_epoch();
+#ifndef MDMA_NETWORK_TEST
+    if(native_epoch)native_audio_observe(native_epoch,mdma_native_ui_running());
+#endif
     bool native_changed=native_phase!=net.native_phase||native_epoch!=net.native_epoch;
     net.native_phase=native_phase;net.native_epoch=native_epoch;
 #else
