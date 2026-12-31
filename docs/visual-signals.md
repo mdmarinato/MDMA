@@ -52,8 +52,10 @@ Each response is a complete 20-byte snapshot:
 
 The flag for step is an observed position hint, **not** an exact beat
 edge, particularly near a transport restart. The counter is the same
-32-bit audio-frame source as existing MP/1 capture, not a wall clock or
+32-bit 44.1 kHz audio-frame source as existing MP/1 capture, not a wall clock or
 an estimate of USB delay. Handle 32-bit wrap and reconnect/restart.
+Running follows the selected external MIDI clock owner (USB, TRS or BLE)
+when one is selected; internal clock uses the published render tempo.
 Peak taps are only valid when the existing hardware meter is active
 and the sequencer transport running. They are not a master mix, waveform,
 individual hit, radio level, or microphone signal. A website needing real
@@ -66,8 +68,10 @@ permission and analyse the selected source in-browser.
   version, response operation, current token, 7-bit values, and known
   flags. Reject malformed values and don't relay packets onto MIDI.
 * A complete snapshot is sent at most once every 50 ms during an active
-  lease. Existing USB music and reader/map traffic retain priority. Queue
-  congestion drops snapshots, and there is no retransmission or backlog.
+  lease, including rapid STOP/HELLO or token replacement. Existing USB
+  music and reader/map traffic retain priority. A pending SysEx
+  queue also drops a new VS snapshot; no retransmission or backlog (one
+  already handed to the USB endpoint may still be in flight).
   Interpolate visual motion only; do not synthesize beat or sample-accurate
   MIDI clock from these approximate snapshots.
 * Firmware intentionally pauses snapshots on the existing private
@@ -83,7 +87,9 @@ permission and analyse the selected source in-browser.
 
 The host accessibility test covers encoded bytes, start/keep/stop,
 unsupported version, wrong token, rate limiting, queue contention and no
-backlog, privacy, stopped versus running snapshots, unavailable meter,
+backlog, privacy (all three setup pages), external clock owner stop and
+BPM, scene/step transitions, peak saturation and maximum layer selection,
+stopped versus running snapshots, unavailable meter,
 disconnect, lease and millisecond/frame counter wrap. The snapshot reads
 the existing frame/scene/step and meter values using the same foreground
 lock as MAP capture; it adds no audio interrupt processing, metering,

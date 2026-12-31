@@ -158,8 +158,64 @@ static void visual_capture(void)
     assert(access_request(start,sizeof start));fm1_ms+=VISUAL_LEASE;
     assert(access_request(keep,sizeof keep));access_poll(true);
     assert(!visual_signal.active && visual_packets==3);
+    /* Subscription churn cannot raise the 20 Hz cap. A newly selected
+     * token receives the next fresh event, never a replay/backlog. */
+    assert(access_request(start,sizeof start));access_poll(true);
+    assert(visual_packets==4);
+    const uint8_t new_token[]={0x7d,'V','S',0,1,43};
+    for(unsigned i=0;i<49;i++){
+        assert(access_request(stop,sizeof stop));
+        assert(access_request(start,sizeof start));
+        fm1_ms++;access_poll(true);
+    }
+    assert(visual_packets==4);
+    assert(access_request(new_token,sizeof new_token));
+    fm1_ms++;access_poll(true);
+    assert(visual_packets==5 && visual_packet[6]==43);
+
+    /* The effective clock owner determines running and BPM. An external
+     * source selected but stopped must not announce stale local solo. */
+    qa_source=3;qa_running=0;sample_pattern.solo=true;groove_enabled=1;
+    groove_edits[0].scene=2;groove_edits[0].bpm=128;
+    panel_meter_active=true;panel_pcm_peaks[0]=0xffffffffu;
+    fm1_ms+=50;access_poll(true);
+    assert(visual_packets==6 && visual_packet[12]==0 && visual_packet[13]==2);
+    assert(visual_packet[14]==0 && visual_packet[15]==1 && visual_packet[16]==0 && visual_packet[18]==0);
+
+    /* BLE, USB and TRS external clock sources share the same authority. */
+    for(unsigned source=1;source<=3;source++){
+        qa_source=source;qa_running=1;qa_external_bpm=175;playing_city=2;
+        live_scene=1;panel_drum_position=15;panel_pcm_peaks[0]=16384;
+        panel_pcm_peaks[LAYER_COUNT-1]=0xffffffffu;
+        fm1_ms+=50;access_poll(true);
+        assert(visual_packets==6+source && visual_packet[12]==2 && visual_packet[13]==1);
+        assert(visual_packet[14]==47 && visual_packet[15]==1 && visual_packet[16]==7);
+        assert(visual_packet[17]==15 && visual_packet[18]==127);
+    }
+    /* Internal active-city BPM reflects the published render command, not
+     * the edited future value. Scene and step follow the playing state. */
+    qa_source=qa_running=0;playing_city=active_city=0;live_scene=3;
+    groove_command=(groove_command&~255u)|137u;groove_edits[0].bpm=182;
+    panel_drum_position=0;panel_pcm_peaks[LAYER_COUNT-1]=0;panel_pcm_peaks[0]=32767;
+    fm1_ms+=50;access_poll(true);
+    assert(visual_packets==10 && visual_packet[12]==0 && visual_packet[13]==3);
+    assert(visual_packet[14]==9 && visual_packet[15]==1 && visual_packet[17]==0 && visual_packet[18]==126);
+    panel_drum_position=~0u;panel_pcm_peaks[0]=32768;
+    fm1_ms+=50;access_poll(true);
+    assert(visual_packets==11 && visual_packet[16]==5 && visual_packet[17]==0 && visual_packet[18]==127);
+    page=PAGE_ADVANCED;advanced_detail=true;
+    const unsigned private_rows[]={ADV_WIFI,ADV_RADIO,ADV_BT};
+    for(unsigned i=0;i<sizeof private_rows/sizeof *private_rows;i++){
+        advanced_row=private_rows[i];fm1_ms+=50;access_poll(true);
+        assert(visual_packets==11);
+    }
+    page=PAGE_HOME;advanced_detail=false;sample_pattern.solo=false;groove_enabled=0;
+    fm1_ms+=50;access_poll(true);
+    assert(visual_packets==12 && visual_packet[13]==2 && visual_packet[16]==0);
+    const uint8_t new_stop[]={0x7d,'V','S',3,1,43};
+    assert(access_request(new_stop,sizeof new_stop));
     active_city=playing_city=live_scene=0;panel_drum_position=~0u;
-    panel_pcm_peaks[0]=0;
+    panel_pcm_peaks[0]=0;panel_meter_active=false;
 }
 
 static void sample_capture_feedback(void)

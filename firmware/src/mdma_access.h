@@ -22,15 +22,25 @@ static VisualSignal visual_signal;
 static bool visual_send(bool connected,bool hidden)
 {
     if(!visual_due(&visual_signal,fm1_ms,connected,hidden))return false;
+#ifdef MDMA_TARGET
+    /* Do not build up stale snapshots behind a stalled USB host or other
+     * SysEx producer. Standard USB messages retain the existing priority. */
+    if(so_w!=so_r)return false;
+#endif
     VisualSnapshot v={0};
 #ifdef MDMA_TARGET
     uint32_t mask=plat_lock();
 #endif
     v.frame=mdma_audio_frame;
-    v.running=groove_enabled || qa_running || sample_pattern.solo;
+    /* Use the same external-clock authority and published internal tempo
+     * as the renderer (including the opt-in BLE clock leader/follower). */
+    v.running=qa_source?qa_running:(groove_enabled || sample_pattern.solo);
     v.city=v.running?playing_city:active_city;
     v.scene=v.running?live_scene:groove_edits[active_city].scene;
-    v.bpm=qa_source && qa_running?qa_external_bpm:groove_edits[v.city<CITY_COUNT?v.city:active_city].bpm;
+    v.bpm=qa_source && qa_running?qa_external_bpm:
+        v.running && v.city==active_city?groove_command&255u:
+        groove_edits[v.city<CITY_COUNT?v.city:active_city].bpm;
+    if(v.city>=CITY_COUNT)v.city=127;
     v.step_valid=panel_drum_position!=~0u;
     v.step=panel_drum_position&15u;
     /* Observe meters already computed for the hardware display. Do not

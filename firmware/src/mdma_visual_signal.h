@@ -5,7 +5,7 @@ enum { VISUAL_INTERVAL=50, VISUAL_LEASE=4000, VISUAL_PACKET_SIZE=20 };
 typedef struct {
     uint32_t keep,at;
     uint8_t token;
-    bool active;
+    bool active,attempted;
 } VisualSignal;
 typedef struct {
     uint32_t frame;
@@ -19,8 +19,7 @@ static bool visual_request(VisualSignal *s,const uint8_t *p,unsigned n,uint32_t 
     if(n<3 || p[0]!=0x7d || p[1]!='V' || p[2]!='S')return false;
     if(n!=6 || p[4]!=1 || !p[5] || p[5]>127)return true;
     if(p[3]==0){
-        /* A repeated HELLO renews without defeating the send rate limit. */
-        if(!s->active || now-s->keep>=VISUAL_LEASE)s->at=now-VISUAL_INTERVAL;
+        /* A new or repeated HELLO never bypasses the send rate limit. */
         s->token=p[5];s->keep=now;s->active=true;
     }else if(s->active && s->token==p[5]){
         if(p[3]==3)s->active=false;
@@ -32,9 +31,9 @@ static bool visual_request(VisualSignal *s,const uint8_t *p,unsigned n,uint32_t 
 static bool visual_due(VisualSignal *s,uint32_t now,bool connected,bool hidden)
 {
     if(!connected || now-s->keep>=VISUAL_LEASE)s->active=false;
-    if(!s->active || hidden || now-s->at<VISUAL_INTERVAL)return false;
+    if(!s->active || hidden || (s->attempted && now-s->at<VISUAL_INTERVAL))return false;
     /* A busy queue drops this snapshot; never collect a backlog. */
-    s->at=now;
+    s->at=now;s->attempted=true;
     return true;
 }
 
@@ -46,8 +45,8 @@ static void visual_encode(uint8_t p[VISUAL_PACKET_SIZE],uint8_t token,VisualSnap
     p[13]=v.scene&3u;
     if(v.bpm>240)v.bpm=240;
     p[14]=v.bpm&127u;p[15]=v.bpm>>7;
-    p[16]=(v.running?1u:0u)|(v.running && v.step_valid?2u:0u)|(v.peak_valid?4u:0u);
+    p[16]=(v.running?1u:0u)|(v.running && v.step_valid?2u:0u)|(v.running && v.peak_valid?4u:0u);
     p[17]=(p[16]&2u)?v.step&15u:0;
-    p[18]=v.peak_valid?(v.peak>=32768u?127u:(v.peak*127u)/32768u):0;
+    p[18]=(p[16]&4u)?(v.peak>=32768u?127u:(v.peak*127u)/32768u):0;
     p[19]=0xf7;
 }
