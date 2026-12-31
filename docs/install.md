@@ -1,29 +1,28 @@
 # Install MDMA 1.3.0 on the M-VAVE FM-1
 
-[1.3.0 release](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [HTML updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.html) · [Python updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.py) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS)
+**[Download mdma-1.3.0.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.fwsc)** · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS-STOCK.txt) · [Release and source](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0)
 
 **[Back up your cities](backup.md) before updating.** Keep the original JSON and a verified copy of your previous firmware. Record SAMPLE and VOCAL performances separately. USB project backups exclude session audio, modulation and the separate CITY BACKUP slot. A factory reset is unnecessary. If upgrading from 0.6.2, read the [reset warning](backup.md#reset-warning-for-062).
 
-The newly numbered package has not been tested on physical FM-1 hardware. The earlier operator smoke report applies only to 1.2.6-rc1. The [qualification report](qualification.md) separates software checks from physical FM-1 checks. Use a spare set and keep MASTER low. PLAY can start the drums with an empty SAMPLE selected.
+The stock 1.3.0 package has not been tested on physical FM-1 hardware. The earlier operator smoke report applies only to 1.2.6-rc1. The [qualification report](qualification.md) separates software checks from physical FM-1 checks. Use a spare set and keep MASTER low. PLAY can start the drums with an empty SAMPLE selected.
 
 ## Verify the download
 
-**Already have `mdma-1.3.0.fwsc`?** Verify its size (612,252 bytes) and SHA-256 against the [stock manifest](../firmware/release.sha256). If both match, go directly to [Install over USB](#install-over-usb). The complete file works without the incremental tools or an installed 1.2.9 version.
-
-If you have only the incremental release files, prepare the complete image on your computer first.
-
-1. Keep an authorized copy of the [1.2.9 base file](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/mdma-1.2.9.fwsc). You only need the file. Leave the device disconnected while preparing the update.
-2. Check your chosen updater against [the published manifest](../downloads/v1.3.0/SHA256SUMS-RELEASE.txt). Download the HTML file and open it locally in a current browser. Select the base file and save the verified result. Alternatively run `python3 mdma-1.3.0.py mdma-1.2.9.fwsc` in the download directory.
-3. Check both hashes below. The release manifest covers downloads. The [build manifest](../firmware/release.sha256) covers the locally generated output. Stop on any mismatch.
+Select the **complete stock file** above. Verify its size (612,252 bytes) and SHA-256 below against the [stock manifest](../firmware/release.sha256). Stop on any mismatch. Proceed to [Install over USB](#install-over-usb). No conversion or 1.2.9 file is required. You can skip the optional conversion instructions below.
 
 ```text
-fe5bd26058ab56d20993802d49152d4d7a090124a910f16f6cda59e982649b0d  mdma-1.2.9.fwsc
 a404cb7c10bce4fee64705c964ec359c70f1f539e923322436f546022974c141  mdma-1.3.0.fwsc
 ```
 
 - Windows PowerShell — `Get-FileHash .\mdma-1.3.0.fwsc -Algorithm SHA256`
 - macOS — `shasum -a 256 mdma-1.3.0.fwsc`
 - Linux — `sha256sum mdma-1.3.0.fwsc`
+
+### Optional offline conversion
+
+[HTML updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.html) · [Python updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.py) · [Original checksums](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS)
+
+If you already keep an authorized [1.2.9 file](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/mdma-1.2.9.fwsc), you can also generate the same stock image. Verify the input SHA-256 `fe5bd26058ab56d20993802d49152d4d7a090124a910f16f6cda59e982649b0d`. Open the downloaded HTML updater locally or run `python3 mdma-1.3.0.py mdma-1.2.9.fwsc`. Check the resulting image against the same 1.3.0 digest above.
 
 ## Verify City Designer
 

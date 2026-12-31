@@ -72,8 +72,8 @@ release = re.fullmatch(r"([a-f0-9]{64})  mdma-(\d+\.\d+\.\d+)\.fwsc", manifest)
 if not release:
     raise SystemExit("Invalid firmware/release.sha256")
 digest, version = release.groups()
-incremental = version == "1.3.0"
-if incremental:
+has_updaters = version == "1.3.0"
+if has_updaters:
     update = root / "tools/update-1.3.0"
     updater = runpy.run_path(str(update / "mdma-1.3.0.py"))
     original = root / "downloads/v1.2.9/mdma-1.2.9.fwsc"
@@ -91,10 +91,25 @@ if incremental:
     for name, src in inputs.items():
         if expected.get(name) != hashlib.sha256(src.read_bytes()).hexdigest():
             errors.append(f"Incremental source mismatch for {name}")
+    stock = root / "downloads/v1.3.0/SHA256SUMS-STOCK.txt"
+    if hashlib.sha256(stock.read_bytes()).hexdigest() != "e724a1fe49f7bc43528cea9fd15abfd366c845b8077f95e2dce9214e249d7932":
+        errors.append("Stock manifest differs from the published v1.3.0 release")
+    assets = dict(expected)
+    for name, path in {
+        "SHA256SUMS": "downloads/v1.3.0/SHA256SUMS-RELEASE.txt",
+        "Apache-2.0.txt": "firmware/notices/Apache-2.0.txt",
+        "MDMA-1.3.0-NOTICES.md": "tools/stock-1.3.0/NOTICES.md",
+    }.items():
+        assets[name] = hashlib.sha256((root / path).read_bytes()).hexdigest()
+    assets["mdma-1.3.0.fwsc"] = digest
+    assets["MDMA-1.3.0-source.zip"] = "e04b74edf002c125cf82822681cfb1ad3d80297a222db3b2630ef1f307c57a33"
+    if stock.read_text() != "".join(f"{value}  {name}\n" for name, value in sorted(assets.items())):
+        errors.append("Stock manifest does not cover the ten approved assets")
     base_url = "https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/"
     for page in ("README.md", "docs/install.md"):
         text = (root / page).read_text()
-        for name in ("mdma-1.3.0.html", "mdma-1.3.0.py", archive, "SHA256SUMS"):
+        for name in ("mdma-1.3.0.html", "mdma-1.3.0.py", archive, "SHA256SUMS",
+                     "mdma-1.3.0.fwsc", "SHA256SUMS-STOCK.txt"):
             if f"({base_url}{name})" not in text:
                 errors.append(f"{page}: missing {name}")
         if page == "docs/install.md" and digest not in text:
@@ -128,7 +143,7 @@ install = (root / "docs/install.md").read_text()
 editor_name = f"MDMA-City-Designer-{version}.html"
 editor_digest = re.search(r"^([a-f0-9]{64})  " + re.escape(editor_name) + r"$", install, re.M)
 editor_url = f"https://github.com/mdmarinato/MDMA/releases/download/v{version}/{editor_name}"
-if incremental:
+if has_updaters:
     baseline = root / "downloads/v1.2.9/SHA256SUMS-ALL.txt"
     editor_digest = re.search(r"^([a-f0-9]{64})  (?:.*/)?" + re.escape(editor_name) + r"$",
                               baseline.read_text(), re.M)

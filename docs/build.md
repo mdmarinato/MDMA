@@ -67,7 +67,7 @@ Run `make panel EMU_DIR=/path/to/web/dist` after building. It verifies the image
 
 [Open the 1.2.9 base in FM-1 Emu](https://joakimeriksson.github.io/fm1-emu/?package=https%3A%2F%2Fraw.githubusercontent.com%2Fmdmarinato%2FMDMA%2F3c60fb5f9b1b4b9a260864d24490d21221e7043d%2Fdownloads%2Fv1.2.9%2Fmdma-1.2.9.fwsc&name=MDMA%201.2.9&mhz=100)
 
-For 1.3.0, select your locally generated file in the emulator. The pinned launch link above is for the previous base image.
+For 1.3.0, select the [verified stock file](../downloads/v1.3.0/README.md) in the emulator. The pinned launch link above is for the previous base image.
 
 Use [FM-1 Emu](https://github.com/joakimeriksson/fm1-emu/tree/59842ca) with `jit.js` and `fm1_web.wasm` in the same directory. The [test runner](../firmware/tests/run-all.sh) uses 0.5.7 for audio comparison and POINT migration. It checks dry playback, EQ, rolls, six-layer stress and 24 modulation routes with Scope at both 60 and 100 MHz. Late blocks during editing or playback fail the run.
 
@@ -159,6 +159,6 @@ make test
 
 For a suffixed test tag such as `v0.8.1-rc1`, use the GitHub pre-release flag and leave the latest stable designation unchanged. Verify the asset against `firmware/candidate.sha256` and the matching manifest under `downloads/`. Retest the final numbered build after approval. The automated publisher currently accepts numeric tags only.
 
-For 1.3.0 the release workflow staged the incremental assets from the reviewed packaging branch. Reproducing the complete image is a local verification step. Keep the full-image provider review separate.
+For 1.3.0, the [full stock release](../downloads/v1.3.0/README.md) preserves the incremental downloads and original tag. The dedicated stock job checks the existing release, builds from the exact [source kit](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-1.3.0-source.zip), compares the result to the approved image and only adds missing, pinned assets. See the [local source kit instructions](../tools/stock-1.3.0/NOTICES.md#rebuild-and-install).
 
 For a future authorized full-image numeric tag, in Actions open **Publish verified FM-1 firmware or attach checksum** on main. Enter the existing tag and choose `release` for an official release, `prerelease` for a test build or `checksum` to attach a missing manifest. The publishing workflow checks the tagged package against both manifests before uploading the firmware, City Designer and SHA256SUMS. Run **Firmware download** afterwards to compare the public files with the repository.

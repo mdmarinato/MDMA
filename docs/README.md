@@ -1,6 +1,6 @@
 # MDMA guides
 
-[MDMA 1.3.0](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [Changes](../CHANGELOG.md) · [City Designer in the cockpit ZIP](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) · [Verification](qualification.md)
+[Download mdma-1.3.0.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.fwsc) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS-STOCK.txt) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [Performance cockpit](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) · [Verification](qualification.md)
 
 [Install and recover MDMA 1.3.0](install.md) · [Back up your cities](backup.md)
 

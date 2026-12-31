@@ -26,6 +26,7 @@ jobs:
           fetch-depth: 0
       - name: Compare public files with the recorded checksums
         run: |
+          set -euo pipefail
           if [ "$VERSION" = stable ]; then
             latest=$(curl -fsSLI --retry 3 --max-time 45 -o /dev/null -w '%{url_effective}' https://github.com/mdmarinato/MDMA/releases/latest)
             test "$latest" = "https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0"
@@ -33,14 +34,25 @@ jobs:
             mkdir -p "$RUNNER_TEMP/assets"
             curl -fsSL --retry 3 --max-time 45 "$base/SHA256SUMS" -o "$RUNNER_TEMP/manifest"
             diff downloads/v1.3.0/SHA256SUMS-RELEASE.txt "$RUNNER_TEMP/manifest"
+            curl -fsSL --retry 3 --max-time 45 "$base/SHA256SUMS-STOCK.txt" -o "$RUNNER_TEMP/stock"
+            cmp downloads/v1.3.0/SHA256SUMS-STOCK.txt "$RUNNER_TEMP/stock"
             cp downloads/v1.2.9/mdma-1.2.9.fwsc "$RUNNER_TEMP/assets/"
             cd "$RUNNER_TEMP/assets"
-            for file in LICENSE.txt MDMA-Performance-1.3.0.zip UPDATE.md mdma-1.3.0.html mdma-1.3.0.py; do
+            cp "$RUNNER_TEMP/manifest" SHA256SUMS
+            for file in mdma-1.3.0.fwsc Apache-2.0.txt MDMA-1.3.0-NOTICES.md MDMA-1.3.0-source.zip \
+                        LICENSE.txt MDMA-Performance-1.3.0.zip UPDATE.md mdma-1.3.0.html mdma-1.3.0.py; do
               curl -fsSL --retry 3 --max-time 60 "$base/$file" -o "$file"
             done
             sha256sum --strict -c "$RUNNER_TEMP/manifest"
+            sha256sum --strict -c "$RUNNER_TEMP/stock"
+            unzip -tq MDMA-1.3.0-source.zip
+            cmp MDMA-1.3.0-NOTICES.md "$GITHUB_WORKSPACE/tools/stock-1.3.0/NOTICES.md"
+            curl -fsSL --retry 3 --max-time 60 https://github.com/mdmarinato/MDMA/releases/latest/download/mdma-1.3.0.fwsc -o latest.fwsc
+            cmp mdma-1.3.0.fwsc latest.fwsc
+            mv mdma-1.3.0.fwsc downloaded.fwsc
             cmp mdma-1.3.0.py "$GITHUB_WORKSPACE/tools/update-1.3.0/mdma-1.3.0.py"
             python3 mdma-1.3.0.py mdma-1.2.9.fwsc
+            cmp mdma-1.3.0.fwsc downloaded.fwsc
             sha256sum --strict -c "$GITHUB_WORKSPACE/firmware/release.sha256"
             unzip -tq MDMA-Performance-1.3.0.zip
             for page in backup.html live.html performance-cockpit.html; do

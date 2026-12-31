@@ -1,6 +1,6 @@
 # MDMA 1.3.0 checkpoint
 
-[Latest release](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [Installation](docs/install.md) · [Verified downloads](downloads/v1.3.0/README.md). The full-image redistribution review and physical tests remain open. Earlier checkpoints follow.
+[Latest release](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [Installation](docs/install.md) · [Verified downloads](downloads/v1.3.0/README.md). The full stock file and source kit are available. Physical testing remains pending. Earlier checkpoints follow.
 
 # MDMA 1.2.9 checkpoint
 

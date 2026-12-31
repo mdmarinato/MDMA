@@ -1,12 +1,27 @@
-# MDMA 1.3.0 · FM-1 incremental update
+# MDMA 1.3.0 · M-VAVE FM-1 stock firmware
 
-[1.3.0 release](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0) · [HTML updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.html) · [Python updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.py) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS)
+**[Download mdma-1.3.0.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.fwsc)** · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS-STOCK.txt) · [Install and recover](../../docs/install.md) · [GitHub release](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0)
 
-Use a verified, authorized copy of the [1.2.9 base file](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/mdma-1.2.9.fwsc) to produce 1.3.0 offline. The updater contains only 18 byte changes. It leaves the SDK components and loader intact. The [installation guide](../../docs/install.md) covers the output digest, backups and recovery. No flash or physical testing was performed during release preparation.
+Use the full 612,252-byte file directly in the Firmware Hub. Verify the SHA-256 before connecting the instrument.
 
-Download and extract the [performance cockpit](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) for City Designer, Live Visual, projection, radio controls and browser capture. Open `MDMA-1.3.0/docs/performance-cockpit.html`.
+```text
+a404cb7c10bce4fee64705c964ec359c70f1f539e923322436f546022974c141  mdma-1.3.0.fwsc
+```
 
-- [Published asset digests](SHA256SUMS-RELEASE.txt) cover the five files listed in the public SHA256SUMS.
-- [Local output digest](../../firmware/release.sha256) identifies the resulting FM-1 image.
-- [Read UPDATE.md with its repository links](../../tools/update-1.3.0/README.md). The standalone file uses paths relative to the source tree. Use the [current manual](../../docs/install.md) for this release in place of the historical guides preserved in the cockpit ZIP.
-- [Updater tests](../../tools/update-1.3.0/test.py) · [Qualification](../../docs/qualification.md) · [Tagged source](https://github.com/mdmarinato/MDMA/tree/v1.3.0)
+[All attachment hashes](SHA256SUMS-STOCK.txt) · [Firmware digest](../../firmware/release.sha256) · [Software checks and hardware limits](../../docs/qualification.md)
+
+## Sources and licenses
+
+[Corresponding source](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-1.3.0-source.zip) · [Notices](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-1.3.0-NOTICES.md) · [GPLv3](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/LICENSE.txt) · [Apache 2.0](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/Apache-2.0.txt)
+
+The [source tag](https://github.com/mdmarinato/MDMA/tree/v1.3.0) stays at `1a60352fe5e93a1977623982e2b1263796ff4a1c`. The source ZIP includes pinned dependencies, original SDK inputs, licenses, build scripts and a reproducible local build. See [rebuild instructions](../../tools/stock-1.3.0/NOTICES.md#rebuild-and-install) and the [AC79 assessment](../../firmware/notices/ac79-distribution.md).
+
+## Browser tools
+
+Extract the [performance cockpit](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-Performance-1.3.0.zip) for City Designer, Live Visual, projection, remote radio and capture. Follow the [local server instructions](../../docs/live.md#localhost-fallback). The ZIP preserves earlier manuals. Use the current installation guide above. Stock radio requires a paired browser. Native radio and experimental MIDI profiles are excluded.
+
+## Optional incremental route
+
+[HTML updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.html) · [Python updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.py) · [Original checksums](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS)
+
+These preserved tools use the verified 1.2.9 base to reproduce the same file offline. The [original manifest](SHA256SUMS-RELEASE.txt) still covers the original five payloads. See [UPDATE.md in its source context](../../tools/update-1.3.0/README.md) and the [updater tests](../../tools/update-1.3.0/test.py). No physical device test is claimed.

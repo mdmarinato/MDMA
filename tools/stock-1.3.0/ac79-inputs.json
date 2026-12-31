@@ -1,0 +1,23 @@
+{
+  "revision": "d179b4484759423312073f5fbb232501aa491047",
+  "tree_entries": 17360,
+  "inputs": {
+    "cpu/wl82/tools/cfg/eq_cfg_hw.bin": {
+      "git_blob": "3917b5662ef800a4087d91e82873f2610479cd26",
+      "sha256": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
+      "bytes": 655
+    },
+    "cpu/wl82/tools/cfg_tool.bin": {
+      "git_blob": "e197b6dbe4e983c0b2f2b87a8d8159f665314aa9",
+      "sha256": "276579954f076886a6a7694f65dc71c034a63a2c204b76749065c0ac7b010d1b",
+      "bytes": 383
+    },
+    "cpu/wl82/tools/uboot.boot": {
+      "git_blob": "1cc0f0131b81de404dadd413c414c28da7e5573f",
+      "sha256": "4e3b4c220dc96641cb5a723f41e68ce41d5261ae9434bb33fbd7f2c59976ded4",
+      "bytes": 14536
+    }
+  },
+  "license_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+  "compiler_runtime_stock_map_mentions": 0
+}
