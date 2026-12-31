@@ -192,8 +192,14 @@ static void lead_voice_coefficients(LeadVoice *v, unsigned profile)
     const unsigned fraction = (unsigned)position & 16383u;
     if (!band && !soft && !lead_edit_state[LEAD_EDIT_RES] && cutoff <= LEAD_FILTER_MAX * 256u) {
         const unsigned bin = (cutoff / 50u) >> 8;
+#ifdef MDMA_PACKED_LEAD_LAB
+        const LeadCoefficients packed_a=lead_lowpass_unpack(profile,bin);
+        const LeadCoefficients packed_b=bin<LEAD_FILTER_MAX/50u?lead_lowpass_unpack(profile,bin+1):packed_a;
+        const LeadCoefficients *a=&packed_a,*b=&packed_b;
+#else
         const LeadCoefficients *a = &lead_lowpass[profile][bin];
         const LeadCoefficients *b = bin < LEAD_FILTER_MAX / 50u ? a + 1 : a;
+#endif
         const unsigned blend = cutoff / 50u & 255u;
         v->filter = (LeadCoefficients){lead_coeff_lerp(a->b0, b->b0, blend),
                                      lead_coeff_lerp(a->a1, b->a1, blend),

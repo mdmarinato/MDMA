@@ -25,6 +25,7 @@ def main():
     p.add_argument("output", type=Path)
     p.add_argument("--pack-mix", action="store_true", help="also losslessly pack compressor table")
     p.add_argument("--pack-font", action="store_true", help="also losslessly pack pinned binary small font in prepared tree")
+    p.add_argument("--pack-lead", action="store_true", help="also losslessly pack lead filter coefficient identity")
     p.add_argument("--allow-dirty", action="store_true", help="diagnostic only; records dirty provenance")
     a = p.parse_args()
     def git(*args):
@@ -41,7 +42,7 @@ def main():
     build.prepare_radio(source)
     subprocess.run([sys.executable,str(build.FIRMWARE/"hub/prepare.py"),str(source)],check=True)
     font_pack=pack_font(source) if a.pack_font else None
-    flags=FLAGS+(" -DMDMA_PACKED_MIX_LAB=1" if a.pack_mix else "")
+    flags=FLAGS+(" -DMDMA_PACKED_MIX_LAB=1" if a.pack_mix else "")+(" -DMDMA_PACKED_LEAD_LAB=1" if a.pack_lead else "")
     env=dict(os.environ,JIELI_TOOLCHAIN=str(compiler),AC79_SDK=str(sdk),PYTHON=sys.executable,
              BOARD="fm1",MODEL="pro",DINGHY_DEFS=flags)
     subprocess.run(["./build.sh","--release",version],cwd=source,env=env,check=True)
@@ -58,6 +59,9 @@ def main():
     if a.pack_mix:
         names+=("mix_comp0_packed","mix_comp1_packed","mix_comp2_packed")
         for k in range(3):assert not re.search(r"\smix_comp"+str(k)+r"$",symbols,re.M)
+    if a.pack_lead:
+        names+=("lead_lowpass_packed","lead_lowpass_correction")
+        assert not re.search(r"\slead_lowpass$",symbols,re.M)
     if a.pack_font:
         names+=("FONT_S_PACKED_DATA",)
         assert not re.search(r"\sFONT_S_DATA$",symbols,re.M)

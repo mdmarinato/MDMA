@@ -5,7 +5,7 @@ The full-record, broad TLS native panel is compiled and linked. The experiments 
 ## 1. Recovery and controlled input
 
 - Obtain explicit permission for installation later. Verify device model, USB **data** enumeration, known-good stock image hash and recovery method first. Preserve City/project export, SAMPLE/VOCAL recordings and backups separately; do not assume one settings JSON contains audio. Existing stock 1.2.9 hash is recorded in CHECKPOINT.md. If USB/rescue is uncertain, stop before flashing.
-- Exact linker diagnostic uses five opt-in lossless pack options, native UI, full-record, stack paint; narrow/broad CA fixture variant and optional separate RNG/RX probes. Generated diagnostic ELFs are temporary, not flashable release packages. A reviewed bench package, exact hash, recovery image and authenticated provisioning interface still need to be prepared after permission.
+- Exact linker diagnostic uses six opt-in lossless pack options, native UI, full-record, stack paint; narrow/broad CA fixture variant and optional separate RNG/RX probes. Generated diagnostic ELFs are temporary, not flashable release packages. A reviewed bench package, exact hash, recovery image and authenticated provisioning interface still need to be prepared after permission.
 - Use an isolated WPA2 test AP and a PC on the same private IPv4 subnet. Provide local DNS A record for `radio.fixture.test` to the PC; no public DNS fallback or browser. Ensure local firewall permits intended private test port only. Do not expose this peer to WAN.
 - Generate ephemeral lab CA and synthetic signal (two unrelated test tones, not music) on that PC using Python 3, OpenSSL and FFmpeg:
 
@@ -24,13 +24,13 @@ On a Linux x86-64 build machine with the repo's prerequisites (Git, Node,
 Python/Pillow and pinned SDK/toolchain cache), use a new directory:
 
 ```sh
-python3 labs/native-radio/prepare_native_baseline.py /tmp/mdma-native-input --pack-mix --pack-font
+python3 labs/native-radio/prepare_native_baseline.py /tmp/mdma-native-input --pack-mix --pack-font --pack-lead
 MDMA_NATIVE_ISOLATED_BENCH=1 MDMA_NATIVE_UI_LAB=1 MDMA_NATIVE_FULL_RECORD_LAB=1 \
   labs/native-radio/test_link_budget.sh /tmp/mdma-native-input/toolchain \
   /tmp/mdma-native-input/dinghy /path/to/pinned/BearSSL
 ```
 
-The first command verifies managed dependency hashes, builds all five
+The first command verifies managed dependency hashes, builds all six
 lossless pack options, verifies symbols, records source/toolchain/map
 provenance and deletes the generated upgrade package. It refuses an
 existing output or dirty source by default; explicitly marked
@@ -47,14 +47,19 @@ UTC, entropy, or Wi-Fi RX. Keep the bench AP isolated from the WAN,
 even with this guard. Run the identical synthetic pinned host fixture
 with the same flag; it checks external DNS and public/off-subnet DNS
 answers are refused before native TCP or audio.
- The two optional
-switches add exact compressor and small-font packs to the original three.
+The three optional
+switches add exact compressor, small-font and lead-filter packs to the original three.
 The font pack checks the exact pinned renderer/font hashes before editing
 only the fresh prepared input; Terminus remains under SIL OFL 1.1 with
 the pinned source license. Host renderer verification:
 `ASAN_OPTIONS=detect_leaks=0 python3 labs/native-radio/test_native_font.py /path/to/unpacked/prepared/dinghy`.
 No visual differences were observed in exhaustive host glyph tests;
 hardware rendering time and recovery screens remain to be tested.
+The lead filter pack reconstructs the exact Q28 lowpass numerator from
+the two denominator coefficients plus one correction bit per bin. Test
+all exact values and rendered lead trajectories using
+`labs/native-radio/test_packed_lead.sh`; physical audio ISR time
+remains a separate mandatory check.
 
 For a reproducible **link-only evidence manifest**, set
 `MDMA_NATIVE_LINK_REPORT=/tmp/mdma-link-evidence.json` on the second

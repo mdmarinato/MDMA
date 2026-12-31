@@ -75,12 +75,14 @@ if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     grep -q 'boot_ink_packed$' "$tmp/packed.symbols"
     mixflags=
     if grep -q 'mix_comp0_packed$' "$tmp/packed.symbols"; then mixflags=-DMDMA_PACKED_MIX_LAB=1; fi
+    leadflags=
+    if grep -q 'lead_lowpass_packed$' "$tmp/packed.symbols"; then leadflags=-DMDMA_PACKED_LEAD_LAB=1; fi
     for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_radio_meter.h mdma_sample_lcd.h mdma_sample_panel.h mdma_access.h mdma_native_audio_diag.h; do
         cp "$root/firmware/src/$file" "firmware/src/$file"
     done
     "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function \
         -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
-        -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1 -DMDMA_PACKED_SPLASH_LAB=1 $mixflags \
+        -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1 -DMDMA_PACKED_SPLASH_LAB=1 $mixflags $leadflags \
         -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_UI_LAB=1 $benchflags -Werror=implicit-function-declaration \
         -c firmware/src/dinghy.c -o budget-probe/dinghy-native-ui.o
     ui_object=budget-probe/dinghy-native-ui.o
@@ -172,6 +174,7 @@ def report(name,path):
 report("packed-only",b/"mdma.map")
 baseline_symbols=subprocess.check_output([str(tc/"common/bin/objdump"),"-t",str(b/"dinghy.elf")],text=True)
 font_packed=bool(re.search(r"\sFONT_S_PACKED_DATA$",baseline_symbols,re.M))
+lead_packed=bool(re.search(r"\slead_lowpass_packed$",baseline_symbols,re.M))
 for profile in ("radio","narrow","broad"):
     objs=[b/x for x in ("fm1_vec.o","fm1_isr.o")]
     objs.append(pathlib.Path(sys.argv[6]) if profile!="radio" and sys.argv[6] else b/"dinghy.o")
@@ -201,6 +204,10 @@ for profile in ("radio","narrow","broad"):
             if font_packed:
                 assert re.search(r"\sFONT_S_PACKED_DATA$",symbols,re.M)
                 assert not re.search(r"\sFONT_S_DATA$",symbols,re.M)
+            if lead_packed:
+                assert re.search(r"\slead_lowpass_packed$",symbols,re.M)
+                assert re.search(r"\slead_lowpass_correction$",symbols,re.M)
+                assert not re.search(r"\slead_lowpass$",symbols,re.M)
             assert re.search(r"\.pool\s+[0-9a-f]+\s+native_session$",symbols,re.M)
             for name in ("mdma_native_lab_begin","mdma_native_lab_clock","mdma_native_lab_clock_utc","mdma_native_lab_entropy","mdma_native_lab_status","mdma_native_lab_error","mdma_native_lab_pcm_report","mdma_native_lab_provision_error","mdma_native_lab_epoch","mdma_native_lab_report","mdma_native_lab_stack","mdma_native_lab_select","mdma_native_lab_label","mdma_native_lab_stop","mdma_lab_fixture_ca","mdma_native_lab_arm","mdma_native_ui_ready","mdma_native_ui_select","mdma_native_ui_running","mdma_native_ui_capture_ready","mdma_native_ui_phase","mdma_native_ui_reason","mdma_native_ui_choice_at","mdma_native_ui_current","mdma_network_idle","mdma_network_service"):
                 assert re.search(r"\s"+name+r"$",symbols,re.M),name
