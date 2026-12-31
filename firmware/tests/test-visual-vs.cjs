@@ -25,6 +25,15 @@ const frame=(value,changes={})=>{const p=golden.slice();for(let i=0;i<5;i++){p[7
  assert(s.receive(V.parse(frame(10000),42),1001));assert(s.snapshot(1001).discontinuity);assert(!s.snapshot(1001).stale);
  assert(s.receive(V.parse(frame(1),42),1050));assert(s.snapshot(1050).discontinuity);assert.equal(s.snapshot(1050).phase,0);
  assert(!s.receive(V.parse(frame(2),42),1040));
+ // The native frame counter advances even while transport is stopped.
+ const idle=new V.FrameState(),stopped=f=>V.parse(frame(f,{16:0,17:0,18:0}),42);
+ idle.receive(V.parse(frame(0),42),0);idle.receive(V.parse(frame(2205),42),50);
+ const runningPhase=idle.snapshot(50).phase;
+ idle.receive(stopped(4410),100);assert.equal(idle.snapshot(100).phase,runningPhase);
+ idle.receive(stopped(6615),150);assert.equal(idle.snapshot(150).phase,runningPhase);
+ assert.equal(idle.snapshot(175).phase,runningPhase);
+ idle.receive(V.parse(frame(8820),42),200);assert.equal(idle.snapshot(200).phase,runningPhase);
+ idle.receive(V.parse(frame(11025),42),250);assert(idle.snapshot(250).phase>runningPhase);
  assert((await V.requestAccess({})).error);
  assert.match((await V.requestAccess({requestMIDIAccess:async x=>{assert.deepEqual(x,{sysex:true});throw Error('denied');}})).error,/denied/);
  assert((await V.requestAccess({requestMIDIAccess:async()=>({sysexEnabled:false})})).error);
@@ -50,5 +59,5 @@ const frame=(value,changes={})=>{const p=golden.slice();for(let i=0;i<5;i++){p[7
  let release;const slow=port('input');slow.open=()=>new Promise(resolve=>{release=resolve;});const before=messages.length;const pending=o.connect(slow,out,45);await o.disconnect();release();assert.equal(await pending,null);assert.equal(messages.length,before);
  now=14000;await o.connect(i,out,46);await o.disconnect();assert.deepEqual(messages.at(-1),Array.from(V.request(3,46)));
  for(const packet of messages)assert([0,3,4].includes(packet[4])&&packet.length===8&&packet[1]===0x7d&&packet[2]===0x56&&packet[3]===0x53);
- console.log('VS/1 firmware golden packet, strict malformed/token checks, 32-bit frame wrap/reset/staleness, bounded decorative geometry, explicit SysEx permission, exclusive route, HELLO/KEEP/STOP, expiry/timeout/disconnect/cancel PASS; no musical forwarding');
+ console.log('VS/1 firmware golden packet, strict malformed/token checks, 32-bit frame wrap/reset/staleness and stopped-transport phase, bounded decorative geometry, explicit SysEx permission, exclusive route, HELLO/KEEP/STOP, expiry/timeout/disconnect/cancel PASS; no musical forwarding');
 })().catch(e=>{console.error(e);process.exitCode=1;});

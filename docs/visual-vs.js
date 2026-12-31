@@ -35,7 +35,13 @@ class FrameState{
    // normal uint32 wrap produces a small positive delta, never a giant jump.
    const possible=RATE*(elapsed+1000)/1000*2;
    if(elapsed>FRESH||delta>possible){this.phase=0;this.discontinuity=true;}
-   else{this.phase=(this.phase+delta/RATE) % 100;this.wrapped=packet.frame<this.latest.frame;}
+   else{
+    // The sample-frame counter can advance even when transport is stopped.
+    // Keep the visual phase frozen through idle and transport edges; resume
+    // only on consecutive running snapshots, not a guessed beat boundary.
+    if(packet.running&&this.latest.running)this.phase=(this.phase+delta/RATE) % 100;
+    this.wrapped=packet.frame<this.latest.frame;
+   }
   }
   this.latest=packet;this.at=now;this.count=Math.min(Number.MAX_SAFE_INTEGER,this.count+1);return true;
  }
