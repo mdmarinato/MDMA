@@ -16,6 +16,7 @@
 #include "anchors.h"
 #include "chain.h"
 #include "server_key.h"
+#include "mdma_native_pcm_diag.h"
 #ifdef MDMA_TEST_HUB_NATIVE
 #include "mdma_hub.h"
 #include "mdma_background.h"
@@ -78,6 +79,7 @@ unsigned test_pcm_fill(void);
 int test_pcm_write(void *,uint32_t,const uint8_t *,uint32_t);
 int test_pcm_stop(uint32_t);
 int test_pcm_finish(uint32_t);
+int test_pcm_report(uint32_t,NativePcmReport *);
 void test_pcm_mix(int32_t *,unsigned);
 int test_pcm_capture(void);
 int test_pcm_capture_pending(void);

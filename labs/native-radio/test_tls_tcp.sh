@@ -76,7 +76,7 @@ for unit in timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out i
     set -- "$@" "lwip/src/core/$unit.c"
 done
 cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $tlsflags $recordflags \
-    -fsanitize=undefined -fno-sanitize-recover -Ihub -Ilwip/src/include -I"$bear/inc" -I"$tmp" "$here/test_tls_tcp.c" "$@" \
+    -fsanitize=undefined -fno-sanitize-recover -Ihub -Ilwip/src/include -I"$bear/inc" -I"$tmp" -I"$root/firmware/src" "$here/test_tls_tcp.c" "$@" \
     "$tmp/mixer.o" "$bear/build/libbearssl.a" -lm -o "$tmp/test"
 now=$(date +%s)
 "$tmp/test" "$tmp/audio.mp3" "$tmp/ref.pcm" $((719528+now/86400)) $((now%86400))

@@ -225,6 +225,8 @@ static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
     }
     assert(arp_dns&&arp_peer&&dns_queries&&tx_tcp&&rx_tcp&&full&&blocked&&total>100000&&fgetc(ref)==EOF&&!ferror(ref));
     assert(real_retire==1&&!hub_native_active()&&!session.pcm_owned&&!test_pcm_fill());
+    NativePcmReport pcm_report;assert(test_pcm_report(session.pcm,&pcm_report)&&pcm_report.finished&&!pcm_report.active&&
+        pcm_report.accepted==total&&pcm_report.played==total&&!pcm_report.discarded&&!pcm_report.underruns&&pcm_report.primes);
     assert_record_size();
     printf("station max actual encrypted server app record: %u bytes\n",record_max_app);
     printf("station session ARP -> DNS -> ARP -> TCP443 -> TLS -> PCM: %u exact frames, %u full FIFO steps\n",total,full);
@@ -319,6 +321,8 @@ static void short_session(const char *audio,const char *reference,uint32_t days,
         station_tick();
     }
     assert(total&&total<4096&&fgetc(ref)==EOF&&!ferror(ref)&&real_retire==before+1&&!test_pcm_fill()&&!hub_native_active());
+    NativePcmReport report;assert(test_pcm_report(session.pcm,&report)&&report.finished&&report.accepted==total&&report.played==total&&
+        !report.underruns&&!report.discarded&&report.primes==1);
     printf("finite sub-prime HTTPS stream: %u exact frames drained after authenticated EOF\n",total);
     fclose(ref);peer_abort();rpos=wpos;
 }

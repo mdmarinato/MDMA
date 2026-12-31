@@ -133,7 +133,7 @@ static void test_native_radio_owner(void)
     uint32_t epoch=native_radio_begin();
     assert(epoch && listening==3 && !primed && !native_radio_begin());
     /* Wrap both absolute counters and physical ring slots. */
-    read_at=write_at=UINT32_MAX-3000;
+    read_at=write_at=UINT32_MAX-3000;native_read_base=read_at;native_write_base=write_at;
     for(unsigned i=0;i<FRAMES;i++)source[i]=(Frame){(int16_t)(i*13u),(int16_t)(i*19u)};
     for(unsigned i=0;i<FRAMES/2048;++i){
         memcpy(block,source+2048*i,sizeof block);
@@ -164,6 +164,9 @@ static void test_native_radio_owner(void)
     assert(primed&&out[0]==0x1111&&out[1]==0x1111);
     assert(creative_action(CREATIVE_CAPTURE));assert(capture_pending);
     assert(native_radio_stop(epoch));assert(!listening&&!capture_pending&&read_at==write_at);
+    NativePcmReport report;
+    assert(native_radio_report(epoch,&report)&&!report.active&&!report.finished&&report.primes==2&&report.underruns==1);
+    assert(report.accepted==FRAMES+4096&&report.played==FRAMES+1&&report.discarded==4095);
     uint32_t next=native_radio_begin();assert(next&&next!=epoch);
     assert(native_radio_write(epoch,block,4)==-1 && !native_radio_stop(epoch));
     assert(native_radio_write(next,block,4)==1);
@@ -177,6 +180,8 @@ static void test_native_radio_owner(void)
     assert(native_radio_write(tail,block,4)==-1);
     for(unsigned i=0;i<100;i++){out[0]=out[1]=0;mdma_network_mix(out,1,4096);assert(out[0]==0x1111&&out[1]==0x1111);}
     assert(read_at==write_at&&native_radio_stop(tail));
+    assert(native_radio_report(tail,&report)&&report.finished&&report.primes==1&&!report.underruns&&report.accepted==100&&report.played==100&&!report.discarded);
+    assert(!native_radio_report(epoch,&report));
     assert(!listening && read_at==write_at && !primed);
 }
 
@@ -221,6 +226,7 @@ int test_pcm_write(void *ctx,uint32_t epoch,const uint8_t *data,uint32_t n)
 {(void)ctx;return native_radio_write(epoch,data,n);}
 int test_pcm_stop(uint32_t epoch){return native_radio_stop(epoch);}
 int test_pcm_finish(uint32_t epoch){return native_radio_finish(epoch);}
+int test_pcm_report(uint32_t epoch,NativePcmReport *out){return native_radio_report(epoch,out);}
 void test_pcm_mix(int32_t *out,unsigned n){mdma_network_mix(out,n,4096);}
 int test_pcm_capture(void){return creative_action(CREATIVE_CAPTURE);}
 int test_pcm_capture_pending(void){return capture_pending;}

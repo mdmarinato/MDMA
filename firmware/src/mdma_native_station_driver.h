@@ -287,6 +287,11 @@ static void mdma_native_stop_current(void)
 }
 unsigned mdma_native_lab_status(void){return native_session.state;}
 unsigned mdma_native_lab_error(void){return native_session.error;}
+int mdma_native_lab_pcm_report(uint32_t station_epoch,NativePcmReport *out)
+{
+    if(!station_epoch||station_epoch!=native_session.stats.report.epoch)return 0;
+    return native_radio_report(native_session.pcm,out);
+}
 unsigned mdma_native_lab_provision_error(void){return native_provision.error;}
 uint32_t mdma_native_lab_epoch(void){return native_session.stats.report.epoch;}
 int mdma_native_lab_report(uint32_t epoch,StationStatus *out)

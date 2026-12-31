@@ -12,7 +12,10 @@ static Frame samples[FRAMES] __attribute__((aligned(4),section(".pool")));
 static volatile uint32_t write_at, read_at, write_slot;
 static volatile unsigned primed;
 #ifdef MDMA_NATIVE_RADIO_LAB
+#include "mdma_native_pcm_diag.h"
 static volatile unsigned native_eof;
+static uint32_t native_epoch,native_write_base,native_read_base;
+static volatile NativePcmReport native_pcm_report;
 #endif
 static uint32_t phase, source_ip, last_packet;
 static volatile unsigned listening;
@@ -105,6 +108,15 @@ static void listen_set(int enabled)
     if (listening==1) plat_net_udp_close(AUDIO_PORT);
     uint32_t mask=plat_lock();
     if(!capture_input)capture_source_lost();
+#ifdef MDMA_NATIVE_RADIO_LAB
+    if(listening==3){
+        native_pcm_report.accepted=write_at-native_write_base;
+        native_pcm_report.played=read_at-native_read_base;
+        native_pcm_report.discarded=write_at-read_at;
+        native_pcm_report.finished=native_eof;
+        native_pcm_report.active=0;
+    }
+#endif
     read_at=write_at;
     phase=primed=source_ip=listening=0;
 #ifdef MDMA_NATIVE_RADIO_LAB
@@ -132,19 +144,21 @@ void hub_audio(const uint8_t *data,uint32_t size)
     }
 }
 
-/* Experimental owner seam, enabled only by the host test for now.
+/* Experimental owner seam, enabled by host or explicitly gated target lab.
  * No additional PCM ring, no sockets or decoder in this compilation. All
  * calls are foreground-only and must be serialized with other producers.
  * The caller owns transport cancellation and timeout policy. */
 #ifdef MDMA_NATIVE_RADIO_LAB
-static uint32_t native_epoch;
 static uint32_t native_radio_begin(void)
 {
     if(listening || hub_active())return 0;
     listen_set(0);
     if(++native_epoch==0)++native_epoch;
     last_packet=plat_ms();
-    listening=3;
+    uint32_t mask=plat_lock();
+    native_write_base=write_at;native_read_base=read_at;
+    native_pcm_report=(NativePcmReport){.epoch=native_epoch,.active=1};
+    listening=3;plat_unlock(mask);
     return native_epoch;
 }
 /* 1 = all bytes accepted, 0 = retry after ring drains, -1 = invalid/stale. */
@@ -162,6 +176,17 @@ static inline int native_radio_finish(uint32_t epoch)
     if(listening!=3||!epoch||epoch!=native_epoch)return 0;
     uint32_t mask=plat_lock();native_eof=1;plat_unlock(mask);
     return 1;
+}
+static inline int native_radio_report(uint32_t epoch,NativePcmReport *out)
+{
+    if(!out||!epoch||epoch!=native_epoch)return 0;
+    uint32_t mask=plat_lock();
+    *out=native_pcm_report;
+    if(listening==3){
+        out->accepted=write_at-native_write_base;out->played=read_at-native_read_base;
+        out->finished=native_eof;
+    }
+    plat_unlock(mask);return 1;
 }
 static int native_radio_stop(uint32_t epoch)
 {
@@ -240,7 +265,10 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     int heard_gain=radio_gain;
     const int attenuate=radio && (heard_gain!=4096 || level!=4096);
 #ifdef MDMA_NATIVE_RADIO_LAB
-    if(listening&&!primed&&(fill>=target||(native&&native_eof&&fill)))primed=1;
+    if(listening&&!primed&&(fill>=target||(native&&native_eof&&fill))){
+        primed=1;
+        if(native&&native_pcm_report.primes!=UINT32_MAX)++native_pcm_report.primes;
+    }
 #else
     if (listening && !primed && fill>=target) primed=1;
 #endif
@@ -257,6 +285,9 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
         if (!primed || fill<(native?1u:2u)) {
             /* Only a running stream can leave a stale interpolation tail. */
             if(primed){
+#ifdef MDMA_NATIVE_RADIO_LAB
+                if(native&&!native_eof&&native_pcm_report.underruns!=UINT32_MAX)++native_pcm_report.underruns;
+#endif
                 r+=fill;
                 phase=primed=0;
             }
