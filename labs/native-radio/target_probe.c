@@ -16,12 +16,16 @@ RadioPipeline radio_pipeline TARGET_PROBE_POOL;
 #ifdef MDMA_LINK_BUDGET_TLS
 #include "tls_tcp_client.h"
 NativeTlsTcp radio_secure TARGET_PROBE_POOL;
+#include "station_route.h"
+RadioStation radio_station TARGET_PROBE_POOL;
 #define radio_tcp radio_secure.wire
+#define radio_dns radio_station.dns
+#define radio_link radio_station.link
 #else
 NativeTcp radio_tcp TARGET_PROBE_POOL;
-#endif
 RadioDns radio_dns TARGET_PROBE_POOL;
 RadioLink radio_link TARGET_PROBE_POOL;
+#endif
 int probe_step(unsigned budget){return rp_service(&radio_pipeline,budget);}
 int probe_begin(uint32_t epoch,RpWrite write,void *ctx)
 {return rp_begin(&radio_pipeline,&radio_tcp,epoch,write,ctx);}

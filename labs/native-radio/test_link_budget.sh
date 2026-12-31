@@ -61,9 +61,9 @@ done
 python3 - "$tc" "$tmp/bear-obj" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
-common="probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
-plain="probe_step probe_begin probe_start".split()
-tls="tls_start tls_state lab_tls_attach lab_tls_service lab_tls_decode lab_tls_stop hub_native_open hub_native_input hub_native_poll hub_native_close hub_native_active".split()
+common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
+plain="probe_step probe_begin probe_start probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx".split()
+tls="tls_start tls_state lab_tls_attach lab_tls_service lab_tls_decode lab_tls_stop hub_native_open hub_native_input hub_native_poll hub_native_close hub_native_active lab_station_start lab_station_poll lab_station_control lab_station_send lab_station_receive lab_station_stop".split()
 def report(name,path):
     s={}
     for m in re.finditer(r'^\.(text|ram_text|loop_audio|data|bss|pool)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?: load address 0x([0-9a-f]+))?',path.read_text(),re.M):
