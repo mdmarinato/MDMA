@@ -33,6 +33,17 @@ int hub_input(const uint8_t *ip,uint32_t length);
 void hub_drain(void);
 void hub_theme(unsigned skin,uint16_t colour);
 int hub_output(uint32_t ip,const uint8_t *data,uint32_t length);
+#ifdef MDMA_NATIVE_TCP_LAB
+/* Exclusive native TCP443 owner of the existing lwIP stack and RX queue.
+ * The driver must validate/decrypt the station frame and next hop. */
+typedef int (*HubNativeSend)(void *,uint32_t,const uint8_t *,uint32_t);
+int hub_native_open(uint32_t local,uint32_t mask,uint32_t gateway,uint32_t remote,
+                    uint16_t local_port,HubNativeSend send,void *ctx);
+int hub_native_active(void);
+int hub_native_input(const uint8_t *ip,uint32_t length);
+void hub_native_poll(uint32_t ip);
+void hub_native_close(void);
+#endif
 void hub_audio(const uint8_t *data,uint32_t size);
 #else
 static inline int hub_search_start(const char *query){(void)query;return 0;}

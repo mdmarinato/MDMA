@@ -10,21 +10,22 @@ int lab_pcm_write(void *ctx,uint32_t epoch,const uint8_t *p,uint32_t n)
 int lab_pcm_stop(uint32_t epoch){return native_radio_stop(epoch);}
 #ifdef MDMA_LINK_BUDGET_TLS
 #include "tls_target_probe.c"
-#include "tls_pump.h"
-RadioTlsPump lab_tls_pump TARGET_PROBE_POOL;
 static void lab_tls_retire(void *ctx,uint32_t epoch)
 {(void)ctx;rp_stop_ingest(&radio_pipeline);native_radio_stop(epoch);}
-int lab_tls_attach(const char *host,const char *path,uint32_t pcm)
+int lab_tls_attach(const RadioRoute *route,uint32_t remote,uint16_t local_port,
+                   const char *host,const char *path,uint32_t pcm,uint32_t now)
 {
-    if(!nt_request(&radio_tcp,host,path))return 0;
-    uint32_t epoch=ri_begin(&radio_ingest);
-    if(!rp_begin_ingest(&radio_pipeline,&radio_ingest,epoch,pcm,lab_pcm_write,0))return 0;
-    return tlp_begin(&lab_tls_pump,&tls_client.eng,&radio_ingest,epoch,pcm,
-                     (const uint8_t *)radio_tcp.request,radio_tcp.request_len,lab_tls_retire,0);
+    if(!ttc_start(&radio_secure,&radio_ingest,route,remote,local_port,host,path,
+                  &tls_client.eng,pcm,lab_tls_retire,0,now))return 0;
+    uint32_t epoch=radio_secure.wire.epoch;
+    if(!rp_begin_ingest(&radio_pipeline,&radio_ingest,epoch,pcm,lab_pcm_write,0)){
+        ttc_stop(&radio_secure,epoch);return 0;
+    }
+    return 1;
 }
-size_t lab_tls_feed(uint32_t e,const uint8_t *p,size_t n){return tlp_feed(&lab_tls_pump,e,p,n);}
-int lab_tls_service(uint32_t e,TlsCipherWrite send,void *ctx){return tlp_service(&lab_tls_pump,e,send,ctx);}
-int lab_tls_decode(unsigned budget){return rp_service_ingest(&radio_pipeline,&radio_ingest,lab_tls_pump.state==TLP_DONE,budget);}
-int lab_tls_eof(uint32_t e){return tlp_transport_eof(&lab_tls_pump,e);}
-int lab_tls_stop(uint32_t e){return tlp_stop(&lab_tls_pump,e);}
+int lab_tls_service(uint32_t e,uint32_t now,unsigned budget)
+{return ttc_service(&radio_secure,e,now,budget);}
+int lab_tls_decode(unsigned budget)
+{return rp_service_ingest(&radio_pipeline,&radio_ingest,radio_secure.state==TTC_DONE,budget);}
+int lab_tls_stop(uint32_t e){return ttc_stop(&radio_secure,e);}
 #endif

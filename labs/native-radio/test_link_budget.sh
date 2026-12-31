@@ -28,6 +28,8 @@ mkdir -p budget-probe;cp "$here/"*.h "$here/target_probe.c" "$here/tls_target_pr
 # Always start from repo's original driver; harmonize declarations ONLY
 # in this disposable unity (target size_t is a different 32-bit type).
 cp "$root/firmware/src/mdma_network_driver.c" firmware/src/mdma_network_driver.c
+cp "$root/firmware/src/mdma_hub.h" firmware/src/mdma_hub.h
+cp "$root/firmware/hub/hub.c" hub/hub.c
 sed -i '/#include <stdint.h>/a #include <stddef.h>' firmware/src/mdma_network_driver.c
 sed -i 's/void \*memcpy(void \*,const void \*,unsigned);/void *memcpy(void *,const void *,size_t);/;s/void \*memset(void \*,int,unsigned);/void *memset(void *,int,size_t);/;s/int memcmp(const void \*,const void \*,unsigned);/int memcmp(const void *,const void *,size_t);/' firmware/src/mdma_network_driver.c
 printf '\n#include "link_budget_roots.c"\n' >>firmware/src/mdma_network_driver.c
@@ -40,6 +42,10 @@ export src="$bear" out="$tmp/bear-obj" TC="$tc/pi32v2/bin/clang" mdma="$root"
 f=$1; dest=$out/$(echo "$f" | tr / _).o
 "$TC" -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -DBR_USE_UNIX_TIME=0 -DBR_USE_URANDOM=0 -DBR_USE_WIN32_TIME=0 -DBR_USE_WIN32_RAND=0 -DBR_RDRAND=0 -DBR_64=0 -Werror=implicit-function-declaration -I "$mdma/firmware/hub/freestanding" -I "$src/inc" -I "$src/src" -c "$f" -o "$dest"
 ' sh {})
+# Native-owner Hub translation unit compiled only for TLS diagnostic.
+"$TC" -target pi32v2 -Ihub -Ihub/freestanding -Ilwip/src/include -fdata-sections -Os -ffunction-sections -fno-builtin \
+    -Wall -Wno-unused-function -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -Werror=implicit-function-declaration \
+    -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c hub/hub.c -o budget-probe/hub-native.o
 for profile in radio narrow broad; do
   flags=
   case "$profile" in
@@ -55,8 +61,9 @@ done
 python3 - "$tc" "$tmp/bear-obj" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
-roots="probe_step probe_begin probe_start probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
-tls="tls_start tls_state tls_receive_record tls_receive_record_ack tls_send_record tls_send_record_ack tls_receive_app tls_receive_app_ack tls_send_app tls_send_app_ack tls_flush lab_tls_attach lab_tls_feed lab_tls_service lab_tls_decode lab_tls_eof lab_tls_stop".split()
+common="probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
+plain="probe_step probe_begin probe_start".split()
+tls="tls_start tls_state lab_tls_attach lab_tls_service lab_tls_decode lab_tls_stop hub_native_open hub_native_input hub_native_poll hub_native_close hub_native_active".split()
 def report(name,path):
     s={}
     for m in re.finditer(r'^\.(text|ram_text|loop_audio|data|bss|pool)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?: load address 0x([0-9a-f]+))?',path.read_text(),re.M):
@@ -70,10 +77,10 @@ for profile in ("radio","narrow","broad"):
     objs=[b/x for x in ("crt0.o","fm1_vec.o","fm1_isr.o","dinghy.o")]
     objs += [p/f"network-{profile}.o",b/"mdma_bluetooth.o",b/"mdma_bluetooth_tx.o"]
     objs += [b/(x.stem+".o") for x in sorted(pathlib.Path("router/src/bt/br/sbc_dec").glob("*.c"))]
-    objs += [b/"hub.o"]+[b/(x.split("/")[-1]+".o") for x in "timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr".split()]
+    objs += [b/"hub.o" if profile=="radio" else p/"hub-native.o"]+[b/(x.split("/")[-1]+".o") for x in "timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr".split()]
     if profile!="radio":objs+=sorted(bear.glob("*.o"))
     objs += [p/"libc.o",tc/"pi32v2/lib/libcompiler-rt.a"]
-    names=roots+(tls if profile!="radio" else [])
+    names=common+(tls if profile!="radio" else plain)
     args=[str(tc/"pi32v2/bin/ld"),"--gc-sections","-e","_start","-T","firmware/app.ld"]+[x for r in names for x in ("-u",r)]+[str(o) for o in objs]+["-Map",str(p/f"{profile}.map"),"-o",str(p/f"{profile}.elf")]
     r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(profile,"link status",r.returncode,r.stdout.strip())

@@ -13,7 +13,13 @@
 #define TARGET_PROBE_POOL __attribute__((section(".pool"),aligned(4)))
 RadioIngest radio_ingest TARGET_PROBE_POOL;
 RadioPipeline radio_pipeline TARGET_PROBE_POOL;
+#ifdef MDMA_LINK_BUDGET_TLS
+#include "tls_tcp_client.h"
+NativeTlsTcp radio_secure TARGET_PROBE_POOL;
+#define radio_tcp radio_secure.wire
+#else
 NativeTcp radio_tcp TARGET_PROBE_POOL;
+#endif
 RadioDns radio_dns TARGET_PROBE_POOL;
 RadioLink radio_link TARGET_PROBE_POOL;
 int probe_step(unsigned budget){return rp_service(&radio_pipeline,budget);}

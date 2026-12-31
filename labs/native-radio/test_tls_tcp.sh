@@ -47,3 +47,12 @@ cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -
     "$tmp/mixer.o" "$bear/build/libbearssl.a" -lm -o "$tmp/test"
 now=$(date +%s)
 "$tmp/test" "$tmp/audio.mp3" "$tmp/ref.pcm" $((719528+now/86400)) $((now%86400))
+# Same encrypted fixture now uses shared production Hub netif/queue,
+# gated exclusive native owner. Only test peer ingress bypasses admission.
+cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -DMDMA_NATIVE_HUB_FIXTURE \
+    -Dmain=mdma_mixer_test_main -I "$root/firmware/src" -c "$root/firmware/tests/test-network-native.c" -o "$tmp/hub-mixer.o"
+cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 -DMDMA_TLS_P256_ONLY \
+    -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TEST_HUB_NATIVE=1 -fsanitize=undefined -fno-sanitize-recover \
+    -Ihub -Ilwip/src/include -I"$bear/inc" -I"$tmp" -I"$root/firmware/src" "$here/test_tls_tcp.c" "$root/firmware/hub/hub.c" "$@" \
+    "$tmp/hub-mixer.o" "$bear/build/libbearssl.a" -lm -o "$tmp/test-hub"
+"$tmp/test-hub" "$tmp/audio.mp3" "$tmp/ref.pcm" $((719528+now/86400)) $((now%86400))

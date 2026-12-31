@@ -16,14 +16,22 @@
 #include "anchors.h"
 #include "chain.h"
 #include "server_key.h"
+#ifdef MDMA_TEST_HUB_NATIVE
+#include "mdma_hub.h"
+#include "mdma_background.h"
+#endif
 
 enum { LOCAL=0xc0000201u,REMOTE=0xcb007109u,GATEWAY=0xc00002feu };
+#ifndef MDMA_TEST_HUB_NATIVE
 uint32_t hub_random(void){return 0x12345678u;}
+#endif
 static RadioRoute route={LOCAL,0xffffff00u,GATEWAY};
 static RadioIngest ingest;
 static NativeTlsTcp client;
 static RadioPipeline pipeline;
+#ifndef MDMA_TEST_HUB_NATIVE
 static struct netif net;
+#endif
 static struct tcp_pcb *listener,*server;
 static struct pbuf *server_held;
 static uint16_t server_at;
@@ -48,6 +56,33 @@ void test_pcm_mix(int32_t *,unsigned);
 int test_pcm_capture(void);
 int test_pcm_capture_pending(void);
 
+#ifdef MDMA_TEST_HUB_NATIVE
+uint32_t plat_ms(void){return now;}
+void mdma_radio_random(uint8_t *p,uint8_t n){memset(p,27,n);}
+int hub_snapshot(uint8_t *p,unsigned capacity){(void)p;(void)capacity;return 0;}
+int hub_output(uint32_t ip,const uint8_t *data,uint32_t length)
+{(void)ip;(void)data;(void)length;assert(!"Hub output while native owns stack");return -1;}
+static int native_output(void *ctx,uint32_t ip,const uint8_t *data,uint32_t n)
+{
+    (void)ctx;assert(ip==REMOTE&&radio_next_hop(&route,REMOTE)==GATEWAY);
+    ++routed;if(drop)return 0;
+    assert(wpos-rpos<256&&n<=576);
+    unsigned k=wpos++%256;wire[k].n=n;memcpy(wire[k].bytes,data,n);
+    uint8_t *b=wire[k].bytes;memcpy(b+12,data+16,4);memcpy(b+16,data+12,4);
+    return 0;
+}
+static void native_open(uint16_t port)
+{
+    assert(!hub_active()&&!hub_native_active());
+    assert(hub_native_open(LOCAL,route.mask,GATEWAY,REMOTE,port,native_output,0)==0);
+    assert(hub_native_active()&&!hub_active()&&hub_open(LOCAL)<0);
+}
+static void native_close(void)
+{
+    hub_native_close();assert(!hub_native_active());
+    rpos=wpos; /* late fake-wire packets cannot belong to new mode */
+}
+#else
 static err_t output(struct netif *iface,struct pbuf *p,const ip4_addr_t *ip)
 {
     (void)iface;assert(lwip_ntohl(ip->addr)==REMOTE&&radio_next_hop(&route,REMOTE)==GATEWAY);
@@ -60,6 +95,7 @@ static err_t output(struct netif *iface,struct pbuf *p,const ip4_addr_t *ip)
     return ERR_OK;
 }
 static err_t setup(struct netif *n){n->mtu=538;n->output=output;n->name[0]='t';n->name[1]='l';return ERR_OK;}
+#endif
 static void pump_wire(void)
 {
     unsigned loops=0;
@@ -70,9 +106,21 @@ static void pump_wire(void)
             assert(radio_classify(&route,&client.wire.flow,0,b,wire[k].n)==RADIO_OUTBOUND);++classified;
         }
         else assert(radio_be16(b+20)==client.wire.flow.local_port);
+#ifdef MDMA_TEST_HUB_NATIVE
+        if(radio_be16(b+22)!=443){
+            assert(hub_native_input(b,wire[k].n)==0);hub_drain();
+        }else{
+            /* Test-only peer half: inject to the same netif directly,
+             * not to the native client's strict receive admission. */
+            struct pbuf *p=pbuf_alloc(PBUF_RAW,(u16_t)wire[k].n,PBUF_RAM);assert(p);
+            assert(pbuf_take(p,b,(u16_t)wire[k].n)==ERR_OK);
+            if(ip4_input(p,netif_default)!=ERR_OK)pbuf_free(p);
+        }
+#else
         struct pbuf *p=pbuf_alloc(PBUF_RAW,(u16_t)wire[k].n,PBUF_RAM);assert(p);
         assert(pbuf_take(p,b,(u16_t)wire[k].n)==ERR_OK);
         if(ip4_input(p,&net)!=ERR_OK)pbuf_free(p);
+#endif
     }
 }
 static void peer_release(void)
@@ -174,6 +222,9 @@ static void retire(void *ctx,uint32_t epoch)
 static uint32_t begin(uint16_t port,const char *name,uint32_t days,uint32_t seconds)
 {
     assert(!server&&!server_held&&!ingest.active);
+#ifdef MDMA_TEST_HUB_NATIVE
+    if(!hub_native_active())native_open(port);
+#endif
     req_at=requests=server_sent=server_closing=server_fin=retired=retired_fill=retired_capture=0;
     uint8_t entropy[32];seed(entropy,sizeof entropy);
     assert(radio_tls_begin(&tls,&validator,TAs,TAs_NUM,client_buffer,sizeof client_buffer,name,
@@ -186,7 +237,13 @@ static uint32_t begin(uint16_t port,const char *name,uint32_t days,uint32_t seco
 }
 static void tick(void)
 {
-    peer_service(32);pump_wire();tcp_tmr();pump_wire();now+=10;
+    peer_service(32);pump_wire();now+=10;
+#ifdef MDMA_TEST_HUB_NATIVE
+    hub_native_poll(LOCAL);
+#else
+    tcp_tmr();
+#endif
+    pump_wire();
 }
 static void run_audio(const char *refpath,uint32_t days,uint32_t seconds)
 {
@@ -217,6 +274,9 @@ static void run_audio(const char *refpath,uint32_t days,uint32_t seconds)
     assert(ttc_stop(&client,epoch)&&retired==1&&!test_pcm_fill());fclose(ref);(void)pcm;
     for(unsigned i=0;i<10;i++)tick();
     peer_abort();pump_wire();
+#ifdef MDMA_TEST_HUB_NATIVE
+    native_close();
+#endif
 }
 static void retune(uint32_t days,uint32_t seconds)
 {
@@ -239,6 +299,9 @@ static void retune(uint32_t days,uint32_t seconds)
     uint32_t next=ri_begin(&ingest),new_pcm=test_pcm_begin();assert(next!=epoch&&new_pcm!=pcm);
     assert(ttc_service(&client,epoch,now,8)==TTC_IDLE&&ttc_stop(&client,epoch)&&retired==1);
     assert(ingest.active&&ingest.epoch==next&&test_pcm_stop(new_pcm));ri_stop(&ingest);
+#ifdef MDMA_TEST_HUB_NATIVE
+    native_close();
+#endif
     puts("TLS TCP retune: held pbuf freed, real capture retired, new owner preserved");
 }
 static void wrong_host(uint32_t days,uint32_t seconds)
@@ -252,6 +315,9 @@ static void wrong_host(uint32_t days,uint32_t seconds)
     assert(client.pump.error==TLE_TLS&&client.pump.tls_error==BR_ERR_X509_BAD_SERVER_NAME);
     assert(!client.pump.handshake&&!requests&&!test_pcm_fill()&&retired==1&&!ingest.active&&!client.wire.pcb);
     assert(!test_pcm_stop(pcm));peer_abort();pump_wire();
+#ifdef MDMA_TEST_HUB_NATIVE
+    native_close();
+#endif
     puts("TLS TCP wrong hostname: certificate rejected before HTTP request");
 }
 static void reset_peer(uint32_t days,uint32_t seconds)
@@ -267,6 +333,9 @@ static void reset_peer(uint32_t days,uint32_t seconds)
     assert(ttc_service(&client,epoch,now,8)==TTC_FAILED);
     assert(client.pump.error==TLE_IO&&retired==1&&!test_pcm_fill()&&!client.wire.pcb&&!client.wire.held&&!ingest.active);
     assert(!test_pcm_stop(pcm));
+#ifdef MDMA_TEST_HUB_NATIVE
+    native_close();
+#endif
     puts("TLS TCP reset: peer-abort retired actual queued audio");
 }
 static void timeout(uint32_t days,uint32_t seconds)
@@ -276,19 +345,44 @@ static void timeout(uint32_t days,uint32_t seconds)
     assert(ttc_service(&client,epoch,now+TTC_HANDSHAKE_MS,8)==TTC_FAILED);
     assert(client.pump.error==TLE_TIMEOUT&&!client.wire.pcb&&retired==1&&!ingest.active);
     assert(!test_pcm_stop(pcm));drop=0;
+#ifdef MDMA_TEST_HUB_NATIVE
+    native_close();
+#endif
     puts("TLS TCP timeout: no peer, old owner retired");
 }
 int main(int argc,char **argv)
 {
     assert(argc==5);
     uint32_t days,seconds;assert(sscanf(argv[3],"%u",&days)==1&&sscanf(argv[4],"%u",&seconds)==1);
-    lwip_init();
-    ip4_addr_t local={lwip_htonl(LOCAL)},mask={lwip_htonl(route.mask)},gateway={lwip_htonl(GATEWAY)};
+    ip4_addr_t local={lwip_htonl(LOCAL)};
+#ifdef MDMA_TEST_HUB_NATIVE
+    native_open(49153);
+    uint8_t frame[40]={0x45,0,0,40,[9]=6,[32]=0x50};
+    /* Wrong tuple, fragmentation, and Hub ingress fail even before a PCB. */
+    assert(hub_input(frame,40)<0&&hub_native_input(frame,40)<0);
+    frame[12]=203;frame[14]=113;frame[15]=9;frame[16]=192;frame[18]=2;frame[19]=1;
+    frame[20]=1;frame[21]=187;frame[22]=192;frame[23]=1;
+    frame[6]=0x20;assert(hub_native_input(frame,40)<0);frame[6]=0;
+    frame[23]=2;assert(hub_native_input(frame,40)<0);frame[23]=1;
+    for(unsigned j=0;j<6;j++)assert(hub_native_input(frame,40)==0);
+    assert(hub_native_input(frame,40)<0);
+    hub_native_poll(0);assert(!hub_native_active()); /* lease loss clears queue */
+    assert(hub_native_open(LOCAL,route.mask,0,REMOTE,49153,native_output,0)<0);
+    native_open(49153);
+#else
+    lwip_init();ip4_addr_t mask={lwip_htonl(route.mask)},gateway={lwip_htonl(GATEWAY)};
     assert(netif_add(&net,&local,&mask,&gateway,0,setup,ip4_input));netif_set_default(&net);netif_set_link_up(&net);netif_set_up(&net);
+#endif
     listener=tcp_new();assert(listener&&tcp_bind(listener,&local,443)==ERR_OK);listener=tcp_listen(listener);assert(listener);tcp_accept(listener,accept_peer);
     FILE *f=fopen(argv[1],"rb");assert(f);uint8_t bytes[48000];size_t n=fread(bytes,1,sizeof bytes,f);assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
     int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
     assert(h>0);memcpy(response+h,bytes,n);response_n=(unsigned)h+(unsigned)n;
     run_audio(argv[2],days,seconds);retune(days,seconds);wrong_host(days,seconds);reset_peer(days,seconds);timeout(days,seconds);
     assert(routed&&classified);tcp_close(listener);
+#ifdef MDMA_TEST_HUB_NATIVE
+    assert(!hub_native_active()&&!hub_active()&&hub_open(LOCAL)==0&&hub_active());
+    assert(!ip4_addr_get_u32(netif_ip4_netmask(netif_default))&&!ip4_addr_get_u32(netif_ip4_gw(netif_default)));
+    hub_native_close();assert(hub_active());hub_close();assert(!hub_active());
+    puts("shared Hub netif: native TCP exclusive, strict ingress, browser mode opens again");
+#endif
 }

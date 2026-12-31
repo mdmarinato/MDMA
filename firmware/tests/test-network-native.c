@@ -25,10 +25,12 @@ uint32_t mdma_ble_overflows(void){return 0;}
 int mdma_ble_connected(void){return ble;}
 static int powered;
 int mdma_radio_power_ready(void){return powered;}
+#ifndef MDMA_NATIVE_HUB_FIXTURE
 int hub_active(void){return web;}
 unsigned hub_revision(void){return web;}
 int hub_open(uint32_t ip){assert(ip==0xc0000201u);web=1;return 0;}
 void hub_close(void){web=0;}
+#endif
 static uint32_t now=10;
 static uint32_t plat_ms(void){return now;}
 static uint32_t plat_lock(void){return 0;}
