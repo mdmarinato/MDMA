@@ -122,3 +122,28 @@ ICY native host suite (chain, paced, early ARP, renewal loss, fresh retry,
 CHOP/BAR capture) passed from the same source, including 0/200ms gap-free
 and all source-reference assertions. Longer application catch-up gaps
 remain as documented in the paced lab. This is not a native+VS host test.
+
+## Final integrated source recheck
+
+At local checkpoint `622725c2240de4536ab269ccfd01850af4a8d477`, a gated BLE
+note-release ownership fix had landed after the prior `f1542a0` matrix
+source. A fresh pinned standard BLE+VS target build now measures **520144
+B application (61420 free)**, +28 B over the prior row; RAM code/loop
+23856, data+BSS 96984 and pool 298436 unchanged. New diagnostic package SHA:
+`87860314a2b82b596602f2f9dc69934ba8530379e7cc396cf50988f4ac51cde8`.
+The earlier SHA is historical, not the final integrated image. Fresh
+stock remains the exact release SHA listed above. This does not certify
+BLE/Wi-Fi coexistence or authorize flashing. Final evidence and open
+distribution gates: [consolidation audit](CONSOLIDATION.md).
+
+Fresh clean six-pack prepared baseline from final integrated source tree
+`b35aa816590640030fa88276023535618d256425` again linked application
+458096 B. Independent native broad/narrow and native+USB VS broad/narrow
+re-links exactly match the table: **548992/533596** and **549856/534460**
+application bytes, respectively, RAM code/loop 23856, data+BSS 96520 and
+pool 315436. Final local structurally validated link-only manifest hashes
+(source plus dirty audit documentation, no target code changed):
+`3c07bc282c550d2c35bb32e481303205ff6177caf8dfc475f480baaab5089082`
+(radio) and
+`10ce4d048b3e72b2f7c3520cf9f944863bd2cea4d0be48aeebcfa485b9c101ad`
+(radio + USB VS). No native installable artifact retained by the probe.

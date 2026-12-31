@@ -133,7 +133,7 @@ measurements. These are diagnostic packages, not releases or RF/USB tests.
 | Both flags | 520116 | 96984 | `97b3118b7b5985aecb512abec9ae8141ff520e0ce60ef4ed8c1381922298fb6b` |
 
 All four profiles retain 23,856/24,576 B RAM code/loop buffer and
-298,436/344,064 B pool. The combined profile has 1,320 B static BSS/data
+298,436/344,064 B pool. A later gated BLE note-ownership fix changed the independent combined image; see the [final audited profile matrix](../labs/native-radio/PROFILE_MATRIX.md#final-integrated-source-recheck) for the updated exact link and checksum. The combined profile has 1,320 B static BSS/data
 headroom; this does not certify the physical worst-case CPU or audio
 deadline, and a native radio combination is not implied.
 
