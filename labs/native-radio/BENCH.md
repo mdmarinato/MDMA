@@ -18,6 +18,27 @@ Use the actual **private LAN address**, not example IP. Port 443 is required for
 
 Host-only verification (never opens LAN port): `python3 labs/native-radio/test_bench_peer.py /path/to/pinned/BearSSL/build/brssl`. Serves on loopback ephemeral port and checks exact synthetic body, peer cert name and path. Real bench playback not established by this test.
 
+### Recreate the exact link input
+
+On a Linux x86-64 build machine with the repo's prerequisites (Git, Node,
+Python/Pillow and pinned SDK/toolchain cache), use a new directory:
+
+```sh
+python3 labs/native-radio/prepare_native_baseline.py /tmp/mdma-native-input
+MDMA_NATIVE_UI_LAB=1 MDMA_NATIVE_FULL_RECORD_LAB=1 \
+  labs/native-radio/test_link_budget.sh /tmp/mdma-native-input/toolchain \
+  /tmp/mdma-native-input/dinghy /path/to/pinned/BearSSL
+```
+
+The first command verifies managed dependency hashes, builds the three
+lossless pack options, verifies symbols, records source/toolchain/map
+provenance and deletes the generated upgrade package. It refuses an
+existing output or dirty source by default; explicitly marked
+`--allow-dirty` is only for local experimental work. When using
+`JIELI_TOOLCHAIN` supplied independently, use its path in the second
+command. The second command creates temporary, rooted link-only ELF
+variants; it does not package or install the native radio.
+
 ## 2. Mandatory trust gates
 
 - UTC: qualify platform counter and boot/association identity; independently review actual UTC before using explicit calendar entry. Check leap/date rejection, expiry after 24h, clock rollback and reassociation re-anchor. No clock derived from HTTP/network/build date.
