@@ -55,7 +55,7 @@ scene recalls never generate CC7. Fader updates are best effort and
 are skipped when half the queue is occupied to leave room for timing
 and releases. A skipped value is not replayed.
 
-With the [LittleSeed monitor](https://github.com/mdmarinato/littleseed/blob/dot/checkpoints/docs/usb-midi.md)
+With the [LittleSeed monitor](https://github.com/mdmarinato/littleseed/blob/b7d4d26267e945549945523c9d019ceaab1d851a/docs/usb-midi.md)
 enabled, CC7 scales remote notes on that channel. Zero keeps held notes
 silent until the fader rises or the notes are released. It cannot
 unmute a disabled monitor or change the local scene. LittleSeed does
@@ -125,9 +125,9 @@ timestamps, detect every dropped pulse or prove acoustic alignment.
 
 - [MDMA BLE controls and ownership](advanced.md#connecting-external-audio)
   · [MIDI Monitor](midi-monitor.md)
-- [LittleSeed BLE leader](https://github.com/mdmarinato/littleseed/blob/dot/checkpoints/docs/development.md#experimental-ble-midi-leader-for-mdma-separate-probe)
-  · [Reciprocal follower and note monitor](https://github.com/mdmarinato/littleseed/blob/dot/checkpoints/docs/development.md#experimental-reciprocal-ble-follower-and-optional-note-monitor)
-  · [LittleSeed USB profile](https://github.com/mdmarinato/littleseed/blob/dot/checkpoints/docs/usb-midi.md#explicit-local-roles)
+- [LittleSeed BLE leader](https://github.com/mdmarinato/littleseed/blob/b7d4d26267e945549945523c9d019ceaab1d851a/docs/development.md#experimental-ble-midi-leader-for-mdma-separate-probe)
+  · [Reciprocal follower and note monitor](https://github.com/mdmarinato/littleseed/blob/b7d4d26267e945549945523c9d019ceaab1d851a/docs/development.md#experimental-reciprocal-ble-follower-and-optional-note-monitor)
+  · [LittleSeed USB profile](https://github.com/mdmarinato/littleseed/blob/b7d4d26267e945549945523c9d019ceaab1d851a/docs/usb-midi.md#explicit-local-roles)
   (experimental branch references; in local clone, use the same paths).
 - [Wired host route and exact host commands](usb-midi-bridge.md)
 - [Visual-mode controls](visual-mask.md) · [VS/1 wire contract and
