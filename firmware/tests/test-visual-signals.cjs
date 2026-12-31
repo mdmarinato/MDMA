@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 const assert=require('node:assert/strict');
-const {Signals,Fixture,midiAccess}=require('../../docs/visual-signals.js');
+const {Signals,Fixture,InputLease,midiAccess}=require('../../docs/visual-signals.js');
 (async()=>{
  const s=new Signals(),wave=new Float32Array(1024);
  assert.equal(s.snapshot(0).count,0);
@@ -30,5 +30,15 @@ const {Signals,Fixture,midiAccess}=require('../../docs/visual-signals.js');
  assert.match((await midiAccess({})).error,/unavailable/);
  assert.match((await midiAccess({requestMIDIAccess:async options=>{assert.deepEqual(options,{sysex:false});throw Error('Permission denied');}})).error,/Permission denied/);
  const access={inputs:new Map(),outputs:new Map()};assert.deepEqual(await midiAccess({requestMIDIAccess:async options=>{assert.deepEqual(options,{sysex:false});return access;}}),{access,error:null});
- console.log('Bounded receive-only MIDI visual adapter: transport/tempo/expiry, note/CC/program geometry, malformed messages, 100k clocks, deterministic fixture and denied/unavailable MIDI access PASS');
+ const events=[];
+ const makePort=(id,type='input')=>({id,type,state:'connected',async open(){events.push('open:'+id);},async close(){events.push('close:'+id);},addEventListener(name,fn){assert.equal(name,'midimessage');events.push('listen:'+id);this.listener=fn;},removeEventListener(name,fn){assert.equal(this.listener,fn);events.push('unlisten:'+id);this.listener=null;}});
+ const p1=makePort('one'),p2=makePort('two'),output=makePort('out','output');
+ const lease=new InputLease(()=>{});
+ await assert.rejects(()=>lease.connect(output),/connected MIDI input/);assert.equal(events.length,0);
+ await lease.connect(p1);await assert.rejects(()=>lease.connect(p2),/already selected/);assert.equal(lease.port,p1);
+ await lease.disconnect();assert.deepEqual(events,['open:one','listen:one','unlisten:one','close:one']);
+ let release;const slow=makePort('slow');slow.open=()=>new Promise(resolve=>{release=resolve;});
+ const pending=lease.connect(slow);await lease.disconnect();release();assert.equal(await pending,null);assert.equal(lease.port,null);assert.equal(slow.listener,undefined);assert.equal(events.at(-1),'close:slow');
+ await lease.connect(p2);await lease.disconnect();assert.equal(events.at(-1),'close:two');
+ console.log('Bounded receive-only MIDI visual adapter: transport/tempo/expiry, note/CC/program geometry, malformed messages, 100k clocks, deterministic fixture, input ownership/cancel, and denied/unavailable MIDI access PASS');
 })().catch(e=>{console.error(e);process.exitCode=1;});

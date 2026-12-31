@@ -67,11 +67,34 @@ class Fixture{
   this.step=target;return Math.max(0,ms-cycle*(24*16+1)*interval);
  }
 }
+// Own exactly one input listener and never touch a MIDI output. A cancelled
+// pending open is closed only after it resolves; a second open is rejected.
+class InputLease{
+ constructor(receive){this.receive=receive;this.port=null;this.pending=null;this.closing=null;this.generation=0;}
+ async connect(port){
+  if(this.port||this.pending||this.closing)throw Error('A MIDI input is already selected or closing.');
+  if(!port||port.type!=='input'||port.state==='disconnected')throw Error('Choose a connected MIDI input.');
+  const token=++this.generation;this.pending=port;let opened=false;
+  try{
+   await port.open();opened=true;
+   if(token!==this.generation){await port.close();return null;}
+   port.addEventListener('midimessage',this.receive);this.port=port;return port;
+  }catch(error){
+   if(opened&&this.port!==port){try{await port.close();}catch{}}
+   throw error;
+  }finally{this.pending=null;}
+ }
+ async disconnect(){
+  ++this.generation;
+  const port=this.port;this.port=null;
+  if(port){port.removeEventListener('midimessage',this.receive);const job=Promise.resolve().then(()=>port.close());this.closing=job;try{await job;}catch{}finally{if(this.closing===job)this.closing=null;}}
+ }
+}
 async function midiAccess(nav){
  if(!nav||typeof nav.requestMIDIAccess!=='function')return {access:null,error:'Web MIDI is unavailable here. Use a supported desktop browser on localhost or HTTPS, or the silent signal fixture.'};
  try{return {access:await nav.requestMIDIAccess({sysex:false}),error:null};}
  catch(e){return {access:null,error:'MIDI permission or connection failed: '+(e?.message||'request denied')};}
 }
-const api={Signals,Fixture,midiAccess};
+const api={Signals,Fixture,InputLease,midiAccess};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.VisualSignals=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
