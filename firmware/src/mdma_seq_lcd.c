@@ -87,7 +87,7 @@ static void panel_seq(void)
         if(marks.locks&(1u<<step))cv_rect(x+2,69,5,5,scene_ink[1]);
         else if(!(step%4))cv_rect(x,71,8,2,PANEL_OFF);
     }
-    const GroovePattern *groove = &groove_patterns[city_pattern_bank(origin)][edit->scene][variation];
+    GROOVE_REF(groove,city_pattern_bank(origin),edit->scene,variation);
     for (unsigned lane = 0; lane < 6; ++lane) {
         const uint16_t mask = groove->hit[lane] ^ (draft_matches(active_city,slot)?draft.mask[lane]:drum_edit_mask(active_city,lane,slot));
         const int y = 78 + 23 * lane;

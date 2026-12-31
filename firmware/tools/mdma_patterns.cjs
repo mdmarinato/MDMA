@@ -71,6 +71,32 @@ const melody = table('melody_patterns', 'MelodyPattern', get => {
 });
 fs.writeFileSync('firmware/src/mdma_groove_patterns.h', header + drums);
 fs.writeFileSync('firmware/src/mdma_melody_patterns.h', header + melody);
+// Lab-only independent drum/bass row lookup. Preserve every existing
+// hit mask, signed note and articulation; no RAM expansion or new notes.
+const drumRows=new Map(),bassRows=new Map();
+function internRow(map,values) {
+  const key=literal(values);
+  if(!map.has(key))map.set(key,{id:map.size,values});
+  return map.get(key).id;
+}
+const packedGroove=table('groove_packed_patterns','uint16_t',get=>{
+  const drum=get(0),bass=get(1);
+  const drumRow=rows.map(row=>mask(drum[row]));
+  const bassRow=[literal(bass.bass_notes.map((note,i)=>note<0?note:note+bass.bass_octave[i]*12)),
+    mask(bass.bass_accent),mask(bass.bass_slide)];
+  const d=internRow(drumRows,drumRow),b=internRow(bassRows,bassRow);
+  if(d>=512||b>=128)throw new Error('groove row index exceeds 9+7-bit capacity');
+  return String(d|(b<<9));
+});
+fs.writeFileSync('firmware/src/mdma_groove_packed.h',header+
+  'typedef struct { int8_t note[16]; uint16_t accent, slide; } GrooveBassRow;\n'+
+  'static const uint16_t groove_packed_drums['+drumRows.size+'][6]={\n'+
+  [...drumRows.values()].map(r=>literal(r.values)).join(',\n')+'\n};\n'+
+  'static const GrooveBassRow groove_packed_basses['+bassRows.size+']={\n'+
+  [...bassRows.values()].map(r=>literal(r.values)).join(',\n')+'\n};\n'+packedGroove+
+  'static inline const uint16_t *groove_packed_hits(uint16_t id){return groove_packed_drums[id&511u];}\n'+
+  'static inline const GrooveBassRow *groove_packed_bass(uint16_t id){return &groove_packed_basses[id>>9];}\n');
+
 
 // Only these seven lanes are read by the instrument. Store each distinct
 // row once. Reusing the same table traversal preserves city and scene order.
