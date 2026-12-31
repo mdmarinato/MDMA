@@ -7,9 +7,18 @@
 #include "test_tls_tcp.c"
 #undef main
 #include "wifi_ip.c"
-#include "station_session.h"
+#include "station_provision.h"
 
 static NativeStationSession session;
+static StationProvision provision;
+static uint32_t entropy_state=0x12345678,boot=101;
+static unsigned entropy_reads,entropy_mode;
+static int fixture_word(void *ctx,uint32_t *word)
+{
+    (void)ctx;++entropy_reads;
+    uint32_t x=entropy_state;x^=x<<13;x^=x>>17;x^=x<<5;entropy_state=x;
+    *word=entropy_mode?0xabcdef01u:x;return 1;
+}
 static struct wifi_ip lease;
 static const uint8_t sta_mac[6]={2,1,2,3,4,5},ap_mac[6]={2,6,7,8,9,10},gw_mac[6]={2,11,12,13,14,15};
 enum { DNS_LOCAL=0xc0000202u };
@@ -160,7 +169,14 @@ static void start_session(uint16_t port,uint32_t days,uint32_t seconds)
     assert(nsu_host(long_host,253)&&nsu_target(long_path,255));
     assert(!nss_begin(&session,&lease,association,1,&ops,long_host,long_path,TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
     assert(session.epoch==old&&!session.pcm_owned&&!hub_native_active());
-    assert(nss_begin(&session,&lease,association,1,&ops,endpoint.host,endpoint.path,TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    assert(nsp_clock(&provision,&session,1,boot,days,seconds,now));
+    unsigned reads=entropy_reads;
+    assert(nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now));
+    assert(entropy_reads==reads+RT_SEED_WORDS&&provision.error==NSP_OK&&session.epoch==provision.session_epoch);
+    assert(!nsp_clock(&provision,&session,1,boot,days,seconds,now));
+    assert(!nsp_source(&provision,&session,1,fixture_word,0));
+    assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&
+        provision.error==NSP_ACTIVE&&entropy_reads==reads+RT_SEED_WORDS);
     memset(entropy,0,sizeof entropy);
 }
 static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
@@ -169,7 +185,7 @@ static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
     start_session(49154,days,seconds);
     unsigned loops=0,total=0,full=0,blocked=0;int started=0;
     while(session.state!=NSS_DONE){
-        assert(++loops<25000&&nss_poll(&session,&lease,association,now,8,16)!=NSS_FAILED);
+        assert(++loops<25000&&nsp_poll(&provision,&session,&lease,association,boot,now,8,16)!=NSS_FAILED);
         blocked+=(session.pipeline.state==RP_BLOCKED);full+=(session.ingest.used==RI_CAP);
         unsigned fill=test_pcm_fill();
         if(!started&&full&&blocked)started=1;
@@ -192,7 +208,7 @@ static void lease_loss(uint32_t days,uint32_t seconds)
     start_session(49156,days,seconds);
     unsigned loops=0;int armed=0;
     while(!armed||!session.tcp.wire.held){
-        assert(++loops<10000&&nss_poll(&session,&lease,association,now,8,16)!=NSS_FAILED);
+        assert(++loops<10000&&nsp_poll(&provision,&session,&lease,association,boot,now,8,16)!=NSS_FAILED);
         if(!armed&&test_pcm_fill()>=8192){
             int32_t out[512]={0};test_pcm_mix(out,256);assert(test_pcm_capture()&&test_pcm_capture_pending());armed=1;
         }
@@ -200,12 +216,26 @@ static void lease_loss(uint32_t days,uint32_t seconds)
     }
     uint32_t old=session.epoch;
     ++association; /* same IP/MAC but association generation changed */
-    assert(nss_poll(&session,&lease,association,now,8,16)==NSS_FAILED&&session.error==NSE_LEASE);
+    assert(nsp_poll(&provision,&session,&lease,association,boot,now,8,16)==NSS_FAILED&&session.error==NSE_LEASE);
     assert(real_retire==2&&retired_actual_fill>=4096&&retired_actual_capture&&!hub_native_active()&&!session.tcp.wire.held&&!test_pcm_fill()&&!test_pcm_capture_pending());
     peer_abort();rpos=wpos;control_len=0;
     start_session(49158,days,seconds);
     assert(session.epoch!=old&&!nss_receive(&session,old,association-1,now,rx_frame,40)&&!nss_stop(&session,old));
-    assert(session.state==NSS_ROUTE&&nss_stop(&session,session.epoch)&&real_retire==3);
+    assert(session.state==NSS_ROUTE);
+    /* Expiry with actual PCM/capture and a retained ciphertext pbuf,
+     * not merely during preconnect. */
+    armed=0;loops=0;
+    while(!armed||!session.tcp.wire.held){
+        assert(++loops<10000&&nsp_poll(&provision,&session,&lease,association,boot,now,8,16)!=NSS_FAILED);
+        if(!armed&&test_pcm_fill()>=8192){
+            int32_t out[512]={0};test_pcm_mix(out,256);assert(test_pcm_capture()&&test_pcm_capture_pending());armed=1;
+        }
+        station_tick();
+    }
+    assert(nsp_poll(&provision,&session,&lease,association,boot,now+RT_MAX_AGE_MS,8,16)==NSS_FAILED);
+    assert(provision.error==NSP_CLOCK&&session.error==NSE_TRUST&&real_retire==3&&retired_actual_capture&&
+        retired_actual_fill>=4096&&!session.tcp.wire.held&&!test_pcm_fill()&&!test_pcm_capture_pending()&&!hub_native_active());
+    peer_abort();rpos=wpos;control_len=0;
     puts("same-address reassociation retires queued ciphertext/audio/capture; stale receive/stop inert");
 }
 int main(int argc,char **argv)
@@ -219,7 +249,21 @@ int main(int argc,char **argv)
     wifi_ip_init(&lease,sta_mac,ap_mac,0);lease.ip=LOCAL;lease.netmask=route.mask;lease.gw=GATEWAY;
     lease.dns=DNS_LOCAL;lease.protect=1;lease.dhcp_state=WIFI_IP_DHCP_BOUND;
     wifi_ip_arp_learn(&lease,GATEWAY,ap_mac); /* poisoned generic cache must be ignored */
+    const char url[]="https://radio.fixture/fixture";
+    assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_CLOCK&&!entropy_reads);
+    assert(nsp_clock(&provision,&session,1,boot,days,seconds,now));
+    assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_ENTROPY&&!entropy_reads);
+    assert(nsp_source(&provision,&session,1,fixture_word,0));
+    assert(!nsp_begin(&provision,&session,&lease,association,0,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_SESSION&&!entropy_reads);
+    assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,"http://radio.fixture",19,TAs,TAs_NUM,boot,now)&&provision.error==NSP_URL&&!entropy_reads);
+    entropy_mode=1;
+    assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_ENTROPY&&provision.health.fault);
+    unsigned reads=entropy_reads;entropy_mode=0;
+    assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&entropy_reads==reads);
+    assert(nsp_source(&provision,&session,1,fixture_word,0));
     session_audio(argv[2],days,seconds);lease_loss(days,seconds);
+    assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_CLOCK);
+    puts("explicit UTC/entropy provisioner: missing source, latched fault, invalid address, active reconfiguration, expiry retired owner; no fallback");
     assert(!hub_native_active());if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

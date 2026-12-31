@@ -15,9 +15,10 @@
 #define MINIMP3_RADIO_SYNTH_CHUNK 6
 #define MINIMP3_RADIO_FRAME_LIMIT 1441
 #define MINIMP3_RADIO_EXACT_FRAME 1
-#include "station_session.h"
+#include "station_provision.h"
 
 static NativeStationSession native_session __attribute__((section(".pool"),aligned(4)));
+static StationProvision native_provision __attribute__((section(".pool"),aligned(4)));
 static uint32_t native_association, native_poll_at;
 static uint8_t native_rx_wcid;
 static unsigned native_poll_valid;
@@ -58,17 +59,18 @@ static unsigned mdma_native_pcm_fill(void *ctx){(void)ctx;return write_at-read_a
  * firmware does not establish trustworthy UTC, proven hardware entropy
  * or verified CCMP integrity/replay behavior. No normal UI path calls it.
  * A protected bit and WCID are necessary checks, not proof of MIC validity. */
+int mdma_native_lab_clock(int qualified,uint32_t boot,uint32_t days,uint32_t seconds)
+{return nsp_clock(&native_provision,&native_session,qualified,boot,days,seconds,plat_ms());}
+int mdma_native_lab_entropy(int qualified,RadioWordSource source,void *ctx)
+{return nsp_source(&native_provision,&native_session,qualified,source,ctx);}
 int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,
-        const br_x509_trust_anchor *anchors,size_t count,int trusted_time,uint32_t days,uint32_t seconds,
-        int trusted_entropy,const uint8_t *seed,size_t seed_n,uint16_t id,uint16_t dnsport,uint16_t tcpport)
+        const br_x509_trust_anchor *anchors,size_t count,uint32_t boot)
 {
     if(!wl.on||wl.lost||!wl.ip.ip||!native_association||plat_wifi_state()!=WIFI_CONNECTED)return 0;
-    StationEndpoint endpoint;
-    if(nsu_parse(&endpoint,url,url_n)!=NSU_OK)return 0;
     static const NativeStationOps ops={mdma_native_tx_buffer,mdma_native_tx_frame,
         mdma_native_pcm_begin,mdma_native_pcm_write,mdma_native_pcm_stop,mdma_native_pcm_fill,0};
-    if(!nss_begin(&native_session,&wl.ip,native_association,qualified_rx,&ops,endpoint.host,endpoint.path,anchors,count,
-        trusted_time,days,seconds,trusted_entropy,seed,seed_n,id,dnsport,tcpport,plat_ms()))return 0;
+    if(!nsp_begin(&native_provision,&native_session,&wl.ip,native_association,qualified_rx,&ops,url,url_n,
+        anchors,count,boot,plat_ms()))return 0;
     native_poll_valid=0;
     return 1;
 }
@@ -92,7 +94,10 @@ static void mdma_native_service(void)
     int valid=wl.on&&!wl.lost&&wl.ip.ip&&native_association==native_session.association;
     if(valid&&native_poll_valid&&now-native_poll_at<4u)return;
     native_poll_valid=1;native_poll_at=now;
-    nss_poll(&native_session,valid?&wl.ip:0,native_association,now,4,2);
+    /* Static boot identity was explicitly provisioned during this same run.
+     * All state is zeroed on a device reboot, no persisted/stale anchor. */
+    nsp_poll(&native_provision,&native_session,valid?&wl.ip:0,native_association,
+        native_provision.clock.boot,now,4,2);
 }
 static void mdma_native_stop_current(void)
 {
@@ -100,4 +105,5 @@ static void mdma_native_stop_current(void)
 }
 unsigned mdma_native_lab_status(void){return native_session.state;}
 unsigned mdma_native_lab_error(void){return native_session.error;}
+unsigned mdma_native_lab_provision_error(void){return native_provision.error;}
 #endif

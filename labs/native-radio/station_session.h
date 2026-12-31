@@ -11,7 +11,7 @@
 #include "mdma_hub.h"
 #include "station_url.h"
 enum { NSS_IDLE,NSS_ROUTE,NSS_STREAM,NSS_DONE,NSS_FAILED };
-enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE };
+enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE,NSE_TRUST };
 enum { NSS_FRAME_MAX=576 };
 typedef struct {
     uint8_t *(*tx_buffer)(void *,size_t *capacity);
