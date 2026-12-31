@@ -22,6 +22,8 @@ static inline int rh_equal(const char *a,const char *b)
     while(*a&&*b&&rh_lower((unsigned char)*a)==rh_lower((unsigned char)*b)){++a;++b;}
     return !*a&&!*b;
 }
+static inline char *rh_find(char *s,char c)
+{while(*s&&*s!=c)++s;return *s==c?s:0;}
 static inline int rh_decimal(const char *s,uint32_t *n)
 {
     uint32_t v=0;if(!*s)return 0;
@@ -62,7 +64,7 @@ static inline void rh_line(RadioHttp *h)
     }
     if(h->state==RH_TRAILER){
         if(!*s)h->state=RH_DONE;
-        else if(!strchr(s,':')||*s==' '||*s=='\t')rh_bad(h);
+        else if(!rh_find(s,':')||*s==' '||*s=='\t')rh_bad(h);
         return;
     }
     if(!*s){
@@ -72,7 +74,7 @@ static inline void rh_line(RadioHttp *h)
         h->state=h->chunked?RH_CHUNK:h->got_length&&!h->remaining?RH_DONE:RH_BODY;
         return;
     }
-    char *v=strchr(s,':');
+    char *v=rh_find(s,':');
     if(!v||v==s){rh_bad(h);return;}
     for(char *x=s;x<v;++x)if(!((*x>='A'&&*x<='Z')||(*x>='a'&&*x<='z')||(*x>='0'&&*x<='9')||*x=='-')){rh_bad(h);return;}
     *v++=0;while(*v==' '||*v=='\t')++v;
@@ -82,7 +84,7 @@ static inline void rh_line(RadioHttp *h)
         memcpy(h->location,v,strlen(v)+1);h->got_location=1;
     }else if(rh_equal(s,"content-type")){
         if(h->got_type){rh_bad(h);return;}
-        char *semi=strchr(v,';');if(semi)*semi=0;
+        char *semi=rh_find(v,';');if(semi)*semi=0;
         end=v+strlen(v);while(end>v&&end[-1]==' ')*--end=0;
         if(!rh_equal(v,"audio/mpeg")&&!rh_equal(v,"audio/mp3")&&h->status==200){rh_bad(h);return;}
         h->got_type=1;

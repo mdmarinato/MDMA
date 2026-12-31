@@ -32,10 +32,18 @@ static void listen_expire(uint32_t now)
     }
 }
 
+#ifdef MDMA_NATIVE_RADIO_LAB
 static int audio_write(const uint8_t *p,uint32_t n)
+#else
+static void audio_write(const uint8_t *p,uint32_t n)
+#endif
 {
     const uint32_t w=write_at, count=n/4u, slot=write_slot;
+#ifdef MDMA_NATIVE_RADIO_LAB
     if(count>FRAMES || w-read_at>FRAMES-count)return 0;
+#else
+    if(count>FRAMES || w-read_at>FRAMES-count)return;
+#endif
     /* Network PCM and FM-1 both use little-endian signed stereo PCM16. */
     _Static_assert(sizeof(Frame)==4,"PCM frame layout");
     const uint32_t first=count<FRAMES-slot?count:FRAMES-slot;
@@ -45,7 +53,9 @@ static int audio_write(const uint8_t *p,uint32_t n)
     write_slot=slot+count>=FRAMES?slot+count-FRAMES:slot+count;
     write_at=w+count;
     plat_unlock(mask);
+#ifdef MDMA_NATIVE_RADIO_LAB
     return 1;
+#endif
 }
 
 static void receive_audio(void *ctx, uint32_t ip, uint16_t port, const uint8_t *p,
@@ -105,7 +115,11 @@ void hub_audio(const uint8_t *data,uint32_t size)
 {
     if(!size){
         if(listening==2)listen_set(0);
+#ifdef MDMA_NATIVE_RADIO_LAB
     }else if((listening==0 || listening==2) && size<=8192 && !(size&3)){
+#else
+    }else if(listening!=1 && size<=8192 && !(size&3)){
+#endif
         last_packet=plat_ms();
         listening=2;
         audio_write(data,size);

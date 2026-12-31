@@ -13,6 +13,10 @@ typedef struct {
     uint16_t id,port;
     char name[DNS_NAME];
 } RadioDns;
+static inline int dns_equal(const char *a,const char *b)
+{while(*a&&*a==*b){++a;++b;}return *a==*b;}
+static inline void dns_copy(char *out,const char *in)
+{while((*out++=*in++)){}}
 static inline void dns_put16(uint8_t *p,uint16_t x){p[0]=(uint8_t)(x>>8);p[1]=(uint8_t)x;}
 static inline unsigned dns_lower(unsigned c){return c>='A'&&c<='Z'?c+32:c;}
 static inline int dns_char(unsigned c)
@@ -87,7 +91,7 @@ static inline int dns_answer(const RadioDns *q,const RadioRoute *route,
     if((flags&0xfacf)!=0x8080||radio_be16(p+4)!=1||!an||an+ns+ar>DNS_RRS)return 0;
     char name[DNS_NAME],owner[DNS_NAME],alias[DNS_NAME];
     size_t at=12;DnsRR rr;
-    if(!dns_name(p,n,&at,name)||strcmp(name,q->name)||n-at<4||
+    if(!dns_name(p,n,&at,name)||!dns_equal(name,q->name)||n-at<4||
         radio_be16(p+at)!=1||radio_be16(p+at+2)!=1)return 0;
     const size_t start=at+4;at=start;
     /* Validate record framing, including every answer CNAME's exact
@@ -104,7 +108,7 @@ static inline int dns_answer(const RadioDns *q,const RadioRoute *route,
         at=start;unsigned aliases=0,addresses=0;uint32_t candidate=0;
         for(unsigned i=0;i<an;i++){
             if(!dns_rr(p,n,&at,owner,&rr))return 0;
-            if(rr.klass!=1||strcmp(owner,name))continue;
+            if(rr.klass!=1||!dns_equal(owner,name))continue;
             if(rr.type==5){
                 if(++aliases>1)return 0;
                 size_t a=rr.data;if(!dns_name(p,n,&a,alias))return 0;
@@ -113,7 +117,7 @@ static inline int dns_answer(const RadioDns *q,const RadioRoute *route,
                 if(!candidate&&radio_next_hop(route,addr))candidate=addr;
             }
         }
-        if(aliases){if(addresses||!strcmp(name,alias)||hop==DNS_CHAIN)return 0;strcpy(name,alias);continue;}
+        if(aliases){if(addresses||dns_equal(name,alias)||hop==DNS_CHAIN)return 0;dns_copy(name,alias);continue;}
         if(!candidate)return 0;
         *ip=candidate;return 1;
     }

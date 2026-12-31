@@ -145,6 +145,13 @@ static void audio_fixture(const char *path,const char *reference)
 int main(int argc,char **argv)
 {
     assert(argc==1||argc==3);
+    char long_path[600];memset(long_path,'x',sizeof long_path);long_path[0]='/';long_path[sizeof long_path-1]=0;
+    assert(!nt_request(&client,"example.invalid",long_path)&&!client.request_len);
+    assert(!nt_request(&client,"example.invalid","/bad path")&&!client.request_len);
+    assert(nt_request(&client,"example.invalid","/fixture")&&client.request_len==strlen(client.request));
+    size_t base=client.request_len-8,allowed=sizeof client.request-1-base;
+    long_path[allowed]=0;assert(nt_request(&client,"example.invalid",long_path)&&client.request_len==511);
+    long_path[allowed]='x';long_path[allowed+1]=0;assert(!nt_request(&client,"example.invalid",long_path));
     lwip_init();
     ip4_addr_t local={lwip_htonl(LOCAL)},mask={lwip_htonl(route.mask)},gateway={lwip_htonl(GATEWAY)};
     assert(netif_add(&net,&local,&mask,&gateway,0,setup,ip4_input));netif_set_default(&net);netif_set_link_up(&net);netif_set_up(&net);

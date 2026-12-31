@@ -7,7 +7,6 @@
 #include "ingest.h"
 #include "route.h"
 #include "lwip/tcp.h"
-#include <stdio.h>
 enum { NT_IDLE,NT_CONNECT,NT_BODY,NT_DONE,NT_FAILED };
 typedef struct {
     RadioIngest *ingest;
@@ -15,7 +14,7 @@ typedef struct {
     struct pbuf *held;
     RadioFlow flow;
     uint32_t epoch;
-    uint16_t offset;
+    uint16_t offset,request_len;
     unsigned state,eof;
     char request[512];
 } NativeTcp;
@@ -90,20 +89,34 @@ static inline err_t nt_connected(void *arg,struct tcp_pcb *pcb,err_t err)
     NativeTcp *c=arg;
     if(err!=ERR_OK||pcb!=c->pcb)return nt_fail(c);
     c->state=NT_BODY;
-    if(tcp_write(pcb,c->request,(u16_t)strlen(c->request),TCP_WRITE_FLAG_COPY)!=ERR_OK)return nt_fail(c);
+    if(tcp_write(pcb,c->request,c->request_len,TCP_WRITE_FLAG_COPY)!=ERR_OK)return nt_fail(c);
     tcp_output(pcb);
     return ERR_OK;
 }
+static inline int nt_append(NativeTcp *c,unsigned *at,const char *s)
+{
+    while(*s){if(*at>=sizeof c->request-1)return 0;c->request[(*at)++]=*s++;}
+    return 1;
+}
 static inline int nt_request(NativeTcp *c,const char *host,const char *path)
 {
+    unsigned at=0;c->request_len=0;
     if(!host||!*host||!path||path[0]!='/')return 0;
+    if(!nt_append(c,&at,"GET "))return 0;
+    for(const char *p=path;*p;p++){
+        unsigned k=(unsigned char)*p;
+        if(k<=32||k>126||at>=sizeof c->request-1)return 0;
+        c->request[at++]=*p;
+    }
+    if(!nt_append(c,&at," HTTP/1.1\r\nHost: "))return 0;
     for(const char *p=host;*p;p++){
         unsigned k=(unsigned char)*p;
-        if(!((k>='a'&&k<='z')||(k>='A'&&k<='Z')||(k>='0'&&k<='9')||k=='.'||k=='-'))return 0;
+        if(!((k>='a'&&k<='z')||(k>='A'&&k<='Z')||(k>='0'&&k<='9')||k=='.'||k=='-')||
+           at>=sizeof c->request-1)return 0;
+        c->request[at++]=*p;
     }
-    for(const char *p=path;*p;p++){unsigned k=(unsigned char)*p;if(k<=32||k>126)return 0;}
-    int n=snprintf(c->request,sizeof c->request,"GET %s HTTP/1.1\r\nHost: %s\r\nConnection: close\r\nIcy-MetaData: 0\r\nAccept: audio/mpeg\r\n\r\n",path,host);
-    return n>0&&(size_t)n<sizeof c->request;
+    if(!nt_append(c,&at,"\r\nConnection: close\r\nIcy-MetaData: 0\r\nAccept: audio/mpeg\r\n\r\n"))return 0;
+    c->request[at]=0;c->request_len=(uint16_t)at;return 1;
 }
 static inline int nt_start(NativeTcp *c,RadioIngest *ingest,const RadioRoute *route,
                            uint32_t remote,uint16_t local_port,const char *host,const char *path)
