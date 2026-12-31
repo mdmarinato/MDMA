@@ -91,9 +91,56 @@ function renderMotion(){return reducedMotion($('motion').value,motionPreference?
 
 const signals=new VisualSignals.Signals(),midiWave=new Float32Array(wave.length);
 let midiAccess,midiPort,midiBusy=false,fixture,fixtureStart=0,readoutAt=-Infinity;
+let vsAccess,vsBusy=false,vsPoll;
+const vsStatus=t=>$('vs-status').textContent=t;
+const vs=new VisualVS.Observer(()=>performance.now(),message=>{vsStatus(message);if(!vs.route&&recorder&&($('signal-mode').value==='midi'||!kind))endTake('VS/1 disconnected');state();});
+const vsOwned=()=>vsBusy||vs.busy;
+const standardOwned=()=>midiBusy||!!midiPort||!!fixture||!!inputLease.pending||!!inputLease.closing;
+const signalActive=()=>!!midiPort||!!fixture||!!vs.route;
+function vsControls(){
+ const unavailable=!!recorder||standardOwned()||vsOwned();
+ $('vs-permission').disabled=unavailable;
+ $('vs-in').disabled=!vsAccess||unavailable;
+ $('vs-out').disabled=!vsAccess||unavailable;
+ $('vs-connect').disabled=!vsAccess||unavailable||!$('vs-in').value||!$('vs-out').value;
+ $('vs-disconnect').disabled=!vs.route||!!recorder;
+}
+function listVS(){
+ for(const [id,ports] of [['vs-in',vsAccess?.inputs],['vs-out',vsAccess?.outputs]]){
+  const el=$(id),old=el.value;el.replaceChildren(new Option(id==='vs-in'?'Select input':'Select output',''));
+  for(const port of ports?.values()||[])if(VisualVS.fm1Port(port))el.append(new Option(port.name,port.id));
+  if(Array.from(el.options).some(o=>o.value===old))el.value=old;
+ }
+ vs.poll();vsControls();
+}
+async function findVS(){
+ if(vsOwned()||standardOwned())return;
+ vsBusy=true;state();
+ try{
+  const result=await VisualVS.requestAccess(navigator);
+  if(!result.access){vsStatus(result.error);return;}
+  if(vsAccess)vsAccess.onstatechange=null;
+  vsAccess=result.access;vsAccess.onstatechange=listVS;listVS();
+  vsStatus($('vs-in').options.length>1&&$('vs-out').options.length>1?'Select both explicitly identified FM-1 USB endpoints. Other device clients must be closed.':'No identifiable FM-1 USB input/output pair. Check the USB route, close other MIDI clients, or use standard MIDI.');
+ }finally{vsBusy=false;state();}
+}
+async function startVS(){
+ if(!vsAccess||vsOwned()||standardOwned())return;
+ const input=vsAccess.inputs.get($('vs-in').value),output=vsAccess.outputs.get($('vs-out').value);
+ vsBusy=true;state();
+ try{
+  const token=VisualVS.nextToken(vs.previousToken,()=>crypto.getRandomValues(new Uint8Array(1))[0]);
+  if(await vs.connect(input,output,token))$('signal-mode').value=kind?'hybrid':'midi';
+ }catch(e){vsStatus('VS/1 connection failed: '+e.message+'. Use standard MIDI or the silent fixture.');}
+ finally{vsBusy=false;state();}
+}
+async function stopVS(){
+ await vs.disconnect();if(kind)$('signal-mode').value='audio';state();
+}
+
 const midiStatus=t=>$('midi-status').textContent=t;
 function midiState(){
- const recording=!!recorder,busy=recording||midiBusy||!!midiPort||!!fixture;
+ const recording=!!recorder,busy=recording||standardOwned()||vsOwned();
  $('midi-permission').disabled=busy;
  $('midi-port').disabled=!midiAccess||busy;
  $('midi-connect').disabled=!midiAccess||busy||!$('midi-port').value;
@@ -110,32 +157,32 @@ function listMidi(){
  midiState();
 }
 async function findMidi(){
- if(midiBusy||midiPort||fixture)return;
- midiBusy=true;midiState();
+ if(standardOwned()||vsOwned())return;
+ midiBusy=true;state();
  try{
   const result=await VisualSignals.midiAccess(navigator);
   if(!result.access){midiStatus(result.error);return;}
   if(midiAccess)midiAccess.onstatechange=null;
   midiAccess=result.access;midiAccess.onstatechange=listMidi;listMidi();
   midiStatus('Choose a MIDI input. No output or SysEx access is requested.');
- }finally{midiBusy=false;midiState();}
+ }finally{midiBusy=false;state();}
 }
 const receiveMidi=e=>{signals.accept(e.data,performance.now());};
 const inputLease=new VisualSignals.InputLease(receiveMidi);
 async function connectMidi(){
- if(!midiAccess||midiBusy||midiPort||fixture)return;
+ if(!midiAccess||standardOwned()||vsOwned())return;
  const port=midiAccess.inputs.get($('midi-port').value);if(!port||port.state==='disconnected'){midiStatus('Choose an available MIDI input.');return;}
- midiBusy=true;midiState();
+ midiBusy=true;state();
  try{const selected=await inputLease.connect(port);if(!selected)return;signals.reset();midiPort=selected;$('signal-mode').value=kind?'hybrid':'midi';midiStatus('Receiving MIDI only from '+(port.name||'selected input')+'. No clock or events are sent back.');}
  catch(e){midiStatus('MIDI port failed: '+e.message);}
  finally{midiBusy=false;midiState();state();}
 }
 function disconnectMidi(reason='MIDI input disconnected.'){
- midiPort=null;inputLease.disconnect().catch(()=>{});
+ midiPort=null;inputLease.disconnect().catch(()=>{}).finally(state);
  signals.reset();if(kind)$('signal-mode').value='audio';midiStatus(reason);midiState();state();
 }
 function startFixture(){
- if(midiPort||midiBusy||fixture)return;
+ if(standardOwned()||vsOwned())return;
  fixture=new VisualSignals.Fixture(signals);fixtureStart=performance.now();$('signal-mode').value=kind?'hybrid':'midi';midiStatus('Silent synthetic MIDI fixture: clock, notes, CC and program hints. No instrument or audio.');midiState();state();
 }
 function stopFixture(){fixture=null;signals.reset();if(kind)$('signal-mode').value='audio';midiStatus('Signal fixture stopped.');midiState();state();}
@@ -145,10 +192,10 @@ function clearFiles(){for(const url of urls)URL.revokeObjectURL(url);urls.clear(
 function updateProjectionMatte(){if(projection&&!projection.closed){try{projection.document.body.style.background=selectedMatte();const pc=projection.document.querySelector('canvas');if(pc)pc.style.background=selectedMatte();}catch{projection=null;projectionCtx=null;}}}
 
 function state(){
- const active=!!kind,busy=!!recorder,mode=$('signal-mode').value,visual=(mode!=='midi'&&active)||(mode!=='audio'&&(!!midiPort||!!fixture));
+ const active=!!kind,busy=!!recorder,mode=$('signal-mode').value,visual=(mode!=='midi'&&active)||(mode!=='audio'&&signalActive());
  for(const id of ['start','demo','refresh','input'])$(id).disabled=active||inputBusy||busy;
  $('stop').disabled=!active||busy;$('record').disabled=!visual||busy||!window.MediaRecorder||!canvas.captureStream;
- $('finish').disabled=!busy;$('signal-mode').disabled=busy;$('matte').disabled=busy;midiState();
+ $('finish').disabled=!busy;$('signal-mode').disabled=busy;$('matte').disabled=busy;midiState();vsControls();
 }
 async function refresh(){
  if(!navigator.mediaDevices?.enumerateDevices){status('Audio input selection requires HTTPS or localhost and browser media support.');return;}
@@ -163,7 +210,7 @@ function stopInput(){
  if(recorder)return;
  if(audioStream)audioStream.getTracks().forEach(t=>t.stop());
  if(context)context.close().catch(()=>{});
- audioStream=context=source=analyser=null;kind='';if(midiPort||fixture)$('signal-mode').value='midi';wave.fill(0);ctx.clearRect(0,0,canvas.width,canvas.height);
+ audioStream=context=source=analyser=null;kind='';if(signalActive())$('signal-mode').value='midi';wave.fill(0);ctx.clearRect(0,0,canvas.width,canvas.height);
  if(projectionCtx)projectionCtx.clearRect(0,0,canvas.width,canvas.height);
  status('Input is off.');state();
 }
@@ -176,35 +223,41 @@ async function startInput(){
   if(deviceId)constraints.deviceId={exact:deviceId};
   audioStream=await navigator.mediaDevices.getUserMedia({audio:constraints,video:false});
   context=new AudioContext();await context.resume();source=context.createMediaStreamSource(audioStream);analyser=context.createAnalyser();analyser.fftSize=1024;source.connect(analyser); // no destination: no monitoring
-  kind='audio';started=performance.now();$('signal-mode').value=(midiPort||fixture)?'hybrid':'audio';
+  kind='audio';started=performance.now();$('signal-mode').value=signalActive()?'hybrid':'audio';
   audioStream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{if(recorder?.state==='recording')recorder.stop();else stopInput();}));
   await refresh();status('Audio input active: '+(audioStream.getAudioTracks()[0]?.label||'selected input')+'. Monitoring is off.');
  }catch(e){stopInput();status('Audio input failed: '+e.message);}
  finally{inputBusy=false;state();}
 }
-function demo(){if(kind||inputBusy)return;kind='demo';started=performance.now();$('signal-mode').value=(midiPort||fixture)?'hybrid':'audio';status('Silent synthetic demo active. No microphone, device or audio track.');state();}
+function demo(){if(kind||inputBusy)return;kind='demo';started=performance.now();$('signal-mode').value=signalActive()?'hybrid':'audio';status('Silent synthetic demo active. No microphone, device or audio track.');state();}
 function animate(now){
  frame=requestAnimationFrame(animate);
  const sourceMode=$('signal-mode').value,useMidi=sourceMode!=='audio',useAudio=sourceMode!=='midi';
- const midiLive=!!midiPort||!!fixture;
+ const vsLive=!!vs.route,midiLive=!!midiPort||!!fixture;
  const signalTime=fixture?fixture.advance(now-fixtureStart):now;
- const ss=signals.geometry(midiWave,signalTime);
+ const ss=vsLive?vs.state.geometry(midiWave,now):signals.geometry(midiWave,signalTime);
+ const signalLive=vsLive?!!ss.packet&&!ss.stale:midiLive;
  if(kind==='audio'&&analyser)analyser.getFloatTimeDomainData(wave);
  else if(kind==='demo')synthetic(wave,(now-started)/1000);
  const haveAudio=!!kind;
  const reduced=renderMotion(),key=[$('mode').value,$('palette').value,reduced,sourceMode].join(':');
- if((useMidi&&midiLive)||(useAudio&&haveAudio)){
+ if((useMidi&&signalLive)||(useAudio&&haveAudio)){
    if(!reduced||now-lastPaint>=66||paintKey!==key){
      const driven=useAudio&&haveAudio?wave:midiWave;
-     const phase=useMidi&&midiLive?ss.beat*Math.PI*2:(now-started)/1000;
+     const phase=useMidi&&vsLive?ss.phase:useMidi&&midiLive?ss.beat*Math.PI*2:(now-started)/1000;
      drawMask(ctx,canvas.width,canvas.height,driven,$('mode').value,$('palette').value,phase,{reduced});
      lastPaint=now;paintKey=key;
    }
  }else ctx.clearRect(0,0,canvas.width,canvas.height);
  if(now-readoutAt>180){
    readoutAt=now;
-   const hint=ss.program?' · Program '+(ss.program.value+1)+' (hint)':'';
-   $('signal-readout').textContent=midiLive?(ss.running?'Transport running':'Transport stopped')+' · '+(ss.clock?Math.round(ss.tempo)+' BPM':'clock unavailable')+' · '+(ss.stale?'no recent event':'receiving')+' · '+ss.count+' events'+hint:'MIDI idle.';
+   if(vsLive){
+     const p=ss.packet;
+     $('signal-readout').textContent=p?'VS/1 · '+(ss.stale?'stale/offline':p.running?'running':'stopped')+' · City '+(p.city===127?'unknown':p.city+1)+' · Scene '+(p.scene+1)+' · '+(p.bpm?p.bpm+' BPM':'BPM unknown')+' · '+(p.step===null?'step unavailable':'step '+(p.step+1)+' (hint)')+' · '+(p.peak===null?'layer peak unavailable':'layer peak '+Math.round(p.peak/127*100)+'%'):'VS/1 · waiting for snapshot';
+   }else{
+     const hint=ss.program?' · Program '+(ss.program.value+1)+' (hint)':'';
+     $('signal-readout').textContent=midiLive?(ss.running?'Transport running':'Transport stopped')+' · '+(ss.clock?Math.round(ss.tempo)+' BPM':'clock unavailable')+' · '+(ss.stale?'no recent event':'receiving')+' · '+ss.count+' events'+hint:'MIDI idle.';
+   }
  }
  if(projection&&!projection.closed&&projectionCtx){projectionCtx.clearRect(0,0,canvas.width,canvas.height);projectionCtx.drawImage(canvas,0,0);}
  if(recordCtx){recordCtx.fillStyle=take?.matte||selectedMatte();recordCtx.fillRect(0,0,canvas.width,canvas.height);recordCtx.drawImage(canvas,0,0);}
@@ -235,7 +288,7 @@ function updateTake(){
  const reason=take.budget.reason(now);if(reason)endTake(reason);
 }
 function beginRecording(){
- if((!kind&&!midiPort&&!fixture)||recorder)return;
+ if((!kind&&!signalActive())||recorder)return;
  try{
   const hasAudio=$('signal-mode').value!=='midi'&&kind==='audio'&&audioStream?.getAudioTracks().some(t=>t.readyState==='live');
   const candidates=hasAudio?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm']:['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'];
@@ -253,12 +306,13 @@ function beginRecording(){
   status('Recording opaque WebM'+(hasAudio?' with selected input audio':' (video only)')+'. Keep this tab visible. Take limit: 3 minutes or about 96 MiB.');state();
  }catch(e){clearRecording();status('Recording unavailable: '+e.message);}
 }
+$('vs-permission').onclick=findVS;$('vs-in').onchange=vsControls;$('vs-out').onchange=vsControls;$('vs-connect').onclick=startVS;$('vs-disconnect').onclick=stopVS;
 $('signal-mode').onchange=state;$('midi-permission').onclick=findMidi;$('midi-port').onchange=midiState;$('midi-connect').onclick=connectMidi;$('midi-disconnect').onclick=()=>disconnectMidi();$('midi-demo').onclick=startFixture;$('midi-stop').onclick=stopFixture;
 $('refresh').onclick=refresh;$('start').onclick=startInput;$('demo').onclick=demo;$('stop').onclick=stopInput;
 $('project').onclick=project;$('full').onclick=()=>{const result=$('preview').requestFullscreen?.();if(result)result.catch(e=>status('Fullscreen unavailable: '+e.message));};
 $('snapshot').onclick=()=>canvas.toBlob(b=>{if(b)saveBlob(b,'mdma-mask-'+Date.now()+'.png');},'image/png');
 $('record').onclick=beginRecording;$('finish').onclick=()=>endTake();$('matte').onchange=updateProjectionMatte;$('clear-files').onclick=clearFiles;
-window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);clearInterval(timer);if(midiPort||inputLease.pending)disconnectMidi();if(midiAccess)midiAccess.onstatechange=null;audioStream?.getTracks().forEach(t=>t.stop());recordStream?.getVideoTracks().forEach(t=>t.stop());context?.close().catch(()=>{});if(projection&&!projection.closed)projection.close();for(const url of urls)URL.revokeObjectURL(url);});
+window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);clearInterval(timer);clearInterval(vsPoll);if(vs.busy)vs.disconnect();if(vsAccess)vsAccess.onstatechange=null;if(midiPort||inputLease.pending)disconnectMidi();if(midiAccess)midiAccess.onstatechange=null;audioStream?.getTracks().forEach(t=>t.stop());recordStream?.getVideoTracks().forEach(t=>t.stop());context?.close().catch(()=>{});if(projection&&!projection.closed)projection.close();for(const url of urls)URL.revokeObjectURL(url);});
 if(window.self!==window.top)$('back-cockpit').hidden=true;
-refresh();midiState();state();frame=requestAnimationFrame(animate);
+refresh();midiState();state();vsPoll=setInterval(()=>vs.poll(),250);frame=requestAnimationFrame(animate);
 })(typeof globalThis!=='undefined'?globalThis:this);
