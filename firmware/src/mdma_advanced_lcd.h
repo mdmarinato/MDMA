@@ -156,7 +156,11 @@ static void panel_scenes(uint16_t ink)
     panel_row(43,30,true,ink);
     panel_text(15,62,1,C_WHITE,ALIGN_LEFT,"SELECT");
     panel_text(222,62,1,ink,ALIGN_RIGHT,flow_names[scene_choice]);
+#if MDMA_BLE_INTEROP_LAB
+    panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,qa_source==1?"USB CLOCK":qa_source==2?"TRS CLOCK":qa_source==3?"BLE CLOCK":"INTERNAL");
+#else
     panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,qa_source==1?"USB CLOCK":qa_source?"TRS CLOCK":"INTERNAL");
+#endif
     panel_text(222,89,1,ink,ALIGN_RIGHT,flow_names[current]);
     for(unsigned k=0;k<4;k++){
         int y=98+28*k;
@@ -298,7 +302,11 @@ static void panel_advanced(void)
     if(advanced_row==ADV_BT || advanced_row==ADV_USB){
         bool bt=advanced_row==ADV_BT;
         panel_row(53,56,true,ink);
+#if MDMA_BLE_INTEROP_LAB
+        panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,!bt?"USB AUDIO":bt_role==BT_MIDI?"BLE MIDI I/O":bt_role==BT_HEADPHONES?"HEADPHONES OUT":"BLUETOOTH AUDIO IN");
+#else
         panel_text(120,71,1,PANEL_OFF,ALIGN_CENTER,!bt?"USB AUDIO":bt_role==BT_MIDI?"BLE MIDI IN":bt_role==BT_HEADPHONES?"HEADPHONES OUT":"BLUETOOTH AUDIO IN");
+#endif
         panel_text(120,94,1,C_WHITE,ALIGN_CENTER,bt?bt_status():mdma_usb_status());
         if(bt && bt_role!=BT_RECEIVE){
             bool midi=bt_role==BT_MIDI;

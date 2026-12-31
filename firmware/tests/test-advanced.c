@@ -1450,7 +1450,20 @@ static void test_clock_switch_resets_phase(void)
     assert(qa_source==1 && !qa_running && !groove_enabled &&
            !qa_ticks && !qa_clock_count && !qa_beat_count && !qa_clock_seen);
     assert(qa_start_serial==serial+3);
+#if MDMA_BLE_INTEROP_LAB
+    panel_clock_turn(1,true);
+    assert(qa_source==2);
+    preferences_saved.clock=2;
+    panel_clock_turn(1,true);
+    assert(qa_source==3 && !qa_running && !groove_enabled);
+    assert(preferences_current().clock==2);
+    page=PAGE_GLO;global_row=GLO_CLOCK;review();
+    panel_clock_turn(1,false);
+    assert(!qa_source && !qa_running && groove_enabled==GROOVE_DRUMS);
+    puts("Master change USB/TRS/internal/USB: position resets and layer mask preserved; session-only BLE clock");
+#else
     puts("Master change USB/TRS/internal/USB: position resets and layer mask preserved");
+#endif
 }
 
 int main(void)

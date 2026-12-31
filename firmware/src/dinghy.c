@@ -271,12 +271,46 @@ static void midi_usb_session_lost(void)
     }
 }
 
+#if MDMA_BLE_INTEROP_LAB
+/* The BLE receiver has released its tracked notes before this boundary.
+ * Also clear any BLE-owned voices and clock, never USB/TRS/manual ownership. */
+static void midi_ble_session_lost(void)
+{
+    key_release_midi_channels(33,48);
+    if(voice.source>=33 && voice.source<=48)voice.gate=false;
+    monitor_message(3,0xff,0,0,fm1_ms);
+    if(qa_source==3){
+        if(qa_running)qa_running=groove_enabled=0;
+        qa_clock_seen=false;
+        qa_beat_count=0;
+    }
+}
+
+/* Only explicit local-output sites call this. Incoming MIDI is never echoed. */
+static void local_midi_send(uint8_t st,uint8_t d1,uint8_t d2)
+{
+    midi_send(st,d1,d2);
+    mdma_ble_note(st,d1,d2);
+}
+#else
+#define local_midi_send midi_send
+#endif
+
 static void midi_in(void)
 {
     uint8_t st, d1, d2;
     int src;
     while ((src = midi_get(&st, &d1, &d2)) != 0 ||
            (src = mdma_ble_get(&st, &d1, &d2)) != 0) { /* USB, TRS, BLE */
+#if MDMA_BLE_INTEROP_LAB
+        if(src==MDMA_BLE_SESSION_END){
+            midi_ble_session_lost();
+#ifdef MDMA_PANEL_LCD
+            panel_show();
+#endif
+            continue;
+        }
+#endif
 #ifdef MDMA_PANEL_LCD
         if(src==USB_MIDI_SESSION_END){
             midi_usb_session_lost();
@@ -306,8 +340,14 @@ static void midi_in(void)
         if (set.ch && (st & 15u) != set.ch - 1u) continue;      /* not our channel */
         const unsigned source = 1u + ((unsigned)src - 1u) * 16u + (st & 15u);
         #ifdef MDMA_PANEL_LCD
+#if MDMA_BLE_INTEROP_LAB
+        if(ty==0xB0u && d1==123 && ((st&15u)<6 || src==3)){
+            key_release_midi_channel(source);
+            if(src==3 && voice.source==source)voice.gate=false;
+#else
         if(ty==0xB0u && d1==123 && (st&15u)<6){
             key_release_midi_channel(source);
+#endif
             continue;
         }
         #if MDMA_NETWORK
@@ -512,10 +552,10 @@ static void app_main(void)
             uint32_t event=melody_midi_event[lane];
             bool enabled=lane==4 || ((groove_enabled & (1u<<ch))!=0 && !mix_break);
             if(seen_event[lane]!=event || (!enabled && sent_note[lane])){
-                if(sent_note[lane])midi_send(0x80u|sent_channel[lane],sent_note[lane],0);
+                if(sent_note[lane])local_midi_send(0x80u|sent_channel[lane],sent_note[lane],0);
                 sent_channel[lane]=ch;
                 sent_note[lane]=enabled?(event&127u):0;
-                if(sent_note[lane])midi_send(0x90u|ch,sent_note[lane],100);
+                if(sent_note[lane])local_midi_send(0x90u|ch,sent_note[lane],100);
                 seen_event[lane]=event;
             }
         }
@@ -589,32 +629,32 @@ static void app_main(void)
                     const unsigned layer=page==PAGE_SEQ?seq_layer:selected_layer;
                     panel_play_key(k,layer,degree,note);
                     held[k]=(uint8_t)note;
-                    midi_send(0x90u|out_ch,note,vel);
+                    local_midi_send(0x90u|out_ch,note,vel);
                     continue;
                 }
 #endif
                 held[k] = (uint8_t)note;
                 play(held[k], vel);
-                midi_send(0x90u | out_ch, held[k], vel);
+                local_midi_send(0x90u | out_ch, held[k], vel);
             }
             if ((up >> k & 1u) && held[k]) {
 #ifdef MDMA_PANEL_LCD
                 key_release(k);
 #endif
-                stop(held[k]); midi_send(0x80u | out_ch, held[k], 0); held[k]=0; }
+                stop(held[k]); local_midi_send(0x80u | out_ch, held[k], 0); held[k]=0; }
         }
 #if BOARD_SMK37
         while ((e = smk_extkey_take()) >= 0) {  /* the keys left and right of the FM-1's 27: key << 8 | velocity */
             uint32_t key = (uint32_t)e >> 8, vel = (uint32_t)e & 0x7Fu;
             if (key >= FM1_NKEY) continue;
-            if (vel) { ext_note[key] = (uint8_t)(base + key - SMK_KEY_F3); play(ext_note[key], vel); midi_send(0x90u | out_ch, ext_note[key], vel); }
-            else if (ext_note[key]) { stop(ext_note[key]); midi_send(0x80u | out_ch, ext_note[key], 0); ext_note[key] = 0; }
+            if (vel) { ext_note[key] = (uint8_t)(base + key - SMK_KEY_F3); play(ext_note[key], vel); local_midi_send(0x90u | out_ch, ext_note[key], vel); }
+            else if (ext_note[key]) { stop(ext_note[key]); local_midi_send(0x80u | out_ch, ext_note[key], 0); ext_note[key] = 0; }
         }
         while ((e = smk_pad_take()) >= 0) {     /* a pad: hardware pad << 8 | velocity (0 = let go) */
             uint32_t pad = ((uint32_t)e >> 8) & 15u, vel = (uint32_t)e & 0x7Fu;
             uint32_t w = pad < 8u ? pad + 8u : pad - 8u;   /* bottom row = white keys 1-8, top row 9-16 */
-            if (vel) { pad_note[pad] = (uint8_t)(base + WHITE[w]); play(pad_note[pad], vel); midi_send(0x90u | out_ch, pad_note[pad], vel); }
-            else if (pad_note[pad]) { stop(pad_note[pad]); midi_send(0x80u | out_ch, pad_note[pad], 0); pad_note[pad] = 0; }
+            if (vel) { pad_note[pad] = (uint8_t)(base + WHITE[w]); play(pad_note[pad], vel); local_midi_send(0x90u | out_ch, pad_note[pad], vel); }
+            else if (pad_note[pad]) { stop(pad_note[pad]); local_midi_send(0x80u | out_ch, pad_note[pad], 0); pad_note[pad] = 0; }
         }
         {
             int32_t bd = smk_pw_bend(&wheel, fm1_in.wheel[0], fm1_ms);   /* 1/4096 semitone */

@@ -202,7 +202,11 @@ static const char *panel_status(void)
 {
     if(safe_boot)return "SAFE";
     if(page==PAGE_SAVE && !groove_save_ready)return "LOCK";
+#if MDMA_BLE_INTEROP_LAB
+    if(qa_source)return qa_running?(qa_source==1?"USB":qa_source==2?"TRS":"BLE"):"WAIT";
+#else
     if(qa_source)return qa_running?(qa_source==1?"USB":"TRS"):"WAIT";
+#endif
     return 0;
 }
 
@@ -832,7 +836,11 @@ static void panel_global(void)
         "SYSTEM","GENERATE CITY","DELETE CITY","RESET CITIES","RECORD MONITOR",
         "SCREEN SAVER","IDLE TIME","ANIMATION SPEED","COLORS","SAVER STYLE","START SAVER","WALLPAPER","SILENT STARTUP",
         "MIDI LEARN","ADVANCED"};
+#if MDMA_BLE_INTEROP_LAB
+    static const char *const sources[] = {"INTERNAL","USB","TRS","BLE"};
+#else
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
+#endif
     const uint16_t colour = panel_city_colour(active_city);
     panel_header("GLOBAL", colour);
     if (global_confirmation) {

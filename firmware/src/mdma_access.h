@@ -72,7 +72,11 @@ static void reader_private_summary(void)
 {
     if(advanced_row==ADV_BT){
         reader_word("Bluetooth");
+#if MDMA_BLE_INTEROP_LAB
+        reader_word(bt_role==BT_MIDI?"BLE MIDI in and out":bt_role==BT_HEADPHONES?"Headphones":"Audio input");
+#else
         reader_word(bt_role==BT_MIDI?"BLE MIDI input":bt_role==BT_HEADPHONES?"Headphones":"Audio input");
+#endif
         reader_word(bt_status());
         reader_word("Octave plus enable or pair. Envelope disables.");
     }else if(advanced_row==ADV_RADIO){

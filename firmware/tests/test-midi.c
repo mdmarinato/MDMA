@@ -95,6 +95,61 @@ static void usb_continue_phase(void)
     puts("USB Continue: all six pulse phases match Stop/Continue; rival ports and repeated loss isolated");
 }
 
+#if MDMA_BLE_INTEROP_LAB
+static void ble_clock_session(void)
+{
+    unsigned expected[12];
+    for(unsigned phase=0;phase<6;++phase){
+        for(unsigned loss=0;loss<2;++loss){
+            qa_source=3;
+            qa_midi(1,0xfa,0,0);
+            qa_midi(2,0xfa,0,0);
+            assert(!qa_running);
+            qa_midi(3,0xfa,0,0);
+            assert(qa_running && !qa_ticks && !qa_clock_count);
+            for(unsigned i=0;i<6+phase;++i)qa_midi(3,0xf8,0,0);
+            unsigned step=qa_ticks;
+            if(loss)midi_ble_session_lost();
+            else qa_midi(3,0xfc,0,0);
+            assert(!qa_running && !groove_enabled);
+            qa_midi(3,0xf8,0,0);
+            qa_midi(1,0xfa,0,0);
+            qa_midi(2,0xfb,0,0);
+            assert(!qa_running && qa_ticks==step);
+            qa_midi(3,0xfb,0,0);
+            assert(qa_running && qa_ticks==step);
+            for(unsigned i=0;i<12;++i){
+                qa_midi(1,0xf8,0,0);
+                qa_midi(2,0xfc,0,0);
+                qa_midi(3,0xf8,0,0);
+                assert(qa_running);
+                if(!loss)expected[i]=qa_ticks;
+                else assert(expected[i]==qa_ticks);
+            }
+            qa_midi(3,0xfc,0,0);
+        }
+    }
+    key_press(77,1,48,100);
+    key_press(midi_key_id(2,48),1,48,200);
+    key_press(midi_key_id(18,48),1,48,300);
+    key_press(midi_key_id(34,48),1,48,400);
+    play_from(60,100,48);
+    qa_source=2;
+    qa_midi(2,0xfa,0,0);
+    monitor_message(1,0x91,48,100,fm1_ms);
+    monitor_message(2,0x91,48,100,fm1_ms);
+    monitor_message(3,0x91,48,100,fm1_ms);
+    midi_ble_session_lost();
+    assert(key_used==3 && key_gate[1]==300 && !voice.gate);
+    assert(monitors[0].active==1 && monitors[1].active==1 && !monitors[2].active);
+    assert(qa_running && groove_enabled);
+    key_release_midi_channels(1,32);
+    key_release(77);
+    qa_midi(2,0xfc,0,0);
+    puts("BLE selected clock: Start/Stop/Continue, six phases, rival ports and disconnect ownership passed");
+}
+#endif
+
 int main(void)
 {
     panel_defaults();
@@ -161,5 +216,8 @@ int main(void)
     qa_save_pending=false;
     usb_loss_ownership();
     usb_continue_phase();
+#if MDMA_BLE_INTEROP_LAB
+    ble_clock_session();
+#endif
     puts("MIDI: isolated source, clock/6, BPM, START/STOP/CONTINUE, CC7 passed");
 }

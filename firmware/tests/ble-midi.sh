@@ -10,8 +10,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 git -C "$router" archive "$revision" src/bt/ble src/tests/bt/ble_stack_test.c | tar -x -C "$tmp"
 cc -std=c11 -O1 -fsanitize=address,undefined -fno-sanitize-recover \
+    -I"$tmp/src/bt/ble" test-ble-midi.c -o "$tmp/stock-input"
+"$tmp/stock-input"
+cc -DMDMA_BLE_INTEROP_LAB=1 -std=c11 -O1 -fsanitize=address,undefined -fno-sanitize-recover \
     -I"$tmp/src/bt/ble" test-ble-midi.c -o "$tmp/input"
 "$tmp/input"
-cc -std=c11 -O1 -DBLE_LL_ENC=1 -DBLE_SMP_LEGACY=1 \
+python3 ble-att-fixture.py "$tmp/src/tests/bt/ble_stack_test.c"
+cc -std=c11 -O1 -DBLE_LL_ENC=1 -DBLE_SMP_LEGACY=1 -I../src \
     "$tmp/src/tests/bt/ble_stack_test.c" -o "$tmp/stack"
 "$tmp/stack"

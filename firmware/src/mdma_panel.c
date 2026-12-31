@@ -511,9 +511,17 @@ static int panel_key(unsigned key)
     return 0;
 }
 
+#if MDMA_BLE_INTEROP_LAB
+static void panel_clock_turn(int direction,bool ble_available)
+{
+    /* BLE is a session-only follower, offered after enabling MIDI I/O. */
+    const unsigned next = panel_cycle(qa_source, direction,
+                                      ble_available || qa_source==3 ? 4 : 3);
+#else
 static void panel_clock(int direction)
 {
     const unsigned next = panel_cycle(qa_source, direction, 3);
+#endif
     if (next == qa_source) return;
     qa_source = next;
     qa_running=groove_enabled=qa_ticks=0;
@@ -522,6 +530,9 @@ static void panel_clock(int direction)
     ++qa_start_serial;
     panel_set_layers(qa_ready_mask);
 }
+#if MDMA_BLE_INTEROP_LAB
+static void panel_clock(int direction){panel_clock_turn(direction,mdma_ble_enabled());}
+#endif
 
 #include "mdma_cities.c"
 

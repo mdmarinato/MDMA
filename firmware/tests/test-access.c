@@ -447,7 +447,11 @@ int main(void)
     before=rectangles;advanced_row=ADV_RADIO;draw();
     assert(rectangles==before && strstr(spoken,"Radio"));
     advanced_row=ADV_BT;bt_role=BT_MIDI;draw();
+#if MDMA_BLE_INTEROP_LAB
+    assert(rectangles==before && strstr(spoken,"BLE MIDI in and out"));
+#else
     assert(rectangles==before && strstr(spoken,"BLE MIDI input"));
+#endif
     bt_role=BT_HEADPHONES;draw();
     assert(rectangles==before && strstr(spoken,"Headphones"));
     bt_role=BT_RECEIVE;

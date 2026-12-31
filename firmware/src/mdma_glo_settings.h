@@ -9,7 +9,11 @@ static bool preferences_pending;
 
 static GlobalPreferences preferences_current(void)
 {
+#if MDMA_BLE_INTEROP_LAB
+    GlobalPreferences p={panel_skin,palette_override,record_monitor,qa_source==3?preferences_saved.clock:qa_source,
+#else
     GlobalPreferences p={panel_skin,palette_override,record_monitor,qa_source,
+#endif
                          global_swing,global_release,preferences_saved.bass,preferences_saved.lead,{0}};
     memcpy(p.cc,learned_cc,sizeof p.cc);
     return p;
