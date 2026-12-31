@@ -33,6 +33,16 @@ once('    /* the central writes MIDI: two packets, the second continuing a SysEx
      '''    /* MDMA's actual bounded queue as the ATT notification producer. */
     mdma_tx_probe=1;
     le_tx_state(ble_midi_ready());
+    le_tx_send(0xfa,0,0,3999);
+    le_tx_send(0xf8,0,0,3999);
+    c_event();
+    r=c_frame(4,&n);
+    {
+        const uint8_t want[]={0x1b,14,0,0x80|(3999>>7),0x80|(3999&127),0xfa,
+                              0x80|(3999&127),0xf8};
+        check("MDMA leader Start + first Clock through actual ATT",
+              r && n==sizeof want && !memcmp(r,want,sizeof want));
+    }
     le_tx_note(0x92,65,99,4000);
     c_event();
     r=c_frame(4,&n);
@@ -45,8 +55,9 @@ once('    /* the central writes MIDI: two packets, the second continuing a SysEx
     c_event();
     r=c_frame(4,&n);
     {
-        const uint8_t want[]={0x1b,14,0,0x80|(4001>>7),0x80|(4001&127),0xb2,123,0};
-        check("MDMA overflow -> CC123-only actual ATT notification",
+        const uint8_t want[]={0x1b,14,0,0x80|(4001>>7),0x80|(4001&127),0xfc,
+                              0x80|(4001&127),0xb2,123,0};
+        check("MDMA overflow -> Stop then CC123 actual ATT notification",
               r && n==sizeof want && !memcmp(r,want,sizeof want));
     }
     le_tx_note(0x92,67,100,4002);

@@ -24,6 +24,21 @@ void mdma_ble_note(uint8_t st,uint8_t note,uint8_t velocity)
     le_tx_note(st,note,velocity,plat_ms());
     plat_unlock(mask);
 }
+int mdma_ble_tx_ready(void){return le_active && le_tx_ready;}
+uint32_t mdma_ble_tx_epoch(void){return le_tx_epoch;}
+int mdma_ble_realtime(uint8_t st,uint32_t ms)
+{
+    uint32_t mask=plat_lock();
+    const int ok=le_active && le_tx_send(st,0,0,ms);
+    plat_unlock(mask);
+    return ok;
+}
+void mdma_ble_clock_abort(void)
+{
+    const uint32_t mask=plat_lock();
+    if(le_active && le_tx_ready)le_tx_panic(plat_ms());
+    plat_unlock(mask);
+}
 #else
 BLE_API int ble_app_midi_peek(uint32_t *pkt,uint32_t *ms){(void)pkt;(void)ms;return 0;}
 BLE_API void ble_app_midi_pop(void){}

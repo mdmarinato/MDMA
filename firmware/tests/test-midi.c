@@ -1,5 +1,9 @@
 #include <assert.h>
 #define DINGHY_HOST 1
+#if MDMA_BLE_INTEROP_LAB
+#define MDMA_BLE_CLOCK_HOST_TEST 1
+#define RING_PUBLISH() __asm__ volatile("" ::: "memory")
+#endif
 #define APP_VER "test"
 #define main original_dinghy_main
 #include "dinghy.c"
@@ -96,6 +100,41 @@ static void usb_continue_phase(void)
 }
 
 #if MDMA_BLE_INTEROP_LAB
+/* Exercise actual native app_audio + groove_audio bar hook, not simulated UI time. */
+static void ble_leader_render(void)
+{
+    int32_t out[512]={0};
+    BleClockEvent event;
+    qa_source=0;ble_clock_leader=1;ble_clock_peer=1;
+    groove_enabled=0;
+    groove_command=(groove_command&~255u)|120;
+    groove_edits[active_city].bpm=120;
+    app_audio(out,256);
+    assert(ble_clock_state.armed);
+    groove_enabled=GROOVE_DRUMS;
+    uint32_t origin=mdma_audio_frame;
+    app_audio(out,256);
+    assert(ble_clock_pop(&ble_clock_state,&event) && event.status==0xfa && event.frame==origin);
+    assert(ble_clock_pop(&ble_clock_state,&event) && event.status==0xf8 && event.frame==origin);
+    unsigned count=0;
+    for(unsigned block=0;block<180;++block){
+        memset(out,0,sizeof out);
+        app_audio(out,256);
+        while(ble_clock_pop(&ble_clock_state,&event)){
+            assert(event.status==0xf8);
+            const uint32_t expected=origin+(uint32_t)(((uint64_t)++count*BLE_CLOCK_PERIOD+2879)/2880);
+            assert(event.frame==expected);
+        }
+    }
+    assert(count==((uint64_t)(mdma_audio_frame-origin)*2880/BLE_CLOCK_PERIOD));
+    groove_enabled=0;
+    app_audio(out,256);
+    assert(ble_clock_pop(&ble_clock_state,&event) && event.status==0xfc);
+    assert(!ble_clock_pop(&ble_clock_state,&event));
+    ble_clock_leader=0;ble_clock_peer=0;
+    puts("Native groove render drives actual BLE leader downbeat and 24PPQN, stop at next audio block");
+}
+
 static void ble_clock_session(void)
 {
     unsigned expected[12];
@@ -218,6 +257,7 @@ int main(void)
     usb_continue_phase();
 #if MDMA_BLE_INTEROP_LAB
     ble_clock_session();
+    ble_leader_render();
 #endif
     puts("MIDI: isolated source, clock/6, BPM, START/STOP/CONTINUE, CC7 passed");
 }

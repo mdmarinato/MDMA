@@ -45,15 +45,31 @@ static void lead_cutoff_turn(int32_t detents)
     lead_cutoff_position = position;
 }
 
+#if MDMA_BLE_INTEROP_LAB && (defined(MDMA_TARGET) || defined(MDMA_BLE_CLOCK_HOST_TEST))
+#include "mdma_ble_clock.h"
+static BleClockLeader ble_clock_state;
+static volatile uint8_t ble_clock_peer;
+#endif
 #include "mdma_groove.c"
 
-#ifdef MDMA_PANEL_LCD
+#if defined(MDMA_PANEL_LCD) || defined(MDMA_BLE_CLOCK_HOST_TEST)
 static volatile uint32_t mdma_audio_frame;
 #endif
 static void app_audio(int32_t *out, uint32_t n)
 {
-#ifdef MDMA_PANEL_LCD
+#if defined(MDMA_PANEL_LCD) || defined(MDMA_BLE_CLOCK_HOST_TEST)
     mdma_audio_frame+=n;
+#endif
+#if MDMA_BLE_INTEROP_LAB && (defined(MDMA_TARGET) || defined(MDMA_BLE_CLOCK_HOST_TEST))
+    const unsigned clock_bpm=playing_city==active_city?(groove_command&255u):groove_edits[playing_city].bpm;
+    ble_clock_begin(&ble_clock_state,ble_clock_leader && !qa_source,ble_clock_peer,
+             groove_enabled
+#if MDMA_NETWORK
+             || sample_pattern.solo
+#endif
+             ,clock_bpm,mdma_audio_frame-n,fm1_ms);
+#endif
+#ifdef MDMA_PANEL_LCD
 #if MDMA_NETWORK
     creative_transport(qa_source?qa_running:(groove_enabled || sample_pattern.solo));
 #endif
@@ -80,6 +96,9 @@ static void app_audio(int32_t *out, uint32_t n)
     lead_hand_brightness = (lead_cutoff_position - LEAD_CUTOFF_DEFAULT) * 1024;
 #endif
     groove_audio(out, n, voice.gate);
+#if MDMA_BLE_INTEROP_LAB && (defined(MDMA_TARGET) || defined(MDMA_BLE_CLOCK_HOST_TEST))
+    if(ble_clock_state.active)ble_clock_advance(&ble_clock_state,n);
+#endif
 }
 
 /* ---- notes (main loop) */
@@ -296,8 +315,70 @@ static void local_midi_send(uint8_t st,uint8_t d1,uint8_t d2)
 #define local_midi_send midi_send
 #endif
 
+#if MDMA_BLE_INTEROP_LAB && defined(MDMA_TARGET)
+/* Foreground only. ISR produces sample-timed transport events; the existing
+ * idle callback also services this handoff during LCD DMA. */
+static void ble_clock_service(void)
+{
+    static uint32_t seen_epoch,last_sent;
+    static uint8_t sent_running;
+    const uint32_t epoch=mdma_ble_tx_epoch();
+    const unsigned ready=mdma_ble_tx_ready();
+    if(epoch!=seen_epoch || ready!=ble_clock_peer){
+        uint32_t lock=irq_save();
+        ble_clock_reset(&ble_clock_state);
+        ble_clock_peer=ready;
+        irq_restore(lock);
+        seen_epoch=epoch;
+        sent_running=0;
+    }
+    if(!ready)return;
+    if(!ble_clock_leader){
+        /* Leaving the role never sends a Start that was still queued. Stop
+         * an already announced peer even if the next render is delayed. */
+        if(sent_running || ble_clock_state.read!=ble_clock_state.write || ble_clock_state.fault){
+            uint32_t lock=irq_save();
+            ble_clock_reset(&ble_clock_state);
+            irq_restore(lock);
+            if(sent_running && !mdma_ble_realtime(0xfc,fm1_ms))mdma_ble_clock_abort();
+            sent_running=0;
+            seen_epoch=mdma_ble_tx_epoch();
+        }
+        return;
+    }
+    if(ble_clock_state.fault || (sent_running && ble_clock_silent(fm1_ms,last_sent))){
+        uint32_t lock=irq_save();
+        ble_clock_reset(&ble_clock_state);
+        irq_restore(lock);
+        mdma_ble_clock_abort();
+        sent_running=0;
+        seen_epoch=mdma_ble_tx_epoch();
+        return;
+    }
+    BleClockEvent event;
+    while(ble_clock_pop(&ble_clock_state,&event)){
+        if(ble_clock_stale(fm1_ms,event.ms) || !mdma_ble_realtime(event.status,event.ms)){
+            uint32_t lock=irq_save();
+            ble_clock_reset(&ble_clock_state);
+            irq_restore(lock);
+            mdma_ble_clock_abort();
+            sent_running=0;
+            seen_epoch=mdma_ble_tx_epoch();
+            break;
+        }
+        if(event.status==0xfa)sent_running=1;
+        else if(event.status==0xfc)sent_running=0;
+        last_sent=fm1_ms;
+    }
+}
+
+#endif
+
 static void midi_in(void)
 {
+#if MDMA_BLE_INTEROP_LAB && defined(MDMA_TARGET)
+    ble_clock_service();
+#endif
     uint8_t st, d1, d2;
     int src;
     while ((src = midi_get(&st, &d1, &d2)) != 0 ||

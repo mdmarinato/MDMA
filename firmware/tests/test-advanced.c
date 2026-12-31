@@ -1458,8 +1458,12 @@ static void test_clock_switch_resets_phase(void)
     assert(qa_source==3 && !qa_running && !groove_enabled);
     assert(preferences_current().clock==2);
     page=PAGE_GLO;global_row=GLO_CLOCK;review();
+    panel_clock_turn(1,true);
+    assert(!qa_source && ble_clock_leader && !groove_enabled);
+    assert(preferences_current().clock==2);
+    review();
     panel_clock_turn(1,false);
-    assert(!qa_source && !qa_running && groove_enabled==GROOVE_DRUMS);
+    assert(!qa_source && !qa_running && !ble_clock_leader && !groove_enabled);
     puts("Master change USB/TRS/internal/USB: position resets and layer mask preserved; session-only BLE clock");
 #else
     puts("Master change USB/TRS/internal/USB: position resets and layer mask preserved");

@@ -837,7 +837,7 @@ static void panel_global(void)
         "SCREEN SAVER","IDLE TIME","ANIMATION SPEED","COLORS","SAVER STYLE","START SAVER","WALLPAPER","SILENT STARTUP",
         "MIDI LEARN","ADVANCED"};
 #if MDMA_BLE_INTEROP_LAB
-    static const char *const sources[] = {"INTERNAL","USB","TRS","BLE"};
+    static const char *const sources[] = {"INTERNAL","USB","TRS","BLE FOLLOW","BLE LEAD"};
 #else
     static const char *const sources[] = {"INTERNAL","USB","TRS"};
 #endif
@@ -885,7 +885,11 @@ static void panel_global(void)
     char minutes[12];
     memcpy(panel_uint(minutes,idle_minutes[saver_time])," MIN",5);
     const char *const values[GLO_COUNT]={
+#if MDMA_BLE_INTEROP_LAB
+        sources[ble_clock_leader?4:qa_source],
+#else
         sources[qa_source],
+#endif
         skin_names[panel_skin],palette,"OCT+",slots,active_city<FACTORY_COUNT?"PROTECTED":panel_city_name(active_city),
         reset_all_cities?"ALL CITIES":"CURRENT CITY",record_monitor?"ON":"OFF",
         saver_on?"ON":"OFF",minutes,speed[saver_speed],colors[saver_color],styles[saver_style],"OCT+",walls[wallpaper_style],

@@ -514,9 +514,25 @@ static int panel_key(unsigned key)
 #if MDMA_BLE_INTEROP_LAB
 static void panel_clock_turn(int direction,bool ble_available)
 {
-    /* BLE is a session-only follower, offered after enabling MIDI I/O. */
-    const unsigned next = panel_cycle(qa_source, direction,
-                                      ble_available || qa_source==3 ? 4 : 3);
+    /* BLE follower and leader are explicit session-only choices. The
+     * leader keeps native transport internal and waits for a real downbeat. */
+    const unsigned current=ble_clock_leader?4:qa_source;
+    if(!direction)return;
+    const unsigned start=!ble_available && current>=3?(direction>0?2:0):current;
+    const unsigned next=panel_cycle(start,direction,ble_available?5:3);
+    if(next==current)return;
+    if(next==4){
+        ble_clock_leader=1;
+        if(qa_source){
+            qa_source=qa_running=groove_enabled=qa_ticks=0;
+            qa_clock_count=qa_beat_count=0;
+            qa_clock_seen=false;
+            ++qa_start_serial;
+            panel_set_layers(0); /* don't start a local groove on role change */
+        }
+        return;
+    }
+    ble_clock_leader=0;
 #else
 static void panel_clock(int direction)
 {

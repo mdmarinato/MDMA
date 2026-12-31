@@ -12,6 +12,10 @@ int mdma_ble_connected(void);
 int mdma_ble_get(uint8_t *st,uint8_t *d1,uint8_t *d2);
 #if MDMA_BLE_INTEROP_LAB
 void mdma_ble_note(uint8_t st,uint8_t note,uint8_t velocity);
+int mdma_ble_tx_ready(void);
+uint32_t mdma_ble_tx_epoch(void);
+int mdma_ble_realtime(uint8_t st,uint32_t ms);
+void mdma_ble_clock_abort(void);
 #endif
 #else
 #if MDMA_BLE_INTEROP_LAB

@@ -157,7 +157,7 @@ static void panel_scenes(uint16_t ink)
     panel_text(15,62,1,C_WHITE,ALIGN_LEFT,"SELECT");
     panel_text(222,62,1,ink,ALIGN_RIGHT,flow_names[scene_choice]);
 #if MDMA_BLE_INTEROP_LAB
-    panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,qa_source==1?"USB CLOCK":qa_source==2?"TRS CLOCK":qa_source==3?"BLE CLOCK":"INTERNAL");
+    panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,ble_clock_leader?"BLE LEAD":qa_source==1?"USB CLOCK":qa_source==2?"TRS CLOCK":qa_source==3?"BLE FOLLOW":"INTERNAL");
 #else
     panel_text(15,89,1,PANEL_OFF,ALIGN_LEFT,qa_source==1?"USB CLOCK":qa_source?"TRS CLOCK":"INTERNAL");
 #endif

@@ -10,7 +10,7 @@ static bool preferences_pending;
 static GlobalPreferences preferences_current(void)
 {
 #if MDMA_BLE_INTEROP_LAB
-    GlobalPreferences p={panel_skin,palette_override,record_monitor,qa_source==3?preferences_saved.clock:qa_source,
+    GlobalPreferences p={panel_skin,palette_override,record_monitor,(qa_source==3 || ble_clock_leader)?preferences_saved.clock:qa_source,
 #else
     GlobalPreferences p={panel_skin,palette_override,record_monitor,qa_source,
 #endif
@@ -33,6 +33,9 @@ static void preferences_apply(const GlobalPreferences *p)
     palette_override=p->color;
     record_monitor=p->monitor;
     qa_source=p->clock;
+#if MDMA_BLE_INTEROP_LAB
+    ble_clock_leader=0;
+#endif
     /* Preserve these legacy values for downgrade; cities now own live tempo. */
     global_swing=p->swing;
     global_release=p->release;

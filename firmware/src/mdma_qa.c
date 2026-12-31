@@ -3,6 +3,9 @@ static int32_t lead_sin(uint32_t phase);
 
 /* Lab controls, clock handoff and bounded stereo echo. */
 static volatile unsigned qa_source, qa_running;
+#if MDMA_BLE_INTEROP_LAB
+static volatile uint8_t ble_clock_leader; /* session-only: internal engine, external notification clock */
+#endif
 static volatile uint32_t qa_ticks, qa_start_serial, qa_external_bpm = 132;
 #include "mdma_mod.c"
 static unsigned qa_ready_mask = 63;

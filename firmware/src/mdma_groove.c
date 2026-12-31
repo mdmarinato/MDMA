@@ -442,6 +442,10 @@ static void groove_audio(int32_t *out, uint32_t n, bool manual)
                     }
                     ++city_switch_serial;
                 }
+#if MDMA_BLE_INTEROP_LAB && (defined(MDMA_TARGET) || defined(MDMA_BLE_CLOCK_HOST_TEST))
+                if(!external && (groove_enabled || solo_sample))
+                    ble_clock_bar(&ble_clock_state,i,playing_city==active_city?(cfg&255u):groove_edits[playing_city].bpm);
+#endif
                 pattern_city = playing_city;
                 if(pattern_city!=active_city)current_scene=groove_edits[pattern_city].scene;
                 static SceneFlow flow;

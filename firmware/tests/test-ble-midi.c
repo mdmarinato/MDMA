@@ -111,6 +111,18 @@ int main(void)
     assert(mdma_ble_get(&st,&a,&b)==MDMA_BLE_SESSION_END);
     assert(!mdma_ble_get(&st,&a,&b));
     test_tx();
+    uint32_t pkt,ms;
+    le_tx_state(1);
+    assert(le_tx_send(0xfa,0,0,9000));
+    assert(le_tx_peek(&pkt,&ms) && pkt==0xfa0f);le_tx_pop();
+    assert(le_tx_send(0xf8,0,0,9000));
+    assert(le_tx_peek(&pkt,&ms) && pkt==0xf80f);le_tx_pop();
+    le_tx_note(0x93,60,100,9001);le_tx_pop();
+    for(unsigned i=0;i<=LE_TX_QUEUE;++i)le_tx_note(0x93,60,100,9020);
+    assert(le_tx_peek(&pkt,&ms) && pkt==0xfc0f);le_tx_pop();
+    assert(le_tx_peek(&pkt,&ms) && pkt==0x007bb30b);le_tx_pop();
+    assert(!le_tx_peek(&pkt,&ms));
+    le_tx_state(0);
     puts("BLE MIDI RX/TX codec, running status, clock, CC, disconnect and overload passed");
 #else
     puts("BLE MIDI input, running status, clock, CC, disconnect and overload passed");
