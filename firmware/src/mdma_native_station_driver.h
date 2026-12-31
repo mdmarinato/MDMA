@@ -18,6 +18,10 @@
 #include "station_provision.h"
 #include "station_catalog.h"
 #include "station_arm.h"
+#ifdef MDMA_NATIVE_RNG_BENCH
+#include "rng_screen.h"
+static RngScreen native_rng_screen __attribute__((section(".pool"),aligned(4)));
+#endif
 
 static NativeStationSession native_session __attribute__((section(".pool"),aligned(4)));
 static StationProvision native_provision __attribute__((section(".pool"),aligned(4)));
@@ -34,6 +38,9 @@ static void mdma_native_association_changed(void)
     if(++native_association==0)++native_association;
     nsa_revoke(&native_arm);
     native_provision.clock.valid=0; /* new association must explicitly re-anchor */
+#ifdef MDMA_NATIVE_RNG_BENCH
+    rbs_abort(&native_rng_screen,plat_ms());
+#endif
 }
 static void mdma_native_rx_metadata(uint8_t wcid){native_rx_wcid=wcid;}
 static int mdma_native_running(void)
@@ -82,6 +89,9 @@ int mdma_native_lab_clock_utc(int qualified,uint32_t boot,unsigned year,unsigned
 }
 int mdma_native_lab_entropy(int qualified,RadioWordSource source,void *ctx)
 {
+#ifdef MDMA_NATIVE_RNG_BENCH
+    if(native_rng_screen.report.state==RBS_RUNNING)return 0;
+#endif
     if(!mdma_native_running())nsa_revoke(&native_arm);
     return nsp_source(&native_provision,&native_session,qualified,source,ctx);
 }
@@ -92,6 +102,9 @@ static int mdma_native_wifi_ready(void)
 int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,
         const br_x509_trust_anchor *anchors,size_t count,uint32_t boot)
 {
+#ifdef MDMA_NATIVE_RNG_BENCH
+    if(native_rng_screen.report.state==RBS_RUNNING)return 0;
+#endif
     if(!mdma_native_wifi_ready())return 0;
     uint32_t ms=plat_ms(),ticks=plat_ticks24();
     if(!nsp_begin(&native_provision,&native_session,&wl.ip,native_association,qualified_rx,&native_ops,url,url_n,
@@ -121,6 +134,9 @@ int mdma_native_lab_stop(uint32_t epoch)
  * lab provisioning may grant it for the present Wi-Fi association. */
 int mdma_native_lab_arm(int qualified_rx,const br_x509_trust_anchor *anchors,size_t count,uint32_t boot)
 {
+#ifdef MDMA_NATIVE_RNG_BENCH
+    if(native_rng_screen.report.state==RBS_RUNNING)return 0;
+#endif
     if(!mdma_native_wifi_ready())return 0;
     return nsa_arm(&native_arm,&native_provision,&native_session,native_association,qualified_rx,anchors,count,boot,plat_ms());
 }
@@ -144,6 +160,25 @@ int mdma_native_ui_select(unsigned choice)
     }
     return 1;
 }
+#ifdef MDMA_NATIVE_RNG_BENCH
+static int mdma_native_rng_sample(void *ctx,uint32_t *word)
+{
+    (void)ctx;uint8_t raw[4];mdma_radio_random(raw,4);
+    *word=(uint32_t)raw[0]|((uint32_t)raw[1]<<8)|((uint32_t)raw[2]<<16)|((uint32_t)raw[3]<<24);
+    rt_wipe(raw,sizeof raw);return 1; /* read availability, not qualified entropy */
+}
+int mdma_native_lab_rng_begin(unsigned words)
+{
+    if(!mdma_native_wifi_ready()||mdma_native_running()||hub_active()||listening||native_arm.association||native_provision.source)return 0;
+    return rbs_begin(&native_rng_screen,native_association,words,plat_ms());
+}
+void mdma_native_lab_rng_cancel(void){rbs_abort(&native_rng_screen,plat_ms());}
+int mdma_native_lab_rng_report(RngScreenReport *out)
+{
+    if(!out)return 0;
+    *out=native_rng_screen.report;return 1; /* counters only */
+}
+#endif
 /* Existing mdma_hub_frame hook runs within the receive stack. Only admit
  * data frames from the current keyed station WCID; route layer additionally
  * checks addresses, FromDS and tuple. Unclaimed traffic follows legacy
@@ -159,6 +194,13 @@ static int mdma_native_frame(const uint8_t *f,uint32_t n)
 static void mdma_native_service(void)
 {
     if(!mdma_native_running()){
+#ifdef MDMA_NATIVE_RNG_BENCH
+        if(native_rng_screen.report.state==RBS_RUNNING){
+            if(!mdma_native_wifi_ready()||hub_active()||listening||native_arm.association||native_provision.source)
+                rbs_abort(&native_rng_screen,plat_ms());
+            else rbs_poll(&native_rng_screen,native_association,plat_ms(),mdma_native_rng_sample,0);
+        }
+#endif
         /* Keep boot-local UTC age/rollback observed on idle Wi-Fi; never
          * accept an anchor hidden by a complete 49-day counter wrap. */
         if(native_provision.clock.valid){
@@ -188,6 +230,9 @@ static void mdma_native_service(void)
 static void mdma_native_stop_current(void)
 {
     nsa_revoke(&native_arm);native_provision.clock.valid=0;
+#ifdef MDMA_NATIVE_RNG_BENCH
+    rbs_abort(&native_rng_screen,plat_ms());
+#endif
     if(mdma_native_running())nss_stop(&native_session,native_session.epoch);
 }
 unsigned mdma_native_lab_status(void){return native_session.state;}
