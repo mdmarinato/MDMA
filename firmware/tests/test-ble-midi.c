@@ -30,6 +30,10 @@ static void test_tx(void)
     le_tx_note(0x90,60,100,1);
     assert(!le_tx_peek(&pkt,&ms)); /* opt-in + subscription */
     le_tx_state(1);
+    le_tx_volume(6,100,8190);
+    le_tx_volume(1,128,8190);
+    assert(!le_tx_send(0xb1,74,50,8190));
+    le_tx_volume(1,71,8190);
     le_tx_note(0x90,60,100,8191);
     le_tx_note(0x80,60,0,8192);
     le_tx_note(0x92,65,99,8193);
@@ -45,9 +49,12 @@ static void test_tx(void)
         le_tx_pop();
         ++count;
     }
-    assert(count==3);
+    assert(count==4);
     assert(ble_midi_dec(&dec,out,ble_midi_enc_len(&enc),emit,0));
-    expect(0x90,60,100);expect(0x80,60,0);expect(0x92,65,99);
+    expect(0xb1,7,71);expect(0x90,60,100);expect(0x80,60,0);expect(0x92,65,99);
+    for(unsigned i=0;i<100;i++)le_tx_volume(1,50,8195);
+    assert(le_tx_write-le_tx_read==LE_TX_QUEUE/2 && !le_tx_recovery);
+    while(le_tx_peek(&pkt,&ms))le_tx_pop();
     /* Already emitted notes get channel-scoped panic on overflow; queued
      * events are discarded, no further data accepted until panic clears. */
     for(unsigned n=0;n<=LE_TX_QUEUE;++n)le_tx_note(0x90,61,80,8200+n);

@@ -24,6 +24,12 @@ void mdma_ble_note(uint8_t st,uint8_t note,uint8_t velocity)
     le_tx_note(st,note,velocity,plat_ms());
     plat_unlock(mask);
 }
+void mdma_ble_volume(unsigned layer,uint8_t level)
+{
+    uint32_t mask=plat_lock();
+    if(le_active)le_tx_volume(layer,level,plat_ms());
+    plat_unlock(mask);
+}
 int mdma_ble_tx_ready(void){return le_active && le_tx_ready;}
 uint32_t mdma_ble_tx_epoch(void){return le_tx_epoch;}
 int mdma_ble_realtime(uint8_t st,uint32_t ms)

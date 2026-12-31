@@ -40,7 +40,7 @@ static int le_tx_send(uint8_t st,uint8_t note,uint8_t velocity,uint32_t ms)
     const unsigned kind=st>>4;
     const int realtime=st==0xfa || st==0xf8 || st==0xfc;
     if(!le_tx_ready || le_tx_recovery || le_tx_stop ||
-       (!realtime && kind!=8 && kind!=9) || note>127 || velocity>127)return 0;
+       (!realtime && kind!=8 && kind!=9 && !(kind==11 && note==7)) || note>127 || velocity>127)return 0;
     const uint32_t w=le_tx_write;
     if(w-le_tx_read==LE_TX_QUEUE){le_tx_panic(ms);return 0;}
     le_tx_events[w&(LE_TX_QUEUE-1)]=(struct le_tx_event){
@@ -53,6 +53,13 @@ static int le_tx_send(uint8_t st,uint8_t note,uint8_t velocity,uint32_t ms)
 static void le_tx_note(uint8_t st,uint8_t note,uint8_t velocity,uint32_t ms)
 {
     if((st>>4)==8 || (st>>4)==9)(void)le_tx_send(st,note,velocity,ms);
+}
+
+/* Local fader only. Keep half the queue for clock and note releases. */
+static void le_tx_volume(unsigned layer,uint8_t level,uint32_t ms)
+{
+    if(layer<6 && le_tx_write-le_tx_read<LE_TX_QUEUE/2)
+        (void)le_tx_send(0xb0u|layer,7,level,ms);
 }
 
 static unsigned le_tx_recovery_channel(void)
@@ -92,7 +99,7 @@ static void le_tx_pop(void)
     const uint8_t st=le_tx_events[r&(LE_TX_QUEUE-1)].packet>>8;
     if(st==0xfa)le_tx_clock=1;
     else if(st==0xfc)le_tx_clock=0;
-    else if(st<0xf0)le_tx_channels|=1u<<(st&15u);
+    else if((st&0xe0)==0x80)le_tx_channels|=1u<<(st&15u);
     RING_PUBLISH();
     le_tx_read = r + 1;
 }

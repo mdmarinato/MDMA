@@ -26,6 +26,10 @@ static void fault_cases(void)
     ble_clock_begin(&ble_clock_state,1,1,1,120,256,20);
     ble_clock_bar(&ble_clock_state,0,120);
     fm1_ms=19;usb_clock_service(0);assert(mo_w==mo_r);
+    usb_clock_volume(6,63);usb_clock_volume(2,128);assert(mo_w==mo_r);
+    for(unsigned i=0;i<200;i++)usb_clock_volume(3,71);
+    assert(mo_w-mo_r==MQ/2 && midi_out_q[mo_r%MQ]==0x4707b30b);
+    mo_r=mo_w;
     fm1_ms=20;mo_w=mo_r+MQ-1;usb_clock_service(0);
     assert(!ble_clock_leader && mo_w-mo_r==MQ-1); /* no half Start */
     mo_r=mo_w;

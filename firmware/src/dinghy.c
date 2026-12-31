@@ -386,6 +386,12 @@ static void ble_clock_service(void)
 
 #if MDMA_USB_LEAD_LAB && defined(MDMA_TARGET)
 #include "mdma_usb_clock.h"
+static void usb_clock_volume(unsigned layer,uint8_t level)
+{
+    const uint32_t lock=irq_save();
+    if(layer<6 && level<128 && mo_w-mo_r<MQ/2)midi_send(0xb0u|layer,7,level);
+    irq_restore(lock);
+}
 static void usb_clock_send(uint8_t status){midi_send(status,0,0);}
 static void panel_feedback(const char *message);
 static void usb_clock_service(int lost)

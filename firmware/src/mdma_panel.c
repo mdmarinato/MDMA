@@ -1182,6 +1182,17 @@ static void panel_scan_knobs(void)
             int32_t step=panel_knob_motion(knob,motion,false);
             value[knob] = groove_adjust(value[knob], step,0,knob_bank==BANK_EQ?15:127);
             if (knob_bank==BANK_MIX && knob == MIX_VOL) {
+#if (MDMA_BLE_INTEROP_LAB || MDMA_USB_LEAD_LAB) && (defined(MDMA_TARGET) || defined(MDMA_VOLUME_HOST_TEST))
+                /* Only a physical knob change in the selected leader profile.
+                 * Received CC, recalls and layer publications never call TX. */
+                if(ble_clock_leader && !qa_source && previous!=value[knob]){
+#if MDMA_USB_LEAD_LAB
+                    usb_clock_volume(selected_layer,value[knob]);
+#else
+                    mdma_ble_volume(selected_layer,value[knob]);
+#endif
+                }
+#endif
                 if (value[knob] == 0) panel_set_layers(qa_ready_mask & ~(1u << selected_layer));
                 else if (value[knob] > previous && !all_layers_break)
                     panel_set_layers(qa_ready_mask | (1u << selected_layer));

@@ -43,6 +43,14 @@ once('    /* the central writes MIDI: two packets, the second continuing a SysEx
         check("MDMA leader Start + first Clock through actual ATT",
               r && n==sizeof want && !memcmp(r,want,sizeof want));
     }
+    le_tx_volume(3,71,4000);
+    c_event();
+    r=c_frame(4,&n);
+    {
+        const uint8_t want[]={0x1b,14,0,0x80|(4000>>7),0x80|(4000&127),0xb3,7,71};
+        check("MDMA local channel volume via actual ATT",
+              r && n==sizeof want && !memcmp(r,want,sizeof want));
+    }
     le_tx_note(0x92,65,99,4000);
     c_event();
     r=c_frame(4,&n);

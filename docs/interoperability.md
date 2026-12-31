@@ -46,6 +46,21 @@ not implemented by its USB probe.
   pause. LittleSeed leaders support Continue. On loss or timeout, follow
   each receiver's documented re-arm policy; pulses alone do not restart.
 
+## Local channel volume
+
+In **USB LEAD** or **BLE LEAD**, turning an FM-1 MIX volume knob sends
+CC7 on the corresponding channel (1–6) over the selected link. Only
+an actual change from that knob can transmit. Incoming controls and
+scene recalls never generate CC7. Fader updates are best effort and
+are skipped when half the queue is occupied to leave room for timing
+and releases. A skipped value is not replayed.
+
+With the [LittleSeed monitor](https://github.com/mdmarinato/littleseed/blob/dot/checkpoints/docs/usb-midi.md)
+enabled, CC7 scales remote notes on that channel. Zero keeps held notes
+silent until the fader rises or the notes are released. It cannot
+unmute a disabled monitor or change the local scene. LittleSeed does
+not mirror fader changes to the FM-1.
+
 ## Wired leader lab
 
 Build from the repository root with
