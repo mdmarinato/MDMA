@@ -62,7 +62,7 @@ if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     grep -q 'boot_ink_packed$' "$tmp/packed.symbols"
     mixflags=
     if grep -q 'mix_comp0_packed$' "$tmp/packed.symbols"; then mixflags=-DMDMA_PACKED_MIX_LAB=1; fi
-    for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_radio_meter.h mdma_access.h mdma_native_audio_diag.h; do
+    for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_radio_meter.h mdma_sample_lcd.h mdma_sample_panel.h mdma_access.h mdma_native_audio_diag.h; do
         cp "$root/firmware/src/$file" "firmware/src/$file"
     done
     "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function \
@@ -130,7 +130,7 @@ import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
 plain="probe_step probe_begin probe_start probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx".split()
-tls="mdma_native_lab_begin mdma_native_lab_clock mdma_native_lab_clock_utc mdma_native_lab_entropy mdma_native_lab_status mdma_native_lab_error mdma_native_lab_pcm_report mdma_native_lab_provision_error mdma_native_lab_epoch mdma_native_lab_report mdma_native_lab_stack mdma_native_lab_select mdma_native_lab_label mdma_native_lab_stop mdma_lab_fixture_ca mdma_native_lab_arm mdma_native_ui_ready mdma_native_ui_select mdma_native_ui_running mdma_native_ui_phase mdma_native_ui_reason mdma_native_ui_choice_at mdma_native_ui_current mdma_native_ui_retry_on mdma_native_ui_retry_pending mdma_native_ui_retry_toggle mdma_native_ui_stop".split()
+tls="mdma_native_lab_begin mdma_native_lab_clock mdma_native_lab_clock_utc mdma_native_lab_entropy mdma_native_lab_status mdma_native_lab_error mdma_native_lab_pcm_report mdma_native_lab_provision_error mdma_native_lab_epoch mdma_native_lab_report mdma_native_lab_stack mdma_native_lab_select mdma_native_lab_label mdma_native_lab_stop mdma_lab_fixture_ca mdma_native_lab_arm mdma_native_ui_ready mdma_native_ui_select mdma_native_ui_running mdma_native_ui_capture_ready mdma_native_ui_phase mdma_native_ui_reason mdma_native_ui_choice_at mdma_native_ui_current mdma_native_ui_retry_on mdma_native_ui_retry_pending mdma_native_ui_retry_toggle mdma_native_ui_stop".split()
 if sys.argv[7]:
     tls+=["mdma_native_lab_rng_begin","mdma_native_lab_rng_cancel","mdma_native_lab_rng_report"]
 if sys.argv[6]:
@@ -172,7 +172,7 @@ for profile in ("radio","narrow","broad"):
                 assert re.search(r"\sFONT_S_PACKED_DATA$",symbols,re.M)
                 assert not re.search(r"\sFONT_S_DATA$",symbols,re.M)
             assert re.search(r"\.pool\s+[0-9a-f]+\s+native_session$",symbols,re.M)
-            for name in ("mdma_native_lab_begin","mdma_native_lab_clock","mdma_native_lab_clock_utc","mdma_native_lab_entropy","mdma_native_lab_status","mdma_native_lab_error","mdma_native_lab_pcm_report","mdma_native_lab_provision_error","mdma_native_lab_epoch","mdma_native_lab_report","mdma_native_lab_stack","mdma_native_lab_select","mdma_native_lab_label","mdma_native_lab_stop","mdma_lab_fixture_ca","mdma_native_lab_arm","mdma_native_ui_ready","mdma_native_ui_select","mdma_native_ui_running","mdma_native_ui_phase","mdma_native_ui_reason","mdma_native_ui_choice_at","mdma_native_ui_current","mdma_network_idle","mdma_network_service"):
+            for name in ("mdma_native_lab_begin","mdma_native_lab_clock","mdma_native_lab_clock_utc","mdma_native_lab_entropy","mdma_native_lab_status","mdma_native_lab_error","mdma_native_lab_pcm_report","mdma_native_lab_provision_error","mdma_native_lab_epoch","mdma_native_lab_report","mdma_native_lab_stack","mdma_native_lab_select","mdma_native_lab_label","mdma_native_lab_stop","mdma_lab_fixture_ca","mdma_native_lab_arm","mdma_native_ui_ready","mdma_native_ui_select","mdma_native_ui_running","mdma_native_ui_capture_ready","mdma_native_ui_phase","mdma_native_ui_reason","mdma_native_ui_choice_at","mdma_native_ui_current","mdma_network_idle","mdma_network_service"):
                 assert re.search(r"\s"+name+r"$",symbols,re.M),name
             assert not re.search(r"\s(?:probe_start|lab_station_begin)$",symbols,re.M)
             print("Actual driver root and pool confirmed; no plaintext diagnostic root")

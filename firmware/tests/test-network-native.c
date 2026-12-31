@@ -132,6 +132,7 @@ static void test_native_radio_owner(void)
     hub_audio(block,0);
     uint32_t epoch=native_radio_begin();
     assert(epoch && listening==3 && !primed && !native_radio_begin());
+    assert(!native_radio_capture_ready(epoch)&&!native_radio_capture_ready(0));
     /* Wrap both absolute counters and physical ring slots. */
     read_at=write_at=UINT32_MAX-3000;native_read_base=read_at;native_write_base=write_at;
     for(unsigned i=0;i<FRAMES;i++)source[i]=(Frame){(int16_t)(i*13u),(int16_t)(i*19u)};
@@ -139,7 +140,7 @@ static void test_native_radio_owner(void)
         memcpy(block,source+2048*i,sizeof block);
         assert(native_radio_write(epoch,block,sizeof block)==1);
     }
-    assert(write_at-read_at==FRAMES);
+    assert(write_at-read_at==FRAMES&&!native_radio_capture_ready(epoch));
     assert(native_radio_write(epoch,block,sizeof block)==0);
     assert(native_radio_write(epoch+1,block,4)==-1);
     assert(native_radio_write(epoch,block,3)==-1);
@@ -150,8 +151,10 @@ static void test_native_radio_owner(void)
         out[0]=out[1]=0;
         mdma_network_mix(out,1,4096);
         assert(out[0]==source[i].l && out[1]==source[i].r);
+        assert(native_radio_capture_ready(epoch)==(i+1<FRAMES));
+        assert(!native_radio_capture_ready(epoch+1));
     }
-    assert(primed && read_at==write_at);
+    assert(primed && read_at==write_at&&!native_radio_capture_ready(epoch));
     out[0]=123;out[1]=-123;mdma_network_mix(out,1,4096);
     assert(!primed && out[0]==123 && out[1]==-123);
     /* Rebuffer from fresh data, and stop during capture. */
@@ -161,9 +164,9 @@ static void test_native_radio_owner(void)
     assert(!primed&&!out[0]&&!out[1]);
     assert(native_radio_write(epoch,block,sizeof block)==1);
     mdma_network_mix(out,1,4096);
-    assert(primed&&out[0]==0x1111&&out[1]==0x1111);
+    assert(primed&&out[0]==0x1111&&out[1]==0x1111&&native_radio_capture_ready(epoch));
     assert(creative_action(CREATIVE_CAPTURE));assert(capture_pending);
-    assert(native_radio_stop(epoch));assert(!listening&&!capture_pending&&read_at==write_at);
+    assert(native_radio_stop(epoch));assert(!listening&&!capture_pending&&read_at==write_at&&!native_radio_capture_ready(epoch));
     NativePcmReport report;
     assert(native_radio_report(epoch,&report)&&!report.active&&!report.finished&&report.primes==2&&report.underruns==1);
     assert(report.accepted==FRAMES+4096&&report.played==FRAMES+1&&report.discarded==4095);
@@ -177,8 +180,9 @@ static void test_native_radio_owner(void)
     assert(native_radio_write(tail,block,400)==1);
     out[0]=out[1]=0;mdma_network_mix(out,1,4096);assert(!primed&&!out[0]&&read_at+100==write_at);
     assert(!native_radio_finish(next)&&native_radio_finish(tail)&&native_radio_finish(tail));
+    assert(!native_radio_capture_ready(tail));
     assert(native_radio_write(tail,block,4)==-1);
-    for(unsigned i=0;i<100;i++){out[0]=out[1]=0;mdma_network_mix(out,1,4096);assert(out[0]==0x1111&&out[1]==0x1111);}
+    for(unsigned i=0;i<100;i++){out[0]=out[1]=0;mdma_network_mix(out,1,4096);assert(out[0]==0x1111&&out[1]==0x1111&&!native_radio_capture_ready(tail));}
     assert(read_at==write_at&&native_radio_stop(tail));
     assert(native_radio_report(tail,&report)&&report.finished&&report.primes==1&&!report.underruns&&report.accepted==100&&report.played==100&&!report.discarded);
     assert(!native_radio_report(epoch,&report));

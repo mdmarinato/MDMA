@@ -189,6 +189,16 @@ static inline int native_radio_report(uint32_t epoch,NativePcmReport *out)
     }
     plat_unlock(mask);return 1;
 }
+/* User-facing live source snapshot, not a reservation or a guarantee
+ * that a whole take will finish. The existing capture owner still
+ * validates its input and retires any incomplete take on source loss. */
+static inline int native_radio_capture_ready(uint32_t epoch)
+{
+    uint32_t mask=plat_lock();
+    int ready=epoch&&epoch==native_epoch&&listening==3&&primed&&
+              read_at!=write_at&&!native_eof;
+    plat_unlock(mask);return ready;
+}
 static int native_radio_stop(uint32_t epoch)
 {
     if(listening!=3 || !epoch || epoch!=native_epoch)return 0;

@@ -17,7 +17,7 @@ static struct {
     int state,scan,save,audio;
     uint32_t sweep,ip,revision;
 #ifdef MDMA_NATIVE_UI_LAB
-    unsigned native_phase,native_retry_pending;
+    unsigned native_phase,native_retry_pending,native_capture_ready;
     uint32_t native_epoch;
 #endif
     bool active;
@@ -173,8 +173,11 @@ static void network_poll(void)
     if(native_epoch)native_audio_observe(native_epoch,mdma_native_ui_running());
 #endif
     unsigned retry_pending=mdma_native_ui_retry_pending();
-    bool native_changed=native_phase!=net.native_phase||native_epoch!=net.native_epoch||retry_pending!=net.native_retry_pending;
-    net.native_phase=native_phase;net.native_epoch=native_epoch;net.native_retry_pending=retry_pending;
+    unsigned capture_ready=mdma_native_ui_capture_ready();
+    bool native_changed=native_phase!=net.native_phase||native_epoch!=net.native_epoch||
+        retry_pending!=net.native_retry_pending||capture_ready!=net.native_capture_ready;
+    net.native_phase=native_phase;net.native_epoch=native_epoch;
+    net.native_retry_pending=retry_pending;net.native_capture_ready=capture_ready;
 #else
 #define native_changed 0
 #endif

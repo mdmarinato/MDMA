@@ -97,6 +97,10 @@ static void panel_radio(uint16_t ink)
         panel_text(120,177,1,PANEL_OFF,ALIGN_CENTER,net.state!=NET_CONNECTED?"OCT+ OPEN WI-FI":
                    mdma_native_ui_ready()?"SELECT STATION   OCT+ PLAY":"QUALIFIED LAB TRUST REQUIRED");
         radio_level_line(194,ink);
+        if(mdma_native_ui_running())
+            panel_text(120,210,1,PANEL_OFF,ALIGN_CENTER,mdma_native_ui_capture_ready()?
+                       (creative_input()?"REC SAMPLER: CHOOSE RADIO":"REC RADIO INPUT LIVE"):
+                       "REC SAMPLER: WAIT FOR RADIO");
         panel_hint(panel_event?panel_event:"ENV STOP   LFO BROWSER   OCT- BACK",PANEL_OFF);
         return;
     }

@@ -174,6 +174,11 @@ int mdma_native_lab_arm(int qualified_rx,const br_x509_trust_anchor *anchors,siz
     return nsa_arm(&native_arm,&native_provision,&native_session,native_association,qualified_rx,anchors,count,boot,plat_ms());
 }
 int mdma_native_ui_running(void){return mdma_native_running();}
+int mdma_native_ui_capture_ready(void)
+{
+    return native_session.state==NSS_STREAM&&native_session.pcm_owned&&
+           native_radio_capture_ready(native_session.pcm);
+}
 unsigned mdma_native_ui_phase(void){return native_session.stats.report.phase;}
 const char *mdma_native_ui_reason(void){return nsr_label(&native_session.stats.report);}
 unsigned mdma_native_ui_current(void){return native_session.stats.report.preset;}

@@ -83,7 +83,11 @@ static void reader_private_summary(void)
             reader_word("Native radio lab");
             reader_word("Radio volume");reader_number(mdma_radio_level);
             const char *label=mdma_native_lab_label(mdma_native_ui_choice_at(native_radio_ui.index));
-            if(label)reader_word(label);
+            if(label){reader_word("Selected");reader_word(label);}
+            const char *playing=mdma_native_lab_label(mdma_native_ui_current());
+            if(mdma_native_ui_running()&&playing){reader_word("Current station");reader_word(playing);}
+            if(mdma_native_ui_running())reader_word(mdma_native_ui_capture_ready()?
+                (creative_input()?"Radio live. Choose radio input in sampler.":"Radio input live. Rec opens sampler."):"Radio input not yet live.");
             const char *reason=mdma_native_ui_reason();
             if(reason)reader_word(reason);
             reader_word(mdma_native_ui_retry_pending()?"Retry waiting":mdma_native_ui_retry_on()?"Auto retry on":"Auto retry off");

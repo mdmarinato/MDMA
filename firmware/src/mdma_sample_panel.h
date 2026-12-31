@@ -51,7 +51,11 @@ static void sample_apply(unsigned action)
     }else ok=creative_action(action);
     if(!ok){
         const char *source=creative_input()==1?"PLAY BLUETOOTH AUDIO":creative_input()==2?
-            "PLAY USB AUDIO":"PLAY RADIO OR UDP FIRST";
+            "PLAY USB AUDIO":
+#ifdef MDMA_NATIVE_UI_LAB
+            mdma_native_ui_running()?"WAIT FOR NATIVE RADIO":
+#endif
+            "PLAY RADIO OR UDP FIRST";
         panel_feedback(action==CREATIVE_CAPTURE?source:creative_bar()?"CHOP ONLY":"CAPTURE AUDIO FIRST");
     }
     else if(creative_playing(action))sample_last=action;
