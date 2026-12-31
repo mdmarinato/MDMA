@@ -32,3 +32,5 @@ PY
 "$tmp/extract" < "$tmp/response" > "$tmp/extracted.mp3"
 cmp "$tmp/test.mp3" "$tmp/extracted.mp3"
 "$tmp/probe" "$tmp/extracted.mp3"
+cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined test_ingest.c -o "$tmp/ingest"
+"$tmp/ingest"
