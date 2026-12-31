@@ -26,9 +26,9 @@ class Option{constructor(text,value){this.text=text;this.value=value;}}
  await el('vs-permission').onclick();assert.equal(calls[0],'permission:true');
  el('vs-in').value='in';el('vs-out').value='out';el('vs-in').onchange();assert(!el('vs-connect').disabled);
  await el('vs-connect').onclick();assert(el('midi-permission').disabled&&el('midi-demo').disabled&&!el('vs-disconnect').disabled);
- assert.deepEqual(sent,[[0xf0,0x7d,0x56,0x53,0,1,42,0xf7]]);
+ assert.deepEqual(sent,[[0xf0,0x7d,0x56,0x53,0,1,42,0xf7]]);let prevented=false;el('back-cockpit').onclick({preventDefault(){prevented=true;}});assert(prevented);
  input.listener({data:[0xf8]});assert.equal(sent.length,1);
- await el('vs-disconnect').onclick();assert.deepEqual(sent.at(-1),[0xf0,0x7d,0x56,0x53,3,1,42,0xf7]);assert(!el('midi-permission').disabled);
+ await el('vs-disconnect').onclick();assert.deepEqual(sent.at(-1),[0xf0,0x7d,0x56,0x53,3,1,42,0xf7]);assert(!el('midi-permission').disabled);prevented=false;el('back-cockpit').onclick({preventDefault(){prevented=true;}});assert(!prevented);
  await el('midi-permission').onclick();assert(calls.includes('permission:false'));
  el('midi-port').value='in';el('midi-port').onchange();await el('midi-connect').onclick();
  assert(el('vs-permission').disabled&&!el('midi-disconnect').disabled);assert.equal(sent.length,2);

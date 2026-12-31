@@ -260,18 +260,19 @@ function animate(now){
    }
  }
  if(projection&&!projection.closed&&projectionCtx){projectionCtx.clearRect(0,0,canvas.width,canvas.height);projectionCtx.drawImage(canvas,0,0);}
+ else if(projection?.closed){projection=projectionCtx=null;const focused=document.activeElement;if(!focused||focused===document.body||focused===$('project'))$('project').focus?.();}
  if(recordCtx){recordCtx.fillStyle=take?.matte||selectedMatte();recordCtx.fillRect(0,0,canvas.width,canvas.height);recordCtx.drawImage(canvas,0,0);}
 }
 function project(){
  if(projection&&!projection.closed){projection.focus();return;}
  projection=window.open('','MDMA-Mask-Projection','popup,width=960,height=580');if(!projection){status('Second view blocked. Allow a popup for this local page.');return;}
  const doc=projection.document;doc.title='MDMA Mask Projection';doc.body.replaceChildren();doc.body.style.cssText='margin:0;background:'+selectedMatte()+';color:white;display:grid;place-items:center;min-height:100vh';
- const pc=doc.createElement('canvas');pc.width=canvas.width;pc.height=canvas.height;pc.setAttribute('aria-label','MDMA visual projection');pc.style.cssText='display:block;max-width:100vw;max-height:100vh;object-fit:contain;background:'+selectedMatte();
+ const pc=doc.createElement('canvas');pc.width=canvas.width;pc.height=canvas.height;pc.setAttribute('aria-label','MDMA visual projection');pc.tabIndex=0;pc.style.cssText='display:block;max-width:100vw;max-height:100vh;object-fit:contain;background:'+selectedMatte();
  const button=doc.createElement('button');button.textContent='Full screen (F)';button.style.cssText='position:fixed;top:12px;right:12px;z-index:1;padding:10px';
  const fullscreen=()=>{if(doc.fullscreenElement)doc.exitFullscreen?.().catch(()=>{});else pc.requestFullscreen?.().catch(()=>status('Projection full screen unavailable.'));};
  button.onclick=fullscreen;doc.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat){e.preventDefault();fullscreen();}});
- doc.addEventListener('fullscreenchange',()=>{button.hidden=!!doc.fullscreenElement;});
- doc.body.append(pc,button);projectionCtx=pc.getContext('2d',{alpha:true});status('Second view open. Press F for full screen; Escape exits.');
+ doc.addEventListener('fullscreenchange',()=>{button.hidden=!!doc.fullscreenElement;if(doc.fullscreenElement)pc.focus?.();else button.focus?.();});
+ doc.body.append(pc,button);button.focus?.();projectionCtx=pc.getContext('2d',{alpha:true});status('Second view open. Press F for full screen; Escape exits.');
 }
 function clearRecording(){
  clearInterval(timer);timer=null;
@@ -284,7 +285,7 @@ function endTake(reason=''){
 function updateTake(){
  if(!take)return;
  const now=performance.now(),seconds=Math.floor((now-take.budget.start)/1000);
- $('record-time').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+ const elapsed=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');if($('record-time').textContent!==elapsed)$('record-time').textContent=elapsed;
  const reason=take.budget.reason(now);if(reason)endTake(reason);
 }
 function beginRecording(){
@@ -314,5 +315,11 @@ $('snapshot').onclick=()=>canvas.toBlob(b=>{if(b)saveBlob(b,'mdma-mask-'+Date.no
 $('record').onclick=beginRecording;$('finish').onclick=()=>endTake();$('matte').onchange=updateProjectionMatte;$('clear-files').onclick=clearFiles;
 window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);clearInterval(timer);clearInterval(vsPoll);if(vs.busy)vs.disconnect();if(vsAccess)vsAccess.onstatechange=null;if(midiPort||inputLease.pending)disconnectMidi();if(midiAccess)midiAccess.onstatechange=null;audioStream?.getTracks().forEach(t=>t.stop());recordStream?.getVideoTracks().forEach(t=>t.stop());context?.close().catch(()=>{});if(projection&&!projection.closed)projection.close();for(const url of urls)URL.revokeObjectURL(url);});
 if(window.self!==window.top)$('back-cockpit').hidden=true;
+else{
+ $('back-cockpit').onclick=e=>{
+  if(recorder||inputBusy||kind||standardOwned()||vsOwned()){e.preventDefault();status('Stop recording and all audio/MIDI/VS inputs before returning to the cockpit. Download or clear prepared files first.');}
+ };
+ window.addEventListener('beforeunload',e=>{if(recorder||inputBusy||midiBusy||vsBusy||urls.size){e.preventDefault();e.returnValue='';}});
+}
 refresh();midiState();state();vsPoll=setInterval(()=>vs.poll(),250);frame=requestAnimationFrame(animate);
 })(typeof globalThis!=='undefined'?globalThis:this);

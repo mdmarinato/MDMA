@@ -50,7 +50,14 @@ def main():
     try:
         with sync_playwright() as p, tempfile.TemporaryDirectory() as downloads:
             executable = os.environ.get("CHROMIUM")
-            options = {"headless": True}
+            # Exercise a visible-source workflow in CI without Chromium's
+            # background-occlusion throttling; this is not a production
+            # guarantee for hidden tabs or physical timing.
+            options = {"headless": True, "args": [
+                "--disable-background-timer-throttling",
+                "--disable-renderer-backgrounding",
+                "--disable-backgrounding-occluded-windows",
+            ]}
             if executable:
                 options["executable_path"] = executable
             browser = p.chromium.launch(**options)
@@ -64,10 +71,17 @@ def main():
             page.goto(origin + "/performance-cockpit.html")
             assert page.locator("#tool-frame-host iframe").count() == 0
 
-            page.locator('[data-tool="live"]').click()
+            page.locator('[data-tool="live"]').focus()
+            page.keyboard.press("ArrowRight")
+            assert page.evaluate("document.activeElement.dataset.tool") == "mask"
+            assert page.locator("#tool-frame-host iframe").count() == 0
+            page.keyboard.press("ArrowLeft")
+            assert page.evaluate("document.activeElement.dataset.tool") == "live"
+            page.keyboard.press("Enter")
             live = page.frame_locator("#tool-frame-host iframe")
             live.locator("#display").wait_for()
             page.wait_for_function("document.getElementById('capture-source').textContent==='FM-1 LCD'")
+            assert page.evaluate("document.activeElement.id") == "capture-source"
             assert live.locator("#full").is_hidden()
             assert live.locator("#record").is_visible()
             with page.expect_popup() as event:
@@ -145,7 +159,9 @@ def main():
             with popup.expect_event("close"):
                 page.locator("#capture-close").click()
             assert popup.is_closed()
+            assert page.evaluate("document.activeElement.dataset.tool") == "mask"
             page.locator("#tool-close").click()
+            assert page.evaluate("document.activeElement.dataset.tool") == "city"
             page.locator("#capture-clear").click()
             assert page.locator("#capture-workspace").is_hidden()
             assert page.locator("#tool-frame-host iframe").count() == 0
@@ -153,7 +169,7 @@ def main():
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             assert not errors, errors
             browser.close()
-            print("Browser cockpit smoke PASS: one tool/popup, source switch, alpha PNG, opaque matte, guard, cleanup, narrow viewport")
+            print("Browser cockpit smoke PASS: one tool/popup, source switch, alpha PNG, opaque matte, keyboard/focus, guard, cleanup, narrow viewport")
     finally:
         server.shutdown()
 

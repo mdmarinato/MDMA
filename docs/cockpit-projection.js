@@ -8,12 +8,14 @@ function sourceFor(kind,doc){
  const el=id=>doc.getElementById(id);
  if(kind==='live'){
   const canvas=el('display'),record=el('record');if(!canvas||!record)return null;
-  return {kind,canvas,record,matte:MATTE.black,alpha:false,pixelated:true,label:'FM-1 LCD',capture:'Live Visual records the LCD plus MIDI/event files, with optional selected audio. PNG is an opaque screen frame.'};
+  const recordFocus=record.disabled?[el('sources'),el('ports')].find(e=>e&&!e.disabled)||record:record;
+  return {kind,canvas,record,recordFocus,matte:MATTE.black,alpha:false,pixelated:true,label:'FM-1 LCD',capture:'Live Visual records the LCD plus MIDI/event files, with optional selected audio. PNG is an opaque screen frame.'};
  }
  if(kind==='mask'){
   const canvas=el('mask'),record=el('record'),finish=el('finish'),matte=el('matte');
   if(!canvas||!record||!finish||!matte)return null;
-  return {kind,canvas,record:finish.disabled?record:finish,matte:MATTE[matte.value]||MATTE.black,alpha:true,pixelated:false,label:'Psychedelic mask',capture:'Visual mode records opaque WebM using its selected matte and optional audio. PNG keeps the mask canvas alpha.'};
+  const control=finish.disabled?record:finish,recordFocus=control.disabled?[el('midi-permission'),el('start')].find(e=>e&&!e.disabled)||control:control;
+  return {kind,canvas,record:control,recordFocus,matte:MATTE[matte.value]||MATTE.black,alpha:true,pixelated:false,label:'Psychedelic mask',capture:'Visual mode records opaque WebM using its selected matte and optional audio. PNG keeps the mask canvas alpha.'};
  }
  return null;
 }
@@ -56,13 +58,13 @@ class Projection{
   try{
    const doc=popup.document,canvas=doc.createElement('canvas'),button=doc.createElement('button');
    doc.title='MDMA performance projection';doc.body.replaceChildren();doc.body.style.cssText='margin:0;background:#000;display:grid;place-items:center;min-height:100vh;overflow:hidden';
-   canvas.setAttribute('aria-label','Current MDMA visual projection');canvas.style.cssText='display:block;max-width:100vw;max-height:100vh;object-fit:contain';
+   canvas.setAttribute('aria-label','Current MDMA visual projection');canvas.tabIndex=0;canvas.style.cssText='display:block;max-width:100vw;max-height:100vh;object-fit:contain';
    button.textContent='Full screen (F)';button.style.cssText='position:fixed;top:12px;right:12px;z-index:1;padding:10px';
    const fullscreen=()=>{if(doc.fullscreenElement)doc.exitFullscreen?.().catch(()=>{});else canvas.requestFullscreen?.().catch(()=>this.status('Projection fullscreen unavailable.'));};
    button.onclick=fullscreen;
    doc.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat){e.preventDefault();fullscreen();}});
-   doc.addEventListener('fullscreenchange',()=>{button.hidden=!!doc.fullscreenElement;});
-   doc.body.append(canvas,button);
+   doc.addEventListener('fullscreenchange',()=>{button.hidden=!!doc.fullscreenElement;if(doc.fullscreenElement)canvas.focus?.();else button.focus?.();});
+   doc.body.append(canvas,button);button.focus?.();
    this.popup=popup;this.doc=doc;this.canvas=canvas;this.tick();
    this.status('Projection opened. Press F for fullscreen; Escape exits. Recording remains in the active tool.');return true;
   }catch(e){try{popup.close();}catch{}this.reset();this.status('Projection unavailable: '+e.message);return false;}
