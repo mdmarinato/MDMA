@@ -13,6 +13,7 @@ static inline const char *nsr_label(const StationStatus *d)
     case NSE_IO:return "LOCAL I/O FAILURE";
     case NSE_PCM:return "PCM DECODE FAILURE";
     case NSE_FIRST_AUDIO:return "FIRST AUDIO TIMEOUT";
+    case NSE_PREBUFFER:return "PREBUFFER TIMEOUT";
     case NSE_ROUTE:
         switch(d->route_error){
         case SRE_LEASE:return "WI-FI LEASE LOST";

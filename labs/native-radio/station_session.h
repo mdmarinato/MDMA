@@ -12,8 +12,8 @@
 #include "station_url.h"
 #include "station_status.h"
 enum { NSS_IDLE,NSS_ROUTE,NSS_STREAM,NSS_DONE,NSS_FAILED };
-enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE,NSE_TRUST,NSE_FIRST_AUDIO };
-enum { NSS_FRAME_MAX=576, NSS_FIRST_AUDIO_MS=30000 };
+enum { NSE_NONE,NSE_ROUTE,NSE_TLS,NSE_IO,NSE_PCM,NSE_LEASE,NSE_TRUST,NSE_FIRST_AUDIO,NSE_PREBUFFER };
+enum { NSS_FRAME_MAX=576, NSS_FIRST_AUDIO_MS=30000, NSS_PREBUFFER_MS=45000 };
 typedef struct {
     uint8_t *(*tx_buffer)(void *,size_t *capacity);
     int (*tx_frame)(void *,size_t length);
@@ -192,6 +192,12 @@ static inline int nss_poll(NativeStationSession *s,struct wifi_ip *w,uint32_t as
          * normal steady-state mixer backpressure with an initial stall. */
         if(!s->pipeline.resample.primed&&now-s->tcp.started>=NSS_FIRST_AUDIO_MS)
             return nss_fail(s,NSE_FIRST_AUDIO);
+        /* Count successful writes, not instantaneous fill, which the ISR
+         * may reduce before this poll. A finite authenticated tail can be
+         * primed below the ordinary limit and is expressly exempt. */
+        if(s->pipeline.initial_accepted<MDMA_NATIVE_PRIME_FRAMES&&
+           !(transport==TTC_DONE&&audio==RP_DONE)&&now-s->tcp.started>=NSS_PREBUFFER_MS)
+            return nss_fail(s,NSE_PREBUFFER);
         if(transport==TTC_DONE&&audio==RP_DONE){
             if(!s->pcm_finished){
                 if(!s->ops.pcm_finish(s->ops.ctx,s->pcm))return nss_fail(s,NSE_PCM);

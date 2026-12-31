@@ -53,5 +53,5 @@ root=$(CDPATH= cd -- "$here/../.." && pwd)
 cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -Dmain=mdma_mixer_test_main \
     -I "$root/firmware/src" -c "$root/firmware/tests/test-network-native.c" -o mixer.o
 cc -std=c11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 \
-    -DMDMA_TLS_P256_ONLY $recordflags -I "$bear/inc" -I "$tmp" "$here/test_tls_audio.c" mixer.o "$bear/build/libbearssl.a" -lm -o audio
+    -DMDMA_TLS_P256_ONLY $recordflags -I "$bear/inc" -I "$tmp" -I "$root/firmware/src" "$here/test_tls_audio.c" mixer.o "$bear/build/libbearssl.a" -lm -o audio
 python3 "$here/test_tls_audio.py" "$tmp"

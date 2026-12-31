@@ -6,6 +6,7 @@
 #define MDMA_NATIVE_PCM_PIPELINE_H
 #include "stream_decoder.h"
 #include "resample.h"
+#include "mdma_native_pcm_diag.h"
 enum { RP_IDLE, RP_WAIT, RP_BLOCKED, RP_PROGRESS, RP_DONE, RP_ERROR };
 enum { RP_BATCH=256 };
 /* A whole batch must be accepted (1), retried (0), or rejected (-1).
@@ -19,7 +20,7 @@ typedef struct {
     void *ctx;
     uint32_t epoch,pcm_epoch;
     size_t consumed;
-    unsigned count,state,bad,decoded;
+    unsigned count,state,bad,decoded,initial_accepted;
     int16_t batch[RP_BATCH*2];
 } RadioPipeline;
 /* Core accepts an already-owned HTTP ingest generation; TCP and TLS
@@ -38,6 +39,11 @@ static inline int rp_flush(RadioPipeline *p)
     int ok=p->write(p->ctx,p->pcm_epoch,(const uint8_t *)p->batch,p->count*4u);
     if(ok<0)p->bad=1;
     if(ok<=0)return 0;
+    if(p->initial_accepted<MDMA_NATIVE_PRIME_FRAMES){
+        p->initial_accepted+=p->count;
+        if(p->initial_accepted>MDMA_NATIVE_PRIME_FRAMES)
+            p->initial_accepted=MDMA_NATIVE_PRIME_FRAMES;
+    }
     p->count=0;return 1;
 }
 static inline int rp_frame(void *ctx,int16_t l,int16_t r)

@@ -226,6 +226,7 @@ static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
         station_tick();
     }
     assert(arp_dns&&arp_peer&&dns_queries&&tx_tcp&&rx_tcp&&full&&blocked&&total>100000&&fgetc(ref)==EOF&&!ferror(ref));
+    assert(session.pipeline.initial_accepted==MDMA_NATIVE_PRIME_FRAMES);
     assert(real_retire==1&&!hub_native_active()&&!session.pcm_owned&&!test_pcm_fill());
     NativePcmReport pcm_report;assert(test_pcm_report(session.pcm,&pcm_report)&&pcm_report.finished&&!pcm_report.active&&
         pcm_report.accepted==total&&pcm_report.played==total&&!pcm_report.discarded&&!pcm_report.underruns&&pcm_report.primes);
@@ -370,6 +371,43 @@ static void first_audio_deadline(uint32_t days,uint32_t seconds)
     peer_response_allow=0;peer_abort();rpos=wpos;control_len=0;
     puts("real authenticated HTTP trickle: absolute first-audio deadline despite fresh TLS progress; no PCM or retries");
 }
+static void prebuffer_deadline(const uint8_t *bytes,uint32_t days,uint32_t seconds)
+{
+    /* Actual long MP3 fixture; allow enough authenticated data to decode
+     * initial frames, then feed so slowly that the mixer cannot prime. */
+    unsigned hz,channels,frame=rd_header(bytes,&hz,&channels);
+    assert(frame);
+    size_t body=frame+4;
+#ifdef MDMA_TEST_TLS_ICY
+    body+=body/997+((body/997+1)/2)*16;
+#endif
+    const char *end=strstr((const char *)response,"\r\n\r\n");assert(end);
+    peer_response_allow=(unsigned)(end-(const char *)response+4+body);
+    start_session(49168,days,seconds);
+    unsigned before=real_retire,loops=0;
+    while(!session.pipeline.initial_accepted){
+        assert(++loops<5000&&poll_observed()!=NSS_FAILED);
+        station_tick();
+    }
+    assert(session.pipeline.resample.primed&&session.pipeline.initial_accepted<MDMA_NATIVE_PRIME_FRAMES);
+    uint32_t begun=session.tcp.started,next=now+2000;
+    while(session.state!=NSS_FAILED){
+        assert(++loops<6000);
+        if((int32_t)(now-next)>=0){++peer_response_allow;next+=2000;}
+        poll_observed();
+        if(session.state!=NSS_FAILED)station_tick();
+    }
+    StationStatus d;NativePcmReport pcm;
+    assert(now-begun>=NSS_PREBUFFER_MS&&now-begun<NSS_PREBUFFER_MS+10);
+    assert(now-session.tcp.last<TTC_STALL_MS);
+    assert(nss_report(&session,session.epoch,&d)&&d.error==NSE_PREBUFFER&&
+        !strcmp(nsr_label(&d),"PREBUFFER TIMEOUT")&&!nrr_transient(&d));
+    assert(test_pcm_report(session.pcm,&pcm)&&pcm.accepted&&pcm.accepted<MDMA_NATIVE_PRIME_FRAMES&&
+           !pcm.played&&pcm.discarded==pcm.accepted);
+    assert(real_retire==before+1&&!hub_native_active()&&!test_pcm_fill());
+    peer_response_allow=0;peer_abort();rpos=wpos;control_len=0;
+    puts("authenticated sub-prime trickle: exact discarded PCM, bounded absolute prebuffer, no retries");
+}
 static void retry_policy_tests(void)
 {
     StationRetry r={0};StationStatus d={.epoch=1,.phase=NSD_FAILED,.error=NSE_TLS,.transport_error=TLE_TIMEOUT};
@@ -483,7 +521,7 @@ int main(int argc,char **argv)
     peer_abort();rpos=wpos;
     short_session(argv[5],argv[6],days,seconds);redirect_session(days,seconds);
     first_audio_deadline(days,seconds);
-    prepare_response(bytes,n);retry_session(argv[2],days,seconds);
+    prepare_response(bytes,n);prebuffer_deadline(bytes,days,seconds);retry_session(argv[2],days,seconds);
     if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

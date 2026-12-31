@@ -19,7 +19,7 @@ for unit in timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out i
     set -- "$@" "lwip/src/core/$unit.c"
 done
 cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -Dmain=mdma_mixer_test_main -I"$root/firmware/src" -c "$root/firmware/tests/test-network-native.c" -o "$tmp/mixer.o"
-cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 -fsanitize=undefined -fno-sanitize-recover -Ihub -Ilwip/src/include "$here/test_tcp_client.c" "$@" "$tmp/mixer.o" -lm -o "$tmp/test"
+cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 -fsanitize=undefined -fno-sanitize-recover -Ihub -Ilwip/src/include -I "$root/firmware/src" "$here/test_tcp_client.c" "$@" "$tmp/mixer.o" -lm -o "$tmp/test"
 "$tmp/test"
 
 # Synthetic signal for end-to-end qualification, no network or music.

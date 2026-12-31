@@ -13,6 +13,7 @@ static volatile uint32_t write_at, read_at, write_slot;
 static volatile unsigned primed;
 #ifdef MDMA_NATIVE_RADIO_LAB
 #include "mdma_native_pcm_diag.h"
+_Static_assert(2*START_FRAMES==MDMA_NATIVE_PRIME_FRAMES,"native prebuffer contract");
 static volatile unsigned native_eof;
 static uint32_t native_epoch,native_write_base,native_read_base;
 static volatile NativePcmReport native_pcm_report;

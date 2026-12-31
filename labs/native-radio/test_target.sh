@@ -23,7 +23,7 @@ exact=${MDMA_EXACT_FRAME:-0}
 case "$exact" in 0) exactflag=;; 1) test "$limit" = 1441; exactflag=-DMINIMP3_RADIO_EXACT_FRAME=1;; *) exit 2;; esac
 echo "Decoder synthesis chunk: $chunk bands; frame limit: $limit (0=upstream); exact frame: $exact"
 "$1/pi32v2/bin/clang" $synthflag $limitflag $exactflag -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -Werror=implicit-function-declaration \
-    -I "$root/firmware/hub/freestanding" -I "$2/hub" -I "$2/lwip/src/include" -I "$3/src/wifi" \
+    -I "$root/firmware/hub/freestanding" -I "$root/firmware/src" -I "$2/hub" -I "$2/lwip/src/include" -I "$3/src/wifi" \
     "$here/target_probe.c" -c -o "$tmp/target.o"
 "$1/common/bin/objdump" -t "$tmp/target.o" > "$tmp/symbols"
 "$1/common/bin/objdump" -h "$tmp/target.o" > "$tmp/sections"
