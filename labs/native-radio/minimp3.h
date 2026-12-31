@@ -51,7 +51,17 @@ int mp3dec_decode_frame(mp3dec_t *dec, const uint8_t *mp3, int mp3_bytes, mp3d_s
 #define MAX_FRAME_SYNC_MATCHES      10
 #endif /* MAX_FRAME_SYNC_MATCHES */
 
+/* MDMA streaming accepts non-free-format Layer III frames only, up to
+ * 1441 bytes (320 kb/s at 32 kHz with one-byte padding). When explicitly
+ * selected, shrink reservoir scratch and enforce the bound before copy. */
+#ifdef MINIMP3_RADIO_FRAME_LIMIT
+#if MINIMP3_RADIO_FRAME_LIMIT != 1441 || !defined(MINIMP3_ONLY_MP3)
+#error MINIMP3_RADIO_FRAME_LIMIT requires Layer III only and a 1441-byte bound
+#endif
+#define MAX_L3_FRAME_PAYLOAD_BYTES MINIMP3_RADIO_FRAME_LIMIT
+#else
 #define MAX_L3_FRAME_PAYLOAD_BYTES  MAX_FREE_FORMAT_FRAME_SIZE /* MUST be >= 320000/8/32000*1152 = 1440 */
+#endif
 
 #define MAX_BITRESERVOIR_BYTES      511
 #define SHORT_BLOCK_TYPE            2
@@ -229,12 +239,24 @@ typedef struct
     uint8_t preflag, scalefac_scale, count1_table, scfsi;
 } L3_gr_info_t;
 
+/* MDMA lab-only option: process synthesis in even subband chunks.
+ * The ordinary upstream path is unchanged when undefined. Rolling the
+ * 15-row history costs copies but limits the scratch window. */
+#ifdef MINIMP3_RADIO_SYNTH_CHUNK
+#if MINIMP3_RADIO_SYNTH_CHUNK < 2 || MINIMP3_RADIO_SYNTH_CHUNK > 18 || (MINIMP3_RADIO_SYNTH_CHUNK & 1)
+#error MINIMP3_RADIO_SYNTH_CHUNK must be an even number between 2 and 18
+#endif
+#define MINIMP3_SYNTH_ROWS (15 + MINIMP3_RADIO_SYNTH_CHUNK)
+#else
+#define MINIMP3_SYNTH_ROWS (15 + 18)
+#endif
+
 typedef struct
 {
     bs_t bs;
     uint8_t maindata[MAX_BITRESERVOIR_BYTES + MAX_L3_FRAME_PAYLOAD_BYTES];
     L3_gr_info_t gr_info[4];
-    float grbuf[2][576], scf[40], syn[18 + 15][2*32];
+    float grbuf[2][576], scf[40], syn[MINIMP3_SYNTH_ROWS][2*32];
     uint8_t ist_pos[2][39];
 } mp3dec_scratch_t;
 
@@ -1636,10 +1658,28 @@ static void mp3d_synth_granule(float *qmf_state, float *grbuf, int nbands, int n
 
     memcpy(lins, qmf_state, sizeof(float)*15*64);
 
+#ifdef MINIMP3_RADIO_SYNTH_CHUNK
+    /* Each synth pair appends two history rows. Retain exactly the 15
+     * rows required by the next chunk, with the original operation order.
+     * No reinitialization of overlap or arithmetic across chunks. */
+    for (i = 0; i < nbands; )
+    {
+        int j, count = MINIMP3_MIN(MINIMP3_RADIO_SYNTH_CHUNK, nbands - i);
+        for (j = 0; j < count; j += 2)
+            mp3d_synth(grbuf + i + j, pcm + 32*nch*(i + j), nch, lins + j*64);
+        i += count;
+        if (i < nbands)
+            memmove(lins, lins + count*64, sizeof(float)*15*64);
+        else
+            lins += count*64;
+    }
+    nbands = 0; /* final history starts at the adjusted pointer */
+#else
     for (i = 0; i < nbands; i += 2)
     {
         mp3d_synth(grbuf + i, pcm + 32*nch*i, nch, lins + i*64);
     }
+#endif
 #ifndef MINIMP3_NONSTANDARD_BUT_LOGICAL
     if (nch == 1)
     {
@@ -1744,6 +1784,13 @@ int mp3dec_decode_frame(mp3dec_t *dec, const uint8_t *mp3, int mp3_bytes, mp3d_s
     info->hz = hdr_sample_rate_hz(hdr);
     info->layer = 4 - HDR_GET_LAYER(hdr);
     info->bitrate_kbps = hdr_bitrate_kbps(hdr);
+#ifdef MINIMP3_RADIO_FRAME_LIMIT
+    if (frame_size > MINIMP3_RADIO_FRAME_LIMIT || HDR_IS_FREE_FORMAT(hdr) || info->layer != 3)
+    {
+        mp3dec_init(dec);
+        return 0;
+    }
+#endif
 
     if (!pcm)
     {

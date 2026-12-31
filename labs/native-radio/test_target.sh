@@ -13,7 +13,14 @@ test "$(git -C "$2/lwip" rev-parse HEAD)" = 77dcd25a72509eb83f72b033d219b1d40cd8
 test "$(git -C "$3" rev-parse HEAD)" = db71f370aa3b327e298b818855ba952dd3b9948f
 test -z "$(git -C "$3" status --porcelain)"
 cmp "$root/firmware/hub/lwipopts.h" "$2/hub/lwipopts.h"
-"$1/pi32v2/bin/clang" -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -Werror=implicit-function-declaration \
+chunk=${MDMA_SYNTH_CHUNK:-18}
+case "$chunk" in 2|4|6|8|10|12|14|16|18) ;; *) echo 'Invalid synthesis chunk' >&2; exit 2;; esac
+# The 18-band comparison is the untouched upstream branch, not the tiled path.
+if [ "$chunk" = 18 ]; then synthflag=; else synthflag="-DMINIMP3_RADIO_SYNTH_CHUNK=$chunk"; fi
+limit=${MDMA_FRAME_LIMIT:-0}
+case "$limit" in 0) limitflag=;; 1441) limitflag=-DMINIMP3_RADIO_FRAME_LIMIT=1441;; *) exit 2;; esac
+echo "Decoder synthesis chunk: $chunk bands; frame limit: $limit (0=upstream)"
+"$1/pi32v2/bin/clang" $synthflag $limitflag -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -Werror=implicit-function-declaration \
     -I "$root/firmware/hub/freestanding" -I "$2/hub" -I "$2/lwip/src/include" -I "$3/src/wifi" \
     "$here/target_probe.c" -c -o "$tmp/target.o"
 "$1/common/bin/objdump" -t "$tmp/target.o" > "$tmp/symbols"
