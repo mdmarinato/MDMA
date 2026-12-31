@@ -25,6 +25,16 @@ int main(int argc,char **argv)
             assert(got==4);
             unsigned hz,channels,n=rd_header(data,&hz,&channels);
             assert(n>=4&&n<=RD_MAX_FRAME&&fread(data+4,1,n-4,in)==n-4);
+            if(!frames){
+                mp3dec_t bad={0};mp3dec_frame_info_t info={0};
+                bounded_init(&bad);
+                assert(!bounded_decode(&bad,data,(int)n-1,right,&info)&&!info.frame_bytes);
+                data[n]=0;memset(&info,0,sizeof info);
+                assert(!bounded_decode(&bad,data,(int)n+1,right,&info)&&!info.frame_bytes);
+                uint8_t hold=data[2];data[2]&=15u;memset(&info,0,sizeof info);
+                assert(!bounded_decode(&bad,data,(int)n,right,&info)&&!info.frame_bytes);
+                data[2]=hold;
+            }
             mp3dec_frame_info_t ia={0},ib={0};
             /* Uninitialized old granule values must not affect PCM.
              * Compare each decoded frame and the persistent reservoir,

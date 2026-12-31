@@ -25,6 +25,7 @@ openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout leaf
 printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:radio.fixture\n' >leaf.ext
 openssl x509 -req -in leaf.csr -CA root.pem -CAkey root.key -CAcreateserial -out leaf.pem -days 1 -extfile leaf.ext >/dev/null 2>&1
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout other.key -out other.pem -days 2 -subj '/CN=Untrusted CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' >/dev/null 2>&1
+openssl x509 -req -sha384 -in leaf.csr -CA root.pem -CAkey root.key -CAserial root.srl -out sha384.pem -days 1 -extfile leaf.ext >/dev/null 2>&1
 openssl x509 -req -in leaf.csr -CA other.pem -CAkey other.key -CAcreateserial -out untrusted.pem -days 1 -extfile leaf.ext >/dev/null 2>&1
 openssl req -x509 -newkey rsa:2048 -nodes -keyout rsa-root.key -out rsa-root.pem -days 2 -subj '/CN=MDMA lab RSA CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' >/dev/null 2>&1
 openssl req -new -newkey rsa:2048 -nodes -keyout rsa-leaf.key -out rsa-leaf.csr -subj '/CN=radio.fixture' >/dev/null 2>&1

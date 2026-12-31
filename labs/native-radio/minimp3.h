@@ -1694,6 +1694,7 @@ static void mp3d_synth_granule(float *qmf_state, float *grbuf, int nbands, int n
     }
 }
 
+#ifndef MINIMP3_RADIO_EXACT_FRAME
 static int mp3d_match_frame(const uint8_t *hdr, int mp3_bytes, int frame_bytes)
 {
     int i, nmatch;
@@ -1745,6 +1746,7 @@ static int mp3d_find_frame(const uint8_t *mp3, int mp3_bytes, int *free_format_b
     return mp3_bytes;
 }
 
+#endif /* !MINIMP3_RADIO_EXACT_FRAME */
 void mp3dec_init(mp3dec_t *dec)
 {
     dec->header[0] = 0;
@@ -1757,6 +1759,27 @@ int mp3dec_decode_frame(mp3dec_t *dec, const uint8_t *mp3, int mp3_bytes, mp3d_s
     bs_t bs_frame[1];
     mp3dec_scratch_t scratch;
 
+#ifdef MINIMP3_RADIO_EXACT_FRAME
+#ifndef MINIMP3_RADIO_FRAME_LIMIT
+#error Exact-frame mode requires bounded radio frames
+#endif
+    /* The caller has already synchronized and retained the complete
+     * Layer III frame. Do not scan for sync or infer free-format sizes. */
+    if (mp3_bytes < HDR_SIZE || mp3_bytes > MINIMP3_RADIO_FRAME_LIMIT ||
+        !hdr_valid(mp3) || HDR_IS_FREE_FORMAT(mp3) || HDR_GET_LAYER(mp3) != 1)
+    {
+        info->frame_bytes = 0;
+        return 0;
+    }
+    frame_size = hdr_frame_bytes(mp3, 0) + hdr_padding(mp3);
+    if (frame_size != mp3_bytes)
+    {
+        info->frame_bytes = 0;
+        return 0;
+    }
+    if (dec->header[0] != 0xff || !hdr_compare(dec->header, mp3))
+        memset(dec, 0, sizeof(mp3dec_t));
+#else
     if (mp3_bytes > 4 && dec->header[0] == 0xff && hdr_compare(dec->header, mp3))
     {
         frame_size = hdr_frame_bytes(mp3, dec->free_format_bytes) + hdr_padding(mp3);
@@ -1776,6 +1799,7 @@ int mp3dec_decode_frame(mp3dec_t *dec, const uint8_t *mp3, int mp3_bytes, mp3d_s
         }
     }
 
+#endif
     hdr = mp3 + i;
     memcpy(dec->header, hdr, HDR_SIZE);
     info->frame_bytes = i + frame_size;

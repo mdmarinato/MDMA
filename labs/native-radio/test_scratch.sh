@@ -33,7 +33,7 @@ ffmpeg -nostdin -v error -i "$tmp/44100.wav" -ac 2 -c:a libmp3lame -q:a 3 -write
 flags="-std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined,address -fno-sanitize-recover"
 cc $flags -Dmp3dec_init=baseline_init -Dmp3dec_decode_frame=baseline_decode -c scratch_decoder.c -o "$tmp/base.o"
 for chunk in 6 2; do
-    cc $flags -DMINIMP3_RADIO_SYNTH_CHUNK="$chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -Dmp3dec_init=bounded_init -Dmp3dec_decode_frame=bounded_decode -c scratch_decoder.c -o "$tmp/bounded.o"
+    cc $flags -DMINIMP3_RADIO_SYNTH_CHUNK="$chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 -Dmp3dec_init=bounded_init -Dmp3dec_decode_frame=bounded_decode -c scratch_decoder.c -o "$tmp/bounded.o"
     cc $flags test_scratch.c "$tmp/base.o" "$tmp/bounded.o" -o "$tmp/test"
     ASAN_OPTIONS=detect_leaks=0 "$tmp/test" "$tmp"/*.mp3
 done

@@ -14,7 +14,7 @@ static inline int radio_tls_begin(br_ssl_client_context *cc,br_x509_minimal_cont
         int trusted_time,uint32_t days,uint32_t seconds,
         int trusted_entropy,const uint8_t *seed,size_t entropy_bytes)
 {
-    /* Narrow profile is restricted to P-256 ECDSA chains and peers.
+    /* Narrow profile is restricted to P-256 ECDSA/SHA-256 chains and peers.
      * It is an explicit compatibility tradeoff, never a fallback. */
 #ifdef MDMA_TLS_P256_ONLY
     static const uint16_t suites[]={BR_TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256};
@@ -42,16 +42,20 @@ static inline int radio_tls_begin(br_ssl_client_context *cc,br_x509_minimal_cont
     br_ssl_engine_set_rsavrfy(&cc->eng,br_rsa_i15_pkcs1_vrfy);
 #endif
     br_ssl_engine_set_hash(&cc->eng,br_sha256_ID,&br_sha256_vtable);
+#ifndef MDMA_TLS_P256_ONLY
     br_ssl_engine_set_hash(&cc->eng,br_sha384_ID,&br_sha384_vtable);
     br_ssl_engine_set_hash(&cc->eng,br_sha512_ID,&br_sha512_vtable);
+#endif
     br_ssl_engine_set_prf_sha256(&cc->eng,br_tls12_sha256_prf);
     br_ssl_engine_set_aes_ctr(&cc->eng,&br_aes_ct_ctr_vtable);
     br_ssl_engine_set_gcm(&cc->eng,&br_sslrec_in_gcm_vtable,&br_sslrec_out_gcm_vtable);
     br_ssl_engine_set_ghash(&cc->eng,br_ghash_ctmul32);
     br_x509_minimal_init(xc,&br_sha256_vtable,anchors,count);
     br_x509_minimal_set_hash(xc,br_sha256_ID,&br_sha256_vtable);
+#ifndef MDMA_TLS_P256_ONLY
     br_x509_minimal_set_hash(xc,br_sha384_ID,&br_sha384_vtable);
     br_x509_minimal_set_hash(xc,br_sha512_ID,&br_sha512_vtable);
+#endif
 #ifndef MDMA_TLS_P256_ONLY
     br_x509_minimal_set_rsa(xc,br_rsa_i15_pkcs1_vrfy);
 #endif

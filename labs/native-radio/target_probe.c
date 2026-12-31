@@ -6,7 +6,9 @@
 #define MINIMP3_NO_SIMD
 #include "pipeline.h"
 #include "dns.h"
+#ifndef MDMA_WIFI_DRIVER_UNITY
 #include "wifi_ip.c"
+#endif
 #include "link_adapter.h"
 #define TARGET_PROBE_POOL __attribute__((section(".pool"),aligned(4)))
 RadioIngest radio_ingest TARGET_PROBE_POOL;

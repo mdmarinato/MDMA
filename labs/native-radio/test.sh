@@ -34,8 +34,8 @@ cmp "$tmp/test.mp3" "$tmp/extracted.mp3"
 "$tmp/probe" "$tmp/extracted.mp3"
 cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined test_ingest.c -o "$tmp/ingest"
 "$tmp/ingest"
-cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 stream_decode.c -o "$tmp/stream"
-cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 test_stream_decoder.c -o "$tmp/stream-state"
+cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 stream_decode.c -o "$tmp/stream"
+cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 test_stream_decoder.c -o "$tmp/stream-state"
 cc -std=gnu11 -Werror=implicit-function-declaration -I ../../firmware/src ../../firmware/tests/test-network-native.c -lm -o "$tmp/mixer"
 for format in '44100 2' '48000 1' '32000 2' '22050 1' '11025 1'; do
   set -- $format

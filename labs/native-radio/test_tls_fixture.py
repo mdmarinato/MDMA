@@ -113,3 +113,5 @@ run("untrusted", "radio.fixture", 0, 16709, False, False, cert="untrusted.pem")
 run("corrupt-length", "radio.fixture", 0, 4421, True, False, corrupt=True)
 
 run("rsa-chain", "radio.fixture", 0, 4421, True, not narrow, cert="rsa-leaf.pem", key="rsa-leaf.key")
+
+run("ecdsa-sha384", "radio.fixture", 0, 4421, True, not narrow, cert="sha384.pem")

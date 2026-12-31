@@ -1,0 +1,85 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Exact diagnostic ELF link (not a firmware build for installation).
+# Usage: TOOLCHAIN PREPARED_PACKED_DINGHY PINNED_BEARSSL
+# PREPARED_PACKED_DINGHY must be a completed packed-only diagnostic
+# build with the normal pinned build.sh, 1.2.9, no radio/TLS roots.
+set -eu
+test "$#" = 3
+tc=$(CDPATH= cd -- "$1" && pwd)
+prepared=$(CDPATH= cd -- "$2" && pwd)
+bear=$(CDPATH= cd -- "$3" && pwd)
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+root=$(CDPATH= cd -- "$here/../.." && pwd)
+test "$(git -C "$prepared" rev-parse HEAD)" = ea1b6bf5973b11f9b4b806d08155602aaa0b505e
+test "$(git -C "$prepared/router" rev-parse HEAD)" = db71f370aa3b327e298b818855ba952dd3b9948f
+test "$(git -C "$prepared/lwip" rev-parse HEAD)" = 77dcd25a72509eb83f72b033d219b1d40cd8eb95
+test "$(git -C "$bear" rev-parse HEAD)" = 8ef7680081c61b486622f2d983c0d3d21e83caad
+test -z "$(git -C "$bear" status --porcelain)"
+tmp=$(mktemp -d);trap 'rm -rf "$tmp"' EXIT
+# Verify stock packed symbol layout before any rooting; don't reuse a
+# radio-enabled image as baseline. Copy prepared objects and source.
+"$tc/common/bin/objdump" -t "$prepared/build/dinghy.elf" >"$tmp/packed.symbols"
+grep -q 'melody_packed_patterns' "$tmp/packed.symbols"
+! grep -q 'lab_tls_pump\|radio_pipeline' "$tmp/packed.symbols"
+cp -a "$prepared" "$tmp/dinghy"
+cd "$tmp/dinghy"
+mkdir -p budget-probe;cp "$here/"*.h "$here/target_probe.c" "$here/tls_target_probe.c" "$here/link_budget_roots.c" budget-probe/
+# Always start from repo's original driver; harmonize declarations ONLY
+# in this disposable unity (target size_t is a different 32-bit type).
+cp "$root/firmware/src/mdma_network_driver.c" firmware/src/mdma_network_driver.c
+sed -i '/#include <stdint.h>/a #include <stddef.h>' firmware/src/mdma_network_driver.c
+sed -i 's/void \*memcpy(void \*,const void \*,unsigned);/void *memcpy(void *,const void *,size_t);/;s/void \*memset(void \*,int,unsigned);/void *memset(void *,int,size_t);/;s/int memcmp(const void \*,const void \*,unsigned);/int memcmp(const void *,const void *,size_t);/' firmware/src/mdma_network_driver.c
+printf '\n#include "link_budget_roots.c"\n' >>firmware/src/mdma_network_driver.c
+# Compiler-rt archive shipped with pinned toolchain is used for local
+# measurement only; review its exact notices before any distribution.
+"$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -c "$here/link_budget_libc.c" -o budget-probe/libc.o
+mkdir "$tmp/bear-obj"
+export src="$bear" out="$tmp/bear-obj" TC="$tc/pi32v2/bin/clang" mdma="$root"
+(cd "$bear";find src -name '*.c' -print0 | xargs -0 -P4 -I{} sh -c '
+f=$1; dest=$out/$(echo "$f" | tr / _).o
+"$TC" -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -DBR_USE_UNIX_TIME=0 -DBR_USE_URANDOM=0 -DBR_USE_WIN32_TIME=0 -DBR_USE_WIN32_RAND=0 -DBR_RDRAND=0 -DBR_64=0 -Werror=implicit-function-declaration -I "$mdma/firmware/hub/freestanding" -I "$src/inc" -I "$src/src" -c "$f" -o "$dest"
+' sh {})
+for profile in radio narrow broad; do
+  flags=
+  case "$profile" in
+    narrow) flags="-DMDMA_LINK_BUDGET_TLS=1 -DMDMA_TLS_BUFFER_SIZE=RADIO_TLS_SMALL -DMDMA_TLS_P256_ONLY";;
+    broad) flags="-DMDMA_LINK_BUDGET_TLS=1 -DMDMA_TLS_BUFFER_SIZE=RADIO_TLS_SMALL";;
+  esac
+  "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
+      -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_NATIVE_RADIO_LAB=1 \
+      -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $flags \
+      -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
+      -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
+done
+python3 - "$tc" "$tmp/bear-obj" <<'PY'
+import pathlib,re,subprocess,sys
+tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
+roots="probe_step probe_begin probe_start probe_query probe_dns probe_link probe_bind probe_arp probe_dns_send probe_dns_rx probe_tcp_send probe_tcp_rx lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
+tls="tls_start tls_state tls_receive_record tls_receive_record_ack tls_send_record tls_send_record_ack tls_receive_app tls_receive_app_ack tls_send_app tls_send_app_ack tls_flush lab_tls_attach lab_tls_feed lab_tls_service lab_tls_decode lab_tls_eof lab_tls_stop".split()
+def report(name,path):
+    s={}
+    for m in re.finditer(r'^\.(text|ram_text|loop_audio|data|bss|pool)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)(?: load address 0x([0-9a-f]+))?',path.read_text(),re.M):
+        s[m[1]]=(int(m[2],16),int(m[3],16),int(m[4],16) if m[4] else None)
+    app=s["data"][2]+s["data"][1]-s["text"][0]
+    ram=s["bss"][0]+s["bss"][1]-s["data"][0]
+    print(name,"application",app,"margin",581564-app,"data+BSS",ram,"margin",98304-ram,"pool",s["pool"][1],"margin",344064-s["pool"][1])
+    return app
+report("packed-only",b/"mdma.map")
+for profile in ("radio","narrow","broad"):
+    objs=[b/x for x in ("crt0.o","fm1_vec.o","fm1_isr.o","dinghy.o")]
+    objs += [p/f"network-{profile}.o",b/"mdma_bluetooth.o",b/"mdma_bluetooth_tx.o"]
+    objs += [b/(x.stem+".o") for x in sorted(pathlib.Path("router/src/bt/br/sbc_dec").glob("*.c"))]
+    objs += [b/"hub.o"]+[b/(x.split("/")[-1]+".o") for x in "timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr".split()]
+    if profile!="radio":objs+=sorted(bear.glob("*.o"))
+    objs += [p/"libc.o",tc/"pi32v2/lib/libcompiler-rt.a"]
+    names=roots+(tls if profile!="radio" else [])
+    args=[str(tc/"pi32v2/bin/ld"),"--gc-sections","-e","_start","-T","firmware/app.ld"]+[x for r in names for x in ("-u",r)]+[str(o) for o in objs]+["-Map",str(p/f"{profile}.map"),"-o",str(p/f"{profile}.elf")]
+    r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    print(profile,"link status",r.returncode,r.stdout.strip())
+    app=report(profile,p/f"{profile}.map")
+    if r.returncode:
+        assert "region `XIP' overflowed" in r.stdout and app>581564,r.stdout
+    else:
+        assert app<=581564
+PY
