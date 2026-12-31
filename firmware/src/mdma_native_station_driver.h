@@ -112,6 +112,13 @@ int mdma_native_lab_arm(int qualified_rx,const br_x509_trust_anchor *anchors,siz
     if(!mdma_native_wifi_ready())return 0;
     return nsa_arm(&native_arm,&native_provision,&native_session,native_association,qualified_rx,anchors,count,boot,plat_ms());
 }
+int mdma_native_ui_running(void){return mdma_native_running();}
+unsigned mdma_native_ui_phase(void){return native_session.stats.report.phase;}
+unsigned mdma_native_ui_current(void){return native_session.stats.report.preset;}
+unsigned mdma_native_ui_choice_at(unsigned index)
+{
+    const NativePreset *p=nsc_by_index(index);return p?p->choice:HUB_COUNT;
+}
 int mdma_native_ui_ready(void)
 {return mdma_native_wifi_ready()&&nsa_ready(&native_arm,&native_provision,native_association,plat_ms());}
 int mdma_native_ui_select(unsigned choice)

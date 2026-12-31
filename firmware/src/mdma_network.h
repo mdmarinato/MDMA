@@ -16,6 +16,10 @@ static struct {
     const char *notice;
     int state,scan,save,audio;
     uint32_t sweep,ip,revision;
+#ifdef MDMA_NATIVE_UI_LAB
+    unsigned native_phase;
+    uint32_t native_epoch;
+#endif
     bool active;
 } net;
 enum { NET_WEB_ROW=3, NET_UDP_ROW=4 };
@@ -141,7 +145,15 @@ static void network_poll(void)
         refresh=true;
     }
     unsigned revision=hub_revision();
-    if(ip!=net.ip || state!=net.state || net.save!=save || net.audio!=audio || refresh || revision!=net.revision){
+#ifdef MDMA_NATIVE_UI_LAB
+    unsigned native_phase=mdma_native_ui_phase();
+    uint32_t native_epoch=mdma_native_lab_epoch();
+    bool native_changed=native_phase!=net.native_phase||native_epoch!=net.native_epoch;
+    net.native_phase=native_phase;net.native_epoch=native_epoch;
+#else
+#define native_changed 0
+#endif
+    if(ip!=net.ip || state!=net.state || net.save!=save || net.audio!=audio || refresh || revision!=net.revision || native_changed){
         bool link_changed=ip!=net.ip || state!=net.state;
 #ifdef MDMA_TARGET
         if(revision!=net.revision && (page==PAGE_HOME || page==PAGE_FX || page==PAGE_STAGE))panel_show();
@@ -156,6 +168,9 @@ static void network_poll(void)
         if(page==PAGE_ADVANCED && advanced_detail && (advanced_row==ADV_WIFI || advanced_row==ADV_RADIO))panel_show();
     }
 }
+#ifndef MDMA_NATIVE_UI_LAB
+#undef native_changed
+#endif
 #endif
 static void network_clear(void)
 {

@@ -78,6 +78,15 @@ static void reader_private_summary(void)
     }else if(advanced_row==ADV_RADIO){
         static const char *const names[]={"Browser","Nightride","F I P","F I P Electro","Stop audio","F I P Jazz","FIP Groove","Chillsynth","R M F F M","Datawave","Allow one backup for thirty seconds","Search stations"};
         reader_word("Radio");
+#ifdef MDMA_NATIVE_UI_LAB
+        if(native_radio_ui.mode){
+            reader_word("Native radio lab");
+            const char *label=mdma_native_lab_label(mdma_native_ui_choice_at(native_radio_ui.index));
+            if(label)reader_word(label);
+            reader_word(mdma_native_ui_ready()?"Octave plus choose. Envelope stop.":"Qualified lab trust required.");
+            return;
+        }
+#endif
         if(radio_screen==RADIO_KEYBOARD){
             reader_word("Station search. Query text is hidden. Select character. Octave plus insert. Select button search.");
             return;

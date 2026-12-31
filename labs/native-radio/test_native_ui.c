@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "mdma_native_ui.h"
+#include <assert.h>
+#include <limits.h>
+#include <stdio.h>
+int main(void)
+{
+    NativeRadioUi u={0};
+    assert(!nui_toggle(&u,1,0)&&!u.mode);
+    assert(nui_toggle(&u,0,0)&&u.mode);
+    nui_turn(&u,-1);assert(u.index==7);
+    nui_turn(&u,1);assert(u.index==0);
+    nui_turn(&u,INT_MIN);assert(u.index==0);
+    nui_turn(&u,INT_MAX);assert(u.index==7);
+    assert(!nui_toggle(&u,0,1)&&u.mode&&u.index==7);
+    assert(nui_toggle(&u,0,0)&&!u.mode);
+    u.index=255;nui_turn(&u,1);assert(u.index==1);
+    puts("native UI mode and wrapped selection: refuses switch while browser/native owns playback");
+}

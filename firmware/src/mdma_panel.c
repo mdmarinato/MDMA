@@ -68,6 +68,10 @@ static unsigned edit_previous,edit_parameter,edit_layer;
 static uint32_t edit_until;
 static uint32_t held_seq_at;
 static unsigned advanced_row,radio_choice;
+#ifdef MDMA_NATIVE_UI_LAB
+#include "mdma_native_ui.h"
+static NativeRadioUi native_radio_ui;
+#endif
 enum { RADIO_MAIN,RADIO_KEYBOARD,RADIO_RESULTS };
 static unsigned radio_screen,radio_key,radio_len,radio_row;
 static bool advanced_detail,advanced_fx_menu,sample_fx_return;
@@ -794,7 +798,11 @@ static void panel_scan_knobs(void)
                 else if(radio_screen==RADIO_RESULTS){
                     unsigned count=hub_search_count();
                     if(count)radio_row=panel_cycle(radio_row,selection,count);
-                }else if(hub_active())radio_choice=panel_cycle(radio_choice,selection,HUB_COUNT+1);
+                }
+#ifdef MDMA_NATIVE_UI_LAB
+                else if(native_radio_ui.mode)nui_turn(&native_radio_ui,selection);
+#endif
+                else if(hub_active())radio_choice=panel_cycle(radio_choice,selection,HUB_COUNT+1);
             }
             else if(advanced_row==ADV_BT){
                 if(mdma_source_busy()){
@@ -1282,6 +1290,11 @@ static void panel_advanced_buttons(uint32_t b)
         page=b&(1u<<BTN_HOME)?PAGE_HOME:PAGE_GLO;
     }else if(advanced_detail && advanced_row==ADV_RADIO && radio_screen){
         radio_search_buttons(b);
+#ifdef MDMA_NATIVE_UI_LAB
+    }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_LFO)){
+        if(!nui_toggle(&native_radio_ui,hub_active(),mdma_native_ui_running()))
+            panel_feedback("ENV STOP FIRST");
+#endif
     }else if(advanced_detail && advanced_row==ADV_FX && sample_fx_return &&
              (b==(1u<<BTN_OCT_DOWN) || b==(1u<<BTN_FX))){
         sample_fx_return=false;
@@ -1396,6 +1409,15 @@ static void panel_advanced_buttons(uint32_t b)
             else if(sample_bank==SAMPLE_STEPS)sample_toggle(sample_step);
             if(!creative_ready() && creative_state()!=CREATIVE_CAPTURE)sample_bank=SAMPLE_CAPTURE;
         }else if(advanced_row==ADV_RADIO){
+#ifdef MDMA_NATIVE_UI_LAB
+            if(native_radio_ui.mode){
+                if(net.state!=NET_CONNECTED || !net.ip){
+                    wifi_from_radio=radio_back!=RADIO_BACK_WIFI;advanced_row=ADV_WIFI;network_enter();
+                }else if(!mdma_native_ui_ready())panel_feedback("LAB TRUST REQUIRED");
+                else if(!mdma_native_ui_select(mdma_native_ui_choice_at(native_radio_ui.index)))
+                    panel_feedback("NATIVE START FAILED");
+            }else
+#endif
             if(hub_active() && radio_choice==HUB_COUNT){
                 if(!hub_connected())panel_feedback("CONNECT BROWSER FIRST");
                 else{radio_search_close();radio_screen=RADIO_KEYBOARD;}
@@ -1428,6 +1450,10 @@ static void panel_advanced_buttons(uint32_t b)
         monitor_reset(monitor_port,fm1_ms,mdma_ble_overflows());
     }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_ENV)){
 #if MDMA_NETWORK
+#ifdef MDMA_NATIVE_UI_LAB
+        if(native_radio_ui.mode)mdma_native_lab_stop(mdma_native_lab_epoch());
+        else
+#endif
         hub_close();
 #endif
     }else if(advanced_detail && advanced_row==ADV_BT && b==(1u<<BTN_ENV)){

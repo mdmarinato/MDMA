@@ -117,6 +117,25 @@ static void panel_radio(uint16_t ink)
         "BROWSER","NIGHTRIDE","FIP","FIP ELECTRO","STOP AUDIO","FIP JAZZ","FIP GROOVE","CHILLSYNTH","RMF FM","DATAWAVE","ALLOW BACKUP","SEARCH STATIONS"
     };
     panel_header("RADIO",ink);
+#ifdef MDMA_NATIVE_UI_LAB
+    if(native_radio_ui.mode){
+        const char *const phase[]={"STOPPED","ROUTING","AUTHENTICATING","REQUESTING","BUFFERING","PCM QUEUED","DRAINING","ENDED","FAILED"};
+        unsigned state=mdma_native_ui_phase(),choice=mdma_native_ui_choice_at(native_radio_ui.index);
+        const char *label=mdma_native_lab_label(choice);
+        const char *status=state<=NSD_FAILED?phase[state]:"UNAVAILABLE";
+        panel_text(120,55,1,ink,ALIGN_CENTER,"NATIVE RADIO LAB");
+        panel_row(68,42,true,ink);
+        panel_text(120,94,2,C_WHITE,ALIGN_CENTER,label?label:"NO STATION");
+        panel_text(120,128,1,ink,ALIGN_CENTER,status);
+        const char *playing=mdma_native_lab_label(mdma_native_ui_current());
+        if(mdma_native_ui_running()&&playing)panel_text(120,147,1,C_WHITE,ALIGN_CENTER,playing);
+        panel_text(120,167,1,PANEL_OFF,ALIGN_CENTER,net.state!=NET_CONNECTED?"OCT+ OPEN WI-FI":
+                   mdma_native_ui_ready()?"SELECT STATION   OCT+ PLAY":"QUALIFIED LAB TRUST REQUIRED");
+        radio_level_line(194,ink);
+        panel_hint(panel_event?panel_event:"ENV STOP   LFO BROWSER   OCT- BACK",PANEL_OFF);
+        return;
+    }
+#endif
     if(radio_screen){radio_search_draw(ink);return;}
     if(!hub_active()){
         bool ready=net.state==NET_CONNECTED && net.ip;
@@ -126,7 +145,11 @@ static void panel_radio(uint16_t ink)
         panel_text(120,149,1,C_WHITE,ALIGN_CENTER,"USE THE SAME PRIVATE NETWORK");
         panel_text(120,172,1,PANEL_OFF,ALIGN_CENTER,"KEEP THE BROWSER OPEN FOR AUDIO");
         radio_level_line(194,ink);
+#ifdef MDMA_NATIVE_UI_LAB
+        panel_hint(panel_event?panel_event:"LFO NATIVE LAB   OCT- BACK",panel_event?ALERT:PANEL_OFF);
+#else
         panel_hint(panel_event?panel_event:"OCT- BACK",panel_event?ALERT:PANEL_OFF);
+#endif
         return;
     }
     char url[24]="http://";
