@@ -19,6 +19,7 @@ typedef struct {
     int (*tx_frame)(void *,size_t length);
     uint32_t (*pcm_begin)(void *);
     RpWrite pcm_write;
+    int (*pcm_finish)(void *,uint32_t);
     int (*pcm_stop)(void *,uint32_t);
     unsigned (*pcm_fill)(void *);
     void *ctx;
@@ -37,7 +38,7 @@ typedef struct {
     StationStats stats;
     struct wifi_ip *lease;
     uint32_t epoch,association,now,pcm;
-    unsigned state,error,net_owned,pcm_owned,queued;
+    unsigned state,error,net_owned,pcm_owned,queued,pcm_finished;
 } NativeStationSession;
 
 static inline void nss_retire_pcm(void *ctx,uint32_t epoch)
@@ -80,7 +81,7 @@ static inline int nss_begin(NativeStationSession *s,struct wifi_ip *w,uint32_t a
         uint16_t dns_id,uint16_t dns_port,uint16_t tcp_port,uint32_t now)
 {
     if(!s||!w||!association||!qualified_rx||!ops||!ops->tx_buffer||!ops->tx_frame||
-       !ops->pcm_begin||!ops->pcm_write||!ops->pcm_stop||!ops->pcm_fill||
+       !ops->pcm_begin||!ops->pcm_write||!ops->pcm_finish||!ops->pcm_stop||!ops->pcm_fill||
        !host||!path||path[0]!='/'||!trusted_time||!trusted_entropy||
        (s->state!=NSS_IDLE&&s->state!=NSS_DONE&&s->state!=NSS_FAILED)||
        hub_active()||hub_native_active())return 0;
@@ -103,7 +104,7 @@ static inline int nss_begin(NativeStationSession *s,struct wifi_ip *w,uint32_t a
     s->ops=*ops;s->lease=w;s->association=association;s->now=now;
     s->pcm=s->ops.pcm_begin(s->ops.ctx);
     if(!s->pcm){sr_stop(&s->route,s->epoch);s->lease=0;return 0;}
-    s->pcm_owned=1;s->queued=0;s->error=0;s->state=NSS_ROUTE;nst_reset(&s->stats,s->epoch);return 1;
+    s->pcm_owned=1;s->queued=0;s->pcm_finished=0;s->error=0;s->state=NSS_ROUTE;nst_reset(&s->stats,s->epoch);return 1;
 }
 /* Output called by the shared stack, already foreground. Use only driver
  * staging; actual WDMA tail/padding/tx acceptance handled by ops. */
@@ -185,9 +186,15 @@ static inline int nss_poll(NativeStationSession *s,struct wifi_ip *w,uint32_t as
         if(transport==TTC_FAILED)return nss_fail(s,NSE_TLS);
         int audio=rp_service_ingest(&s->pipeline,&s->ingest,transport==TTC_DONE,decode_budget);
         if(audio==RP_ERROR)return nss_fail(s,NSE_PCM);
-        if(transport==TTC_DONE&&audio==RP_DONE&&!s->ops.pcm_fill(s->ops.ctx)){
-            s->stats.report.phase=NSD_DONE;
-            nss_cleanup(s);sr_stop(&s->route,s->epoch);return s->state=NSS_DONE;
+        if(transport==TTC_DONE&&audio==RP_DONE){
+            if(!s->pcm_finished){
+                if(!s->ops.pcm_finish(s->ops.ctx,s->pcm))return nss_fail(s,NSE_PCM);
+                s->pcm_finished=1;
+            }
+            if(!s->ops.pcm_fill(s->ops.ctx)){
+                s->stats.report.phase=NSD_DONE;
+                nss_cleanup(s);sr_stop(&s->route,s->epoch);return s->state=NSS_DONE;
+            }
         }
     }
     return s->state;

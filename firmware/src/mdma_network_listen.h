@@ -11,6 +11,9 @@ static Frame samples[FRAMES] __attribute__((aligned(4),section(".pool")));
  * six HTTP blocks. Only the foreground publishes the slot and counter. */
 static volatile uint32_t write_at, read_at, write_slot;
 static volatile unsigned primed;
+#ifdef MDMA_NATIVE_RADIO_LAB
+static volatile unsigned native_eof;
+#endif
 static uint32_t phase, source_ip, last_packet;
 static volatile unsigned listening;
 volatile unsigned mdma_radio_level=100,mdma_radio_peak;
@@ -104,6 +107,9 @@ static void listen_set(int enabled)
     if(!capture_input)capture_source_lost();
     read_at=write_at;
     phase=primed=source_ip=listening=0;
+#ifdef MDMA_NATIVE_RADIO_LAB
+    native_eof=0;
+#endif
     mdma_radio_peak=0;
     plat_unlock(mask);
     if (enabled) listening=plat_net_udp_open(AUDIO_PORT,receive_audio,0)==0;
@@ -144,9 +150,17 @@ static uint32_t native_radio_begin(void)
 /* 1 = all bytes accepted, 0 = retry after ring drains, -1 = invalid/stale. */
 static int native_radio_write(uint32_t epoch,const uint8_t *data,uint32_t size)
 {
-    if(listening!=3 || !epoch || epoch!=native_epoch || !data || !size || size>8192 || (size&3))return -1;
+    if(listening!=3 || native_eof || !epoch || epoch!=native_epoch || !data || !size || size>8192 || (size&3))return -1;
     if(!audio_write(data,size))return 0;
     last_packet=plat_ms();
+    return 1;
+}
+/* Only authenticated HTTP/TLS completion plus drained decoder may declare
+ * finite EOF. A final burst smaller than prebuffer must still be audible. */
+static inline int native_radio_finish(uint32_t epoch)
+{
+    if(listening!=3||!epoch||epoch!=native_epoch)return 0;
+    uint32_t mask=plat_lock();native_eof=1;plat_unlock(mask);
     return 1;
 }
 static int native_radio_stop(uint32_t epoch)
@@ -225,7 +239,11 @@ void mdma_network_mix(int32_t *lr, uint32_t n, uint32_t gain)
     if(radio && !primed)radio_gain=level;
     int heard_gain=radio_gain;
     const int attenuate=radio && (heard_gain!=4096 || level!=4096);
+#ifdef MDMA_NATIVE_RADIO_LAB
+    if(listening&&!primed&&(fill>=target||(native&&native_eof&&fill)))primed=1;
+#else
     if (listening && !primed && fill>=target) primed=1;
+#endif
     /* The DAC clock and sender drift independently. Slowly steer the read
      * rate around 44.1 kHz, without duplicating or skipping whole packets. */
     int correction=((int)fill-(int)target)/4;

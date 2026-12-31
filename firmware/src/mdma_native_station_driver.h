@@ -74,6 +74,7 @@ static int mdma_native_tx_frame(void *ctx,size_t n)
 static uint32_t mdma_native_pcm_begin(void *ctx){(void)ctx;return native_radio_begin();}
 static int mdma_native_pcm_write(void *ctx,uint32_t epoch,const uint8_t *p,uint32_t n)
 {(void)ctx;return native_radio_write(epoch,p,n);}
+static int mdma_native_pcm_finish(void *ctx,uint32_t epoch){(void)ctx;return native_radio_finish(epoch);}
 static int mdma_native_pcm_stop(void *ctx,uint32_t epoch){(void)ctx;return native_radio_stop(epoch);}
 static unsigned mdma_native_pcm_fill(void *ctx){(void)ctx;return write_at-read_at;}
 
@@ -109,7 +110,7 @@ int mdma_native_lab_entropy(int qualified,RadioWordSource source,void *ctx)
     return nsp_source(&native_provision,&native_session,qualified,source,ctx);
 }
 static const NativeStationOps native_ops={mdma_native_tx_buffer,mdma_native_tx_frame,
-    mdma_native_pcm_begin,mdma_native_pcm_write,mdma_native_pcm_stop,mdma_native_pcm_fill,0};
+    mdma_native_pcm_begin,mdma_native_pcm_write,mdma_native_pcm_finish,mdma_native_pcm_stop,mdma_native_pcm_fill,0};
 static int mdma_native_wifi_ready(void)
 {return wl.on&&!wl.lost&&wl.ip.ip&&native_association&&plat_wifi_state()==WIFI_CONNECTED;}
 int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,

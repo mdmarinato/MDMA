@@ -110,7 +110,8 @@ static int pcm_stop(void *ctx,uint32_t epoch)
     (void)ctx;++real_retire;retired_actual_fill=test_pcm_fill();retired_actual_capture=test_pcm_capture_pending();
     return test_pcm_stop(epoch);
 }
-static NativeStationOps ops={fake_buffer,fake_tx,pcm_start,test_pcm_write,pcm_stop,pcm_fill,0};
+static int pcm_finish(void *ctx,uint32_t epoch){(void)ctx;return test_pcm_finish(epoch);}
+static NativeStationOps ops={fake_buffer,fake_tx,pcm_start,test_pcm_write,pcm_finish,pcm_stop,pcm_fill,0};
 
 static void station_wire(void)
 {
@@ -295,9 +296,35 @@ static void lease_loss(uint32_t days,uint32_t seconds)
     assert(nss_report(&session,session.epoch,&report)&&report.phase==NSD_FAILED&&report.error==NSE_TRUST);
     puts("same-address reassociation retires queued ciphertext/audio/capture; stale receive/stop inert");
 }
+static void short_session(const char *audio,const char *reference,uint32_t days,uint32_t seconds)
+{
+    FILE *f=fopen(audio,"rb");assert(f);uint8_t data[4096];size_t n=fread(data,1,sizeof data,f);assert(n&&n<sizeof data&&feof(f));fclose(f);
+    int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
+    assert(h>0);memcpy(response+h,data,n);response_n=(unsigned)h+(unsigned)n;
+    FILE *ref=fopen(reference,"rb");assert(ref);
+    unsigned before=real_retire,loops=0,total=0;
+    start_session(49160,days,seconds);
+    while(session.state!=NSS_DONE){
+        assert(++loops<5000&&poll_observed()!=NSS_FAILED);
+        unsigned fill=test_pcm_fill();assert(fill<4096);
+        if(fill&&session.pcm_finished){
+            unsigned k=fill>32?32:fill;int32_t out[64]={0};int16_t want[64];
+            assert(fread(want,4,k,ref)==k);
+            test_pcm_mix(out,k);for(unsigned j=0;j<2*k;j++)assert(out[j]==want[j]);total+=k;
+        }else if(fill){
+            /* Before authenticated completion, a sub-prime burst is
+             * deliberately withheld by the real mixer. */
+            int32_t out[2]={0};test_pcm_mix(out,1);assert(!out[0]&&!out[1]&&test_pcm_fill()==fill);
+        }
+        station_tick();
+    }
+    assert(total&&total<4096&&fgetc(ref)==EOF&&!ferror(ref)&&real_retire==before+1&&!test_pcm_fill()&&!hub_native_active());
+    printf("finite sub-prime HTTPS stream: %u exact frames drained after authenticated EOF\n",total);
+    fclose(ref);peer_abort();rpos=wpos;
+}
 int main(int argc,char **argv)
 {
-    assert(argc==5);uint32_t days,seconds;
+    assert(argc==7);uint32_t days,seconds;
     StationStats timing;nst_reset(&timing,13);nst_timing(&timing,UINT32_MAX-1,1);
     nst_timing(&timing,8,12);assert(timing.report.polls==2&&timing.report.max_gap_ms==10&&timing.report.max_poll_ms==4);
     nst_ticks(&timing,1,1,UINT32_MAX-150,99);
@@ -355,6 +382,8 @@ int main(int argc,char **argv)
     assert(nss_report(&session,session.epoch,&report)&&report.phase==NSD_FAILED&&report.error==NSE_TLS&&
         report.transport_error==TLE_TLS&&report.tls_error!=0&&!requests&&!test_pcm_fill()&&!hub_native_active());
     printf("station report retained BearSSL certificate error %d after cleanup\n",report.tls_error);
-    peer_abort();rpos=wpos;if(listener)tcp_close(listener);
+    peer_abort();rpos=wpos;
+    short_session(argv[5],argv[6],days,seconds);
+    if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

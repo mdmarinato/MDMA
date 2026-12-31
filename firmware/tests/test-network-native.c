@@ -168,6 +168,15 @@ static void test_native_radio_owner(void)
     assert(native_radio_write(epoch,block,4)==-1 && !native_radio_stop(epoch));
     assert(native_radio_write(next,block,4)==1);
     assert(native_radio_stop(next));
+    /* A sub-prime finite authenticated tail is audible only after exact
+     * owner completion, and stale/non-final tails cannot bypass priming. */
+    uint32_t tail=native_radio_begin();assert(tail&&tail!=next);
+    assert(native_radio_write(tail,block,400)==1);
+    out[0]=out[1]=0;mdma_network_mix(out,1,4096);assert(!primed&&!out[0]&&read_at+100==write_at);
+    assert(!native_radio_finish(next)&&native_radio_finish(tail)&&native_radio_finish(tail));
+    assert(native_radio_write(tail,block,4)==-1);
+    for(unsigned i=0;i<100;i++){out[0]=out[1]=0;mdma_network_mix(out,1,4096);assert(out[0]==0x1111&&out[1]==0x1111);}
+    assert(read_at==write_at&&native_radio_stop(tail));
     assert(!listening && read_at==write_at && !primed);
 }
 
@@ -211,6 +220,7 @@ unsigned test_pcm_fill(void){return write_at-read_at;}
 int test_pcm_write(void *ctx,uint32_t epoch,const uint8_t *data,uint32_t n)
 {(void)ctx;return native_radio_write(epoch,data,n);}
 int test_pcm_stop(uint32_t epoch){return native_radio_stop(epoch);}
+int test_pcm_finish(uint32_t epoch){return native_radio_finish(epoch);}
 void test_pcm_mix(int32_t *out,unsigned n){mdma_network_mix(out,n,4096);}
 int test_pcm_capture(void){return creative_action(CREATIVE_CAPTURE);}
 int test_pcm_capture_pending(void){return capture_pending;}

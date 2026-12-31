@@ -54,6 +54,7 @@ cp "$here/"*.h "$here/target_probe.c" "$here/tls_target_probe.c" "$here/link_bud
 cp "$root/firmware/src/mdma_network_driver.c" firmware/src/mdma_network_driver.c
 cp "$root/firmware/src/mdma_hub.h" firmware/src/mdma_hub.h
 cp "$root/firmware/src/mdma_native_station_driver.h" firmware/src/mdma_native_station_driver.h
+cp "$root/firmware/src/mdma_network_listen.h" firmware/src/mdma_network_listen.h
 cp "$root/firmware/src/mdma_native_ui.h" firmware/src/mdma_native_ui.h
 ui_object=
 if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then

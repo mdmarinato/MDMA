@@ -91,6 +91,21 @@ cc -std=c11 -O1 -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -
 "$tmp/test-hub" "$tmp/audio.mp3" "$tmp/ref.pcm" $((719528+now/86400)) $((now%86400))
 
 if [ -n "$router" ]; then
+    cd "$tmp"
+    # A valid finite stream smaller than the 4096-frame native prebuffer.
+    ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=997:sample_rate=48000:duration=0.025' -ac 1 -c:a libmp3lame -b:a 64k -write_xing 0 -id3v2_version 0 short.mp3
+    ./probe short.mp3 short.raw
+    python3 - <<'PYSHORT'
+import pathlib,struct
+d=pathlib.Path("short.raw").read_bytes();pcm=struct.unpack("<"+"h"*(len(d)//2),d);out=[]
+for i in range((len(pcm)*44100+47999)//48000):
+    at,frac=divmod(i*48000,44100);a,b=pcm[at],pcm[min(at+1,len(pcm)-1)]
+    num=(b-a)*frac;v=a+(-1 if num<0 else 1)*((abs(num)+22050)//44100)
+    out.extend([v,v])
+assert 0<len(out)//2<4096
+pathlib.Path("short.pcm").write_bytes(struct.pack("<"+"h"*len(out),*out))
+PYSHORT
+    cd "$lwip"
     test "$(git -C "$router" rev-parse HEAD)" = db71f370aa3b327e298b818855ba952dd3b9948f
     test -z "$(git -C "$router" status --porcelain)"
     # Test-only wrapper redirects only fake server-side frames, while
@@ -103,5 +118,5 @@ if [ -n "$router" ]; then
         $tlsflags $recordflags -DMDMA_NETWORK=1 -DMDMA_NATIVE_TCP_LAB=1 -fsanitize=undefined -fno-sanitize-recover \
         -Ihub -Ilwip/src/include -I"$bear/inc" -I"$tmp" -I"$router/src/wifi" -I"$root/firmware/src" \
         "$here/test_station_session.c" "$tmp/hub-session.o" "$@" "$tmp/hub-mixer.o" "$bear/build/libbearssl.a" -lm -o "$tmp/test-station"
-    "$tmp/test-station" "$tmp/audio.mp3" "$tmp/ref.pcm" $((719528+now/86400)) $((now%86400))
+    "$tmp/test-station" "$tmp/audio.mp3" "$tmp/ref.pcm" $((719528+now/86400)) $((now%86400)) "$tmp/short.mp3" "$tmp/short.pcm"
 fi

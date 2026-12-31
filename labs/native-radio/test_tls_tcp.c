@@ -77,6 +77,7 @@ uint32_t test_pcm_begin(void);
 unsigned test_pcm_fill(void);
 int test_pcm_write(void *,uint32_t,const uint8_t *,uint32_t);
 int test_pcm_stop(uint32_t);
+int test_pcm_finish(uint32_t);
 void test_pcm_mix(int32_t *,unsigned);
 int test_pcm_capture(void);
 int test_pcm_capture_pending(void);

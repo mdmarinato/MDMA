@@ -24,6 +24,7 @@ static int lab_tx_frame(void *ctx,size_t n)
 static uint32_t lab_pcm_begin(void *ctx){(void)ctx;return native_radio_begin();}
 static int lab_pcm_write(void *ctx,uint32_t epoch,const uint8_t *p,uint32_t n)
 {(void)ctx;return native_radio_write(epoch,p,n);}
+static int lab_pcm_finish(void *ctx,uint32_t epoch){(void)ctx;return native_radio_finish(epoch);}
 static int lab_pcm_stop(void *ctx,uint32_t epoch){(void)ctx;return native_radio_stop(epoch);}
 static unsigned lab_pcm_fill(void *ctx){(void)ctx;return write_at-read_at;}
 /* External qualified inputs only. There is no existing caller on FM-1
@@ -33,7 +34,7 @@ int lab_station_begin(uint32_t association,int qualified_rx,const char *host,con
         int trusted_entropy,const uint8_t *seed,size_t seed_n,uint16_t id,uint16_t dnsport,uint16_t tcpport)
 {
     if(!wl.on||wl.lost||!wl.ip.ip)return 0;
-    static const NativeStationOps ops={lab_tx_buffer,lab_tx_frame,lab_pcm_begin,lab_pcm_write,lab_pcm_stop,lab_pcm_fill,0};
+    static const NativeStationOps ops={lab_tx_buffer,lab_tx_frame,lab_pcm_begin,lab_pcm_write,lab_pcm_finish,lab_pcm_stop,lab_pcm_fill,0};
     return nss_begin(&lab_session,&wl.ip,association,qualified_rx,&ops,host,path,anchors,count,
         trusted_time,days,seconds,trusted_entropy,seed,seed_n,id,dnsport,tcpport,plat_ms());
 }
