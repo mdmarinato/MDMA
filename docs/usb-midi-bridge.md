@@ -82,7 +82,12 @@ verify a single note, release, a CC, and clock/transport in both directions with
 one clock leader. Check the FM-1 MIDI Monitor and verify tempo by ear/device.
 
 Ctrl+C stops the bridge. A reported port error, closure or disappearing port name
-stops the entire route; no automatic reconnection. Shutdown attempts targeted
+stops both routes without reconnecting. If the selected leader's Start or
+Continue reached the output API without a subsequent accepted Stop, shutdown
+first attempts one Stop (FC) on the follower output. Clock alone never arms
+this cleanup. A failed Stop is reported and does not cancel other releases.
+Confirm Stop locally before rearming, since the USB write cannot prove delivery.
+Shutdown also attempts targeted
 note-offs and pedal releases for each source's tracked active keys and sustain
 channels; it does not broadcast an all-channel panic. Hardware disconnection
 can prevent delivery, some backends may fail to detect disconnection, and

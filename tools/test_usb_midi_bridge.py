@@ -108,6 +108,44 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(self.router.stop(), [])
         self.assertEqual(self.trace, old)
 
+    def test_shutdown_transport_ownership(self):
+        for source, peer in (("a", "b"), ("b", "a")):
+            for lead, tail, expected in (
+                ("fa", "f8", 1), ("fb", "f8", 1), ("fa", "fc", 0),
+                ("f8", "f8", 0), ("fb", "fa", 1),
+            ):
+                sent = []
+                router = Router(source, lambda side, data: sent.append((side, data.hex())))
+                self.assertFalse(router.handle(peer, b"\xfa"))
+                self.assertTrue(router.handle(source, bytes.fromhex(lead)))
+                self.assertTrue(router.handle(source, bytes.fromhex(tail)))
+                self.assertFalse(router.handle(peer, b"\xfc"))
+                before = len(sent)
+                self.assertEqual(router.stop(), [])
+                self.assertEqual(router.stop(), [])
+                self.assertEqual(sent[before:], [(peer, "fc")] * expected)
+
+    def test_failed_transport_writes_do_not_steal_cleanup(self):
+        sent = []
+        def write(side, data):
+            sent.append((side, data.hex()))
+            if data in (b"\xfa", b"\xfc"):
+                raise IOError("transport unavailable")
+        router = Router("a", write)
+        with self.assertRaises(IOError):
+            router.handle("a", b"\xfa")
+        self.assertEqual(router.stop(), [])
+        self.assertEqual(sent, [("b", "fa")])
+        router = Router("a", write)
+        router.handle("a", b"\xfb")
+        router.handle("a", bytes.fromhex("933f40"))
+        router.handle("b", bytes.fromhex("b1407f"))
+        with self.assertRaises(IOError):
+            router.handle("a", b"\xfc")
+        self.assertEqual(router.stop(), ["a->b fc: transport unavailable"])
+        self.assertEqual(sent[-3:], [("b", "fc"), ("b", "833f00"), ("a", "b14000")])
+        self.assertEqual(router.stop(), [])
+
     def test_no_clock(self):
         router = Router("none", lambda side, data: self.fail("clock forwarded"))
         self.assertFalse(router.handle("a", b"\xf8"))
@@ -147,7 +185,7 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1 if mode else 0, result.stderr)
                 sends = [line for line in result.stdout.splitlines() if line.startswith("SEND")]
                 self.assertEqual(sends, ["SEND BO 903c40", "SEND BO fa", "SEND BO f8",
-                                         "SEND AO 913e41", "SEND BO 803c00", "SEND AO 813e00"])
+                                         "SEND AO 913e41", "SEND BO fc", "SEND BO 803c00", "SEND AO 813e00"])
                 self.assertEqual(result.stdout.count("CLOSE "), 4)
                 if mode == "release-fail":
                     self.assertIn("Release failed", result.stderr)

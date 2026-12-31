@@ -42,6 +42,7 @@ class Router:
         self.notes = {side: set() for side in SIDES}
         self.sustain = {side: set() for side in SIDES}
         self.echo = {side: deque(maxlen=ECHO_LIMIT) for side in SIDES}
+        self.transport_running = False
         self.closed = False
 
     def handle(self, source, data):
@@ -64,7 +65,11 @@ class Router:
                     return False
         dest = other(source)
         self.send(dest, data)
-        if data[0] not in CLOCK:
+        # A failed send does not establish a new transport state. In
+        # particular, a failed FC leaves cleanup responsible for Stop.
+        if data[0] in (0xFA, 0xFB, 0xFC):
+            self.transport_running = data[0] != 0xFC
+        elif data[0] not in CLOCK:
             self.echo[dest].append((self.clock(), data))
             status, channel = data[0] >> 4, data[0] & 15
             if status == 9 and data[2]:
@@ -79,9 +84,16 @@ class Router:
         return True
 
     def stop(self):
-        """Release only keys/pedals tracked from each route, independent of failures."""
+        """Stop the announced transport and release each route independently."""
         self.closed = True
         errors = []
+        if self.transport_running:
+            self.transport_running = False
+            dest = other(self.clock_source)
+            try:
+                self.send(dest, b"\xfc")
+            except Exception as exc:
+                errors.append(f"{self.clock_source}->{dest} fc: {exc}")
         for source in SIDES:
             dest = other(source)
             releases = [
@@ -163,7 +175,7 @@ def live(args):
         if failure:
             raise RuntimeError(f"routing stopped: {failure}") from failure
         if errors:
-            raise RuntimeError("one or more note releases failed; use instrument panic")
+            raise RuntimeError("Stop or release unconfirmed. Stop locally and clear held notes before rearming")
 
 
 def dry_run(clock_source):
