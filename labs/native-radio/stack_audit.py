@@ -14,7 +14,6 @@ PATHS = (
      "mp3dec_decode_frame", "mp3d_synth_pair"),
     ("mdma_network_service", "mdma_native_service", "nss_poll",
      "br_ssl_engine_recvrec_ack"),
-    ("mdma_native_lab_begin", "br_ssl_client_reset"),
 )
 
 
@@ -83,7 +82,28 @@ def audit(symbols, disassembly):
         assert ops[mark+j+5].startswith("if (r1 < r2) goto ")
     assert ops[mark+13].startswith("sp = ") and ops[mark+14].startswith("ssp = ") and "<fm1_cstart :" in ops[mark+15]
     print("Exact diagnostic startup: two address-mixed paint loops inside linked ranges, before SP/SSP/C call; guards unchanged, no runtime execution.")
-    for path in PATHS:
+    # Shared start control may cause compiler to outline formerly inlined
+    # provider/session functions. Resolve only the expected direct layers
+    # by concrete calls; fail if missing rather than pretend old path.
+    def body(name):
+        start,size=funcs[name]
+        return [insns[a] for a in range(start,start+size,2) if a in insns]
+    def targets(name):
+        return {int(m[1],16) for op in body(name)
+                if (m:=re.search(r"^call .+<[^>]+ : ([0-9a-f]+) >$",op))}
+    def start_path(root):
+        dest="br_ssl_client_reset"
+        allowed=[n for n in funcs if n==dest or n in ("nsa_start","nsp_begin","nss_begin","radio_tls_begin")]
+        queue=[(root,)]
+        while queue:
+            path=queue.pop(0)
+            if path[-1]==dest:return path
+            for n in allowed:
+                if n not in path and funcs[n][0] in targets(path[-1]):queue.append(path+(n,))
+        raise AssertionError(("No actual start call path to TLS reset",root,allowed))
+    start_roots=["mdma_native_lab_begin"]
+    if "mdma_native_ui_select" in funcs:start_roots.append("mdma_native_ui_select")
+    for path in PATHS+tuple(start_path(r) for r in start_roots):
         total = 0
         frames = []
         for i, name in enumerate(path):

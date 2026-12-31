@@ -9,9 +9,13 @@
 #include "wifi_ip.c"
 #include "station_provision.h"
 #include "station_catalog.h"
+#include "station_arm.h"
 
 static NativeStationSession session;
 static StationProvision provision;
+static StationArm arm;
+static const NativePreset fixture_preset={HUB_NIGHTRIDE,"Synthetic", "https://RADIO.Fixture:443/fixture"};
+static const NativePreset replacement_preset={HUB_FIP,"Replacement", "https://RADIO.Fixture:443/fixture"};
 static uint32_t entropy_state=0x12345678,boot=101;
 static unsigned entropy_reads,entropy_mode;
 static int fixture_word(void *ctx,uint32_t *word)
@@ -182,8 +186,16 @@ static void start_session(uint16_t port,uint32_t days,uint32_t seconds)
     assert(!nss_begin(&session,&lease,association,1,&ops,long_host,long_path,TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
     assert(session.epoch==old&&!session.pcm_owned&&!hub_native_active());
     assert(nsp_clock(&provision,&session,1,boot,days,seconds,now));
+    nsa_revoke(&arm);
     unsigned reads=entropy_reads;
-    assert(nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now));
+    assert(!nsa_ready(&arm,&provision,association,now));
+    assert(!nsa_arm(&arm,&provision,&session,association,0,TAs,TAs_NUM,boot,now));
+    assert(nsa_arm(&arm,&provision,&session,association,1,TAs,TAs_NUM,boot,now));
+    assert(nsa_start(&arm,&provision,&session,&lease,association,&ops,&fixture_preset,now));
+    uint32_t active_epoch=session.epoch;
+    assert(!nsa_arm(&arm,&provision,&session,association,1,TAs,TAs_NUM,boot,now));
+    assert(!nsa_start(&arm,&provision,&session,&lease,association,&ops,0,now));
+    assert(nsa_start(&arm,&provision,&session,&lease,association,&ops,&fixture_preset,now)&&session.epoch==active_epoch);
     assert(entropy_reads==reads+RT_SEED_WORDS&&provision.error==NSP_OK&&session.epoch==provision.session_epoch);
     assert(!nsp_clock(&provision,&session,1,boot,days,seconds,now));
     assert(!nsp_source(&provision,&session,1,fixture_word,0));
@@ -216,15 +228,37 @@ static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
     printf("station max actual encrypted server app record: %u bytes\n",record_max_app);
     printf("station session ARP -> DNS -> ARP -> TCP443 -> TLS -> PCM: %u exact frames, %u full FIFO steps\n",total,full);
     StationStatus report;
-    assert(nss_report(&session,session.epoch,&report)&&report.preset==UINT32_MAX&&report.phase==NSD_DONE&&report.polls==loops&&
+    assert(nss_report(&session,session.epoch,&report)&&report.preset==HUB_NIGHTRIDE&&report.phase==NSD_DONE&&report.polls==loops&&
         report.max_gap_ms==10&&report.max_poll_ms==2&&report.max_poll_ticks==48001u&&report.tick_samples==report.polls&&report.pcm_high>=4096&&report.fifo_high==RI_CAP&&report.blocked);
     assert((phases&(1u<<NSD_ROUTE))&&(phases&(1u<<NSD_HANDSHAKE))&&(phases&(1u<<NSD_PCM))&&(phases&(1u<<NSD_DONE)));
     printf("station report: %u polls, PCM high %u, FIFO high %u, %u blocked samples (synthetic timing only)\n",
         report.polls,report.pcm_high,report.fifo_high,report.blocked);
     fclose(ref);peer_abort();rpos=wpos;
 }
+static void ui_retune(uint32_t days,uint32_t seconds)
+{
+    unsigned before=real_retire;
+    start_session(49156,days,seconds);
+    unsigned loops=0;int armed=0;
+    while(!armed||!session.tcp.wire.held){
+        assert(++loops<10000&&poll_observed()!=NSS_FAILED);
+        if(!armed&&test_pcm_fill()>=8192){
+            int32_t out[512]={0};test_pcm_mix(out,256);assert(test_pcm_capture()&&test_pcm_capture_pending());armed=1;
+        }
+        station_tick();
+    }
+    uint32_t old=session.epoch;unsigned reads=entropy_reads;
+    assert(!nsa_start(&arm,&provision,&session,&lease,association,&ops,0,now)&&session.epoch==old&&test_pcm_capture_pending());
+    assert(nsa_start(&arm,&provision,&session,&lease,association,&ops,&replacement_preset,now));
+    assert(session.epoch!=old&&session.stats.report.preset==HUB_FIP&&entropy_reads==reads+RT_SEED_WORDS);
+    assert(real_retire==before+1&&retired_actual_capture&&!test_pcm_fill()&&!test_pcm_capture_pending()&&!session.tcp.wire.held);
+    assert(!nss_stop(&session,old)&&nss_stop(&session,session.epoch)&&real_retire==before+2);
+    peer_abort();rpos=wpos;control_len=0;
+    puts("armed local preset retune: same choice inert, invalid choice preserves owner, explicit replacement retires real capture and obtains fresh seed");
+}
 static void lease_loss(uint32_t days,uint32_t seconds)
 {
+    unsigned before=real_retire;
     start_session(49156,days,seconds);
     unsigned loops=0;int armed=0;
     while(!armed||!session.tcp.wire.held){
@@ -236,8 +270,9 @@ static void lease_loss(uint32_t days,uint32_t seconds)
     }
     uint32_t old=session.epoch;
     ++association; /* same IP/MAC but association generation changed */
+    assert(!nsa_ready(&arm,&provision,association,now)&&!arm.association);
     assert(nsp_poll(&provision,&session,&lease,association,boot,now,8,16)==NSS_FAILED&&session.error==NSE_LEASE);
-    assert(real_retire==2&&retired_actual_fill>=4096&&retired_actual_capture&&!hub_native_active()&&!session.tcp.wire.held&&!test_pcm_fill()&&!test_pcm_capture_pending());
+    assert(real_retire==before+1&&retired_actual_fill>=4096&&retired_actual_capture&&!hub_native_active()&&!session.tcp.wire.held&&!test_pcm_fill()&&!test_pcm_capture_pending());
     peer_abort();rpos=wpos;control_len=0;
     start_session(49158,days,seconds);
     StationStatus report;assert(!nss_report(&session,old,&report));
@@ -254,7 +289,7 @@ static void lease_loss(uint32_t days,uint32_t seconds)
         station_tick();
     }
     assert(nsp_poll(&provision,&session,&lease,association,boot,now+RT_MAX_AGE_MS,8,16)==NSS_FAILED);
-    assert(provision.error==NSP_CLOCK&&session.error==NSE_TRUST&&real_retire==3&&retired_actual_capture&&
+    assert(provision.error==NSP_CLOCK&&session.error==NSE_TRUST&&real_retire==before+2&&retired_actual_capture&&
         retired_actual_fill>=4096&&!session.tcp.wire.held&&!test_pcm_fill()&&!test_pcm_capture_pending()&&!hub_native_active());
     peer_abort();rpos=wpos;control_len=0;
     assert(nss_report(&session,session.epoch,&report)&&report.phase==NSD_FAILED&&report.error==NSE_TRUST);
@@ -304,7 +339,7 @@ int main(int argc,char **argv)
     unsigned reads=entropy_reads;entropy_mode=0;
     assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&entropy_reads==reads);
     assert(nsp_source(&provision,&session,1,fixture_word,0));
-    session_audio(argv[2],days,seconds);lease_loss(days,seconds);
+    session_audio(argv[2],days,seconds);ui_retune(days,seconds);lease_loss(days,seconds);
     assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_CLOCK);
     puts("explicit UTC/entropy provisioner: missing source, latched fault, invalid address, active reconfiguration, expiry retired owner; no fallback");
     assert(!hub_native_active());

@@ -17,9 +17,11 @@
 #define MINIMP3_RADIO_EXACT_FRAME 1
 #include "station_provision.h"
 #include "station_catalog.h"
+#include "station_arm.h"
 
 static NativeStationSession native_session __attribute__((section(".pool"),aligned(4)));
 static StationProvision native_provision __attribute__((section(".pool"),aligned(4)));
+static StationArm native_arm __attribute__((section(".pool"),aligned(4)));
 static uint32_t native_association, native_poll_at;
 static uint8_t native_rx_wcid;
 static unsigned native_poll_valid;
@@ -30,6 +32,7 @@ static unsigned native_poll_valid;
 static void mdma_native_association_changed(void)
 {
     if(++native_association==0)++native_association;
+    nsa_revoke(&native_arm);
 }
 static void mdma_native_rx_metadata(uint8_t wcid){native_rx_wcid=wcid;}
 static int mdma_native_running(void)
@@ -61,17 +64,25 @@ static unsigned mdma_native_pcm_fill(void *ctx){(void)ctx;return write_at-read_a
  * or verified CCMP integrity/replay behavior. No normal UI path calls it.
  * A protected bit and WCID are necessary checks, not proof of MIC validity. */
 int mdma_native_lab_clock(int qualified,uint32_t boot,uint32_t days,uint32_t seconds)
-{return nsp_clock(&native_provision,&native_session,qualified,boot,days,seconds,plat_ms());}
+{
+    if(!mdma_native_running())nsa_revoke(&native_arm);
+    return nsp_clock(&native_provision,&native_session,qualified,boot,days,seconds,plat_ms());
+}
 int mdma_native_lab_entropy(int qualified,RadioWordSource source,void *ctx)
-{return nsp_source(&native_provision,&native_session,qualified,source,ctx);}
+{
+    if(!mdma_native_running())nsa_revoke(&native_arm);
+    return nsp_source(&native_provision,&native_session,qualified,source,ctx);
+}
+static const NativeStationOps native_ops={mdma_native_tx_buffer,mdma_native_tx_frame,
+    mdma_native_pcm_begin,mdma_native_pcm_write,mdma_native_pcm_stop,mdma_native_pcm_fill,0};
+static int mdma_native_wifi_ready(void)
+{return wl.on&&!wl.lost&&wl.ip.ip&&native_association&&plat_wifi_state()==WIFI_CONNECTED;}
 int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,
         const br_x509_trust_anchor *anchors,size_t count,uint32_t boot)
 {
-    if(!wl.on||wl.lost||!wl.ip.ip||!native_association||plat_wifi_state()!=WIFI_CONNECTED)return 0;
-    static const NativeStationOps ops={mdma_native_tx_buffer,mdma_native_tx_frame,
-        mdma_native_pcm_begin,mdma_native_pcm_write,mdma_native_pcm_stop,mdma_native_pcm_fill,0};
+    if(!mdma_native_wifi_ready())return 0;
     uint32_t ms=plat_ms(),ticks=plat_ticks24();
-    if(!nsp_begin(&native_provision,&native_session,&wl.ip,native_association,qualified_rx,&ops,url,url_n,
+    if(!nsp_begin(&native_provision,&native_session,&wl.ip,native_association,qualified_rx,&native_ops,url,url_n,
         anchors,count,boot,ms))return 0;
     uint32_t ended=plat_ticks24();
     nst_ticks(&native_session.stats,1,plat_ms()-ms,ticks,ended);
@@ -94,6 +105,26 @@ int mdma_native_lab_select(unsigned choice,int qualified_rx,
 }
 int mdma_native_lab_stop(uint32_t epoch)
 {return mdma_native_running()&&nss_stop(&native_session,epoch);}
+/* The normal picker cannot set this arm. Only independently qualified
+ * lab provisioning may grant it for the present Wi-Fi association. */
+int mdma_native_lab_arm(int qualified_rx,const br_x509_trust_anchor *anchors,size_t count,uint32_t boot)
+{
+    if(!mdma_native_wifi_ready())return 0;
+    return nsa_arm(&native_arm,&native_provision,&native_session,native_association,qualified_rx,anchors,count,boot,plat_ms());
+}
+int mdma_native_ui_ready(void)
+{return mdma_native_wifi_ready()&&nsa_ready(&native_arm,&native_provision,native_association,plat_ms());}
+int mdma_native_ui_select(unsigned choice)
+{
+    if(!mdma_native_wifi_ready())return 0;
+    uint32_t ms=plat_ms(),ticks=plat_ticks24(),old=native_session.epoch;
+    if(!nsa_start(&native_arm,&native_provision,&native_session,&wl.ip,native_association,&native_ops,nsc_by_choice(choice),ms))return 0;
+    if(native_session.epoch!=old){
+        uint32_t ended=plat_ticks24();nst_ticks(&native_session.stats,1,plat_ms()-ms,ticks,ended);
+        native_poll_valid=0;
+    }
+    return 1;
+}
 /* Existing mdma_hub_frame hook runs within the receive stack. Only admit
  * data frames from the current keyed station WCID; route layer additionally
  * checks addresses, FromDS and tuple. Unclaimed traffic follows legacy
@@ -125,6 +156,7 @@ static void mdma_native_service(void)
 }
 static void mdma_native_stop_current(void)
 {
+    nsa_revoke(&native_arm);
     if(mdma_native_running())nss_stop(&native_session,native_session.epoch);
 }
 unsigned mdma_native_lab_status(void){return native_session.state;}
