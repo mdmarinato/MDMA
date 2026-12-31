@@ -83,6 +83,8 @@ static void reader_private_summary(void)
             reader_word("Native radio lab");
             const char *label=mdma_native_lab_label(mdma_native_ui_choice_at(native_radio_ui.index));
             if(label)reader_word(label);
+            const char *reason=mdma_native_ui_reason();
+            if(reason)reader_word(reason);
             reader_word(mdma_native_ui_retry_pending()?"Retry waiting":mdma_native_ui_retry_on()?"Auto retry on":"Auto retry off");
             reader_word(mdma_native_ui_ready()?"Octave plus choose. Envelope stop.":"Qualified lab trust required.");
             return;

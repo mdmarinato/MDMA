@@ -25,6 +25,7 @@
 #include "station_catalog.h"
 #include "station_arm.h"
 #include "station_retry.h"
+#include "station_reason.h"
 #if defined(MDMA_NATIVE_RX_BENCH) && defined(MDMA_NATIVE_RNG_BENCH)
 #error Separate RX and RNG bench diagnostics
 #endif
@@ -174,6 +175,7 @@ int mdma_native_lab_arm(int qualified_rx,const br_x509_trust_anchor *anchors,siz
 }
 int mdma_native_ui_running(void){return mdma_native_running();}
 unsigned mdma_native_ui_phase(void){return native_session.stats.report.phase;}
+const char *mdma_native_ui_reason(void){return nsr_label(&native_session.stats.report);}
 unsigned mdma_native_ui_current(void){return native_session.stats.report.preset;}
 unsigned mdma_native_ui_choice_at(unsigned index)
 {

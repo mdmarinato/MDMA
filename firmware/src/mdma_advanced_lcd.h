@@ -129,6 +129,10 @@ static void panel_radio(uint16_t ink)
         panel_text(120,128,1,ink,ALIGN_CENTER,status);
         const char *playing=mdma_native_lab_label(mdma_native_ui_current());
         if(mdma_native_ui_running()&&playing)panel_text(120,144,1,C_WHITE,ALIGN_CENTER,playing);
+        else if(state==NSD_FAILED){
+            const char *reason=mdma_native_ui_reason();
+            if(reason)panel_text(120,144,1,C_WHITE,ALIGN_CENTER,reason);
+        }
         panel_text(120,161,1,ink,ALIGN_CENTER,mdma_native_ui_retry_on()?"SEL RETRY ON":"SEL RETRY OFF");
         panel_text(120,177,1,PANEL_OFF,ALIGN_CENTER,net.state!=NET_CONNECTED?"OCT+ OPEN WI-FI":
                    mdma_native_ui_ready()?"SELECT STATION   OCT+ PLAY":"QUALIFIED LAB TRUST REQUIRED");

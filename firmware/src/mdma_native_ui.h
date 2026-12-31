@@ -21,7 +21,7 @@ int mdma_native_ui_ready(void),mdma_native_ui_running(void),mdma_native_ui_selec
 int mdma_native_ui_retry_on(void),mdma_native_ui_retry_pending(void),mdma_native_ui_stop(void);
 void mdma_native_ui_retry_toggle(void);
 unsigned mdma_native_ui_phase(void),mdma_native_ui_choice_at(unsigned index),mdma_native_ui_current(void);
-const char *mdma_native_lab_label(unsigned choice);
+const char *mdma_native_lab_label(unsigned choice),*mdma_native_ui_reason(void);
 uint32_t mdma_native_lab_epoch(void);
 int mdma_native_lab_stop(uint32_t epoch);
 #endif

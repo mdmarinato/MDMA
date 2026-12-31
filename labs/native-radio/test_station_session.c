@@ -11,6 +11,7 @@
 #include "station_catalog.h"
 #include "station_arm.h"
 #include "station_retry.h"
+#include "station_reason.h"
 
 static NativeStationSession session;
 static StationProvision provision;
@@ -336,6 +337,7 @@ static void redirect_session(uint32_t days,uint32_t seconds)
     }
     StationStatus report;NativePcmReport pcm;
     assert(nss_report(&session,epoch,&report)&&report.error==NSE_TLS&&report.transport_error==TLE_REDIRECT&&report.tls_error==0);
+    assert(!strcmp(nsr_label(&report),"REDIRECT BLOCKED"));
     assert(test_pcm_report(session.pcm,&pcm)&&!pcm.accepted&&!pcm.played&&!pcm.discarded);
     assert(real_retire==before+1&&session.epoch==epoch&&!hub_native_active()&&!test_pcm_fill()&&requests==1);
     peer_abort();rpos=wpos;control_len=0;
@@ -344,6 +346,8 @@ static void redirect_session(uint32_t days,uint32_t seconds)
 static void retry_policy_tests(void)
 {
     StationRetry r={0};StationStatus d={.epoch=1,.phase=NSD_FAILED,.error=NSE_TLS,.transport_error=TLE_TIMEOUT};
+    assert(!nsr_label(0)&&!nsr_label(&(StationStatus){.phase=NSD_PCM}));
+    assert(!strcmp(nsr_label(&d),"NETWORK TIMEOUT"));
     nrr_begin(&r,HUB_NIGHTRIDE,17,1);assert(!nrr_fail(&r,&d,17,0));
     nrr_enable(&r,1);
     uint32_t now=UINT32_MAX-10;
@@ -357,8 +361,8 @@ static void retry_policy_tests(void)
     nrr_begin(&r,HUB_FIP,17,d.epoch);d.transport_error=TLE_REDIRECT;assert(!nrr_fail(&r,&d,17,now));
     d.transport_error=TLE_TLS;d.tls_error=BR_ERR_X509_BAD_SERVER_NAME;assert(!nrr_fail(&r,&d,17,now));
     d.transport_error=TLE_IO;d.tls_error=0;assert(!nrr_fail(&r,&d,17,now));
-    d.error=NSE_TRUST;assert(!nrr_fail(&r,&d,17,now));
-    d.error=NSE_ROUTE;d.route_error=SRE_DNS_TIMEOUT;assert(nrr_fail(&r,&d,17,now));
+    d.error=NSE_TRUST;assert(!strcmp(nsr_label(&d),"TRUST NOT READY"));assert(!nrr_fail(&r,&d,17,now));
+    d.error=NSE_ROUTE;d.route_error=SRE_DNS_TIMEOUT;assert(!strcmp(nsr_label(&d),"DNS TIMEOUT"));assert(nrr_fail(&r,&d,17,now));
     assert(!nrr_due(&r,18,now+1000,1)&&!r.pending);
     nrr_begin(&r,HUB_FIP,17,d.epoch);assert(nrr_fail(&r,&d,17,now));assert(!nrr_due(&r,17,now+30000,1)&&!r.pending);
     nrr_begin(&r,HUB_FIP,17,d.epoch);assert(nrr_fail(&r,&d,17,now));nrr_enable(&r,0);assert(!r.pending);
@@ -375,6 +379,7 @@ static void retry_session(const char *refpath,uint32_t days,uint32_t seconds)
     peer_abort();station_wire();
     for(loops=0;session.state!=NSS_FAILED;){assert(++loops<5000);poll_observed();station_tick();}
     StationStatus d;assert(nss_report(&session,session.epoch,&d)&&d.transport_error==TLE_TCP_RESET&&!test_pcm_fill()&&!test_pcm_capture_pending());
+    assert(!strcmp(nsr_label(&d),"CONNECTION RESET"));
     uint32_t old=session.epoch;unsigned reads=entropy_reads;
     assert(nrr_fail(&retry,&d,association,now)&&!nrr_due(&retry,association,now+999,1));
     now+=1000;assert(nrr_due(&retry,association,now,nsa_ready(&arm,&provision,association,now)));
@@ -446,6 +451,7 @@ int main(int argc,char **argv)
     StationStatus report;
     assert(nss_report(&session,session.epoch,&report)&&report.phase==NSD_FAILED&&report.error==NSE_TLS&&
         report.transport_error==TLE_TLS&&report.tls_error!=0&&!requests&&!test_pcm_fill()&&!hub_native_active());
+    assert(report.tls_error==BR_ERR_X509_BAD_SERVER_NAME&&!strcmp(nsr_label(&report),"CERT NAME MISMATCH"));
     printf("station report retained BearSSL certificate error %d after cleanup\n",report.tls_error);
     peer_abort();rpos=wpos;
     short_session(argv[5],argv[6],days,seconds);redirect_session(days,seconds);
