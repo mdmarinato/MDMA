@@ -26,6 +26,10 @@ echo "Decoder synthesis chunk: $chunk bands; frame limit: $limit (0=upstream)"
 "$1/common/bin/objdump" -t "$tmp/target.o" > "$tmp/symbols"
 "$1/common/bin/objdump" -h "$tmp/target.o" > "$tmp/sections"
 "$1/common/bin/objdump" -d "$tmp/target.o" > "$tmp/disassembly"
+"$1/pi32v2/bin/ld" -r --gc-sections -e probe_step -u probe_begin -u probe_start -u probe_query -u probe_dns \
+    -u probe_link -u probe_bind -u probe_arp -u probe_dns_send -u probe_dns_rx -u probe_tcp_send -u probe_tcp_rx \
+    "$tmp/target.o" -o "$tmp/reached.o"
+"$1/common/bin/objdump" -h "$tmp/reached.o" > "$tmp/reached_sections"
 python3 - "$tmp" "$root/downloads/v1.2.9/memory.json" <<'PY'
 import json,pathlib,re,sys
 d=pathlib.Path(sys.argv[1])
@@ -49,6 +53,8 @@ assert actual==used,(actual,used)
 print(f"Release stack reservations: ustack {baseline['stack_reserved']['ustack']} B, sstack {baseline['stack_reserved']['sstack']} B. Neither is runtime peak.")
 code=sum(int(s,16) for s in re.findall(r'^\s*\d+\s+\.(?:text|rodata)(?:\.[^ ]+)?\s+([\da-f]+)\s',sections,re.M))
 print(f'Unlinked object text/rodata incl. pinned driver: {code} B, not incremental flash or linked size')
+reached=sum(int(x,16) for x in re.findall(r'^\s*\d+\s+\.(?:text|rodata)(?:\.[^ ]+)?\s+([\da-f]+)\s',d.joinpath('reached_sections').read_text(),re.M))
+print(f'Relocatable reached text/rodata across radio entrypoints: {reached} B; existing driver overlap and unresolved symbols remain')
 undefined=[line.split()[-1] for line in symbols if '*UND*' in line and len(line.split())>3]
 print('Undefined symbols (link gates):',', '.join(undefined))
 dis=d.joinpath('disassembly').read_text()
