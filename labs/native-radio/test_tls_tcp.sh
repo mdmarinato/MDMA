@@ -21,6 +21,11 @@ cd "$tmp"
 synth_chunk=${MDMA_NATIVE_SYNTH_CHUNK:-6}
 case "$synth_chunk" in 2|6) ;; *) exit 2;; esac
 recordflags=-DMDMA_NATIVE_NO_REDIRECT_LOCATION=1
+fixture_host=radio.fixture
+if [ "${MDMA_NATIVE_ISOLATED_BENCH:-0}" = 1 ]; then
+    recordflags="$recordflags -DMDMA_NATIVE_ISOLATED_BENCH=1"
+    fixture_host=radio.fixture.test
+fi
 aaflag=
 if [ "${MDMA_NATIVE_AA_LAB:-0}" = 1 ]; then
     recordflags="$recordflags -DMDMA_NATIVE_AA_LAB=1"
@@ -34,8 +39,8 @@ case "${MDMA_TLS_FIXTURE:-p256}" in
     *) echo 'Unsupported fixture profile' >&2; exit 2;;
 esac
 openssl req -x509 $keyflags -nodes -keyout root.key -out root.pem -days 2 -subj '/CN=MDMA lab CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' >/dev/null 2>&1
-openssl req -new $keyflags -nodes -keyout leaf.key -out leaf.csr -subj '/CN=radio.fixture' >/dev/null 2>&1
-printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:radio.fixture\n' >leaf.ext
+openssl req -new $keyflags -nodes -keyout leaf.key -out leaf.csr -subj "/CN=$fixture_host" >/dev/null 2>&1
+printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:%s\n' "$fixture_host" >leaf.ext
 openssl x509 -req -in leaf.csr -CA root.pem -CAkey root.key -CAcreateserial -out leaf.pem -days 1 -extfile leaf.ext >/dev/null 2>&1
 "$bear/build/brssl" ta -q root.pem >anchors.h
 "$bear/build/brssl" chain -q leaf.pem >chain.h

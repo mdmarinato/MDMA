@@ -12,6 +12,13 @@ static void packet(uint8_t *p,uint32_t src,uint32_t dst,uint16_t sp,uint16_t dp)
 }
 int main(void)
 {
+    RadioRoute isolated={0xc0a83201u,0xffffff00u,0xc0a832feu};
+    assert(radio_isolated_peer(&isolated,0xc0a83202u));
+    assert(!radio_isolated_peer(&isolated,0xc0a83302u)&&!radio_isolated_peer(&isolated,0xcb007109u));
+    assert(!radio_isolated_peer(&isolated,0xc0a83200u)&&!radio_isolated_peer(&isolated,0xc0a832ffu));
+    assert(!radio_isolated_peer(&isolated,isolated.local)&&!radio_isolated_peer(0,0xc0a83202u));
+    assert(radio_private(0x0a000001u)&&radio_private(0xac1f0001u)&&!radio_private(0xac200001u));
+
     RadioRoute r={0xc0a80102,0xffffff00,0xc0a80101};
     RadioFlow f={0xcb007109,49153,443};
     assert(radio_next_hop(&r,0xc0a80105)==0xc0a80105);

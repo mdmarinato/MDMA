@@ -7,7 +7,7 @@
 #define MDMA_RADIO_STATION_ROUTE_H
 #include "link_adapter.h"
 enum { SR_IDLE,SR_DNS_ARP,SR_DNS_WAIT,SR_REMOTE_ARP,SR_READY,SR_RENEW,SR_FAILED };
-enum { SRE_NONE,SRE_LEASE,SRE_ARP,SRE_DNS_TIMEOUT,SRE_ROUTE,SRE_BUFFER };
+enum { SRE_NONE,SRE_LEASE,SRE_ARP,SRE_DNS_TIMEOUT,SRE_ROUTE,SRE_BUFFER,SRE_ISOLATED };
 enum { SR_DNS_RETRY_MS=1000,SR_DNS_RETRIES=3 };
 typedef struct {
     RadioLink link;
@@ -41,6 +41,10 @@ static inline int sr_begin(RadioStation *s,const struct wifi_ip *w,uint32_t epoc
        dns_port<49153||tcp_port<49153||dns_port==tcp_port||
        (s->state!=SR_IDLE&&s->state!=SR_FAILED))return 0;
     memset(s,0,sizeof *s);
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+    RadioRoute isolated={w->ip,w->netmask,w->gw};
+    if(!radio_isolated_peer(&isolated,w->dns))return 0;
+#endif
     if(!rl_bind(&s->link,w,w->dns,epoch))return 0;
     uint8_t query[DNS_MAX];
     if(!dns_query(&s->dns,&s->link.route,w->dns,dns_port,dns_id,epoch,host,query,sizeof query)){
@@ -91,6 +95,9 @@ static inline int sr_receive_control(RadioStation *s,const struct wifi_ip *w,uin
     if(s->state==SR_DNS_WAIT){
         uint32_t remote=0;
         if(!rl_dns_receive(&s->link,w,&s->dns,epoch,now,frame,n,&remote))return 0;
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+        if(!radio_isolated_peer(&s->link.route,remote)){sr_fail(s,SRE_ISOLATED);return 0;}
+#endif
         if(!rl_bind(&s->link,w,remote,epoch)){sr_fail(s,SRE_ROUTE);return 0;}
         s->flow.remote=remote;s->state=SR_REMOTE_ARP;return 1;
     }

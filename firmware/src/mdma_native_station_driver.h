@@ -23,6 +23,7 @@
 #define MINIMP3_RADIO_EXACT_FRAME 1
 #include "station_provision.h"
 #include "station_catalog.h"
+_Static_assert(NSC_COUNT==NUI_COUNT,"native station catalog and picker must agree");
 #include "station_arm.h"
 #include "station_retry.h"
 #include "station_reason.h"
@@ -130,6 +131,9 @@ int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,
 #endif
 #ifdef MDMA_NATIVE_RNG_BENCH
     if(native_rng_screen.report.state==RBS_RUNNING)return 0;
+#endif
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+    if(!nsc_fixture_url(url,url_n))return 0;
 #endif
     if(!mdma_native_wifi_ready())return 0;
     nrr_cancel(&native_retry);

@@ -57,6 +57,11 @@ cp "$root/firmware/src/mdma_native_station_driver.h" firmware/src/mdma_native_st
 cp "$root/firmware/src/mdma_network_listen.h" firmware/src/mdma_network_listen.h
 cp "$root/firmware/src/mdma_native_pcm_diag.h" firmware/src/mdma_native_pcm_diag.h
 cp "$root/firmware/src/mdma_native_ui.h" firmware/src/mdma_native_ui.h
+benchflags=
+if [ "${MDMA_NATIVE_ISOLATED_BENCH:-0}" = 1 ]; then
+    benchflags=-DMDMA_NATIVE_ISOLATED_BENCH=1
+    echo "Isolated native bench catalog: one reserved fixture only"
+fi
 ui_object=
 if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     grep -q 'boot_ink_packed$' "$tmp/packed.symbols"
@@ -68,7 +73,7 @@ if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function \
         -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
         -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1 -DMDMA_PACKED_SPLASH_LAB=1 $mixflags \
-        -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_UI_LAB=1 -Werror=implicit-function-declaration \
+        -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_UI_LAB=1 $benchflags -Werror=implicit-function-declaration \
         -c firmware/src/dinghy.c -o budget-probe/dinghy-native-ui.o
     ui_object=budget-probe/dinghy-native-ui.o
 fi
@@ -118,7 +123,7 @@ for profile in radio narrow broad; do
     narrow) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1 -DMDMA_TLS_P256_ONLY";;
     broad) flags="-DMDMA_NATIVE_STATION_LAB=1 -DMDMA_NATIVE_STACK_LAB=1 -DMDMA_NATIVE_TCP_LAB=1";;
   esac
-  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags $aaflags"; fi
+  if [ "$profile" != radio ]; then flags="$flags $recordflags $rngflags $rxflags $aaflags $benchflags"; fi
   "$TC" -target pi32v2 -Irouter/src/bsp/chip -Irouter/src/include -Irouter/src/device -Irouter/src/wifi -Ihub -Ihub/freestanding -Ilwip/src/include -Ibudget-probe -I"$bear/inc" -fdata-sections \
       -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_NATIVE_RADIO_LAB=1 \
       -DMINIMP3_RADIO_SYNTH_CHUNK="$synth_chunk" -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 $flags \

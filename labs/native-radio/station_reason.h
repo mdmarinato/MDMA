@@ -21,6 +21,7 @@ static inline const char *nsr_label(const StationStatus *d)
         case SRE_ARP:return "ARP TIMEOUT";
         case SRE_DNS_TIMEOUT:return "DNS TIMEOUT";
         case SRE_BUFFER:return "ROUTE BUFFER ERROR";
+        case SRE_ISOLATED:return "ISOLATED LAN ONLY";
         default:return "NETWORK ROUTE ERROR";
         }
     case NSE_TLS:

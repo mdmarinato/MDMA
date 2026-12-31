@@ -25,7 +25,7 @@ Python/Pillow and pinned SDK/toolchain cache), use a new directory:
 
 ```sh
 python3 labs/native-radio/prepare_native_baseline.py /tmp/mdma-native-input --pack-mix --pack-font
-MDMA_NATIVE_UI_LAB=1 MDMA_NATIVE_FULL_RECORD_LAB=1 \
+MDMA_NATIVE_ISOLATED_BENCH=1 MDMA_NATIVE_UI_LAB=1 MDMA_NATIVE_FULL_RECORD_LAB=1 \
   labs/native-radio/test_link_budget.sh /tmp/mdma-native-input/toolchain \
   /tmp/mdma-native-input/dinghy /path/to/pinned/BearSSL
 ```
@@ -37,7 +37,17 @@ existing output or dirty source by default; explicitly marked
 `--allow-dirty` is only for local experimental work. When using
 `JIELI_TOOLCHAIN` supplied independently, use its path in the second
 command. The second command verifies the packed font symbols when selected and creates temporary, rooted link-only ELF
-variants; it does not package or install the native radio. The two optional
+variants; it does not package or install the native radio. The explicit
+`MDMA_NATIVE_ISOLATED_BENCH=1` profile replaces the eight native preset
+choices with the one reserved fixture `https://radio.fixture.test/fixture.mp3`,
+rejects edited/other URLs in the direct native lab entrypoint, and requires
+both DNS and resolved server to be RFC1918 hosts on the exact leased
+subnet. It does not alter the separate browser path or qualify DNS, CA,
+UTC, entropy, or Wi-Fi RX. Keep the bench AP isolated from the WAN,
+even with this guard. Run the identical synthetic pinned host fixture
+with the same flag; it checks external DNS and public/off-subnet DNS
+answers are refused before native TCP or audio.
+ The two optional
 switches add exact compressor and small-font packs to the original three.
 The font pack checks the exact pinned renderer/font hashes before editing
 only the fresh prepared input; Terminus remains under SIL OFL 1.1 with
@@ -63,6 +73,23 @@ Full encrypted synthetic 48 kHz stereo fixture:
 - UTC: qualify platform counter and boot/association identity; independently review actual UTC before using explicit calendar entry. Check leap/date rejection, expiry after 24h, clock rollback and reassociation re-anchor. No clock derived from HTTP/network/build date.
 - Entropy: isolated screen uses 64–4096 samples of the existing mixed hardware word output, reports only coarse aggregates and **cannot qualify** the source. Establish the underlying noise source, conditioned/raw boundary, startup and continuous health controls independently. For SP 800-90B-style assessment use proper raw sequential/restart datasets, not only aggregate counts or deterministic software output. Review [NIST assessment tool](https://github.com/usnistgov/SP800-90B_EntropyAssessment) and [validation protocol](https://github.com/usnistgov/ESV-Server/blob/main/Entropy%20Source%20Validation%20Protocol.md). Never share secret seeds or use screening samples for later TLS.
 - RX: isolated probe counts only descriptor boundaries and unknown trailer aggregates, not proof of CCMP or replay protection. Review precise chipset documentation and independent controlled positive/negative integrity and replay evidence on the authorized AP before granting RX qualification. Protected bit/WCID and generic CRC/PHY filtering are insufficient. If integrity cannot be established, stop; secure TLS alone is not a substitute for this project gate.
+- Public preset provenance (documentation only, reviewed 2026-12-31):
+  [Radio France's Open API example](https://developers.radiofrance.fr/doc/en/tutorial-by-example/list-locals-and-webradios)
+  documents FIP, FIP Jazz, FIP Groove and FIP Electro host/path matching
+  the existing catalog, but with an API query suffix; this is not an
+  end-to-end compatibility check of our URLs. Its
+  [FAQ](https://developers.radiofrance.fr/doc/faq) restricts storing
+  Open API media/data and use of that API for live aggregation. This
+  project has not requested or used that API; confirm applicable
+  provider permissions independently before any public distribution or
+  external content use. Playback availability is not sampling clearance.
+  [Nightride's official page](https://nightride.fm/) confirms the
+  three brand names, not our precise direct mounts; the
+  [RMF official listening page](https://www.rmf.fm/radio/?posluchaj=1Aplikacja)
+  confirms online listening, not the catalog's precise direct mount.
+  No station audio, live API response, public playlist or media downloaded.
+  The existing catalog is unchanged, public origin TLS/media compatibility
+  and rights gates remain unresolved.
 - CA: synthetic local fixture root is explicit for this peer. Real preset origins have not been verified; previously environment intermediary terminated TLS. Never use that intermediary's presented certs as origin trust. Independently approve real root fingerprints and certificate profile; do not downgrade or disable name/time/CA verification.
 
 ## 3. Measured device acceptance, when authorized

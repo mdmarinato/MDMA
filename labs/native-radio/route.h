@@ -30,6 +30,14 @@ static inline uint32_t radio_next_hop(const RadioRoute *r,uint32_t dest)
        ((r->gateway^r->local)&r->mask)) return 0;
     return r->gateway;
 }
+static inline int radio_private(uint32_t ip)
+{
+    return (ip&0xff000000u)==0x0a000000u||
+           (ip&0xfff00000u)==0xac100000u||
+           (ip&0xffff0000u)==0xc0a80000u;
+}
+static inline int radio_isolated_peer(const RadioRoute *r,uint32_t ip)
+{return r&&radio_private(r->local)&&radio_private(ip)&&radio_next_hop(r,ip)==ip;}
 static inline uint16_t radio_be16(const uint8_t *p)
 { return (uint16_t)((p[0]<<8)|p[1]); }
 static inline uint32_t radio_be32(const uint8_t *p)

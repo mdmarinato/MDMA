@@ -22,7 +22,16 @@
 #include "mdma_background.h"
 #endif
 
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+enum { LOCAL=0xc0a83201u,REMOTE=0xc0a83202u,GATEWAY=0xc0a832feu };
+#define FIXTURE_HOST "radio.fixture.test"
+#define FIXTURE_PATH "/fixture.mp3"
+#else
 enum { LOCAL=0xc0000201u,REMOTE=0xcb007109u,GATEWAY=0xc00002feu };
+#define FIXTURE_HOST "radio.fixture"
+#define FIXTURE_PATH "/fixture"
+#endif
+#define FIXTURE_URL "https://" FIXTURE_HOST FIXTURE_PATH
 #ifndef MDMA_TEST_HUB_NATIVE
 uint32_t hub_random(void){return 0x12345678u;}
 #endif
@@ -72,7 +81,7 @@ enum { TEST_AUDIO_BYTES=180000 };
 static uint8_t response[TEST_AUDIO_BYTES+8192];
 static unsigned response_n,req_at,peer_response_allow; /* 0 = unthrottled fixture */
 static char request[512];
-static const char expected_request[]="GET /fixture HTTP/1.1\r\nHost: radio.fixture\r\nConnection: close\r\nIcy-MetaData: 0\r\nAccept: audio/mpeg\r\n\r\n";
+static const char expected_request[]="GET " FIXTURE_PATH " HTTP/1.1\r\nHost: " FIXTURE_HOST "\r\nConnection: close\r\nIcy-MetaData: 0\r\nAccept: audio/mpeg\r\n\r\n";
 static void prepare_response(const uint8_t *audio,size_t n)
 {
 #ifdef MDMA_TEST_TLS_ICY
@@ -113,7 +122,7 @@ int hub_output(uint32_t ip,const uint8_t *data,uint32_t length)
 {(void)ip;(void)data;(void)length;assert(!"Hub output while native owns stack");return -1;}
 static int native_output(void *ctx,uint32_t ip,const uint8_t *data,uint32_t n)
 {
-    (void)ctx;assert(ip==REMOTE&&radio_next_hop(&route,REMOTE)==GATEWAY);
+    (void)ctx;assert(ip==REMOTE&&radio_next_hop(&route,REMOTE)==(((REMOTE^LOCAL)&route.mask)?GATEWAY:REMOTE));
     ++routed;if(drop)return 0;
     assert(wpos-rpos<256&&n<=576);
     unsigned k=wpos++%256;wire[k].n=n;memcpy(wire[k].bytes,data,n);
@@ -134,7 +143,7 @@ static void native_close(void)
 #else
 static err_t output(struct netif *iface,struct pbuf *p,const ip4_addr_t *ip)
 {
-    (void)iface;assert(lwip_ntohl(ip->addr)==REMOTE&&radio_next_hop(&route,REMOTE)==GATEWAY);
+    (void)iface;assert(lwip_ntohl(ip->addr)==REMOTE&&radio_next_hop(&route,REMOTE)==(((REMOTE^LOCAL)&route.mask)?GATEWAY:REMOTE));
     ++routed;if(drop)return ERR_OK;
     assert(wpos-rpos<256&&p->tot_len<=576);
     unsigned k=wpos++%256;wire[k].n=p->tot_len;
@@ -291,8 +300,8 @@ static uint32_t begin(uint16_t port,const char *name,uint32_t days,uint32_t seco
     assert(radio_tls_begin(&tls,&validator,TAs,TAs_NUM,client_buffer,sizeof client_buffer,name,
                           1,days,seconds,1,entropy,sizeof entropy));memset(entropy,0,sizeof entropy);
     uint32_t pcm=test_pcm_begin();assert(pcm);
-    assert(!ttc_start(&client,&ingest,&route,REMOTE,port,"other.invalid","/fixture",&tls.eng,pcm,retire,0,now));
-    assert(ttc_start(&client,&ingest,&route,REMOTE,port,name,"/fixture",&tls.eng,pcm,retire,0,now));
+    assert(!ttc_start(&client,&ingest,&route,REMOTE,port,"other.invalid",FIXTURE_PATH,&tls.eng,pcm,retire,0,now));
+    assert(ttc_start(&client,&ingest,&route,REMOTE,port,name,FIXTURE_PATH,&tls.eng,pcm,retire,0,now));
     assert(rp_begin_ingest(&pipeline,&ingest,client.wire.epoch,pcm,test_pcm_write,0));
     return pcm;
 }
@@ -308,7 +317,7 @@ static void tick(void)
 }
 static void run_audio(const char *refpath,uint32_t days,uint32_t seconds)
 {
-    FILE *ref=fopen(refpath,"rb");assert(ref);uint32_t pcm=begin(49153,"radio.fixture",days,seconds);
+    FILE *ref=fopen(refpath,"rb");assert(ref);uint32_t pcm=begin(49153,FIXTURE_HOST,days,seconds);
     uint32_t epoch=client.wire.epoch;unsigned steps=0,total=0,full=0,blocks=0,started=0;int done=0;
     while(!done||test_pcm_fill()){
         assert(++steps<25000);
@@ -343,7 +352,7 @@ static void run_audio(const char *refpath,uint32_t days,uint32_t seconds)
 }
 static void retune(uint32_t days,uint32_t seconds)
 {
-    uint32_t pcm=begin(49154,"radio.fixture",days,seconds),epoch=client.wire.epoch;
+    uint32_t pcm=begin(49154,FIXTURE_HOST,days,seconds),epoch=client.wire.epoch;
     unsigned loops=0;int armed=0;
     while(!client.wire.held||pipeline.state!=RP_BLOCKED||!armed||ingest.used!=RI_CAP||
           !(br_ssl_engine_current_state(&tls.eng)&BR_SSL_RECVAPP)){
@@ -385,7 +394,7 @@ static void wrong_host(uint32_t days,uint32_t seconds)
 }
 static void reset_peer(uint32_t days,uint32_t seconds)
 {
-    uint32_t pcm=begin(49156,"radio.fixture",days,seconds),epoch=client.wire.epoch;
+    uint32_t pcm=begin(49156,FIXTURE_HOST,days,seconds),epoch=client.wire.epoch;
     unsigned loops=0;
     while(test_pcm_fill()<8192){
         assert(++loops<5000&&ttc_service(&client,epoch,now,8)!=TTC_FAILED);
@@ -403,7 +412,7 @@ static void reset_peer(uint32_t days,uint32_t seconds)
 }
 static void timeout(uint32_t days,uint32_t seconds)
 {
-    drop=1;uint32_t pcm=begin(49157,"radio.fixture",days,seconds),epoch=client.wire.epoch;
+    drop=1;uint32_t pcm=begin(49157,FIXTURE_HOST,days,seconds),epoch=client.wire.epoch;
     assert(ttc_service(&client,epoch,now,8)==TTC_CONNECT);
     assert(ttc_service(&client,epoch,now+TTC_HANDSHAKE_MS,8)==TTC_FAILED);
     assert(client.pump.error==TLE_TIMEOUT&&!client.wire.pcb&&retired==1&&!ingest.active);
@@ -423,14 +432,14 @@ int main(int argc,char **argv)
     uint8_t frame[40]={0x45,0,0,40,[9]=6,[32]=0x50};
     /* Wrong tuple, fragmentation, and Hub ingress fail even before a PCB. */
     assert(hub_input(frame,40)<0&&hub_native_input(frame,40)<0);
-    frame[12]=203;frame[14]=113;frame[15]=9;frame[16]=192;frame[18]=2;frame[19]=1;
+    for(unsigned i=0;i<4;i++){frame[12+i]=(uint8_t)(REMOTE>>(24-8*i));frame[16+i]=(uint8_t)(LOCAL>>(24-8*i));}
     frame[20]=1;frame[21]=187;frame[22]=192;frame[23]=1;
     frame[6]=0x20;assert(hub_native_input(frame,40)<0);frame[6]=0;
     frame[23]=2;assert(hub_native_input(frame,40)<0);frame[23]=1;
     for(unsigned j=0;j<6;j++)assert(hub_native_input(frame,40)==0);
     assert(hub_native_input(frame,40)<0);
     hub_native_poll(0);assert(!hub_native_active()); /* lease loss clears queue */
-    assert(hub_native_open(LOCAL,route.mask,0,REMOTE,49153,native_output,0)<0);
+    assert(hub_native_open(LOCAL,route.mask,0,0xcb007109u,49153,native_output,0)<0);
     native_open(49153);
 #else
     lwip_init();ip4_addr_t mask={lwip_htonl(route.mask)},gateway={lwip_htonl(GATEWAY)};

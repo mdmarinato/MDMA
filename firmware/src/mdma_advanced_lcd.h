@@ -83,7 +83,11 @@ static void panel_radio(uint16_t ink)
         unsigned state=mdma_native_ui_phase(),choice=mdma_native_ui_choice_at(native_radio_ui.index);
         const char *label=mdma_native_lab_label(choice);
         const char *status=mdma_native_ui_retry_pending()?"RETRY WAIT":state<=NSD_FAILED?phase[state]:"UNAVAILABLE";
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+        panel_text(120,55,1,ink,ALIGN_CENTER,"ISOLATED RADIO TEST");
+#else
         panel_text(120,55,1,ink,ALIGN_CENTER,"NATIVE RADIO LAB");
+#endif
         panel_row(68,42,true,ink);
         panel_text(120,94,2,C_WHITE,ALIGN_CENTER,label?label:"NO STATION");
         panel_text(120,128,1,ink,ALIGN_CENTER,status);

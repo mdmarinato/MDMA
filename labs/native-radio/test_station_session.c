@@ -16,8 +16,12 @@
 static NativeStationSession session;
 static StationProvision provision;
 static StationArm arm;
-static const NativePreset fixture_preset={HUB_NIGHTRIDE,"Synthetic", "https://RADIO.Fixture:443/fixture"};
-static const NativePreset replacement_preset={HUB_FIP,"Replacement", "https://RADIO.Fixture:443/fixture"};
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+#define fixture_preset (*nsc_by_index(0))
+#else
+static const NativePreset fixture_preset={HUB_NIGHTRIDE,"Synthetic",FIXTURE_URL};
+#endif
+static const NativePreset replacement_preset={HUB_FIP,"Replacement",FIXTURE_URL};
 static uint32_t entropy_state=0x12345678,boot=101;
 static unsigned entropy_reads,entropy_mode;
 static int fixture_word(void *ctx,uint32_t *word)
@@ -28,11 +32,18 @@ static int fixture_word(void *ctx,uint32_t *word)
 }
 static struct wifi_ip lease;
 static const uint8_t sta_mac[6]={2,1,2,3,4,5},ap_mac[6]={2,6,7,8,9,10},gw_mac[6]={2,11,12,13,14,15};
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+enum { DNS_LOCAL=0xc0a83203u };
+#else
 enum { DNS_LOCAL=0xc0000202u };
+#endif
 static uint32_t association=101;
 static uint8_t tx_frame[600],control_reply[600],rx_frame[600];
 static size_t control_len;
 static unsigned arp_dns,arp_peer,dns_queries,tx_tcp,rx_tcp,real_retire,retired_actual_fill,retired_actual_capture;
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+static uint32_t isolated_bad_address;
+#endif
 static HubNativeSend session_send;
 static void *session_ctx;
 
@@ -73,7 +84,10 @@ static void dns_answer_fixture(const uint8_t *q,size_t qn)
     uint8_t *ip=control_reply+from_ap(control_reply,0x0800),*udp=ip+20,*r=udp+8;
     memset(ip,0,28);memcpy(r,q,qn);
     r[2]=0x81;r[3]=0x80;r[7]=1;
-    const uint8_t rr[]={0xc0,12,0,1,0,1,0,0,0,60,0,4,203,0,113,9};
+    uint8_t rr[]={0xc0,12,0,1,0,1,0,0,0,60,0,4,REMOTE>>24,(REMOTE>>16)&255,(REMOTE>>8)&255,REMOTE&255};
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+    if(isolated_bad_address)wip_write_u32_be(rr+12,isolated_bad_address);
+#endif
     memcpy(r+qn,rr,sizeof rr);size_t n=qn+sizeof rr;
     ip[0]=0x45;ip[8]=64;ip[9]=17;
     wip_write_u16_be(ip+2,(uint16_t)(n+28));wip_write_u32_be(ip+12,DNS_LOCAL);wip_write_u32_be(ip+16,LOCAL);
@@ -91,7 +105,7 @@ static int fake_tx(void *ctx,size_t n)
     if(radio_be16(tx_frame+30)==0x0806){
         assert(n==60&&radio_be16(tx_frame+38)==1);
         uint32_t target=radio_be32(tx_frame+56);
-        if(target==DNS_LOCAL)++arp_dns;else{assert(target==GATEWAY);++arp_peer;}
+        if(target==DNS_LOCAL)++arp_dns;else{assert(target==(((REMOTE^LOCAL)&route.mask)?GATEWAY:REMOTE));++arp_peer;}
         arp_answer(target);return 0;
     }
     assert(radio_be16(tx_frame+30)==0x0800&&!memcmp(tx_frame+16,gw_mac,6));
@@ -171,13 +185,13 @@ static void start_session(uint16_t port,uint32_t days,uint32_t seconds)
 {
     uint8_t entropy[32];seed(entropy,sizeof entropy);
     StationEndpoint endpoint;
-    const char url[]="https://RADIO.Fixture:443/fixture";
+    const char url[]=FIXTURE_URL;
     assert(nsu_parse(&endpoint,url,sizeof url-1)==NSU_OK);
-    assert(!strcmp(endpoint.host,"radio.fixture")&&!strcmp(endpoint.path,"/fixture"));
+    assert(!strcmp(endpoint.host,FIXTURE_HOST)&&!strcmp(endpoint.path,FIXTURE_PATH));
     req_at=requests=server_sent=server_closing=server_fin=0;
-    assert(!nss_begin(&session,&lease,association,0,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
-    assert(!nss_begin(&session,&lease,association,1,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,0,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
-    assert(!nss_begin(&session,&lease,association,1,&ops,"radio.fixture","/fixture",TAs,TAs_NUM,1,days,seconds,0,entropy,sizeof entropy,1234,port-1,port,now));
+    assert(!nss_begin(&session,&lease,association,0,&ops,FIXTURE_HOST,FIXTURE_PATH,TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    assert(!nss_begin(&session,&lease,association,1,&ops,FIXTURE_HOST,FIXTURE_PATH,TAs,TAs_NUM,0,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
+    assert(!nss_begin(&session,&lease,association,1,&ops,FIXTURE_HOST,FIXTURE_PATH,TAs,TAs_NUM,1,days,seconds,0,entropy,sizeof entropy,1234,port-1,port,now));
     uint32_t old=session.epoch;
     assert(!nss_begin(&session,&lease,association,1,&ops,endpoint.host,"/bad#fragment",TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
     assert(!nss_begin(&session,&lease,association,1,&ops,endpoint.host,"/%0d%0a",TAs,TAs_NUM,1,days,seconds,1,entropy,sizeof entropy,1234,port-1,port,now));
@@ -206,6 +220,31 @@ static void start_session(uint16_t port,uint32_t days,uint32_t seconds)
         provision.error==NSP_ACTIVE&&entropy_reads==reads+RT_SEED_WORDS);
     memset(entropy,0,sizeof entropy);
 }
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+static void isolated_route_reject(uint32_t days,uint32_t seconds)
+{
+    struct wifi_ip external_dns=lease;
+    external_dns.dns=0x01010101u;
+    RadioStation probe={0};
+    assert(!sr_begin(&probe,&external_dns,1,association,1,123,49160,49161,FIXTURE_HOST));
+    const uint32_t addresses[]={0xcb007109u,0xc0a83302u};
+    for(unsigned i=0;i<sizeof addresses/sizeof *addresses;i++){
+        isolated_bad_address=addresses[i];
+        start_session(49176,days,seconds);
+        unsigned before=real_retire,tcp_before=tx_tcp,loops=0;
+        while(session.state!=NSS_FAILED){
+            assert(++loops<5000);poll_observed();station_tick();
+        }
+        StationStatus d;
+        assert(nss_report(&session,session.epoch,&d)&&d.error==NSE_ROUTE&&d.route_error==SRE_ISOLATED&&
+               !strcmp(nsr_label(&d),"ISOLATED LAN ONLY")&&!nrr_transient(&d));
+        assert(real_retire==before+1&&tcp_before==tx_tcp&&!hub_native_active()&&!test_pcm_fill());
+        peer_abort();rpos=wpos;control_len=0;
+    }
+    isolated_bad_address=0;
+    puts("isolated profile: external DNS and public/off-subnet answers refused before TCP or audio");
+}
+#endif
 static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
 {
     FILE *ref=fopen(refpath,"rb");assert(ref);phases=0;
@@ -234,7 +273,7 @@ static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
     printf("station max actual encrypted server app record: %u bytes\n",record_max_app);
     printf("station session ARP -> DNS -> ARP -> TCP443 -> TLS -> PCM: %u exact frames, %u full FIFO steps\n",total,full);
     StationStatus report;
-    assert(nss_report(&session,session.epoch,&report)&&report.preset==HUB_NIGHTRIDE&&report.phase==NSD_DONE&&report.polls==loops&&
+    assert(nss_report(&session,session.epoch,&report)&&report.preset==fixture_preset.choice&&report.phase==NSD_DONE&&report.polls==loops&&
         report.max_gap_ms==10&&report.max_poll_ms==2&&report.max_poll_ticks==48001u&&report.tick_samples==report.polls&&report.pcm_high>=4096&&report.fifo_high==RI_CAP&&report.blocked);
     assert((phases&(1u<<NSD_ROUTE))&&(phases&(1u<<NSD_HANDSHAKE))&&(phases&(1u<<NSD_PCM))&&(phases&(1u<<NSD_DONE)));
     printf("station report: %u polls, PCM high %u, FIFO high %u, %u blocked samples (synthetic timing only)\n",
@@ -587,7 +626,7 @@ static void capture_bar_session(const char *refpath,uint32_t days,uint32_t secon
 static void retry_session(const char *refpath,uint32_t days,uint32_t seconds)
 {
     start_session(49164,days,seconds);
-    StationRetry retry={0};nrr_enable(&retry,1);nrr_begin(&retry,HUB_NIGHTRIDE,association,session.epoch);
+    StationRetry retry={0};nrr_enable(&retry,1);nrr_begin(&retry,fixture_preset.choice,association,session.epoch);
     unsigned loops=0;
     while(test_pcm_fill()<8192||session.pipeline.state!=RP_BLOCKED){
         assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();
@@ -637,7 +676,7 @@ int main(int argc,char **argv)
     wifi_ip_init(&lease,sta_mac,ap_mac,0);lease.ip=LOCAL;lease.netmask=route.mask;lease.gw=GATEWAY;
     lease.dns=DNS_LOCAL;lease.protect=1;lease.dhcp_state=WIFI_IP_DHCP_BOUND;
     wifi_ip_arp_learn(&lease,GATEWAY,ap_mac); /* poisoned generic cache must be ignored */
-    const char url[]="https://radio.fixture/fixture";
+    const char url[]=FIXTURE_URL;
     assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_CLOCK&&!entropy_reads);
     assert(nsp_clock(&provision,&session,1,boot,days,seconds,now));
     assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_ENTROPY&&!entropy_reads);
@@ -667,7 +706,7 @@ int main(int argc,char **argv)
     assert(!hub_native_active());
     /* Real certificate rejection must survive cleanup in the UI-facing report. */
     assert(nsp_clock(&provision,&session,1,boot,days,seconds,now));
-    const char wrong[]="https://wrong.fixture/fixture";
+    const char wrong[]="https://wrong.fixture" FIXTURE_PATH;
     req_at=requests=server_sent=server_closing=server_fin=0;
     assert(nsp_begin(&provision,&session,&lease,association,1,&ops,wrong,sizeof wrong-1,TAs,TAs_NUM,boot,now));
     for(unsigned loops=0;session.state!=NSS_FAILED;){
@@ -685,6 +724,9 @@ int main(int argc,char **argv)
     capture_session(argv[2],days,seconds);
     capture_bar_session(argv[2],days,seconds,240);
     capture_bar_session(argv[2],days,seconds,97);
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+    isolated_route_reject(days,seconds);
+#endif
     if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

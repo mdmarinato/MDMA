@@ -80,7 +80,11 @@ static void reader_private_summary(void)
         reader_word("Radio");
 #ifdef MDMA_NATIVE_UI_LAB
         if(native_radio_ui.mode){
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+            reader_word("Isolated radio test");
+#else
             reader_word("Native radio lab");
+#endif
             reader_word("Radio volume");reader_number(mdma_radio_level);
             const char *label=mdma_native_lab_label(mdma_native_ui_choice_at(native_radio_ui.index));
             if(label){reader_word("Selected");reader_word(label);}

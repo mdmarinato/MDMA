@@ -4,7 +4,11 @@
 #pragma once
 #include <stdint.h>
 enum { NSD_IDLE,NSD_ROUTE,NSD_HANDSHAKE,NSD_HTTP,NSD_BUFFER,NSD_PCM,NSD_DRAIN,NSD_DONE,NSD_FAILED };
+#ifdef MDMA_NATIVE_ISOLATED_BENCH
+enum { NUI_COUNT=1 };
+#else
 enum { NUI_COUNT=8 };
+#endif
 typedef struct {uint8_t mode,index;} NativeRadioUi;
 static inline int nui_toggle(NativeRadioUi *u,int browser,int playing)
 {
