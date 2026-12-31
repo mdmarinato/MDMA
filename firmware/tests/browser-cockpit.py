@@ -59,6 +59,50 @@ def png_alpha(page, path):
     }""", encoded)
 
 
+def check_source_loss(child):
+    # Replace both permission APIs before clicking any input control.
+    # No real microphone, device, output or Web MIDI permission is used.
+    child.evaluate("""() => {
+        const input=Object.assign(new EventTarget(),{
+            type:'input', state:'connected', name:'Test MIDI', id:'mock',
+            async open(){}, async close(){this.closed=true;}
+        });
+        const access={inputs:new Map([[input.id,input]])};
+        Object.defineProperty(navigator,'requestMIDIAccess',{value:async ()=>access});
+        Object.defineProperty(navigator,'mediaDevices',{value:{
+            getUserMedia:()=>new Promise((_,reject)=>{window.rejectAudio=reject;})
+        }});
+        window.dropMidi=()=>{input.state='disconnected';access.onstatechange();};
+        window.midiClosed=()=>input.closed;
+        document.getElementById('midi-permission').click();
+    }""")
+    child.wait_for_function("!document.getElementById('midi-port').disabled")
+    child.locator("#midi-port").select_option("mock")
+    child.evaluate("document.getElementById('midi-connect').click()")
+    child.wait_for_function("!document.getElementById('midi-disconnect').disabled")
+    child.evaluate("document.getElementById('start').click()")
+    assert child.locator("#record").is_disabled(), "Cannot record during a pending source change"
+    child.evaluate("window.rejectAudio(Error('Synthetic denial'))")
+    child.wait_for_function("!document.getElementById('record').disabled")
+    # Keep a second, unused source open. Loss of the selected source must
+    # end this take without silently switching to the synthetic waveform.
+    child.evaluate("document.getElementById('demo').click()")
+    child.locator("#signal-mode").select_option("midi")
+    child.evaluate("document.getElementById('record').click()")
+    child.wait_for_function("!document.getElementById('finish').disabled")
+    child.wait_for_timeout(800)
+    child.evaluate("window.dropMidi()")
+    child.wait_for_function("window.midiClosed() && document.getElementById('finish').disabled")
+    assert child.locator("#signal-mode").input_value() == "midi"
+    assert child.locator("#record").is_disabled()
+    assert "MIDI input disconnected" in child.locator("#status").inner_text()
+    assert child.locator('#files a[download$=".webm"]').count() == 1
+    assert child.locator('#files a[download$=".json"]').count() == 0
+    child.evaluate("document.getElementById('clear-files').click()")
+    child.evaluate("document.getElementById('stop').click()")
+    print("Pending source guard, simulated MIDI loss, take finalization without source substitution PASS")
+
+
 def main():
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT))
     Thread(target=server.serve_forever, daemon=True).start()
@@ -183,7 +227,10 @@ def main():
 
             page.locator('[data-tool="city"]').click()
             assert "Disconnect MIDI" in page.locator("#tool-status").inner_text()
+            could_record = mask.locator("#record").is_enabled()
             mask.locator("#midi-stop").click()
+            if could_record:
+                check_source_loss(child)
             page.locator('[data-tool="city"]').click()
             city = page.frame_locator("#tool-frame-host iframe")
             city.locator("#work").wait_for()

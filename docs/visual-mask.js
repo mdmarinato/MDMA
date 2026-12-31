@@ -105,7 +105,11 @@ const signals=new VisualSignals.Signals(),midiWave=new Float32Array(wave.length)
 let midiAccess,midiPort,midiBusy=false,fixture,fixtureStart=0,readoutAt=-Infinity;
 let vsAccess,vsBusy=false,vsPoll;
 const vsStatus=t=>$('vs-status').textContent=t;
-const vs=new VisualVS.Observer(()=>performance.now(),message=>{vsStatus(message);if(!vs.route&&recorder&&($('signal-mode').value==='midi'||!kind))endTake('VS/1 disconnected');state();});
+const vs=new VisualVS.Observer(()=>performance.now(),message=>{
+ vsStatus(message);
+ if(!vs.route&&take?.signal==='vs')endTake('VS/1 disconnected');
+ state();
+});
 const vsOwned=()=>vsBusy||vs.busy;
 const standardOwned=()=>midiBusy||!!midiPort||!!fixture||!!inputLease.pending||!!inputLease.closing;
 const signalActive=()=>!!midiPort||!!fixture||!!vs.route;
@@ -190,8 +194,9 @@ async function connectMidi(){
  finally{midiBusy=false;midiState();state();}
 }
 function disconnectMidi(reason='MIDI input disconnected.'){
+ if(take?.signal==='midi')endTake('MIDI input disconnected');
  midiPort=null;inputLease.disconnect().catch(()=>{}).finally(state);
- signals.reset();if(kind)$('signal-mode').value='audio';midiStatus(reason);midiState();state();
+ signals.reset();if(!recorder&&kind)$('signal-mode').value='audio';midiStatus(reason);midiState();state();
 }
 function startFixture(){
  if(standardOwned()||vsOwned())return;
@@ -205,8 +210,9 @@ function updateProjectionMatte(){if(projection&&!projection.closed){try{projecti
 
 function state(){
  const active=!!kind,busy=!!recorder,mode=$('signal-mode').value,visual=(mode!=='midi'&&active)||(mode!=='audio'&&signalActive());
+ const changingSource=inputBusy||midiBusy||vsBusy||inputLease.closing||vs.closing;
  for(const id of ['start','demo','refresh','input'])$(id).disabled=active||inputBusy||busy;
- $('stop').disabled=!active||busy;$('record').disabled=!visual||busy||!window.MediaRecorder||!canvas.captureStream;
+ $('stop').disabled=!active||busy;$('record').disabled=!visual||busy||!!changingSource||!window.MediaRecorder||!canvas.captureStream;
  $('mark').disabled=recorder?.state!=='recording'||take.markers.full;
  $('finish').disabled=!busy;$('signal-mode').disabled=busy;$('matte').disabled=busy;midiState();vsControls();
 }
@@ -237,7 +243,10 @@ async function startInput(){
   audioStream=await navigator.mediaDevices.getUserMedia({audio:constraints,video:false});
   context=new AudioContext();await context.resume();source=context.createMediaStreamSource(audioStream);analyser=context.createAnalyser();analyser.fftSize=1024;source.connect(analyser); // no destination: no monitoring
   kind='audio';started=performance.now();$('signal-mode').value=signalActive()?'hybrid':'audio';
-  audioStream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{if(recorder?.state==='recording')recorder.stop();else stopInput();}));
+  audioStream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{
+   if(take?.audio)endTake('audio input disconnected');
+   else if(!recorder)stopInput();
+  }));
   await refresh();status('Audio input active: '+(audioStream.getAudioTracks()[0]?.label||'selected input')+'. Monitoring is off.');
  }catch(e){stopInput();status('Audio input failed: '+e.message);}
  finally{inputBusy=false;state();}
@@ -315,9 +324,14 @@ function updateTake(){
  const reason=take.budget.reason(now);if(reason)endTake(reason);
 }
 function beginRecording(){
- if((!kind&&!signalActive())||recorder)return;
+ if($('record').disabled||recorder)return;
  try{
-  const hasAudio=$('signal-mode').value!=='midi'&&kind==='audio'&&audioStream?.getAudioTracks().some(t=>t.readyState==='live');
+  // Freeze the selected sources for this take. A disconnected MIDI input
+  // must not switch a signal-only take to a separately armed waveform.
+  const mode=$('signal-mode').value;
+  const signal=mode==='audio'?null:vs.route?'vs':midiPort?'midi':null;
+  const hasAudio=mode!=='midi'&&kind==='audio';
+  if(hasAudio&&!audioStream?.getAudioTracks().some(t=>t.readyState==='live'))throw Error('Selected audio input disconnected.');
   const candidates=hasAudio?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm']:['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'];
   const mimeType=candidates.find(c=>MediaRecorder.isTypeSupported(c));if(!mimeType)throw Error('No supported WebM codec');
   recordCanvas=document.createElement('canvas');recordCanvas.width=canvas.width;recordCanvas.height=canvas.height;recordCtx=recordCanvas.getContext('2d',{alpha:false});
@@ -326,7 +340,7 @@ function beginRecording(){
   recordStream=recordCanvas.captureStream(30);if(hasAudio)audioStream.getAudioTracks().forEach(track=>recordStream.addTrack(track));
   const current=new MediaRecorder(recordStream,{mimeType,videoBitsPerSecond:4000000});
   const start=performance.now(),name='mdma-mask-'+Date.now();
-  const info={budget:new TakeBudget(start),markers:new TakeMarkers(start),audio:!!hasAudio,matte,reason:'',chunks:[]};recorder=current;take=info;
+  const info={budget:new TakeBudget(start),markers:new TakeMarkers(start),audio:hasAudio,signal,matte,reason:'',chunks:[]};recorder=current;take=info;
   current.ondataavailable=e=>{if(recorder!==current)return;if(e.data.size){info.chunks.push(e.data);info.budget.add(e.data.size);}updateTake();};
   current.onerror=e=>{if(recorder!==current)return;status('Recording error: '+(e.error?.message||'unknown error'));info.chunks=[];saveMarkers(info,name);clearRecording();};
   current.onstop=()=>{
