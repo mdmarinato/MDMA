@@ -103,6 +103,54 @@ def check_source_loss(child):
     print("Pending source guard, simulated MIDI loss, take finalization without source substitution PASS")
 
 
+def check_audio_opt_in(page, child, downloads):
+    # A zero-valued Web Audio graph terminates at a MediaStream, never a
+    # speaker or microphone. Inspect the real MediaRecorder's input tracks.
+    child.evaluate("""async () => {
+        const ctx=window.syntheticAudio=new AudioContext();
+        await ctx.resume();
+        const silent=ctx.createConstantSource(), target=ctx.createMediaStreamDestination();
+        silent.offset.value=0;silent.connect(target);silent.start();
+        navigator.mediaDevices.getUserMedia=async ()=>target.stream;
+        navigator.mediaDevices.enumerateDevices=async ()=>[];
+        window.MediaRecorder=class extends window.MediaRecorder {
+            constructor(stream, options){
+                super(stream,options);
+                window.audioTracks=this.stream.getAudioTracks().length;
+            }
+        };
+        document.getElementById('start').click();
+    }""")
+    child.wait_for_function("!document.getElementById('include-audio').disabled")
+    include = child.locator("#include-audio")
+    assert not include.is_checked()
+    include.check()
+    child.locator("#signal-mode").select_option("midi")
+    assert include.is_disabled() and not include.is_checked()
+    child.locator("#signal-mode").select_option("audio")
+    for opt_in in (False, True):
+        assert not include.is_checked()
+        if opt_in:
+            include.check()
+        child.evaluate("document.getElementById('record').click()")
+        child.wait_for_function("!document.getElementById('finish').disabled")
+        assert include.is_disabled() and child.evaluate("window.audioTracks") == int(opt_in)
+        child.wait_for_timeout(1100)
+        child.evaluate("document.getElementById('finish').click()")
+        child.wait_for_function("document.getElementById('finish').disabled")
+        assert not include.is_checked()
+        take = downloaded(page, child.locator('#files a[download$=".webm"]'), downloads)
+        if ffprobe := shutil.which("ffprobe"):
+            result = json.loads(subprocess.check_output([ffprobe, "-v", "error", "-show_streams", "-of", "json", str(take)]))
+            expected = ["audio", "video"] if opt_in else ["video"]
+            assert sorted(s["codec_type"] for s in result["streams"]) == expected
+        child.evaluate("document.getElementById('clear-files').click()")
+    child.evaluate("document.getElementById('stop').click()")
+    child.evaluate("window.syntheticAudio.close()")
+    assert include.is_disabled() and not include.is_checked()
+    print("Silent Web Audio waveform, explicit per-take audio track opt-in and reset PASS")
+
+
 def main():
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT))
     Thread(target=server.serve_forever, daemon=True).start()
@@ -231,6 +279,7 @@ def main():
             mask.locator("#midi-stop").click()
             if could_record:
                 check_source_loss(child)
+                check_audio_opt_in(page, child, downloads)
             page.locator('[data-tool="city"]').click()
             city = page.frame_locator("#tool-frame-host iframe")
             city.locator("#work").wait_for()

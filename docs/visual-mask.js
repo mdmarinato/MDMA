@@ -208,11 +208,16 @@ const saveBlob=(blob,name)=>{const url=URL.createObjectURL(blob);urls.add(url);c
 function clearFiles(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();$('files').replaceChildren();$('clear-files').disabled=true;if(!recorder)$('cue-status').textContent='';}
 function updateProjectionMatte(){if(projection&&!projection.closed){try{projection.document.body.style.background=selectedMatte();const pc=projection.document.querySelector('canvas');if(pc)pc.style.background=selectedMatte();}catch{projection=null;projectionCtx=null;}}}
 
+let previousMode;
 function state(){
  const active=!!kind,busy=!!recorder,mode=$('signal-mode').value,visual=(mode!=='midi'&&active)||(mode!=='audio'&&signalActive());
  const changingSource=inputBusy||midiBusy||vsBusy||inputLease.closing||vs.closing;
  for(const id of ['start','demo','refresh','input'])$(id).disabled=active||inputBusy||busy;
  $('stop').disabled=!active||busy;$('record').disabled=!visual||busy||!!changingSource||!window.MediaRecorder||!canvas.captureStream;
+ const audioAvailable=kind==='audio'&&mode!=='midi'&&!changingSource&&audioStream?.getAudioTracks().some(t=>t.readyState==='live');
+ $('include-audio').disabled=busy||!audioAvailable||$('record').disabled;
+ if(!busy&&(!audioAvailable||mode!==previousMode))$('include-audio').checked=false;
+ previousMode=mode;
  $('mark').disabled=recorder?.state!=='recording'||take.markers.full;
  $('finish').disabled=!busy;$('signal-mode').disabled=busy;$('matte').disabled=busy;midiState();vsControls();
 }
@@ -244,7 +249,7 @@ async function startInput(){
   context=new AudioContext();await context.resume();source=context.createMediaStreamSource(audioStream);analyser=context.createAnalyser();analyser.fftSize=1024;source.connect(analyser); // no destination: no monitoring
   kind='audio';started=performance.now();$('signal-mode').value=signalActive()?'hybrid':'audio';
   audioStream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{
-   if(take?.audio)endTake('audio input disconnected');
+   if(take?.waveform)endTake('audio input disconnected');
    else if(!recorder)stopInput();
   }));
   await refresh();status('Audio input active: '+(audioStream.getAudioTracks()[0]?.label||'selected input')+'. Monitoring is off.');
@@ -299,7 +304,7 @@ function project(){
 function clearRecording(){
  clearInterval(timer);timer=null;
  if(recordStream)recordStream.getVideoTracks().forEach(t=>t.stop());
- recordCanvas=recordCtx=recordStream=null;recorder=take=null;state();
+ recordCanvas=recordCtx=recordStream=null;recorder=take=null;$('include-audio').checked=false;state();
 }
 function endTake(reason=''){
  if(recorder?.state==='recording'){take.reason=reason;recorder.stop();$('mark').disabled=true;}
@@ -330,17 +335,19 @@ function beginRecording(){
   // must not switch a signal-only take to a separately armed waveform.
   const mode=$('signal-mode').value;
   const signal=mode==='audio'?null:vs.route?'vs':midiPort?'midi':null;
-  const hasAudio=mode!=='midi'&&kind==='audio';
-  if(hasAudio&&!audioStream?.getAudioTracks().some(t=>t.readyState==='live'))throw Error('Selected audio input disconnected.');
+  const waveform=mode!=='midi'&&kind==='audio';
+  const track=waveform&&audioStream?.getAudioTracks().find(t=>t.readyState==='live');
+  if(waveform&&!track)throw Error('Selected audio input disconnected.');
+  const hasAudio=waveform&&!$('include-audio').disabled&&$('include-audio').checked;
   const candidates=hasAudio?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm']:['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'];
   const mimeType=candidates.find(c=>MediaRecorder.isTypeSupported(c));if(!mimeType)throw Error('No supported WebM codec');
   recordCanvas=document.createElement('canvas');recordCanvas.width=canvas.width;recordCanvas.height=canvas.height;recordCtx=recordCanvas.getContext('2d',{alpha:false});
   const matte=selectedMatte();
   recordCtx.fillStyle=matte;recordCtx.fillRect(0,0,canvas.width,canvas.height);recordCtx.drawImage(canvas,0,0);
-  recordStream=recordCanvas.captureStream(30);if(hasAudio)audioStream.getAudioTracks().forEach(track=>recordStream.addTrack(track));
+  recordStream=recordCanvas.captureStream(30);if(hasAudio)recordStream.addTrack(track);
   const current=new MediaRecorder(recordStream,{mimeType,videoBitsPerSecond:4000000});
   const start=performance.now(),name='mdma-mask-'+Date.now();
-  const info={budget:new TakeBudget(start),markers:new TakeMarkers(start),audio:hasAudio,signal,matte,reason:'',chunks:[]};recorder=current;take=info;
+  const info={budget:new TakeBudget(start),markers:new TakeMarkers(start),audio:hasAudio,waveform,signal,matte,reason:'',chunks:[]};recorder=current;take=info;
   current.ondataavailable=e=>{if(recorder!==current)return;if(e.data.size){info.chunks.push(e.data);info.budget.add(e.data.size);}updateTake();};
   current.onerror=e=>{if(recorder!==current)return;status('Recording error: '+(e.error?.message||'unknown error'));info.chunks=[];saveMarkers(info,name);clearRecording();};
   current.onstop=()=>{
