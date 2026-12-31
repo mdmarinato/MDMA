@@ -90,3 +90,6 @@ if (printf 'HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\n\r\n'; cat "$tmp/junk
 
 cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined test_resample.c -o "$tmp/resample"
 "$tmp/resample"
+
+cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined test_dns.c -o "$tmp/dns"
+"$tmp/dns"
