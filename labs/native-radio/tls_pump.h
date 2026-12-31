@@ -7,7 +7,7 @@
 #include "ingest.h"
 #include "tls_profile.h"
 enum { TLP_IDLE,TLP_WAIT,TLP_BLOCKED,TLP_PROGRESS,TLP_DONE,TLP_ERROR };
-enum { TLE_NONE,TLE_STALE,TLE_RECORD_SIZE,TLE_TLS,TLE_HTTP,TLE_TRUNCATED,TLE_IO };
+enum { TLE_NONE,TLE_STALE,TLE_RECORD_SIZE,TLE_TLS,TLE_HTTP,TLE_TRUNCATED,TLE_IO,TLE_TIMEOUT };
 enum { TLP_SLICE=512 };
 /* Writer accepts a prefix (0 blocked, -1 failure), never holds the pointer.
  * Retire callback must validate its PCM generation; caller stops TCP after

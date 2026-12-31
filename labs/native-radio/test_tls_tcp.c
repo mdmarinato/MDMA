@@ -1,0 +1,294 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * In-memory real pinned lwIP TCP client/server, actual BearSSL encrypted
+ * records and HTTP->MP3->resampling->shared mixer. No socket or RF access.
+ * Server keys, anchors and synthetic test audio generated in tmp only. */
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "lwip/init.h"
+#include "lwip/tcp.h"
+#include "lwip/priv/tcp_priv.h"
+#define MINIMP3_IMPLEMENTATION
+#define MINIMP3_ONLY_MP3
+#define MINIMP3_NO_SIMD
+#include "tls_tcp_client.h"
+#include "pcm_pipeline.h"
+#include "anchors.h"
+#include "chain.h"
+#include "server_key.h"
+
+enum { LOCAL=0xc0000201u,REMOTE=0xcb007109u,GATEWAY=0xc00002feu };
+uint32_t hub_random(void){return 0x12345678u;}
+static RadioRoute route={LOCAL,0xffffff00u,GATEWAY};
+static RadioIngest ingest;
+static NativeTlsTcp client;
+static RadioPipeline pipeline;
+static struct netif net;
+static struct tcp_pcb *listener,*server;
+static struct pbuf *server_held;
+static uint16_t server_at;
+static br_ssl_client_context tls;
+static br_x509_minimal_context validator;
+static br_ssl_server_context peer;
+static uint8_t client_buffer[RADIO_TLS_SMALL],server_buffer[BR_SSL_BUFSIZE_BIDI];
+static unsigned rpos,wpos,routed,classified,drop,recv_holds,server_held_count;
+static unsigned requests,server_sent,server_closing,server_fin,retired,retired_fill,retired_capture;
+static uint32_t now=1;
+static struct {uint8_t bytes[576];unsigned n;} wire[256];
+static uint8_t response[65536];
+static unsigned response_n,req_at;
+static char request[512];
+static const char expected_request[]="GET /fixture HTTP/1.1\r\nHost: radio.fixture\r\nConnection: close\r\nIcy-MetaData: 0\r\nAccept: audio/mpeg\r\n\r\n";
+
+uint32_t test_pcm_begin(void);
+unsigned test_pcm_fill(void);
+int test_pcm_write(void *,uint32_t,const uint8_t *,uint32_t);
+int test_pcm_stop(uint32_t);
+void test_pcm_mix(int32_t *,unsigned);
+int test_pcm_capture(void);
+int test_pcm_capture_pending(void);
+
+static err_t output(struct netif *iface,struct pbuf *p,const ip4_addr_t *ip)
+{
+    (void)iface;assert(lwip_ntohl(ip->addr)==REMOTE&&radio_next_hop(&route,REMOTE)==GATEWAY);
+    ++routed;if(drop)return ERR_OK;
+    assert(wpos-rpos<256&&p->tot_len<=576);
+    unsigned k=wpos++%256;wire[k].n=p->tot_len;
+    assert(pbuf_copy_partial(p,wire[k].bytes,p->tot_len,0)==p->tot_len);
+    uint8_t *b=wire[k].bytes,tmp[4];memcpy(tmp,b+12,4);memcpy(b+12,b+16,4);memcpy(b+16,tmp,4);
+    /* Outbound TLS TCP flow only; exact tuple checked on inbound reply. */
+    return ERR_OK;
+}
+static err_t setup(struct netif *n){n->mtu=538;n->output=output;n->name[0]='t';n->name[1]='l';return ERR_OK;}
+static void pump_wire(void)
+{
+    unsigned loops=0;
+    while(rpos!=wpos){
+        assert(++loops<10000);
+        unsigned k=rpos++%256;uint8_t *b=wire[k].bytes;
+        if(radio_be16(b+22)!=443){
+            assert(radio_classify(&route,&client.wire.flow,0,b,wire[k].n)==RADIO_OUTBOUND);++classified;
+        }
+        else assert(radio_be16(b+20)==client.wire.flow.local_port);
+        struct pbuf *p=pbuf_alloc(PBUF_RAW,(u16_t)wire[k].n,PBUF_RAM);assert(p);
+        assert(pbuf_take(p,b,(u16_t)wire[k].n)==ERR_OK);
+        if(ip4_input(p,&net)!=ERR_OK)pbuf_free(p);
+    }
+}
+static void peer_release(void)
+{
+    if(server_held)pbuf_free(server_held);
+    server_held=0;server_at=0;
+}
+static void peer_error(void *arg,err_t err){(void)arg;(void)err;server=0;peer_release();}
+static err_t recv_peer(void *arg,struct tcp_pcb *pcb,struct pbuf *p,err_t err)
+{
+    (void)arg;assert(err==ERR_OK&&pcb==server);
+    if(!p){server_fin=1;return ERR_OK;}
+    if(server_held)return ERR_MEM;
+    server_held=p;server_at=0;return ERR_OK;
+}
+static void seed(uint8_t *dst,size_t n)
+{
+    FILE *f=fopen("/dev/urandom","rb");assert(f&&fread(dst,1,n,f)==n);fclose(f);
+}
+static err_t accept_peer(void *arg,struct tcp_pcb *pcb,err_t err)
+{
+    (void)arg;assert(err==ERR_OK&&!server&&!server_held);
+    server=pcb;tcp_recv(server,recv_peer);tcp_err(server,peer_error);
+    uint8_t entropy[32];seed(entropy,sizeof entropy);
+    br_ssl_server_init_full_ec(&peer,CHAIN,CHAIN_LEN,BR_KEYTYPE_EC,&EC);
+    const uint16_t suites[]={BR_TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256};
+    br_ssl_engine_set_versions(&peer.eng,BR_TLS12,BR_TLS12);
+    br_ssl_engine_set_suites(&peer.eng,suites,1);
+    br_ssl_engine_set_buffer(&peer.eng,server_buffer,sizeof server_buffer,1);
+    br_ssl_engine_inject_entropy(&peer.eng,entropy,sizeof entropy);memset(entropy,0,sizeof entropy);
+    assert(br_ssl_server_reset(&peer));
+    return ERR_OK;
+}
+static void peer_abort(void)
+{
+    peer_release();
+    if(server){struct tcp_pcb *p=server;server=0;tcp_arg(p,0);tcp_err(p,0);tcp_recv(p,0);tcp_abort(p);}
+}
+static void peer_service(unsigned budget)
+{
+    while(server&&budget--){
+        unsigned st=br_ssl_engine_current_state(&peer.eng);
+        if(st&BR_SSL_CLOSED){
+            if(br_ssl_engine_last_error(&peer.eng)){peer_abort();return;}
+            struct tcp_pcb *p=server;tcp_recv(p,0);tcp_err(p,0);tcp_arg(p,0);
+            if(tcp_close(p)==ERR_OK){server=0;peer_release();}
+            else{tcp_recv(p,recv_peer);tcp_err(p,peer_error);}
+            return;
+        }
+        int progress=0;
+        if(st&BR_SSL_SENDREC){
+            size_t n;uint8_t *p=br_ssl_engine_sendrec_buf(&peer.eng,&n);
+            if(n>480)n=480;if(n>tcp_sndbuf(server))n=tcp_sndbuf(server);
+            if(n&&tcp_write(server,p,(u16_t)n,TCP_WRITE_FLAG_COPY)==ERR_OK){
+                br_ssl_engine_sendrec_ack(&peer.eng,n);tcp_output(server);progress=1;
+            }
+        }
+        st=br_ssl_engine_current_state(&peer.eng);
+        if((st&BR_SSL_RECVREC)&&server_held){
+            ++server_held_count;
+            size_t n;uint8_t *p=br_ssl_engine_recvrec_buf(&peer.eng,&n);
+            size_t left=server_held->tot_len-server_at;if(n>left)n=left;
+            if(n>137)n=137; /* deliberately fragment ciphertext delivery */
+            if(n){
+                assert(pbuf_copy_partial(server_held,p,(u16_t)n,server_at)==n);
+                server_at+=(uint16_t)n;tcp_recved(server,(u16_t)n);
+                br_ssl_engine_recvrec_ack(&peer.eng,n);progress=1;
+            }
+            if(server_at==server_held->tot_len)peer_release();
+        }
+        st=br_ssl_engine_current_state(&peer.eng);
+        if(st&BR_SSL_RECVAPP){
+            size_t n;uint8_t *p=br_ssl_engine_recvapp_buf(&peer.eng,&n);
+            assert(!requests&&n<=sizeof request-req_at-1);
+            memcpy(request+req_at,p,n);req_at+=(unsigned)n;request[req_at]=0;
+            br_ssl_engine_recvapp_ack(&peer.eng,n);progress=1;
+            if(req_at==sizeof expected_request-1){assert(!strcmp(request,expected_request));++requests;}
+        }
+        st=br_ssl_engine_current_state(&peer.eng);
+        if((st&BR_SSL_SENDAPP)&&requests&&!server_closing){
+            if(server_sent<response_n){
+                size_t room;uint8_t *p=br_ssl_engine_sendapp_buf(&peer.eng,&room);
+                size_t n=response_n-server_sent;if(n>room)n=room;
+                if(n>1024)n=1024;
+                memcpy(p,response+server_sent,n);server_sent+=(unsigned)n;
+                br_ssl_engine_sendapp_ack(&peer.eng,n);br_ssl_engine_flush(&peer.eng,0);progress=1;
+            }else if(!(st&BR_SSL_SENDREC)){
+                br_ssl_engine_close(&peer.eng);server_closing=1;progress=1;
+            }
+        }
+        if(!progress)break;
+    }
+}
+static void retire(void *ctx,uint32_t epoch)
+{
+    (void)ctx;++retired;retired_fill=test_pcm_fill();retired_capture=test_pcm_capture_pending();
+    rp_stop_ingest(&pipeline);assert(test_pcm_stop(epoch));
+}
+static uint32_t begin(uint16_t port,const char *name,uint32_t days,uint32_t seconds)
+{
+    assert(!server&&!server_held&&!ingest.active);
+    req_at=requests=server_sent=server_closing=server_fin=retired=retired_fill=retired_capture=0;
+    uint8_t entropy[32];seed(entropy,sizeof entropy);
+    assert(radio_tls_begin(&tls,&validator,TAs,TAs_NUM,client_buffer,sizeof client_buffer,name,
+                          1,days,seconds,1,entropy,sizeof entropy));memset(entropy,0,sizeof entropy);
+    uint32_t pcm=test_pcm_begin();assert(pcm);
+    assert(!ttc_start(&client,&ingest,&route,REMOTE,port,"other.invalid","/fixture",&tls.eng,pcm,retire,0,now));
+    assert(ttc_start(&client,&ingest,&route,REMOTE,port,name,"/fixture",&tls.eng,pcm,retire,0,now));
+    assert(rp_begin_ingest(&pipeline,&ingest,client.wire.epoch,pcm,test_pcm_write,0));
+    return pcm;
+}
+static void tick(void)
+{
+    peer_service(32);pump_wire();tcp_tmr();pump_wire();now+=10;
+}
+static void run_audio(const char *refpath,uint32_t days,uint32_t seconds)
+{
+    FILE *ref=fopen(refpath,"rb");assert(ref);uint32_t pcm=begin(49153,"radio.fixture",days,seconds);
+    uint32_t epoch=client.wire.epoch;unsigned steps=0,total=0,full=0,blocks=0,started=0;int done=0;
+    while(!done||test_pcm_fill()){
+        assert(++steps<25000);
+        int state=ttc_service(&client,epoch,now,8);
+        assert(state!=TTC_FAILED);
+        if(client.wire.held)++recv_holds;
+        int audio=rp_service_ingest(&pipeline,&ingest,state==TTC_DONE,16);assert(audio!=RP_ERROR);
+        blocks+=(audio==RP_BLOCKED);full+=(ingest.used==RI_CAP);
+        unsigned fill=test_pcm_fill();
+        if(!started&&blocks&&full)started=1;
+        if(started&&(fill>=4096||audio==RP_DONE)){
+            unsigned n=fill>256?256:fill;
+            if(n){
+                int32_t mix[512]={0};int16_t want[512];assert(fread(want,4,n,ref)==n);
+                test_pcm_mix(mix,n);for(unsigned j=0;j<2*n;j++)assert(mix[j]==want[j]);total+=n;
+            }
+        }
+        done=state==TTC_DONE&&audio==RP_DONE;
+        tick();
+    }
+    assert(started&&blocks&&full&&recv_holds&&server_held_count&&total>100000&&fgetc(ref)==EOF&&!ferror(ref));
+    assert(requests==1&&!client.wire.pcb&&!client.wire.held&&!retired);
+    printf("actual lwIP TCP443 -> TLS -> MP3 -> mixer: %u exact frames; %u full ingest steps, %u held ciphertext steps\n",total,full,recv_holds);
+    assert(ttc_stop(&client,epoch)&&retired==1&&!test_pcm_fill());fclose(ref);(void)pcm;
+    for(unsigned i=0;i<10;i++)tick();
+    peer_abort();pump_wire();
+}
+static void retune(uint32_t days,uint32_t seconds)
+{
+    uint32_t pcm=begin(49154,"radio.fixture",days,seconds),epoch=client.wire.epoch;
+    unsigned loops=0;int armed=0;
+    while(!client.wire.held||pipeline.state!=RP_BLOCKED||!armed||ingest.used!=RI_CAP||
+          !(br_ssl_engine_current_state(&tls.eng)&BR_SSL_RECVAPP)){
+        assert(++loops<10000&&ttc_service(&client,epoch,now,8)!=TTC_FAILED);
+        assert(rp_service_ingest(&pipeline,&ingest,0,16)!=RP_ERROR);
+        if(!armed&&test_pcm_fill()>=8192){
+            int32_t out[512]={0};test_pcm_mix(out,256);assert(test_pcm_capture()&&test_pcm_capture_pending());armed=1;
+        }
+        tick();
+    }
+    now+=TTC_STALL_MS+1u;
+    assert(ttc_service(&client,epoch,now,8)==TTC_ACTIVE); /* local backpressure is not stalled network */
+    assert(ttc_stop(&client,epoch)&&retired==1&&retired_fill>4096&&retired_capture&&!test_pcm_fill());
+    assert(!client.wire.pcb&&!client.wire.held&&!test_pcm_capture_pending()&&!ingest.active);
+    pump_wire();peer_abort();pump_wire();
+    uint32_t next=ri_begin(&ingest),new_pcm=test_pcm_begin();assert(next!=epoch&&new_pcm!=pcm);
+    assert(ttc_service(&client,epoch,now,8)==TTC_IDLE&&ttc_stop(&client,epoch)&&retired==1);
+    assert(ingest.active&&ingest.epoch==next&&test_pcm_stop(new_pcm));ri_stop(&ingest);
+    puts("TLS TCP retune: held pbuf freed, real capture retired, new owner preserved");
+}
+static void wrong_host(uint32_t days,uint32_t seconds)
+{
+    uint32_t pcm=begin(49155,"wrong.fixture",days,seconds),epoch=client.wire.epoch;
+    unsigned loops=0;
+    while(client.state!=TTC_FAILED){
+        assert(++loops<5000);
+        ttc_service(&client,epoch,now,8);tick();
+    }
+    assert(client.pump.error==TLE_TLS&&client.pump.tls_error==BR_ERR_X509_BAD_SERVER_NAME);
+    assert(!client.pump.handshake&&!requests&&!test_pcm_fill()&&retired==1&&!ingest.active&&!client.wire.pcb);
+    assert(!test_pcm_stop(pcm));peer_abort();pump_wire();
+    puts("TLS TCP wrong hostname: certificate rejected before HTTP request");
+}
+static void reset_peer(uint32_t days,uint32_t seconds)
+{
+    uint32_t pcm=begin(49156,"radio.fixture",days,seconds),epoch=client.wire.epoch;
+    unsigned loops=0;
+    while(test_pcm_fill()<8192){
+        assert(++loops<5000&&ttc_service(&client,epoch,now,8)!=TTC_FAILED);
+        assert(rp_service_ingest(&pipeline,&ingest,0,16)!=RP_ERROR);tick();
+    }
+    assert(client.pump.handshake);
+    peer_abort();pump_wire();
+    assert(ttc_service(&client,epoch,now,8)==TTC_FAILED);
+    assert(client.pump.error==TLE_IO&&retired==1&&!test_pcm_fill()&&!client.wire.pcb&&!client.wire.held&&!ingest.active);
+    assert(!test_pcm_stop(pcm));
+    puts("TLS TCP reset: peer-abort retired actual queued audio");
+}
+static void timeout(uint32_t days,uint32_t seconds)
+{
+    drop=1;uint32_t pcm=begin(49157,"radio.fixture",days,seconds),epoch=client.wire.epoch;
+    assert(ttc_service(&client,epoch,now,8)==TTC_CONNECT);
+    assert(ttc_service(&client,epoch,now+TTC_HANDSHAKE_MS,8)==TTC_FAILED);
+    assert(client.pump.error==TLE_TIMEOUT&&!client.wire.pcb&&retired==1&&!ingest.active);
+    assert(!test_pcm_stop(pcm));drop=0;
+    puts("TLS TCP timeout: no peer, old owner retired");
+}
+int main(int argc,char **argv)
+{
+    assert(argc==5);
+    uint32_t days,seconds;assert(sscanf(argv[3],"%u",&days)==1&&sscanf(argv[4],"%u",&seconds)==1);
+    lwip_init();
+    ip4_addr_t local={lwip_htonl(LOCAL)},mask={lwip_htonl(route.mask)},gateway={lwip_htonl(GATEWAY)};
+    assert(netif_add(&net,&local,&mask,&gateway,0,setup,ip4_input));netif_set_default(&net);netif_set_link_up(&net);netif_set_up(&net);
+    listener=tcp_new();assert(listener&&tcp_bind(listener,&local,443)==ERR_OK);listener=tcp_listen(listener);assert(listener);tcp_accept(listener,accept_peer);
+    FILE *f=fopen(argv[1],"rb");assert(f);uint8_t bytes[48000];size_t n=fread(bytes,1,sizeof bytes,f);assert(n>20000&&n<sizeof bytes&&feof(f));fclose(f);
+    int h=snprintf((char *)response,sizeof response,"HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: %zu\r\n\r\n",n);
+    assert(h>0);memcpy(response+h,bytes,n);response_n=(unsigned)h+(unsigned)n;
+    run_audio(argv[2],days,seconds);retune(days,seconds);wrong_host(days,seconds);reset_peer(days,seconds);timeout(days,seconds);
+    assert(routed&&classified);tcp_close(listener);
+}
