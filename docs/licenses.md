@@ -1,5 +1,7 @@
 # MDMA source and licenses
 
+**MDMA 1.3.0** · [Corresponding source](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-1.3.0-source.zip) · [Notices](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-1.3.0-NOTICES.md) · [GPLv3](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/LICENSE.txt) · [Apache 2.0](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/Apache-2.0.txt) · [Input review](../firmware/notices/ac79-distribution.md)
+
 [0.9.9 Beta source](https://github.com/mdmarinato/MDMA/tree/v0.9.9) · [0.9.6 test source](https://github.com/mdmarinato/MDMA/tree/62b3aec1608df891f9dd2e9c142e5fec4f1f2284) · [0.9.5 checkpoint](../downloads/v0.9.5/README.md) · [Stable 0.8.5](../downloads/v0.8.5/README.md)
 
 The new vocal synth and moving logo use local code and the project's splash artwork. The display protocols interoperate with [FM1Mirror](https://github.com/davidpryan/FM1Mirror), [Big Screen for Android](https://github.com/pfkellogg/fm1-big-screen-android) and the [fm1-base mirror](https://github.com/charlesvestal/fm1-base/blob/290bd39f75600e425d662f7c448562bc080bf5a1/device/mirror.c). Those client applications are separate downloads.
@@ -15,7 +17,7 @@ MDMA is independent performance firmware for the M-VAVE FM-1. It is distributed 
 These releases use [Dinghy ea1b6bf](https://github.com/zvenson/dinghy/tree/ea1b6bf5973b11f9b4b806d08155602aaa0b505e). Keep the [platform credits and licensing inventory](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md) with the source. They cover zvenson's Dinghy work, Felucca by Leo Kuroshita and Hügelton Instruments, SLOOP and other contributors.
 
 - The Terminus 8 × 16 font by Dimitar Toshkov Zhekov is covered by the [SIL Open Font License 1.1](../firmware/notices/Terminus-LICENSE.txt).
-- The pinned JieLi AC79 SDK includes an [Apache 2.0 license](../firmware/notices/Apache-2.0.txt). The [distribution review](../firmware/notices/ac79-distribution.md) records the three embedded SDK files, their hashes and the outstanding questions about permission, source and notices for each file.
+- The pinned JieLi AC79 SDK includes an [Apache 2.0 license](../firmware/notices/Apache-2.0.txt). The [distribution review](../firmware/notices/ac79-distribution.md) documents the three named SDK inputs, their hashes, the basis for Apache 2.0 distribution and the distinction between the vendor boot program and the GPL update loader.
 - The Dinghy designburg signet is reserved to its owner. Project and device names belong to their respective owners. MDMA does not imply endorsement by M-VAVE or any upstream project.
 
 The unpublished native-radio laboratory has additional [dependency notices and a distribution blocker](../firmware/notices/README.md#native-radio-laboratory-additions-not-release-components) and a [qualification audit](../labs/native-radio/CONSOLIDATION.md). Do not distribute its diagnostic links as public firmware.

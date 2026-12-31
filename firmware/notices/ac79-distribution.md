@@ -1,9 +1,6 @@
 # FM-1 distribution review for pinned AC79 inputs
 
-**Distribution review remains open.** All FM-1 packages made with the
-current recipe include the three SDK files below. The native radio link
-probe also pulls code from a compiler runtime. These are separate
-decisions. Keep the diagnostic links local.
+**Stock 1.3.0 decision.** The [release notices](../../tools/stock-1.3.0/NOTICES.md) document the three named inputs and their inclusion in the [corresponding source kit](../../downloads/v1.3.0/README.md). The native-radio compiler runtime is a separate open review. Keep diagnostic firmware local.
 
 ## SDK files inside the package
 
@@ -37,8 +34,9 @@ matches [our copy of Apache 2.0](Apache-2.0.txt) byte for byte
 [Dinghy's inventory](https://github.com/zvenson/dinghy/blob/ea1b6bf5973b11f9b4b806d08155602aaa0b505e/LICENSING.md#L23)
 lists the three files under Apache 2.0. The complete pinned tree contains
 no root `NOTICE` or separate license or notice file under `cpu/wl82/tools/`.
-The reviewed material does not establish the scope of the grant for each
-prebuilt input or identify all upstream contributors.
+The [Audio Router inventory](https://github.com/maxravedj/fm1-audio-router/blob/db71f370aa3b327e298b818855ba952dd3b9948f/LICENSING.md#L113) names the same three files under Apache 2.0. Based on the pinned tree, the root terms and the two explicit file lists, this release treats these inputs as Apache 2.0 materials. This assessment does not assert separate confirmation by the vendor.
+
+The stock kit retains the SDK files unedited with the original license. Apache 2.0 sections 2 and 4 cover distribution in object form subject to the license conditions. The first-stage vendor boot program and the two configuration entries are independent inputs to the packer. They are kept separate from the linked GPL work. The kit includes the exact bytes needed to package the application, together with the editable GPL application, loader, patches, generators and installation tools. The following details record the limits of vendor source availability.
 
 - **Boot payload.** The [SDK packaging script](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK/blob/d179b4484759423312073f5fbb232501aa491047/cpu/wl82/tools/download.c)
   takes an existing `uboot.boot`. No corresponding source and build recipe
@@ -61,7 +59,7 @@ prebuilt input or identify all upstream contributors.
 
 The clean [tagged build](https://github.com/mdmarinato/MDMA/tree/1a60352fe5e93a1977623982e2b1263796ff4a1c) used `--stage-release 1.3.0` against the earlier active manifest. A second clean build at `7567043b22bceca404beae5c3113f503fd864a3b` used the updated manifest. Both produced the same 612,252-byte [stock file digest](../release.sha256). The three SDK input hashes in the clean tagged evidence match the table above. The stock map contains no `libcompiler-rt.a` entries.
 
-The 18 changed bytes relative to 1.2.9 cover the version and checksums. The three SDK payloads remain in the complete image. The public incremental tools contain no copy of those payloads. The independent full-image review above still applies.
+The 18 changed bytes relative to 1.2.9 cover the version and checksums. The three SDK payloads remain in the complete image. The public incremental tools contain no copy of those payloads. The complete stock file and matching notices are now distributed alongside the optional tools.
 
 ## Additional native radio runtime
 
@@ -103,6 +101,8 @@ The [installer's MIT statement](https://github.com/DimmKirr/setup-fm1-toolchain/
 and a familiar archive name cannot establish the runtime's terms.
 
 ## Evidence needed before distribution
+
+For the experimental native-radio runtime, changed inputs or other profiles, use the following checks.
 
 1. Establish permission to convey each exact payload in the intended
    package. Record rightsholders, applicable terms, exceptions, changes

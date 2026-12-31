@@ -1,8 +1,19 @@
 # MDMA
 
-**[MDMA 1.3.0 · incremental update](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0)** · [Install and recover](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS)
+**[Download mdma-1.3.0.fwsc](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.fwsc)** · [Install and recover](docs/install.md) · [SHA-256](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS-STOCK.txt) · [Release notes](https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0)
 
-Use the [HTML updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.html) or [Python updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.py) with the verified [1.2.9 base file](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/mdma-1.2.9.fwsc). The new FM-1 file is created locally. Keep the base for rollback. [Software verification and hardware limits](docs/qualification.md).
+**Stock firmware for the M-VAVE FM-1.** Back up your cities, verify the 612,252-byte file and select it directly in the Firmware Hub. No previous package or conversion is required.
+
+[Corresponding source](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-1.3.0-source.zip) · [Notices](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/MDMA-1.3.0-NOTICES.md) · [GPLv3](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/LICENSE.txt) · [Apache 2.0](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/Apache-2.0.txt)
+
+<details>
+<summary>Optional offline upgrades from a saved 1.2.9 file</summary>
+
+Use an authorized copy of the [1.2.9 base file](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/mdma-1.2.9.fwsc) to generate the same image locally. Keep it for rollback.
+
+[HTML updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.html) · [Python updater](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.py) · [Original checksums](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/SHA256SUMS)
+
+</details>
 
 [![Build and tests](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mdmarinato/MDMA/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/mdmarinato/MDMA?label=version)](https://github.com/mdmarinato/MDMA/releases/latest)

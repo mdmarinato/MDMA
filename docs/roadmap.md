@@ -4,7 +4,7 @@
 
 ## MDMA 1.3.0 — current priorities
 
-The [incremental release](../downloads/v1.3.0/README.md) is public. The next hardware work follows the [device checklist](hardware.md). Standalone AC79 redistribution, native radio and experimental MIDI roles remain separate.
+The [full stock release](../downloads/v1.3.0/README.md) includes the matching source kit. Next steps follow the [device checklist](hardware.md). Native radio, its extra compiler runtime and experimental MIDI roles remain separate.
 
 ## MDMA 1.2.9 — earlier priorities
 

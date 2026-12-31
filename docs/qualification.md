@@ -1,8 +1,10 @@
 # Software checks · MDMA 1.3.0
 
-[Build and tests](https://github.com/mdmarinato/MDMA/actions/runs/52942355731), [CodeQL](https://github.com/mdmarinato/MDMA/actions/runs/52942355765) and [asset verification](https://github.com/mdmarinato/MDMA/actions/runs/53032017222) passed. All six public downloads matched their GitHub digests. The Python and HTML updaters reproduced the clean build byte for byte. The HTML test used Chromium at 390 and 1240 pixels with networking disabled after loading. It rejected a wrong size, an altered file and a second update. City Designer, Live Visual and the capture fallback passed the synthetic cockpit test.
+[Build and tests](https://github.com/mdmarinato/MDMA/actions/runs/52942355731), [CodeQL](https://github.com/mdmarinato/MDMA/actions/runs/52942355765) and [asset verification](https://github.com/mdmarinato/MDMA/actions/runs/53032017222) passed. All six original downloads matched their GitHub digests. The Python and HTML updaters reproduced the clean build byte for byte. The HTML test used Chromium at 390 and 1240 pixels with networking disabled after loading. It rejected a wrong size, an altered file and a second update. City Designer, Live Visual and the capture fallback passed the synthetic cockpit test.
 
-[Output SHA-256](../firmware/release.sha256) · [Download hashes](../downloads/v1.3.0/SHA256SUMS-RELEASE.txt). Physical validation remains pending, including data USB, RF and MIDI timing. Native radio and separate MIDI profiles remain experimental.
+[Direct stock download](https://github.com/mdmarinato/MDMA/releases/download/v1.3.0/mdma-1.3.0.fwsc) · [Complete manifest](../downloads/v1.3.0/SHA256SUMS-STOCK.txt) · [Source build](../tools/stock-1.3.0/NOTICES.md#rebuild-and-install)
+
+The complete image matches the 612,252-byte [stock digest](../firmware/release.sha256). The [stock publishing job](https://github.com/mdmarinato/MDMA/actions/runs/53041281311) verified a clean build before attaching the additional files. All 11 public assets downloaded without authentication from both the versioned and latest URLs. Rebuilding from the downloaded source kit produced the same bytes. FM-1 Emu loaded the image and the mode test exercised 17 menus with save checks. These results do not validate physical hardware. USB data, RF and MIDI timing still require the device. Native radio and separate MIDI profiles remain experimental.
 
 # Software checks · MDMA 1.2.9
 
