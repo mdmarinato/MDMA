@@ -62,7 +62,7 @@ for profile in radio narrow broad; do
       -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
       -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
 done
-python3 - "$tc" "$tmp/bear-obj" <<'PY'
+python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
@@ -100,4 +100,9 @@ for profile in ("radio","narrow","broad"):
                 assert re.search(r"\s"+name+r"$",symbols,re.M),name
             assert not re.search(r"\s(?:probe_start|lab_station_begin)$",symbols,re.M)
             print("Actual driver root and pool confirmed; no plaintext diagnostic root")
+            if profile=="narrow":
+                sym=p/"narrow.symbols";dis=p/"narrow.disassembly"
+                sym.write_text(symbols)
+                dis.write_text(subprocess.check_output([str(tc/"common/bin/objdump"),"-d",str(p/f"{profile}.elf")],text=True))
+                subprocess.run([sys.executable,sys.argv[3],str(sym),str(dis)],check=True)
 PY
