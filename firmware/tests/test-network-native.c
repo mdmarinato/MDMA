@@ -201,6 +201,17 @@ static void test_native_radio_fixture(const char *path)
     printf("Native lab PCM through real mixer: %u exact stereo frames\n",total);
 }
 
+/* Standalone TCP pipeline fixture links this existing real mixer harness
+ * as a separate translation unit. No new firmware allocation or symbols. */
+#ifdef MDMA_NATIVE_TCP_FIXTURE
+uint32_t test_pcm_begin(void){return native_radio_begin();}
+unsigned test_pcm_fill(void){return write_at-read_at;}
+int test_pcm_write(void *ctx,uint32_t epoch,const uint8_t *data,uint32_t n)
+{(void)ctx;return native_radio_write(epoch,data,n);}
+int test_pcm_stop(uint32_t epoch){return native_radio_stop(epoch);}
+void test_pcm_mix(int32_t *out,unsigned n){mdma_network_mix(out,n,4096);}
+#endif
+
 static void scan_result_boundaries(void)
 {
     scan_fixture=1;
