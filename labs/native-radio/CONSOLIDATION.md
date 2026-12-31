@@ -61,3 +61,15 @@ rights in station media.
 Use [BENCH.md](BENCH.md) for exact physical acceptance protocol and
 [PROFILE_MATRIX.md](PROFILE_MATRIX.md) for separate build selection. No
 flash, deploy or release performed by this audit.
+
+## Offline integration preflight
+
+After preparing the pinned local checkouts, run
+`tools/consolidation-preflight.sh PREPARED_DINGHY PINNED_ROUTER LITTLESEED LITTLESEED_COMMIT PREPARED_LWIP PINNED_BEARSSL`.
+It refuses stale firmware overlays and mismatched dependency revisions,
+then runs metadata, seven visual host suites, link evidence, BLE/ATT,
+combined BLE+VS, actual reciprocal sequencer traces and the encrypted
+native radio chain/renewal failure fixture. The separate canonical
+`make verify`, real Chrome/CI, physical resource/security checks and
+distribution review remain independent gates. No device, public audio
+or deployment is accessed by this runner.
