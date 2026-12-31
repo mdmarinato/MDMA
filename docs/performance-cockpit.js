@@ -11,6 +11,8 @@ function hubUrl(input){
   return u.href;
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={hubUrl};return;}
+const visualButton=document.getElementById('visual-mode'),visualPanel=document.getElementById('visual-panel'),visualFrame=document.getElementById('visual-frame');
+visualButton.addEventListener('click',()=>{if(!visualFrame.getAttribute('src'))visualFrame.src='visual-mask.html';visualPanel.hidden=false;visualButton.setAttribute('aria-expanded','true');visualPanel.scrollIntoView({block:'start'});});
 document.getElementById('hub-form').addEventListener('submit',e=>{
   e.preventDefault();const url=hubUrl(document.getElementById('hub-address').value),status=document.getElementById('hub-status');
   if(!url){status.textContent='Use the full temporary private IPv4 HTTP address displayed by the FM-1, with its port if shown. Enter the pairing code in the instrument Hub itself.';return;}
