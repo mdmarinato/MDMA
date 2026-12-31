@@ -65,7 +65,7 @@ printf '\n#ifndef MDMA_NATIVE_STATION_LAB\n#include "link_budget_roots.c"\n#endi
 "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -c "$here/link_budget_libc.c" -o budget-probe/libc.o
 # Root eight independently generated synthetic P-256 anchors in narrow
 # diagnostic to measure actual linked table budget, never as production trust.
-"$here/test_trust_bundle.sh" "$bear" "$tc" "$tmp/fixture-ca.o"
+"$here/test_trust_bundle.sh" "$bear" "$tc" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o"
 mkdir "$tmp/bear-obj"
 export src="$bear" out="$tmp/bear-obj" TC="$tc/pi32v2/bin/clang" mdma="$root"
 (cd "$bear";find src -name '*.c' -print0 | xargs -0 -P4 -I{} sh -c '
@@ -88,7 +88,7 @@ for profile in radio narrow broad; do
       -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
       -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -c firmware/src/mdma_network_driver.c -o "budget-probe/network-$profile.o"
 done
-python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" <<'PY'
+python3 - "$tc" "$tmp/bear-obj" "$here/stack_audit.py" "$tmp/fixture-ca.o" "$tmp/fixture-broad-ca.o" <<'PY'
 import pathlib,re,subprocess,sys
 tc=pathlib.Path(sys.argv[1]);bear=pathlib.Path(sys.argv[2]);b=pathlib.Path("build");p=pathlib.Path("budget-probe")
 common="lab_pcm_begin lab_pcm_write lab_pcm_stop".split()
@@ -109,7 +109,7 @@ for profile in ("radio","narrow","broad"):
     objs += [p/f"network-{profile}.o",b/"mdma_bluetooth.o",b/"mdma_bluetooth_tx.o"]
     objs += [b/(x.stem+".o") for x in sorted(pathlib.Path("router/src/bt/br/sbc_dec").glob("*.c"))]
     objs += [b/"hub.o" if profile=="radio" else p/"hub-native.o"]+[b/(x.split("/")[-1]+".o") for x in "timeouts init def mem memp netif pbuf stats sys tcp tcp_in tcp_out inet_chksum ip ipv4/ip4 ipv4/ip4_addr".split()]
-    if profile!="radio":objs+=sorted(bear.glob("*.o"))+[pathlib.Path(sys.argv[4])]
+    if profile!="radio":objs+=sorted(bear.glob("*.o"))+[pathlib.Path(sys.argv[4 if profile=="narrow" else 5])]
     objs += [p/"libc.o",tc/"pi32v2/lib/libcompiler-rt.a"]
     names=tls if profile!="radio" else common+plain
     args=[str(tc/"pi32v2/bin/ld"),"--gc-sections","-e","_start","-T","firmware/app.ld"]+[x for r in names for x in ("-u",r)]+[str(o) for o in objs]+["-Map",str(p/f"{profile}.map"),"-o",str(p/f"{profile}.elf")]

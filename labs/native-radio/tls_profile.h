@@ -13,7 +13,7 @@ static inline int radio_tls_anchors_valid(const br_x509_trust_anchor *anchors,si
 #ifdef MDMA_TLS_P256_ONLY
     if(!anchors||!count||count>8)return 0;
 #else
-    if(!anchors||!count||count>32)return 0;
+    if(!anchors||!count||count>8)return 0;
 #endif
     for(size_t i=0;i<count;i++){
         const br_x509_trust_anchor *a=&anchors[i];
@@ -21,6 +21,18 @@ static inline int radio_tls_anchors_valid(const br_x509_trust_anchor *anchors,si
 #ifdef MDMA_TLS_P256_ONLY
         if(a->pkey.key_type!=BR_KEYTYPE_EC||a->pkey.key.ec.curve!=BR_EC_secp256r1||
            !a->pkey.key.ec.q||a->pkey.key.ec.qlen!=65||a->pkey.key.ec.q[0]!=4)return 0;
+#else
+        if(a->pkey.key_type==BR_KEYTYPE_EC){
+            const br_ec_public_key *k=&a->pkey.key.ec;
+            size_t qlen=k->curve==BR_EC_secp256r1?65:k->curve==BR_EC_secp384r1?97:k->curve==BR_EC_secp521r1?133:0;
+            if(!qlen||!k->q||k->qlen!=qlen||k->q[0]!=4)return 0;
+        }else if(a->pkey.key_type==BR_KEYTYPE_RSA){
+            const br_rsa_public_key *k=&a->pkey.key.rsa;
+            if(!k->n||k->nlen<256||k->nlen>512||!k->n[0]||(k->nlen==256&&k->n[0]<128)||
+                !k->e||!k->elen||k->elen>4)return 0;
+            uint32_t e=0;for(size_t j=0;j<k->elen;j++)e=(e<<8)|k->e[j];
+            if(e<3||!(e&1u))return 0;
+        }else return 0;
 #endif
     }
     return 1;

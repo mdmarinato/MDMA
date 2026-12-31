@@ -20,12 +20,12 @@ def command(args, data=None):
                           stderr=subprocess.PIPE, check=True).stdout
 
 
-def prepare(manifest, bear):
+def prepare(manifest, bear, profile):
     with tempfile.TemporaryDirectory() as temp:
-        return prepare_snapshot(manifest, bear, Path(temp))
+        return prepare_snapshot(manifest, bear, Path(temp), profile)
 
 
-def prepare_snapshot(manifest, bear, temp):
+def prepare_snapshot(manifest, bear, temp, profile):
     entries = json.loads(manifest.read_text())
     if not isinstance(entries, list) or not 1 <= len(entries) <= LIMIT:
         raise ValueError(f"require 1-{LIMIT} explicitly reviewed root entries")
@@ -53,8 +53,16 @@ def prepare_snapshot(manifest, bear, temp):
             raise ValueError("root must explicitly permit certificate signing")
         public = command(["openssl", "x509", "-pubkey", "-noout"], inp)
         key = command(["openssl", "pkey", "-pubin", "-text", "-noout"], public).decode()
-        if "ASN1 OID: prime256v1" not in key:
-            raise ValueError("narrow profile requires P-256 EC trust key")
+        if profile=="narrow":
+            if "ASN1 OID: prime256v1" not in key:
+                raise ValueError("narrow profile requires P-256 EC trust key")
+        else:
+            curves=("ASN1 OID: prime256v1","ASN1 OID: secp384r1","ASN1 OID: secp521r1")
+            rsa=re.search(r"Public-Key: \((\d+) bit\)",key)
+            exponent=re.search(r"Exponent: (\d+)",key)
+            rsa_ok=rsa and exponent and 2048<=int(rsa[1])<=4096 and 3<=int(exponent[1])<=0xffffffff and int(exponent[1])&1
+            if not any(curve in key for curve in curves) and not rsa_ok:
+                raise ValueError("broad profile requires P256/P384/P521 or RSA 2048–4096 CA key")
         subject = command(["openssl", "x509", "-noout", "-subject", "-nameopt", "RFC2253"], inp)
         issuer = command(["openssl", "x509", "-noout", "-issuer", "-nameopt", "RFC2253"], inp)
         if subject.split(b"=",1)[1] != issuer.split(b"=",1)[1]:
@@ -71,13 +79,14 @@ def prepare_snapshot(manifest, bear, temp):
 
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument("--profile", choices=("narrow","broad"), default="narrow")
     p.add_argument("manifest", type=Path)
     p.add_argument("brssl", type=Path)
     p.add_argument("output", type=Path)
     a = p.parse_args()
-    data = prepare(a.manifest, a.brssl.resolve())
+    data = prepare(a.manifest, a.brssl.resolve(), a.profile)
     with a.output.open("xb") as f:
-        f.write(b"/* Explicit narrow-profile CA manifest; no automatic proxy/OS trust. */\n")
+        f.write(f"/* Explicit {a.profile}-profile CA manifest; no automatic proxy/OS trust. */\n".encode())
         f.write(data)
     print(f"Generated {a.output.name}; confirm provenance independently before use")
 
