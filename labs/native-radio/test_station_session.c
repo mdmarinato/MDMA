@@ -525,6 +525,65 @@ static void capture_session(const char *refpath,uint32_t days,uint32_t seconds)
     fclose(ref);peer_abort();rpos=wpos;control_len=0;
     printf("real HTTPS-to-sampler: %u exact stored CHOP samples while radio muted; reset during replacement preserves all prior samples/revision\n",frames);
 }
+int test_pcm_bar_begin(unsigned,int),test_pcm_bar_waiting(void),test_pcm_clock_stopped(void);
+unsigned test_pcm_capture_progress(void);
+void test_pcm_downbeat(unsigned),test_pcm_clock_stop(void);
+int test_pcm_bar_snapshot(uint8_t *,unsigned,unsigned,unsigned);
+static uint8_t independent_bar_code(int x)
+{
+    unsigned v=(unsigned)(x<0?-x:x)+132,e=0;
+    if(v>32767)v=32767;
+    while(v>=(256u<<e))++e;
+    return (uint8_t)((x<0?128:0)+16*e+((v/(8u<<e))%16));
+}
+static void capture_bar_session(const char *refpath,uint32_t days,uint32_t seconds,unsigned bpm)
+{
+    FILE *ref=fopen(refpath,"rb");assert(ref);
+    start_session(49174,days,seconds);
+    unsigned loops=0;
+    while(test_pcm_fill()<8192){assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();}
+    int32_t out[512]={0};
+    test_pcm_mix(out,256);
+    unsigned rev=test_pcm_clip_revision(),prior_level=mdma_radio_level;
+    mdma_radio_level=0;
+    assert(test_pcm_bar_begin(bpm,1)&&test_pcm_bar_waiting()&&test_pcm_capture_pending());
+    memset(out,0,sizeof out);test_pcm_mix(out,256);
+    assert(test_pcm_bar_waiting()&&test_pcm_capture_progress()==0&&test_pcm_clip_revision()==rev);
+    /* Synthetic clock event at in-block frame31; no capture before it.
+     * Audio still traverses the actual receiver and real capture engine. */
+    test_pcm_downbeat(31);
+    unsigned duration=(44100u*240u+bpm/2)/bpm,period=(duration+20479u)/20480u;
+    if(period<4)period=4;
+    unsigned count=(duration+period-1)/period;assert(period<=9&&count<=20480);
+    unsigned consumed=0;
+    while(consumed<duration+31){
+        unsigned n=duration+31-consumed;if(n>256)n=256;
+        while(test_pcm_fill()<n){assert(++loops<15000&&poll_observed()!=NSS_FAILED);station_tick();}
+        memset(out,0,sizeof out);test_pcm_mix(out,n);consumed+=n;
+        if(consumed==256)assert(!test_pcm_bar_waiting()&&test_pcm_capture_progress()==225);
+        assert(poll_observed()!=NSS_FAILED);station_tick();
+    }
+    assert(!test_pcm_capture_pending()&&test_pcm_clip_revision()==rev+1);
+    uint8_t expected[20480],snapshot[20480];
+    assert(fseek(ref,(256+256+31)*4,SEEK_SET)==0);
+    for(unsigned i=0;i<count;i++){
+        unsigned n=duration-i*period;if(n>period)n=period;
+        int16_t x[18];int sum=0;assert(fread(x,4,n,ref)==n);
+        for(unsigned j=0;j<2*n;j++)sum+=x[j];
+        expected[i]=independent_bar_code(sum/(int)(2*n));
+    }
+    assert(test_pcm_bar_snapshot(snapshot,count,duration,period)&&!memcmp(snapshot,expected,count));
+    assert(test_pcm_clip_live()&&test_pcm_bar_begin(120,1)&&test_pcm_bar_waiting());
+    while(test_pcm_fill()<256){assert(++loops<15000&&poll_observed()!=NSS_FAILED);station_tick();}
+    memset(out,0,sizeof out);test_pcm_mix(out,256);
+    assert(test_pcm_capture_progress()==0);
+    test_pcm_clock_stop();
+    assert(test_pcm_clock_stopped()&&!test_pcm_capture_pending()&&test_pcm_clip_revision()==rev+1);
+    assert(test_pcm_bar_snapshot(snapshot,count,duration,period)&&!memcmp(snapshot,expected,count));
+    assert(nss_stop(&session,session.epoch)&&test_pcm_clip_clear());
+    mdma_radio_level=prior_level;fclose(ref);peer_abort();rpos=wpos;control_len=0;
+    printf("real HTTPS-to-sampler BAR %u BPM: exact %u source frames starting at in-block downbeat31, %u independent companded bytes, stopped clock preserves previous take\n",bpm,duration,count);
+}
 static void retry_session(const char *refpath,uint32_t days,uint32_t seconds)
 {
     start_session(49164,days,seconds);
@@ -624,6 +683,8 @@ int main(int argc,char **argv)
     first_audio_deadline(days,seconds);
     prepare_response(bytes,n);prebuffer_deadline(bytes,days,seconds);media_stall(bytes,days,seconds);retry_session(argv[2],days,seconds);
     capture_session(argv[2],days,seconds);
+    capture_bar_session(argv[2],days,seconds,240);
+    capture_bar_session(argv[2],days,seconds,97);
     if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

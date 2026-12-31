@@ -243,6 +243,17 @@ int test_pcm_chop_snapshot(int16_t *out,unsigned n)
 }
 int test_pcm_clip_live(void){return creative_action(CREATIVE_LIVE);}
 int test_pcm_clip_clear(void){return creative_action(CREATIVE_CLEAR);}
+int test_pcm_bar_begin(unsigned bpm,int wait){return creative_capture_bar(bpm,wait);}
+int test_pcm_bar_waiting(void){return creative_bar_waiting();}
+unsigned test_pcm_capture_progress(void){return capture_progress;}
+void test_pcm_downbeat(unsigned offset){creative_step(offset,0,0,0,0,0);}
+void test_pcm_clock_stop(void){creative_transport(0);}
+int test_pcm_clock_stopped(void){return creative_clock_stopped();}
+int test_pcm_bar_snapshot(uint8_t *out,unsigned count,unsigned frames,unsigned period)
+{
+    if(!out||!creative_ready()||bar.count!=count||bar.frames!=frames||bar.period!=period)return 0;
+    memcpy(out,clip_bar_pcm,count);return 1;
+}
 #endif
 
 static void scan_result_boundaries(void)
