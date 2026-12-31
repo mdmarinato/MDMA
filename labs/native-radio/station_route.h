@@ -63,7 +63,15 @@ static inline int sr_poll(RadioStation *s,struct wifi_ip *w,uint32_t epoch,uint3
     if(!sr_check(s,w,epoch,association))return -1;
     if(!frame||cap<60)return sr_fail(s,SRE_BUFFER);
     if(s->state==SR_READY&&!rl_ready(&s->link,w,epoch,now))s->state=SR_RENEW;
-    if(s->state==SR_READY)return 0;
+    if(s->state==SR_READY){
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+        /* At most one optional refresh frame; existing valid route
+         * remains usable while waiting, until original hard expiry. */
+        return rl_probe(&s->link,w,epoch,now,frame,cap);
+#else
+        return 0;
+#endif
+    }
     if(s->state==SR_DNS_WAIT){
         if(now-s->dns_sent<SR_DNS_RETRY_MS)return 0;
         if(s->dns_attempts>=SR_DNS_RETRIES)return sr_fail(s,SRE_DNS_TIMEOUT);
@@ -101,7 +109,11 @@ static inline int sr_receive_control(RadioStation *s,const struct wifi_ip *w,uin
         if(!rl_bind(&s->link,w,remote,epoch)){sr_fail(s,SRE_ROUTE);return 0;}
         s->flow.remote=remote;s->state=SR_REMOTE_ARP;return 1;
     }
-    if(s->state==SR_DNS_ARP||s->state==SR_REMOTE_ARP||s->state==SR_RENEW)
+    if(s->state==SR_DNS_ARP||s->state==SR_REMOTE_ARP||s->state==SR_RENEW
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+       ||(s->state==SR_READY&&s->link.probes)
+#endif
+      )
         return rl_arp_reply(&s->link,w,epoch,now,frame,n);
     return 0;
 }

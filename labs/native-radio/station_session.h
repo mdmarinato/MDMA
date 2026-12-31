@@ -142,7 +142,11 @@ static inline int nss_receive(NativeStationSession *s,uint32_t epoch,uint32_t as
         if(!h||len-h<28||frame[h+9]!=17||radio_be32(frame+h+12)!=s->route.dns.server||
            radio_be32(frame+h+16)!=s->route.link.route.local||
            radio_be16(frame+h+20)!=53||radio_be16(frame+h+22)!=s->route.dns.port)return 0;
-    }else if(s->route.state==SR_DNS_ARP||s->route.state==SR_REMOTE_ARP||s->route.state==SR_RENEW){
+    }else if(s->route.state==SR_DNS_ARP||s->route.state==SR_REMOTE_ARP||s->route.state==SR_RENEW
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+             ||(s->route.state==SR_READY&&s->route.link.probes)
+#endif
+            ){
         h=rl_header(&s->route.link,frame,len,0x0806u);
         if(!h||len-h<28||radio_be16(frame+h+6)!=2||radio_be32(frame+h+14)!=s->route.link.hop||
            radio_be32(frame+h+24)!=s->route.link.route.local)return 0;

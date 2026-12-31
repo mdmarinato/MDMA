@@ -42,6 +42,14 @@ if [ "${MDMA_NATIVE_CHAIN_RX_LAB:-0}" = 1 ]; then
     test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
     recordflags="$recordflags -DMDMA_NATIVE_CHAIN_RX_LAB=1"
 fi
+if [ "${MDMA_NATIVE_EARLY_ARP_LAB:-0}" = 1 ]; then
+    test "${MDMA_NATIVE_ONLY_LAB:-0}" = 1
+    recordflags="$recordflags -DMDMA_NATIVE_EARLY_ARP_LAB=1"
+fi
+if [ "${MDMA_TEST_RENEW_FIXTURE:-0}" = 1 ]; then
+    test "${MDMA_TEST_PACED_FIXTURE:-0}" = 1
+    recordflags="$recordflags -DMDMA_TEST_RENEW_FIXTURE=1"
+fi
 if [ "${MDMA_TEST_PACED_FIXTURE:-0}" = 1 ]; then
     # This regression model is specifically calibrated to the broad, full
     # record, 320kbps stereo synthetic ICY path. Other experiments differ.

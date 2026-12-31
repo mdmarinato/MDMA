@@ -95,6 +95,7 @@ def validate(report):
     require(all(type(flags.get(k)) is bool for k in BOOL_FLAGS),"flags")
     require(type(flags.get("native_only",False)) is bool,"native-only flag")
     require(type(flags.get("chain_rx",False)) is bool and (not flags.get("chain_rx",False) or flags.get("native_only",False)),"chain RX flag requires native-only")
+    require(type(flags.get("early_arp",False)) is bool and (not flags.get("early_arp",False) or flags.get("native_only",False)),"early ARP flag requires native-only")
     default_ingest=4096 if flags["full_record"] else 8192
     ingest=flags.get("ingest_bytes",default_ingest)
     require(type(ingest) is int and ingest in (4096,8192,16384),"compressed FIFO capacity")

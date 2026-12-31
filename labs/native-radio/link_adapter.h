@@ -7,6 +7,12 @@
 #include "dns.h"
 enum { RL_NONE,RL_WAIT,RL_READY,RL_TIMEOUT };
 enum { RL_PROBE_MS=1000,RL_MAX_PROBES=3,RL_TTL_MS=30000,RL_IP_MAX=544 };
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+#ifndef MDMA_NATIVE_ONLY_LAB
+#error Early ARP refresh requires native-only lab
+#endif
+enum { RL_REFRESH_MS=RL_TTL_MS-RL_MAX_PROBES*RL_PROBE_MS };
+#endif
 typedef struct {
     RadioRoute route;
     uint32_t epoch,dest,hop,dns,sent,learned;
@@ -55,7 +61,13 @@ static inline int rl_ready(RadioLink *l,const struct wifi_ip *w,uint32_t epoch,u
 static inline int rl_probe(RadioLink *l,struct wifi_ip *w,uint32_t epoch,uint32_t now,uint8_t *frame,size_t cap)
 {
     if(!rl_check(l,w,epoch)||!frame||cap<60||l->state==RL_TIMEOUT)return -1;
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+    int refresh=rl_ready(l,w,epoch,now);
+    if(refresh&&(now-l->learned<RL_REFRESH_MS||l->probes>=RL_MAX_PROBES||
+       (l->probes&&now-l->sent<RL_PROBE_MS)))return 0;
+#else
     if(rl_ready(l,w,epoch,now))return 0;
+#endif
     if(l->state==RL_WAIT&&now-l->sent<RL_PROBE_MS)return 0;
     if(l->probes>=RL_MAX_PROBES){l->state=RL_TIMEOUT;return -1;}
     const uint8_t broadcast[6]={255,255,255,255,255,255};
@@ -63,7 +75,13 @@ static inline int rl_probe(RadioLink *l,struct wifi_ip *w,uint32_t epoch,uint32_
     uint8_t *a=frame+off;memset(a,0,28);
     wip_write_u16_be(a,1);wip_write_u16_be(a+2,0x0800u);a[4]=6;a[5]=4;wip_write_u16_be(a+6,1);
     memcpy(a+8,l->station,6);wip_write_u32_be(a+14,l->route.local);wip_write_u32_be(a+24,l->hop);
-    l->sent=now;l->state=RL_WAIT;++l->probes;return (int)(off+28);
+    l->sent=now;
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+    if(!refresh)l->state=RL_WAIT;
+#else
+    l->state=RL_WAIT;
+#endif
+    ++l->probes;return (int)(off+28);
 }
 /* Input is a decrypted, integrity-checked unicast frame from the station
  * driver. Require FromDS, no fragmentation, exact receiver/BSSID, normal
@@ -82,12 +100,26 @@ static inline size_t rl_header(const RadioLink *l,const uint8_t *f,size_t n,uint
  * cache updates or ARP requests. Never touch upstream generic ARP table. */
 static inline int rl_arp_reply(RadioLink *l,const struct wifi_ip *w,uint32_t epoch,uint32_t now,const uint8_t *f,size_t n)
 {
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+    if(!rl_check(l,w,epoch))return 0;
+    int refresh=l->state==RL_READY;
+    if(refresh&&(!l->probes||now-l->learned>=RL_TTL_MS))return 0;
+    if((!refresh&&l->state!=RL_WAIT)||now-l->sent>=RL_PROBE_MS)return 0;
+#else
     if(!rl_check(l,w,epoch)||l->state!=RL_WAIT||now-l->sent>=RL_PROBE_MS)return 0;
+#endif
     size_t h=rl_header(l,f,n,0x0806u);if(!h||n-h<28)return 0;
     const uint8_t *a=f+h;
     if(radio_be16(a)!=1||radio_be16(a+2)!=0x0800u||a[4]!=6||a[5]!=4||
        radio_be16(a+6)!=2||radio_be32(a+14)!=l->hop||radio_be32(a+24)!=l->route.local||
        !rl_mac(a+8)||memcmp(a+8,f+16,6)||memcmp(a+18,l->station,6))return 0;
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+    /* Keep the same unexpired next-hop identity. A changed next hop
+     * is handled by the existing hard-expiry path, never by an early
+     * reply. No unsolicited learning and no extension without reply. */
+    if(refresh&&memcmp(a+8,l->peer,6))return 0;
+    l->probes=0;
+#endif
     memcpy(l->peer,a+8,6);l->learned=now;l->state=RL_READY;return 1;
 }
 /* Use actual pinned Wi-Fi UDP frame builder with the known next-hop MAC.

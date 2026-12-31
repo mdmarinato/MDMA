@@ -40,6 +40,8 @@ enum { DNS_LOCAL=0xc0000202u };
 static uint32_t association=101;
 static uint8_t tx_frame[600],control_reply[600],rx_frame[600];
 static size_t control_len;
+static unsigned paced_renew_delay;
+static uint32_t control_due;
 static unsigned arp_dns,arp_peer,dns_queries,tx_tcp,rx_tcp,real_retire,retired_actual_fill,retired_actual_capture;
 #ifdef MDMA_NATIVE_ISOLATED_BENCH
 static uint32_t isolated_bad_address;
@@ -106,7 +108,10 @@ static int fake_tx(void *ctx,size_t n)
         assert(n==60&&radio_be16(tx_frame+38)==1);
         uint32_t target=radio_be32(tx_frame+56);
         if(target==DNS_LOCAL)++arp_dns;else{assert(target==(((REMOTE^LOCAL)&route.mask)?GATEWAY:REMOTE));++arp_peer;}
-        arp_answer(target);return 0;
+        arp_answer(target);
+        control_due=now;
+        if(paced_renew_delay&&session.state==NSS_STREAM)control_due+=paced_renew_delay;
+        return 0;
     }
     assert(radio_be16(tx_frame+30)==0x0800&&!memcmp(tx_frame+16,gw_mac,6));
     const uint8_t *ip=tx_frame+32;
@@ -139,7 +144,7 @@ int hub_native_input(const uint8_t *ip,uint32_t len)
 }
 static void station_wire(void)
 {
-    if(control_len){
+    if(control_len&&(!paced_renew_delay||session.state!=NSS_STREAM||(int32_t)(now-control_due)>=0)){
         size_t n=control_len;control_len=0;
         assert(nss_frame_eligible(1,control_reply,n));
         assert(!nss_frame_eligible(0xff,control_reply,n));
@@ -655,11 +660,19 @@ static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsi
     unsigned total_frames=(unsigned)(size/4),loops=0;
     assert(test_pcm_clip_clear());
     peer_response_allow=1;
-    start_session((uint16_t)(49178+stall_ms/100+recovery*20),days,seconds);
+    start_session((uint16_t)(49178+stall_ms/100+recovery*20+paced_renew_delay/10),days,seconds);
     while(!requests){assert(++loops<5000&&poll_observed()!=NSS_FAILED);station_tick();}
     assert(server);tcp_nagle_disable(server); /* paced synthetic peer */
     paced_ingress_limit=6;paced_deferred=paced_rejected=paced_route_renewal=0;
-    uint32_t started=now;
+    uint32_t started=now,original_learned=session.route.link.learned,refreshed_at=0;
+    unsigned original_probes=arp_peer;
+    int renewed=0;
+    if(paced_renew_delay){
+        /* Age only the learned-neighbor timestamp, not TCP/TLS timers.
+         * Equivalent cached-route age: 27s, hard expiry 3s later. */
+        session.route.link.learned=now-(RL_TTL_MS-RL_MAX_PROBES*RL_PROBE_MS);
+        original_learned=session.route.link.learned;
+    }
     unsigned due=0,read=0,startup_silence=0,mid_silence=0,final_silence=0,quanta=0;
     const unsigned pause_at=1200,lead_ms=450;
     int complete=1;
@@ -689,6 +702,9 @@ static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsi
         peer_response_allow=(unsigned)allowed;
         assert(poll_observed()!=NSS_FAILED);
         if(session.state==NSS_DONE)break;
+        if(paced_renew_delay&&!renewed&&session.route.link.learned!=original_learned){
+            renewed=1;refreshed_at=session.route.link.learned;
+        }
         /* Advance the peer by at most four foreground actions per
          * tick. Unlike the burst stress fixture, don't intentionally
          * overflow the six-packet receiver handoff every 1ms. */
@@ -724,7 +740,11 @@ static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsi
            read+startup_silence+mid_silence+final_silence==quanta*256);
     int qualified=complete;
 #ifdef MDMA_NATIVE_CHAIN_RX_LAB
-    if(stall_ms<=200)qualified=complete&&!mid_silence&&!final.underruns&&final.primes==1;
+    if(stall_ms<=200
+#ifndef MDMA_NATIVE_EARLY_ARP_LAB
+       &&!paced_renew_delay
+#endif
+      )qualified=complete&&!mid_silence&&!final.underruns&&final.primes==1;
     /* A bounded synthetic shifted-source input need not meet live latency,
      * but should recover within the imposed pause plus one mixer quantum. */
     if(recovery==1)qualified=complete&&mid_silence<=(stall_ms*44100u/1000u)+256u;
@@ -733,7 +753,16 @@ static int paced_session(const char *refpath,uint32_t days,uint32_t seconds,unsi
     const char *mode[]={"instant catch-up","shifted source","2x catch-up"};
     printf("paced %ums delivery pause %s (%s): %u exact played, %u startup silent, %u midstream silent, %u final silent, %u primes, %u underruns, %u 256-frame quanta (synthetic clock only)\n",
            stall_ms,mode[recovery],complete?"completed":"incomplete",read,startup_silence,mid_silence,final_silence,final.primes,final.underruns,quanta);
-    printf("paced ingress: %u deferrals, %u rejected callbacks, %u route-renewal drops\n",paced_deferred,paced_rejected,paced_route_renewal);
+    printf("paced ingress: %u deferrals, %u rejected callbacks, %u route-renewal drops (ARP reply delay %ums)\n",paced_deferred,paced_rejected,paced_route_renewal,paced_renew_delay);
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+    if(paced_renew_delay)qualified=qualified&&!paced_route_renewal&&renewed&&
+        arp_peer-original_probes==1&&refreshed_at-original_learned<RL_TTL_MS;
+#endif
+    if(paced_renew_delay){
+        printf("renew witness: %u probe(s), reply %s at age %ums\n",arp_peer-original_probes,
+               renewed?"validated":"not observed",renewed?refreshed_at-original_learned:0);
+        assert(renewed&&arp_peer>original_probes);
+    }
     assert(!paced_rejected);paced_ingress_limit=0;
     peer_response_allow=0;
     fclose(ref);peer_abort();rpos=wpos;control_len=0;
@@ -848,6 +877,11 @@ int main(int argc,char **argv)
     paced_ok &= paced_session(argv[2],days,seconds,1000,0);
     paced_ok &= paced_session(argv[2],days,seconds,1000,1);
     paced_ok &= paced_session(argv[2],days,seconds,1000,2);
+#ifdef MDMA_TEST_RENEW_FIXTURE
+    for(paced_renew_delay=100;paced_renew_delay<=500;paced_renew_delay+=200)
+        paced_ok &= paced_session(argv[2],days,seconds,0,0);
+    paced_renew_delay=0;
+#endif
 #endif
 #ifdef MDMA_NATIVE_ISOLATED_BENCH
     isolated_route_reject(days,seconds);

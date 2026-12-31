@@ -82,6 +82,39 @@ static void station_test(void)
     assert(sr_poll(&s,&w,e+1,assoc+1,2+3*SR_DNS_RETRY_MS,frame,sizeof frame)==-1&&s.error==SRE_DNS_TIMEOUT);
     puts("Station route: DNS next-hop, remote gateway, TCP443, refresh, association and retry timeout passed");
 }
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+static void early_refresh_test(void)
+{
+    RadioLink l={0};uint32_t learned=UINT32_MAX-123;
+    assert(rl_bind(&l,&w,REMOTE,11));
+    assert(rl_probe(&l,&w,11,learned-1,frame,sizeof frame)==60);
+    size_t n=arp_reply(GATEWAY,0);assert(rl_arp_reply(&l,&w,11,learned,frame,n));
+    assert(!l.probes&&rl_ready(&l,&w,11,learned+RL_REFRESH_MS-1));
+    assert(!rl_probe(&l,&w,11,learned+RL_REFRESH_MS-1,frame,sizeof frame));
+    n=arp_reply(GATEWAY,0);assert(!rl_arp_reply(&l,&w,11,learned+RL_REFRESH_MS-1,frame,n));
+    const uint32_t at=learned+RL_REFRESH_MS;
+    assert(rl_probe(&l,&w,11,at,frame,sizeof frame)==60&&l.state==RL_READY&&l.probes==1);
+    assert(rl_ready(&l,&w,11,at+1)&&!rl_probe(&l,&w,11,at+1,frame,sizeof frame));
+    n=arp_reply(GATEWAY,0);memcpy(frame+16,spoof,6);memcpy(frame+40,spoof,6);
+    assert(!rl_arp_reply(&l,&w,11,at+2,frame,n)&&l.learned==learned&&!memcmp(l.peer,gw,6));
+    n=arp_reply(GATEWAY,0);assert(!rl_arp_reply(&l,&w,10,at+3,frame,n));
+    assert(!rl_arp_reply(&l,&w,11,at+RL_PROBE_MS,frame,n));
+    assert(rl_probe(&l,&w,11,at+RL_PROBE_MS,frame,sizeof frame)==60&&l.probes==2);
+    n=arp_reply(GATEWAY,0);learned=at+RL_PROBE_MS+500;
+    assert(rl_arp_reply(&l,&w,11,learned,frame,n)&&l.learned==learned&&!l.probes);
+    assert(rl_ready(&l,&w,11,at+RL_TTL_MS-RL_REFRESH_MS));
+    /* Lost early replies: three bounded attempts without extending the
+     * old cache; hard expiry and ordinary fallback still mandatory. */
+    for(unsigned i=0;i<RL_MAX_PROBES;i++)
+        assert(rl_probe(&l,&w,11,learned+RL_REFRESH_MS+i*RL_PROBE_MS,frame,sizeof frame)==60&&l.state==RL_READY);
+    assert(!rl_probe(&l,&w,11,learned+RL_TTL_MS-1,frame,sizeof frame));
+    assert(rl_ready(&l,&w,11,learned+RL_TTL_MS-1)&&!rl_ready(&l,&w,11,learned+RL_TTL_MS));
+    assert(rl_probe(&l,&w,11,learned+RL_TTL_MS,frame,sizeof frame)==60&&l.state==RL_WAIT);
+    n=arp_reply(GATEWAY,0);memcpy(frame+16,spoof,6);memcpy(frame+40,spoof,6);
+    assert(rl_arp_reply(&l,&w,11,learned+RL_TTL_MS+1,frame,n)&&!memcmp(l.peer,spoof,6));
+    puts("Early ARP: same peer only, bounded attempts, stale/late ignored, wrap, hard expiry and ordinary changed-peer fallback");
+}
+#endif
 int main(void)
 {
     wifi_ip_init(&w,sta,ap,0);w.ip=LOCAL;w.netmask=0xffffff00;w.gw=GATEWAY;w.dns=REMOTE;w.protect=1;
@@ -139,5 +172,8 @@ int main(void)
     w.gw=0;assert(!rl_ready(&link,&w,2,3));w.gw=GATEWAY;
     assert(!rl_ready(&link,&w,2,4)&&!link.epoch&&rl_probe(&link,&w,2,4,frame,sizeof frame)==-1);
     station_test();
+#ifdef MDMA_NATIVE_EARLY_ARP_LAB
+    early_refresh_test();
+#endif
     puts("Pinned Wi-Fi IP driver: exact next-hop ARP, DNS and TCP framing/identity, timeout and lease change passed");
 }
