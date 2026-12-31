@@ -49,6 +49,8 @@ def quick_jobs(work):
                         TESTS / source, "-lm", "-o", program]
         if os.environ.get("MDMA_PACKED_GROOVE_LAB") == "1":
             compile_test.insert(1,"-DMDMA_PACKED_GROOVE_LAB=1")
+        if os.environ.get("MDMA_PACKED_MIX_LAB") == "1":
+            compile_test.insert(1,"-DMDMA_PACKED_MIX_LAB=1")
         if os.environ.get("MDMA_PACKED_MELODY_LAB") == "1":
             compile_test.insert(1,"-DMDMA_PACKED_MELODY_LAB=1")
         run = ["node", TESTS / "city-data.mjs", program] if name == "cities" else [program]

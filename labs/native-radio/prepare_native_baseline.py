@@ -22,6 +22,7 @@ FLAGS = "-DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1 -DMDMA_PACKED_SPL
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path)
+    p.add_argument("--pack-mix", action="store_true", help="also losslessly pack compressor table")
     p.add_argument("--allow-dirty", action="store_true", help="diagnostic only; records dirty provenance")
     a = p.parse_args()
     def git(*args):
@@ -37,8 +38,9 @@ def main():
     subprocess.run([str(build.FIRMWARE/"prepare-dinghy.sh"),str(source)],check=True)
     build.prepare_radio(source)
     subprocess.run([sys.executable,str(build.FIRMWARE/"hub/prepare.py"),str(source)],check=True)
+    flags=FLAGS+(" -DMDMA_PACKED_MIX_LAB=1" if a.pack_mix else "")
     env=dict(os.environ,JIELI_TOOLCHAIN=str(compiler),AC79_SDK=str(sdk),PYTHON=sys.executable,
-             BOARD="fm1",MODEL="pro",DINGHY_DEFS=FLAGS)
+             BOARD="fm1",MODEL="pro",DINGHY_DEFS=flags)
     subprocess.run(["./build.sh","--release",version],cwd=source,env=env,check=True)
     output=source/"build";elf=output/"dinghy.elf";package=output/f"mdma-{version}.fwsc"
     # Discard packaging immediately; only prepared objects/maps are
@@ -50,11 +52,14 @@ def main():
     symbols=subprocess.check_output([str(compiler/"common/bin/objdump"),"-t",str(elf)],text=True)
     names=("melody_packed_patterns","groove_packed_drums","groove_packed_basses","boot_ink_packed",
            "boot_title_packed","boot_band_packed","boot_credit_packed","boot_motto_packed")
+    if a.pack_mix:
+        names+=("mix_comp0_packed","mix_comp1_packed","mix_comp2_packed")
+        for k in range(3):assert not re.search(r"\smix_comp"+str(k)+r"$",symbols,re.M)
     for name in names:
         assert re.search(r"\s"+name+r"$",symbols,re.M),name
     for name in ("native_session","mdma_native_lab_begin","boot_ink","boot_title","boot_band","boot_credit","boot_motto"):
         assert not re.search(r"\s"+name+r"$",symbols,re.M),name
-    report={"purpose":"noninstallable diagnostic baseline input","flags":FLAGS,
+    report={"purpose":"noninstallable diagnostic baseline input","flags":flags,
             "source_tree":git("rev-parse","HEAD^{tree}"),"source_dirty":dirty,"memory":memory,
             "object_sha256":build.digest(output/"dinghy.o"),"elf_sha256":build.digest(elf),
             "package_sha256_discarded":package_sha,
@@ -62,7 +67,7 @@ def main():
     # No distributable firmware package is kept. The exact diagnostic
     # linker consumes only prepared objects and the stock baseline map.
     (work/"baseline.json").write_text(json.dumps(report,indent=2)+"\n")
-    print("Prepared triple-packed noninstallable baseline; use test_link_budget.sh with pinned BearSSL.")
+    print("Prepared packed noninstallable baseline; use test_link_budget.sh with pinned BearSSL.")
 
 
 if __name__=="__main__":main()

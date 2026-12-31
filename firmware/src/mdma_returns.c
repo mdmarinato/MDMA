@@ -41,7 +41,12 @@ static int32_t comp_gain(unsigned kind,int32_t l,int32_t r,bool reduced)
     /* At half the update rate use 1 - (1 - coefficient)^2. */
     static const int32_t slow_attack[]={38261125,93100510,178147072};
     static const int32_t slow_release[]={1557135,2432019,3888575};
+#ifdef MDMA_PACKED_MIX_LAB
+    static const uint16_t *const table[]={mix_comp0_packed,mix_comp1_packed,mix_comp2_packed};
+    static const unsigned high[]={MIX_COMP0_HIGH,MIX_COMP1_HIGH,MIX_COMP2_HIGH};
+#else
     static const int32_t *const table[]={mix_comp0,mix_comp1,mix_comp2};
+#endif
     int32_t pk=l<0?-l:l, rp=r<0?-r:r;
     if(rp>pk) pk=rp;
     int32_t delta=pk*256-comp_envelope[kind];
@@ -49,8 +54,15 @@ static int32_t comp_gain(unsigned kind,int32_t l,int32_t r,bool reduced)
                                 (delta>0?attack[kind]:release[kind]);
     comp_envelope[kind]+=(int32_t)(((int64_t)delta*coefficient)>>30);
     unsigned x=(unsigned)comp_envelope[kind]>>8, i=x>>7;
+#ifdef MDMA_PACKED_MIX_LAB
+    if(i>=1024)return table[kind][1024]+(1024u<high[kind]?65536:0);
+    int32_t a=table[kind][i]+(i<high[kind]?65536:0);
+    int32_t b=table[kind][i+1]+(i+1<high[kind]?65536:0);
+    return a+((b-a)*(int32_t)(x&127)>>7);
+#else
     if(i>=1024)return table[kind][1024];
     return table[kind][i]+((table[kind][i+1]-table[kind][i])*(int32_t)(x&127)>>7);
+#endif
 }
 /* Four decorrelated delays with an orthogonal Hadamard feedback mix. */
 static int16_t fdn_line[4][443] __attribute__((section(".pool")));

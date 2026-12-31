@@ -43,11 +43,20 @@ def compressor(th, knee, ratio, amp):
     return 10**((reduction(20*math.log10(max(1e-9,amp)))-.6*reduction(0))/20)
 with dest.open('a') as f:
     for i, spec in enumerate([(-20,10,3),(-12,30,3),(-3,0,20)]):
-        f.write(f'static const int32_t mix_comp{i}[] = {{\n')
         vals=[round(32768*compressor(*spec,j/256)) for j in range(1025)]
+        f.write('#if !defined(MDMA_PACKED_MIX_LAB) || defined(MDMA_PACKED_MIX_REFERENCE)\n')
+        f.write(f'static const int32_t mix_comp{i}[] = {{\n')
         for j in range(0,len(vals),12):
             f.write('    '+', '.join(map(str,vals[j:j+12]))+',\n')
-        f.write('};\n')
+        f.write('};\n#endif\n#ifdef MDMA_PACKED_MIX_LAB\n')
+        assert min(vals)>=0 and max(vals)<131072 and all(a>=b for a,b in zip(vals,vals[1:]))
+        high=sum(v>=65536 for v in vals)
+        assert all((v>=65536)==(j<high) for j,v in enumerate(vals))
+        f.write(f'#define MIX_COMP{i}_HIGH {high}u\n')
+        f.write(f'static const uint16_t mix_comp{i}_packed[] = {{\n')
+        for j in range(0,len(vals),12):
+            f.write('    '+', '.join(str(v&65535) for v in vals[j:j+12])+',\n')
+        f.write('};\n#endif\n')
 A=10**(-3/40)
 angle=math.tau*7000/44100
 c,s=math.cos(angle),math.sin(angle)

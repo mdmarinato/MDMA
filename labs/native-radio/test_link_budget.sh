@@ -60,12 +60,14 @@ cp "$root/firmware/src/mdma_native_ui.h" firmware/src/mdma_native_ui.h
 ui_object=
 if [ "${MDMA_NATIVE_UI_LAB:-0}" = 1 ]; then
     grep -q 'boot_ink_packed$' "$tmp/packed.symbols"
+    mixflags=
+    if grep -q 'mix_comp0_packed$' "$tmp/packed.symbols"; then mixflags=-DMDMA_PACKED_MIX_LAB=1; fi
     for file in mdma_panel.c mdma_network.h mdma_advanced_lcd.h mdma_access.h mdma_native_audio_diag.h; do
         cp "$root/firmware/src/$file" "firmware/src/$file"
     done
     "$tc/pi32v2/bin/clang" -target pi32v2 -Os -ffunction-sections -fno-builtin -Wall -Wno-unused-function \
         -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -DFELUCCA_ID='"FM-1_63770001"' -DAPP_VER='"1.2.9"' \
-        -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1 -DMDMA_PACKED_SPLASH_LAB=1 \
+        -DMDMA_PACKED_MELODY_LAB=1 -DMDMA_PACKED_GROOVE_LAB=1 -DMDMA_PACKED_SPLASH_LAB=1 $mixflags \
         -DMDMA_RADIO=1 -DMDMA_BT_TX=1 -DMDMA_NETWORK=1 -DMDMA_NATIVE_UI_LAB=1 -Werror=implicit-function-declaration \
         -c firmware/src/dinghy.c -o budget-probe/dinghy-native-ui.o
     ui_object=budget-probe/dinghy-native-ui.o
