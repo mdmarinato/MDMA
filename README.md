@@ -38,6 +38,7 @@ Back up your cities before updating. Keep the original JSON available for recove
 - [City Designer 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-City-Designer-1.2.9.html)
 - [Live Visual 1.2.9](https://github.com/mdmarinato/MDMA/releases/download/v1.2.9/MDMA-Live-Visual-1.2.9.html)
 - [Live Visual guide](docs/live.md)
+- [Optional wired LittleSeed MIDI host bridge](docs/usb-midi-bridge.md)
 
 ## Development
 

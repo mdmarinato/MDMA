@@ -61,6 +61,7 @@ rc-host:
 	  python3 tools/e4_retro_host.py --self-test; \
 	  python3 tools/e5_midi_host.py --out "$$tmp/deck"; \
 	  python3 -B tools/test_e5_deck_midi.py; \
+	  python3 -B tools/test_usb_midi_bridge.py; \
 	  python3 tools/e6_studio_host.py --self-test; \
 	  python3 tools/e7_set_host.py self-test; \
 	  python3 tools/t08.py --self-test; \
