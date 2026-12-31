@@ -22,7 +22,7 @@
 static NativeStationSession native_session __attribute__((section(".pool"),aligned(4)));
 static StationProvision native_provision __attribute__((section(".pool"),aligned(4)));
 static StationArm native_arm __attribute__((section(".pool"),aligned(4)));
-static uint32_t native_association, native_poll_at;
+static uint32_t native_association, native_poll_at,native_clock_at;
 static uint8_t native_rx_wcid;
 static unsigned native_poll_valid;
 
@@ -33,6 +33,7 @@ static void mdma_native_association_changed(void)
 {
     if(++native_association==0)++native_association;
     nsa_revoke(&native_arm);
+    native_provision.clock.valid=0; /* new association must explicitly re-anchor */
 }
 static void mdma_native_rx_metadata(uint8_t wcid){native_rx_wcid=wcid;}
 static int mdma_native_running(void)
@@ -63,10 +64,21 @@ static unsigned mdma_native_pcm_fill(void *ctx){(void)ctx;return write_at-read_a
  * firmware does not establish trustworthy UTC, proven hardware entropy
  * or verified CCMP integrity/replay behavior. No normal UI path calls it.
  * A protected bit and WCID are necessary checks, not proof of MIC validity. */
+static int mdma_native_wifi_ready(void);
 int mdma_native_lab_clock(int qualified,uint32_t boot,uint32_t days,uint32_t seconds)
 {
-    if(!mdma_native_running())nsa_revoke(&native_arm);
-    return nsp_clock(&native_provision,&native_session,qualified,boot,days,seconds,plat_ms());
+    if(mdma_native_running())return 0;
+    nsa_revoke(&native_arm);native_clock_at=plat_ms();
+    if(!mdma_native_wifi_ready()){native_provision.clock.valid=0;return 0;}
+    return nsp_clock(&native_provision,&native_session,qualified,boot,days,seconds,native_clock_at);
+}
+int mdma_native_lab_clock_utc(int qualified,uint32_t boot,unsigned year,unsigned month,unsigned date,
+        unsigned hour,unsigned minute,unsigned second)
+{
+    if(mdma_native_running())return 0;
+    nsa_revoke(&native_arm);native_clock_at=plat_ms();
+    if(!mdma_native_wifi_ready()){native_provision.clock.valid=0;return 0;}
+    return rt_clock_anchor_utc(&native_provision.clock,qualified,boot,year,month,date,hour,minute,second,native_clock_at);
 }
 int mdma_native_lab_entropy(int qualified,RadioWordSource source,void *ctx)
 {
@@ -146,7 +158,19 @@ static int mdma_native_frame(const uint8_t *f,uint32_t n)
  * not measured target execution deadlines. */
 static void mdma_native_service(void)
 {
-    if(!mdma_native_running())return;
+    if(!mdma_native_running()){
+        /* Keep boot-local UTC age/rollback observed on idle Wi-Fi; never
+         * accept an anchor hidden by a complete 49-day counter wrap. */
+        if(native_provision.clock.valid){
+            uint32_t now=plat_ms();
+            if(!mdma_native_wifi_ready()){native_provision.clock.valid=0;nsa_revoke(&native_arm);}
+            else if(now-native_clock_at>=1000u){
+                uint32_t days,seconds;native_clock_at=now;
+                if(!rt_clock_get(&native_provision.clock,native_provision.clock.boot,now,&days,&seconds))nsa_revoke(&native_arm);
+            }
+        }
+        return;
+    }
     if(listening!=3){nss_stop(&native_session,native_session.epoch);return;}
     uint32_t now=plat_ms();
     int valid=wl.on&&!wl.lost&&wl.ip.ip&&native_association==native_session.association;
@@ -163,7 +187,7 @@ static void mdma_native_service(void)
 }
 static void mdma_native_stop_current(void)
 {
-    nsa_revoke(&native_arm);
+    nsa_revoke(&native_arm);native_provision.clock.valid=0;
     if(mdma_native_running())nss_stop(&native_session,native_session.epoch);
 }
 unsigned mdma_native_lab_status(void){return native_session.state;}

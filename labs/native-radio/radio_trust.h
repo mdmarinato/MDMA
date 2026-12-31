@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "bearssl.h"
+#include "radio_calendar.h"
 enum { RT_DAY_SECONDS=86400, RT_MAX_AGE_MS=86400000, RT_SEED_WORDS=64 };
 typedef struct {
     uint32_t boot,days,seconds,anchor_ms,last_elapsed;
@@ -23,12 +24,24 @@ static inline int rt_clock_anchor(RadioClock *c,int trusted,uint32_t boot,
     if(!trusted||!boot||days<719528u||days>3652424u||seconds>=RT_DAY_SECONDS)return 0;
     *c=(RadioClock){boot,days,seconds,now,0,1};return 1;
 }
+static inline int rt_clock_anchor_utc(RadioClock *c,int trusted,uint32_t boot,
+        unsigned year,unsigned month,unsigned date,unsigned hour,unsigned minute,unsigned second,uint32_t now)
+{
+    uint32_t days,seconds;
+    if(!c)return 0;
+    if(!trusted||!rt_calendar_utc(year,month,date,hour,minute,second,&days,&seconds)){
+        memset(c,0,sizeof *c);return 0;
+    }
+    return rt_clock_anchor(c,trusted,boot,days,seconds,now);
+}
 static inline int rt_clock_get(RadioClock *c,uint32_t boot,uint32_t now,uint32_t *days,uint32_t *seconds)
 {
     if(!c||!days||!seconds||!c->valid)return 0;
     uint32_t elapsed=now-c->anchor_ms;
     /* Modulo wrap is safe within 24h. A reset/rollback, stale source or
-     * exceeded age drops the anchor; no invented validation time. */
+     * exceeded age drops the anchor; no invented validation time.
+     * Platform must poll/invalidate before a whole 32-bit wrap could
+     * conceal elapsed time; target driver keeps idle clock serviced. */
     if(boot!=c->boot||elapsed<c->last_elapsed||elapsed>=RT_MAX_AGE_MS){c->valid=0;return 0;}
     uint32_t sec=c->seconds+elapsed/1000u;
     uint32_t day=c->days+sec/RT_DAY_SECONDS;
