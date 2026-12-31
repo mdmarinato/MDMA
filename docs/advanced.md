@@ -263,3 +263,48 @@ The BLE-only lab package for the narrow release correction linked as
 `6c662bb8e2321221987462eaf0bbbc70fdd57df606286c5db4afa0e6e23e8009`:
 518224/581564 B application, 96952/98304 B data+BSS, 23856/24576 B RAM
 code/loop, and 298436/344064 B pool. No native-radio flag or hardware flash.
+
+#### Actual reciprocal sequencer rehearsal
+
+The subsequent LittleSeed note-TX revision
+`72f0a957397ed93a32aa3fd16fe55463d2091dfa` adds the explicit leader-only
+`ble tx notes on` workflow (choose leader and TX before connecting;
+if already playing, stop then start to arm). Its factory scene generator,
+native Player, note gate/refcount owner, clock owner and 20-byte BLE
+packetizer can be exercised directly with:
+
+```sh
+ASAN_OPTIONS=detect_leaks=0 firmware/tests/ble-sequencers-cross.sh \
+  <pinned-router> <LittleSeed-local-checkout> <prepared-Dinghy> \
+  72f0a957397ed93a32aa3fd16fe55463d2091dfa
+```
+
+The ASan/UBSan host trace generated LittleSeed's actual study D1 sequence,
+not a hand-built note list. LittleSeed leader → native FM-1 follower
+delivered 48 balanced note-on/off pairs (22 native drum hits), 210 clocks,
+249 packets (FNV trace `2b8821f0`), with 84,992 LittleSeed native PCM
+frames identical to the non-TX control. Both a filter change during an
+actual held-note pause and normal pause/continue/stop clear the remote
+owners without disturbing the FM-1's local/TRS/USB held keys. The FM-1
+audibly sequenced a host-programmed native Bass/Lead pattern and its
+actual local melody export sent 10 balanced return-note pairs to the
+LittleSeed independent monitor. There was no immediate retransmission
+of received packets; FM-1 follower sent no clock/transport upstream.
+
+In the reverse valid role, the native FM-1 leader's render-phase clock
+and programmed melody export delivered 92 clocks and four balanced
+local melody note pairs (95 packets) to LittleSeed's actual Terminal
+follower and independent monitor. LittleSeed follower local note TX
+remained silent. Stop released the native output notes and halted
+follower position until a real start. This intentionally does not make
+both instruments clock leaders at the same time.
+
+**Current AUTO export limitation:** MDMA's existing melody-output event
+publishes explicit programmed steps and positive generated phrase
+notes. Some untouched stock AUTO bass/lead paths audibly play but don't
+publish explicit MIDI note events. The reciprocal trace therefore
+programs real native Bass/Lead steps (notes, ties and rests), rather than
+inventing MIDI notes for unreported AUTO audio. Drums and effects retain
+their original native behaviors. Host wiring and generated note
+ownership are verified; physical RF timing, audio alignment and sustained
+performance still require the two instruments.

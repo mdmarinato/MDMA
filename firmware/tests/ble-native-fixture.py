@@ -17,5 +17,6 @@ pieces = [
     take("static void qa_midi(uint32_t src", "/* A confirmed end of the USB session"),
     take("static void midi_usb_session_lost(void)", "#if MDMA_BLE_INTEROP_LAB && defined(MDMA_TARGET)\n/* Foreground only."),
     take("static void midi_in(void)", "static void app_idle(void)"),
+    "static void fixture_melody_tx(void) {\n" + take("static uint32_t seen_event[5];", "        if (!qa_save_pending)") + "\n}",
 ]
 Path(sys.argv[2]).write_text("\n\n".join(pieces) + "\n")

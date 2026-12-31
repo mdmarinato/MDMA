@@ -387,3 +387,6 @@ Explicit native-only USB visual link diagnostic gates in actual dinghy UI unity;
 
 ## Checkpoint 98 — stopped VS transport freezes decorative phase (Git checkpoint 97/100)
 Macro site QA reproduced stopped valid VS snapshots advancing phase 0.6283→0.9425 rad in 50ms while running=false. Corrected to freeze on stopped/transport edges and resume only consecutive running snapshots, preserving frame-wrap/stale reanchor. Exact regression plus all seven actual host visual suites, references/syntax/HTTP pass. Reviewed CI Chrome harness; actual browser still pending, no deploy.
+
+## Checkpoint 99 — reciprocal generated sequencer trace, not synthetic note injection (Git checkpoint 98/100)
+Actual committed LittleSeed native TX 72f0a957 generated 48 balanced note pairs, 210 clocks, 249 packets (max20 bytes), 22 mapped drum hits /84992 PCM frames identical, trace FNV2b8821f0, received by actual native MDMA dispatch. Programmed actual FM-1 native Bass/Lead return 10 balanced melody pairs to independent LS monitor; no input echo/clock feedback. Reverse actual MDMA render leader 92 clocks, four melody pairs/95 packets to actual LS follower, its TX silent, balanced Stop. ASan/UBSan exact source fixture passed isolated; existing factory AUTO may be audible without outgoing MIDI (programmed sequences tested honestly). No runtime changes, physical timing or flash.

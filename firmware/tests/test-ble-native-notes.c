@@ -3,6 +3,9 @@
  * real BLE input/output rings and pinned BLE-MIDI codec. Hardware is fake. */
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")
 #define MDMA_CREATIVE_UI_TEST 1
+#define MDMA_BLE_CLOCK_HOST_TEST 1
+#include "../src/mdma_ble_clock.h"
+static BleClockLeader ble_clock_state;
 #define mdma_ble_get fixture_panel_get
 #define mdma_ble_overflows fixture_panel_overflows
 #define mdma_ble_note fixture_panel_note
@@ -115,3 +118,67 @@ void mdma_fixture_overload(void)
     midi_in();
 }
 unsigned mdma_fixture_overflow(void){return mdma_ble_overflows();}
+
+/* Actual sequencer one-shot queue; verify each incoming drum destination before
+ * consuming it with the regular native key-audio path. */
+unsigned mdma_fixture_drain_hits(uint8_t *lanes,unsigned capacity)
+{
+    unsigned count=0,i=key_out,last=6;
+    while(i!=key_in){
+        assert(count<capacity && key_hits[i].layer==0);
+        lanes[count]=key_hits[i].key%6;
+        if(!drum_muted(lanes[count]))last=lanes[count];
+        ++count;i=(i+1)&31;
+    }
+    keys_audio();
+    if(last<6)assert(drum_source==last);
+    return count;
+}
+unsigned mdma_fixture_ble_held_count(void)
+{
+    unsigned count=0;
+    for(unsigned ch=33;ch<=48;++ch)for(unsigned note=0;note<128;++note)
+        count+=mdma_fixture_held(ch,note);
+    return count;
+}
+void mdma_fixture_full_layers(void)
+{
+    qa_ready_mask=GROOVE_DRUMS|GROOVE_BASS|GROOVE_LEAD|GROOVE_AMB;
+    if(!qa_source)groove_enabled=qa_ready_mask;
+}
+/* Program editable FM-1 sequencer steps, not a synthetic MIDI trace.
+ * Untouched AUTO generator paths need not publish explicit MIDI notes. */
+void mdma_fixture_program_notes(void)
+{
+    const unsigned city=active_city;
+    const unsigned bass=layer_variation[city][1],lead=layer_variation[city][3];
+    assert(melody_write(city,1,bass,0,48));
+    assert(melody_write(city,1,bass,1,STEP_TIE));
+    assert(melody_write(city,1,bass,2,STEP_REST));
+    assert(melody_write(city,1,bass,8,50));
+    assert(melody_write(city,1,bass,10,STEP_REST));
+    assert(melody_write(city,3,lead,0,72));
+    assert(melody_write(city,3,lead,1,STEP_TIE));
+    assert(melody_write(city,3,lead,2,STEP_REST));
+    assert(melody_write(city,3,lead,8,76));
+    assert(melody_write(city,3,lead,10,STEP_REST));
+    groove_publish();
+}
+void mdma_fixture_native_stop(void){groove_enabled=0;}
+static uint32_t fixture_frames;
+void mdma_fixture_render(void)
+{
+    const unsigned n=256;
+    int32_t pcm[512]={0};
+    fm1_ms=(uint32_t)((uint64_t)fixture_frames*1000u/44100u);
+    unsigned bpm=playing_city==active_city?groove_command&255u:groove_edits[playing_city].bpm;
+    ble_clock_begin(&ble_clock_state,ble_clock_leader && !qa_source,1,groove_enabled,
+                    bpm,fixture_frames,fm1_ms);
+    groove_audio(pcm,n,voice.gate);
+    if(ble_clock_state.active)ble_clock_advance(&ble_clock_state,n);
+    BleClockEvent event;
+    assert(!ble_clock_state.fault);
+    while(ble_clock_pop(&ble_clock_state,&event))assert(le_tx_send(event.status,0,0,event.ms));
+    fixture_melody_tx();
+    fixture_frames+=n;
+}
