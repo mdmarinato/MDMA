@@ -8,6 +8,7 @@
 #undef main
 #include "wifi_ip.c"
 #include "station_provision.h"
+#include "station_catalog.h"
 
 static NativeStationSession session;
 static StationProvision provision;
@@ -213,7 +214,7 @@ static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
     assert(real_retire==1&&!hub_native_active()&&!session.pcm_owned&&!test_pcm_fill());
     printf("station session ARP -> DNS -> ARP -> TCP443 -> TLS -> PCM: %u exact frames, %u full FIFO steps\n",total,full);
     StationStatus report;
-    assert(nss_report(&session,session.epoch,&report)&&report.phase==NSD_DONE&&report.polls==loops&&
+    assert(nss_report(&session,session.epoch,&report)&&report.preset==UINT32_MAX&&report.phase==NSD_DONE&&report.polls==loops&&
         report.max_gap_ms==10&&report.max_poll_ms==2&&report.max_poll_ticks==48001u&&report.tick_samples==report.polls&&report.pcm_high>=4096&&report.fifo_high==RI_CAP&&report.blocked);
     assert((phases&(1u<<NSD_ROUTE))&&(phases&(1u<<NSD_HANDSHAKE))&&(phases&(1u<<NSD_PCM))&&(phases&(1u<<NSD_DONE)));
     printf("station report: %u polls, PCM high %u, FIFO high %u, %u blocked samples (synthetic timing only)\n",
@@ -282,6 +283,15 @@ int main(int argc,char **argv)
     assert(nsp_clock(&provision,&session,1,boot,days,seconds,now));
     assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_ENTROPY&&!entropy_reads);
     assert(nsp_source(&provision,&session,1,fixture_word,0));
+    for(unsigned i=0;i<NSC_COUNT;i++){
+        const NativePreset *preset=nsc_by_index(i);StationEndpoint e;
+        assert(nsu_parse(&e,preset->url,strlen(preset->url))==NSU_OK);
+        assert(nt_request(&session.tcp.wire,e.host,e.path));
+        /* Preset metadata alone cannot qualify the physical RX path.
+         * Reject before any network/audio/source read. */
+        assert(!nsp_begin(&provision,&session,&lease,association,0,&ops,preset->url,strlen(preset->url),TAs,TAs_NUM,boot,now)&&
+            provision.error==NSP_SESSION&&!entropy_reads&&!hub_native_active()&&!session.pcm_owned);
+    }
     assert(!nsp_begin(&provision,&session,&lease,association,0,&ops,url,sizeof url-1,TAs,TAs_NUM,boot,now)&&provision.error==NSP_SESSION&&!entropy_reads);
     assert(!nsp_begin(&provision,&session,&lease,association,1,&ops,"http://radio.fixture",19,TAs,TAs_NUM,boot,now)&&provision.error==NSP_URL&&!entropy_reads);
     entropy_mode=1;

@@ -16,6 +16,7 @@
 #define MINIMP3_RADIO_FRAME_LIMIT 1441
 #define MINIMP3_RADIO_EXACT_FRAME 1
 #include "station_provision.h"
+#include "station_catalog.h"
 
 static NativeStationSession native_session __attribute__((section(".pool"),aligned(4)));
 static StationProvision native_provision __attribute__((section(".pool"),aligned(4)));
@@ -77,6 +78,22 @@ int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,
     native_poll_valid=0;
     return 1;
 }
+/* Local-only future selector seam; not called by current shipping UI.
+ * Browser, backup, search and stop are deliberately not station choices.
+ * Explicit caller-provisioned trust still required for every start. */
+const char *mdma_native_lab_label(unsigned choice)
+{
+    const NativePreset *p=nsc_by_choice(choice);return p?p->label:0;
+}
+int mdma_native_lab_select(unsigned choice,int qualified_rx,
+        const br_x509_trust_anchor *anchors,size_t count,uint32_t boot)
+{
+    const NativePreset *p=nsc_by_choice(choice);
+    if(!p||!mdma_native_lab_begin(qualified_rx,p->url,strlen(p->url),anchors,count,boot))return 0;
+    native_session.stats.report.preset=choice;return 1;
+}
+int mdma_native_lab_stop(uint32_t epoch)
+{return mdma_native_running()&&nss_stop(&native_session,epoch);}
 /* Existing mdma_hub_frame hook runs within the receive stack. Only admit
  * data frames from the current keyed station WCID; route layer additionally
  * checks addresses, FromDS and tuple. Unclaimed traffic follows legacy

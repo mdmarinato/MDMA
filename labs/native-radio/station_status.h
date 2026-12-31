@@ -9,7 +9,7 @@
 enum { NST_TICKS_PER_MS=24000,NST_PERIOD_MS=4,NST_WRAP_GUARD_MS=178000 };
 enum { NSD_IDLE,NSD_ROUTE,NSD_HANDSHAKE,NSD_HTTP,NSD_BUFFER,NSD_PCM,NSD_DRAIN,NSD_DONE,NSD_FAILED };
 typedef struct {
-    uint32_t epoch,polls,max_gap_ms,max_poll_ms,pcm_high,fifo_high,blocked;
+    uint32_t epoch,preset,polls,max_gap_ms,max_poll_ms,pcm_high,fifo_high,blocked;
     uint32_t start_ticks,max_poll_ticks,polls_over_period,tick_samples,tick_invalid;
     unsigned phase,error,route_error,transport_error;
     int tls_error;
@@ -21,7 +21,7 @@ typedef struct {
 } StationStats;
 static inline void nst_reset(StationStats *s,uint32_t epoch)
 {
-    *s=(StationStats){{0},0,0};s->report.epoch=epoch;s->report.phase=NSD_ROUTE;
+    *s=(StationStats){{0},0,0};s->report.epoch=epoch;s->report.preset=UINT32_MAX;s->report.phase=NSD_ROUTE;
 }
 static inline void nst_count(uint32_t *n){if(*n!=UINT32_MAX)++*n;}
 static inline void nst_max(uint32_t *high,uint32_t n){if(n>*high)*high=n;}
