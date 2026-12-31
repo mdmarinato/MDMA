@@ -390,7 +390,7 @@ static void reset_peer(uint32_t days,uint32_t seconds)
     assert(client.pump.handshake);
     peer_abort();pump_wire();
     assert(ttc_service(&client,epoch,now,8)==TTC_FAILED);
-    assert(client.pump.error==TLE_IO&&retired==1&&!test_pcm_fill()&&!client.wire.pcb&&!client.wire.held&&!ingest.active);
+    assert(client.pump.error==TLE_TCP_RESET&&retired==1&&!test_pcm_fill()&&!client.wire.pcb&&!client.wire.held&&!ingest.active);
     assert(!test_pcm_stop(pcm));
 #ifdef MDMA_TEST_HUB_NATIVE
     native_close();

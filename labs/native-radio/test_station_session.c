@@ -10,6 +10,7 @@
 #include "station_provision.h"
 #include "station_catalog.h"
 #include "station_arm.h"
+#include "station_retry.h"
 
 static NativeStationSession session;
 static StationProvision provision;
@@ -340,9 +341,56 @@ static void redirect_session(uint32_t days,uint32_t seconds)
     peer_abort();rpos=wpos;control_len=0;
     puts("authenticated redirect rejected distinctly; no second connection, no PCM owner leak");
 }
+static void retry_policy_tests(void)
+{
+    StationRetry r={0};StationStatus d={.epoch=1,.phase=NSD_FAILED,.error=NSE_TLS,.transport_error=TLE_TIMEOUT};
+    nrr_begin(&r,HUB_NIGHTRIDE,17,1);assert(!nrr_fail(&r,&d,17,0));
+    nrr_enable(&r,1);
+    uint32_t now=UINT32_MAX-10;
+    for(unsigned k=0;k<NRR_LIMIT;k++){
+        assert(nrr_fail(&r,&d,17,now)&&r.delay==(1000u<<k));
+        assert(!nrr_fail(&r,&d,17,now)&&!nrr_due(&r,17,now+r.delay-1,1));
+        assert(nrr_due(&r,17,now+r.delay,1)&&!nrr_started(&r,17,d.epoch));
+        now+=r.delay;assert(nrr_started(&r,17,++d.epoch));
+    }
+    assert(!nrr_fail(&r,&d,17,now));
+    nrr_begin(&r,HUB_FIP,17,d.epoch);d.transport_error=TLE_REDIRECT;assert(!nrr_fail(&r,&d,17,now));
+    d.transport_error=TLE_TLS;d.tls_error=BR_ERR_X509_BAD_SERVER_NAME;assert(!nrr_fail(&r,&d,17,now));
+    d.transport_error=TLE_IO;d.tls_error=0;assert(!nrr_fail(&r,&d,17,now));
+    d.error=NSE_TRUST;assert(!nrr_fail(&r,&d,17,now));
+    d.error=NSE_ROUTE;d.route_error=SRE_DNS_TIMEOUT;assert(nrr_fail(&r,&d,17,now));
+    assert(!nrr_due(&r,18,now+1000,1)&&!r.pending);
+    nrr_begin(&r,HUB_FIP,17,d.epoch);assert(nrr_fail(&r,&d,17,now));assert(!nrr_due(&r,17,now+30000,1)&&!r.pending);
+    nrr_begin(&r,HUB_FIP,17,d.epoch);assert(nrr_fail(&r,&d,17,now));nrr_enable(&r,0);assert(!r.pending);
+    puts("retry policy: explicit opt-in, 1/2/4s capped, security/redirect/local IO blocked, stale/association/stop cancels");
+}
+static void retry_session(const char *refpath,uint32_t days,uint32_t seconds)
+{
+    start_session(49164,days,seconds);
+    StationRetry retry={0};nrr_enable(&retry,1);nrr_begin(&retry,HUB_NIGHTRIDE,association,session.epoch);
+    unsigned loops=0;
+    while(test_pcm_fill()<8192){assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();}
+    int32_t out[512]={0};test_pcm_mix(out,256);
+    assert(test_pcm_capture()&&test_pcm_capture_pending());
+    peer_abort();station_wire();
+    for(loops=0;session.state!=NSS_FAILED;){assert(++loops<5000);poll_observed();station_tick();}
+    StationStatus d;assert(nss_report(&session,session.epoch,&d)&&d.transport_error==TLE_TCP_RESET&&!test_pcm_fill()&&!test_pcm_capture_pending());
+    uint32_t old=session.epoch;unsigned reads=entropy_reads;
+    assert(nrr_fail(&retry,&d,association,now)&&!nrr_due(&retry,association,now+999,1));
+    now+=1000;assert(nrr_due(&retry,association,now,nsa_ready(&arm,&provision,association,now)));
+    peer_abort();rpos=wpos;control_len=0;req_at=requests=server_sent=server_closing=server_fin=0;
+    assert(nsa_start(&arm,&provision,&session,&lease,association,&ops,&fixture_preset,now)&&nrr_started(&retry,association,session.epoch));
+    assert(session.epoch!=old&&entropy_reads==reads+RT_SEED_WORDS&&!nss_stop(&session,old));
+    for(loops=0;test_pcm_fill()<8192;){assert(++loops<10000&&poll_observed()!=NSS_FAILED);station_tick();}
+    FILE *ref=fopen(refpath,"rb");assert(ref);int16_t want[512];assert(fread(want,4,256,ref)==256);fclose(ref);
+    memset(out,0,sizeof out);test_pcm_mix(out,256);
+    for(unsigned j=0;j<512;j++)assert(out[j]==want[j]);
+    assert(nss_stop(&session,session.epoch));nrr_cancel(&retry);peer_abort();rpos=wpos;control_len=0;
+    puts("real station peer reset: bounded due retry creates new TLS/seed/PCM owner, first resumed frames exact, stale capture retired");
+}
 int main(int argc,char **argv)
 {
-    assert(argc==7);uint32_t days,seconds;
+    assert(argc==7);retry_policy_tests();uint32_t days,seconds;
     StationStats timing;nst_reset(&timing,13);nst_timing(&timing,UINT32_MAX-1,1);
     nst_timing(&timing,8,12);assert(timing.report.polls==2&&timing.report.max_gap_ms==10&&timing.report.max_poll_ms==4);
     nst_ticks(&timing,1,1,UINT32_MAX-150,99);
@@ -401,6 +449,7 @@ int main(int argc,char **argv)
     printf("station report retained BearSSL certificate error %d after cleanup\n",report.tls_error);
     peer_abort();rpos=wpos;
     short_session(argv[5],argv[6],days,seconds);redirect_session(days,seconds);
+    prepare_response(bytes,n);retry_session(argv[2],days,seconds);
     if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

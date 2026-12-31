@@ -1292,8 +1292,10 @@ static void panel_advanced_buttons(uint32_t b)
         radio_search_buttons(b);
 #ifdef MDMA_NATIVE_UI_LAB
     }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_LFO)){
-        if(!nui_toggle(&native_radio_ui,hub_active(),mdma_native_ui_running()))
+        if(!nui_toggle(&native_radio_ui,hub_active(),mdma_native_ui_running()||mdma_native_ui_retry_pending()))
             panel_feedback("ENV STOP FIRST");
+    }else if(advanced_detail && advanced_row==ADV_RADIO && native_radio_ui.mode && b==(1u<<BTN_SEL)){
+        mdma_native_ui_retry_toggle();panel_feedback(mdma_native_ui_retry_on()?"AUTO RETRY ON":"AUTO RETRY OFF");
 #endif
     }else if(advanced_detail && advanced_row==ADV_FX && sample_fx_return &&
              (b==(1u<<BTN_OCT_DOWN) || b==(1u<<BTN_FX))){
@@ -1451,7 +1453,7 @@ static void panel_advanced_buttons(uint32_t b)
     }else if(advanced_detail && advanced_row==ADV_RADIO && b==(1u<<BTN_ENV)){
 #if MDMA_NETWORK
 #ifdef MDMA_NATIVE_UI_LAB
-        if(native_radio_ui.mode)mdma_native_lab_stop(mdma_native_lab_epoch());
+        if(native_radio_ui.mode)mdma_native_ui_stop();
         else
 #endif
         hub_close();

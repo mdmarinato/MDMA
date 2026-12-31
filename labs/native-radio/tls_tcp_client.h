@@ -9,6 +9,7 @@
 #include "tls_pump.h"
 enum { TTC_IDLE,TTC_CONNECT,TTC_ACTIVE,TTC_DONE,TTC_FAILED };
 enum { TTC_HANDSHAKE_MS=15000,TTC_STALL_MS=10000 };
+enum { TTC_WIRE_IO=1,TTC_WIRE_RESET=2 };
 typedef struct {
     NativeTcp wire; /* reuse request, exact tuple, PCB and held buffer */
     RadioTlsPump pump;
@@ -33,15 +34,15 @@ static inline int ttc_stop(NativeTlsTcp *c,uint32_t epoch)
 }
 static inline void ttc_error(void *arg,err_t err)
 {
-    NativeTlsTcp *c=arg;(void)err;
-    c->wire.pcb=0;nt_release(&c->wire);c->transport_error=1;
+    NativeTlsTcp *c=arg;
+    c->wire.pcb=0;nt_release(&c->wire);c->transport_error=err==ERR_RST?TTC_WIRE_RESET:TTC_WIRE_IO;
 }
 static inline err_t ttc_recv(void *arg,struct tcp_pcb *pcb,struct pbuf *p,err_t err)
 {
     NativeTlsTcp *c=arg;
     if(pcb!=c->wire.pcb||err!=ERR_OK){
         if(p)pbuf_free(p);
-        if(pcb==c->wire.pcb)c->transport_error=1;
+        if(pcb==c->wire.pcb)c->transport_error=err==ERR_RST?TTC_WIRE_RESET:TTC_WIRE_IO;
         return ERR_OK;
     }
     if(!p){c->wire.eof=1;return ERR_OK;}
@@ -52,7 +53,7 @@ static inline err_t ttc_connected(void *arg,struct tcp_pcb *pcb,err_t err)
 {
     NativeTlsTcp *c=arg;
     if(pcb==c->wire.pcb&&err==ERR_OK)c->state=TTC_ACTIVE;
-    else c->transport_error=1;
+    else c->transport_error=err==ERR_RST?TTC_WIRE_RESET:TTC_WIRE_IO;
     return ERR_OK;
 }
 /* Already authenticated-policy-configured engine must have been freshly
@@ -102,7 +103,7 @@ static inline int ttc_service(NativeTlsTcp *c,uint32_t epoch,uint32_t now,unsign
     if(epoch!=c->wire.epoch)return TTC_IDLE;
     if(c->state==TTC_IDLE||c->state==TTC_FAILED||c->state==TTC_DONE)return c->state;
     if(!tlp_live(&c->pump))return ttc_fail(c,TLE_STALE);
-    if(c->transport_error)return ttc_fail(c,TLE_IO);
+    if(c->transport_error)return ttc_fail(c,c->transport_error==TTC_WIRE_RESET?TLE_TCP_RESET:TLE_IO);
     if(!c->pump.handshake&&now-c->started>=TTC_HANDSHAKE_MS)return ttc_fail(c,TLE_TIMEOUT);
     if(c->state==TTC_CONNECT)return TTC_CONNECT;
     while(budget--){

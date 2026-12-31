@@ -24,6 +24,7 @@
 #include "station_provision.h"
 #include "station_catalog.h"
 #include "station_arm.h"
+#include "station_retry.h"
 #if defined(MDMA_NATIVE_RX_BENCH) && defined(MDMA_NATIVE_RNG_BENCH)
 #error Separate RX and RNG bench diagnostics
 #endif
@@ -38,6 +39,7 @@ static RngScreen native_rng_screen __attribute__((section(".pool"),aligned(4)));
 
 static NativeStationSession native_session __attribute__((section(".pool"),aligned(4)));
 static StationProvision native_provision __attribute__((section(".pool"),aligned(4)));
+static StationRetry native_retry;
 static StationArm native_arm __attribute__((section(".pool"),aligned(4)));
 static uint32_t native_association, native_poll_at,native_clock_at;
 static uint8_t native_rx_wcid;
@@ -49,7 +51,7 @@ static unsigned native_poll_valid;
 static void mdma_native_association_changed(void)
 {
     if(++native_association==0)++native_association;
-    nsa_revoke(&native_arm);
+    nsa_revoke(&native_arm);nrr_cancel(&native_retry);
     native_provision.clock.valid=0; /* new association must explicitly re-anchor */
 #ifdef MDMA_NATIVE_RX_BENCH
     rxb_service(&native_rx_screen,0,plat_ms());
@@ -129,6 +131,7 @@ int mdma_native_lab_begin(int qualified_rx,const char *url,size_t url_n,
     if(native_rng_screen.report.state==RBS_RUNNING)return 0;
 #endif
     if(!mdma_native_wifi_ready())return 0;
+    nrr_cancel(&native_retry);
     uint32_t ms=plat_ms(),ticks=plat_ticks24();
     if(!nsp_begin(&native_provision,&native_session,&wl.ip,native_association,qualified_rx,&native_ops,url,url_n,
         anchors,count,boot,ms))return 0;
@@ -152,7 +155,10 @@ int mdma_native_lab_select(unsigned choice,int qualified_rx,
     native_session.stats.report.preset=choice;return 1;
 }
 int mdma_native_lab_stop(uint32_t epoch)
-{return mdma_native_running()&&nss_stop(&native_session,epoch);}
+{
+    if(epoch&&epoch==native_session.epoch)nrr_cancel(&native_retry);
+    return mdma_native_running()&&nss_stop(&native_session,epoch);
+}
 /* The normal picker cannot set this arm. Only independently qualified
  * lab provisioning may grant it for the present Wi-Fi association. */
 int mdma_native_lab_arm(int qualified_rx,const br_x509_trust_anchor *anchors,size_t count,uint32_t boot)
@@ -175,14 +181,22 @@ unsigned mdma_native_ui_choice_at(unsigned index)
 }
 int mdma_native_ui_ready(void)
 {return mdma_native_wifi_ready()&&nsa_ready(&native_arm,&native_provision,native_association,plat_ms());}
+int mdma_native_ui_retry_on(void){return native_retry.enabled;}
+int mdma_native_ui_retry_pending(void){return native_retry.pending;}
+void mdma_native_ui_retry_toggle(void){nrr_enable(&native_retry,!native_retry.enabled);}
+int mdma_native_ui_stop(void)
+{
+    nrr_cancel(&native_retry);return mdma_native_lab_stop(native_session.epoch);
+}
 int mdma_native_ui_select(unsigned choice)
 {
-    if(!mdma_native_wifi_ready())return 0;
+    if(!mdma_native_wifi_ready()||!nsc_by_choice(choice))return 0;
+    if(native_retry.pending)nrr_cancel(&native_retry);
     uint32_t ms=plat_ms(),ticks=plat_ticks24(),old=native_session.epoch;
     if(!nsa_start(&native_arm,&native_provision,&native_session,&wl.ip,native_association,&native_ops,nsc_by_choice(choice),ms))return 0;
     if(native_session.epoch!=old){
         uint32_t ended=plat_ticks24();nst_ticks(&native_session.stats,1,plat_ms()-ms,ticks,ended);
-        native_poll_valid=0;
+        native_poll_valid=0;nrr_begin(&native_retry,choice,native_association,native_session.epoch);
     }
     return 1;
 }
@@ -264,9 +278,19 @@ static void mdma_native_service(void)
                 if(!rt_clock_get(&native_provision.clock,native_provision.clock.boot,now,&days,&seconds))nsa_revoke(&native_arm);
             }
         }
+        if(native_retry.pending){
+            uint32_t now=plat_ms();
+            if(nrr_due(&native_retry,native_association,now,mdma_native_ui_ready())){
+                uint32_t ticks=plat_ticks24();
+                if(nsa_start(&native_arm,&native_provision,&native_session,&wl.ip,native_association,&native_ops,
+                             nsc_by_choice(native_retry.choice),now)&&nrr_started(&native_retry,native_association,native_session.epoch)){
+                    uint32_t ended=plat_ticks24();nst_ticks(&native_session.stats,1,plat_ms()-now,ticks,ended);native_poll_valid=0;
+                }else nrr_cancel(&native_retry);
+            }
+        }
         return;
     }
-    if(listening!=3){nss_stop(&native_session,native_session.epoch);return;}
+    if(listening!=3){nrr_cancel(&native_retry);nss_stop(&native_session,native_session.epoch);return;}
     uint32_t now=plat_ms();
     int valid=wl.on&&!wl.lost&&wl.ip.ip&&native_association==native_session.association;
     if(valid&&native_poll_valid&&now-native_poll_at<4u)return;
@@ -279,10 +303,12 @@ static void mdma_native_service(void)
     uint32_t ended=plat_ticks24(),end_ms=plat_ms();
     nss_observe(&native_session,now,end_ms);
     nst_ticks(&native_session.stats,0,end_ms-now,ticks,ended);
+    if(native_session.state==NSS_FAILED)nrr_fail(&native_retry,&native_session.stats.report,native_association,end_ms);
+    else if(native_session.state==NSS_DONE)nrr_cancel(&native_retry);
 }
 static void mdma_native_stop_current(void)
 {
-    nsa_revoke(&native_arm);native_provision.clock.valid=0;
+    nsa_revoke(&native_arm);nrr_cancel(&native_retry);native_provision.clock.valid=0;
 #ifdef MDMA_NATIVE_RX_BENCH
     rxb_service(&native_rx_screen,0,plat_ms());
 #endif
