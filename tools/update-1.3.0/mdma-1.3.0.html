@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MDMA 1.3.0 · FM-1 offline update</title>
+<style>
+*{box-sizing:border-box}body{background:#14191a;color:#f1f5ef;font:17px/1.5 system-ui;margin:auto;padding:clamp(20px,6vw,70px) 20px;max-width:730px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #52605d;padding-bottom:14px;color:#a9efbe;font:600 .92rem monospace}
+h1{font-size:clamp(2rem,6vw,3.25rem);letter-spacing:-.045em;line-height:1.1}
+section{margin:30px 0;padding:22px;background:#202a2b;border:1px solid #475350;border-radius:14px}
+label{font-weight:600;display:block}input{margin-top:12px;width:100%;font:inherit;font-size:.95rem}
+input::file-selector-button,a[download]{background:#b5f7bf;border:0;padding:.9rem 1rem;border-radius:8px;color:#14201a;font:bold 1rem system-ui;cursor:pointer;text-decoration:none}
+input::file-selector-button{margin-right:14px}a[download]:not([hidden]){display:inline-block}code{overflow-wrap:anywhere;color:#c4e9db;font-size:.9rem}small,footer{color:#beccc9;font-size:.9rem}strong{color:#b5f7bf}footer{border-top:1px solid #52605d;margin-top:32px;padding-top:16px}a{color:#b5f7bf}
+</style>
+<header><span>MDMA / FM-1</span><span>OFFLINE UPDATE</span></header>
+<main>
+<h1>Prepare MDMA 1.3.0</h1>
+<p>Use your original <b>1.2.9</b> file for the M-VAVE FM-1. Your browser verifies both files locally. This tool never connects to a device or uploads your file.</p>
+<section>
+<label for="base">Select mdma-1.2.9.fwsc</label>
+<input type="file" id="base" accept=".fwsc">
+<p id="status" role="status">Waiting for the original file.</p>
+<a id="save" download="mdma-1.3.0.fwsc" hidden>Save mdma-1.3.0.fwsc</a>
+<noscript>Enable JavaScript or use the Python updater.</noscript>
+</section>
+<p><strong>Expected 1.3.0 SHA-256</strong><br><code id="digest"></code></p>
+<p>Before installing, back up all cities and keep a separate copy of any volatile audio. Retain your original file for rollback. Only use the FM-1 updater with identity <code>FM-1_63770001</code>.</p>
+<footer>Stock FM-1 · Software verified · Physical validation pending<br>
+<a href="https://github.com/mdmarinato/MDMA/releases/tag/v1.3.0">Release and source</a> · <a href="https://github.com/mdmarinato/MDMA/blob/1a60352fe5e93a1977623982e2b1263796ff4a1c/LICENSE">GPL-3.0-only</a></footer>
+</main>
+<script>
+'use strict';
+const expected='a404cb7c10bce4fee64705c964ec359c70f1f539e923322436f546022974c141';
+const original='fe5bd26058ab56d20993802d49152d4d7a090124a910f16f6cda59e982649b0d';
+const changes=[[0,46],[1,128],[2,98],[3,38],[69,140],[70,96],[17428,185],[17429,181],[17430,136],[17431,144],[17460,130],[17461,87],[17462,191],[17463,86],[447857,7],[447859,162],[497629,163],[497631,19]];
+const input=document.querySelector('#base'), info=document.querySelector('#status'), save=document.querySelector('#save');
+document.querySelector('#digest').textContent=expected;
+async function sha(data){
+ const hash=await crypto.subtle.digest('SHA-256',data);
+ return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+}
+let serial=0;
+input.onchange=async()=>{
+ const current=++serial;
+ if(save.hasAttribute('href')) URL.revokeObjectURL(save.href);
+ save.hidden=true;
+ save.removeAttribute('href');
+ const file=input.files[0];
+ if(!file){info.textContent='Waiting for the original file.';return;}
+ info.textContent='Checking the file…';
+ try{
+  if(!globalThis.crypto?.subtle) throw Error('Open this file locally in a current browser or use the Python updater.');
+  if(file.size!==612252) throw Error('Wrong file size. Select the original FM-1 1.2.9 file.');
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(await sha(bytes)!==original) throw Error('Wrong SHA-256. Select the original FM-1 1.2.9 file.');
+  for(const [position,value] of changes) bytes[position]=value;
+  if(await sha(bytes)!==expected) throw Error('Output verification failed. Do not install.');
+  if(current!==serial)return;
+  save.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+  save.hidden=false;
+  info.textContent='Both SHA-256 checks passed. Save the new file separately.';
+ }catch(error){if(current===serial) info.textContent=error.message;}
+};
+</script>
+</html>
