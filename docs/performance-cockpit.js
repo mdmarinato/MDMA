@@ -42,13 +42,52 @@ function switchGuard(kind,doc){
 if(typeof module!=='undefined'&&module.exports){module.exports={hubUrl,tools,switchGuard};return;}
 const $=id=>document.getElementById(id),buttons=Array.from(document.querySelectorAll('[data-tool]'));
 let active='',frame=null,externalLease=false;
+const snapshots=new Set();let pendingSnapshots=0;
+const captureStatus=t=>$('capture-status').textContent=t;
+function activeDocument(){try{return frame?.contentDocument||null;}catch{return null;}}
+function currentSource(){return CockpitProjection.sourceFor(active,activeDocument());}
+const projection=new CockpitProjection.Projection(window,currentSource,message=>{captureStatus(message);refreshCapture();});
+function refreshCapture(){
+ const visual=active==='live'||active==='mask',source=currentSource();
+ // The toolbar remains visible with the existing popup or prepared files,
+ // even after a safely closed visual source.
+ $('capture-workspace').hidden=!visual&&!projection.popup&&!snapshots.size;
+ $('capture-source').textContent=source?source.label:visual?'Waiting for visual source':'No active visual source';
+ $('capture-support').textContent=source?source.capture+' Projection copies its existing canvas; it does not request MIDI or audio.':'Choose Live Visual or Psychedelic mask. No extra USB/MIDI/audio client is opened by the shared projection.';
+ for(const id of ['capture-project','capture-native'])$(id).disabled=!source;
+ $('capture-png').disabled=!source||snapshots.size+pendingSnapshots>=12;
+ $('capture-close').disabled=!projection.popup;
+ $('capture-clear').hidden=!snapshots.size;
+}
+function clearSnapshots(){for(const url of snapshots)URL.revokeObjectURL(url);snapshots.clear();$('capture-files').replaceChildren();refreshCapture();}
+$('capture-project').addEventListener('click',()=>{projection.open();refreshCapture();});
+$('capture-close').addEventListener('click',()=>{projection.close();refreshCapture();});
+$('capture-png').addEventListener('click',()=>{
+ const source=currentSource();
+ if(snapshots.size+pendingSnapshots>=12){captureStatus('Download and clear the prepared snapshots before making another.');return;}
+ pendingSnapshots++;refreshCapture();
+ if(!CockpitProjection.snapshot(source,(blob,name)=>{
+  pendingSnapshots--;if(!blob){captureStatus('PNG snapshot was not produced by the browser.');refreshCapture();return;}
+  const url=URL.createObjectURL(blob);snapshots.add(url);const a=document.createElement('a');
+  a.href=url;a.download=name.replace('.png','-'+Date.now()+'.png');a.textContent='Download '+a.download;
+  $('capture-files').append(a);captureStatus((source.alpha?'Transparent source PNG prepared.':'Opaque LCD PNG prepared.')+(snapshots.size>=12?' Download and clear snapshots before preparing another.':''));refreshCapture();
+ })){pendingSnapshots--;captureStatus('PNG snapshot unavailable for the current source.');refreshCapture();}
+});
+$('capture-clear').addEventListener('click',clearSnapshots);
+$('capture-native').addEventListener('click',()=>{
+ const source=currentSource();if(!source)return;
+ source.record.scrollIntoView?.({block:'center'});source.record.focus?.();
+ captureStatus('Use the active tool’s own recording controls. No second recorder is started here.');
+});
+window.addEventListener('pagehide',()=>{projection.close();clearSnapshots();});
+
 function release(){
  if(!active)return true;
- let doc;try{doc=frame?.contentDocument;}catch{}
+ const doc=activeDocument();
  const blocked=switchGuard(active,doc);
  if(blocked){$('tool-status').textContent=blocked;return false;}
  if(!window.confirm('Leave '+tools[active].label+'? Save or download anything you want to keep first. Its local view will be reset.'))return false;
- $('tool-frame-host').replaceChildren();frame=null;active='';$('tool-panel').hidden=true;
+ $('tool-frame-host').replaceChildren();frame=null;active='';$('tool-panel').hidden=true;refreshCapture();
  buttons.forEach(b=>b.setAttribute('aria-pressed','false'));
  $('tool-status').textContent='Tool closed. Choose another tool.';
  return true;
@@ -56,16 +95,16 @@ function release(){
 function mount(id){
  const item=tools[id];if(!item)return;
  if(externalLease){$('tool-status').textContent='Close the separate device tool and acknowledge it first.';return;}
- if(active===id){$('tool-panel').scrollIntoView({block:'start'});return;}
+ if(active===id){$(id==='live'||id==='mask'?'capture-workspace':'tool-panel').scrollIntoView({block:'start'});return;}
  if(!release())return;
  active=id;$('tool-kind').textContent=item.kind;$('tool-title').textContent=item.label;$('tool-description').textContent=item.description;
  $('tool-help').href=item.guide;$('tool-external').href=item.source;
  // A single browsing context per cockpit, created only on explicit selection.
- frame=document.createElement('iframe');frame.title='MDMA '+item.label;frame.setAttribute('allow','midi; microphone; fullscreen');frame.allowFullscreen=true;frame.src=item.source;
- $('tool-frame-host').replaceChildren(frame);$('tool-panel').hidden=false;
+ frame=document.createElement('iframe');frame.title='MDMA '+item.label;frame.setAttribute('allow','midi; microphone; fullscreen');frame.allowFullscreen=true;const mounted=frame;frame.addEventListener('load',()=>{if(frame!==mounted)return;const doc=activeDocument();CockpitProjection.hideEmbeddedProjection(active,doc);refreshCapture();});frame.src=item.source;
+ $('tool-frame-host').replaceChildren(frame);$('tool-panel').hidden=false;refreshCapture();
  buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===id?'true':'false'));
  $('tool-status').textContent=item.label+' opened. Use only this device-facing tool; finish and close it before switching.';
- $('tool-panel').scrollIntoView({block:'start'});
+ $(id==='live'||id==='mask'?'capture-workspace':'tool-panel').scrollIntoView({block:'start'});
 }
 buttons.forEach(button=>button.addEventListener('click',()=>mount(button.dataset.tool)));
 $('tool-close').addEventListener('click',release);
@@ -78,7 +117,7 @@ window.addEventListener('beforeunload',e=>{if(active){e.preventDefault();e.retur
 
 $('tool-external').addEventListener('click',e=>{
  // Never keep an embedded device client running while opening its fallback.
- const file=active&&tools[active].source;e.preventDefault();if(!file||!release())return;
+ const file=active&&tools[active].source;e.preventDefault();if(!file||!release())return;projection.close();refreshCapture();
  const a=document.createElement('a');a.href=file;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();
  externalLease=true;$('external-closed').hidden=false;$('tool-status').textContent='Separate-tab navigation requested. Close that tool and acknowledge it before using another device tool here.';
 });
