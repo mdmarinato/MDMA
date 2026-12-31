@@ -6,7 +6,7 @@
 #include "ingest.h"
 #include "minimp3.h"
 enum { RD_WAIT, RD_PROGRESS, RD_BLOCKED, RD_DONE, RD_ERROR };
-enum { RD_MAX_FRAME=1441, RD_SKIP_LIMIT=8192 };
+enum { RD_MAX_FRAME=1441, RD_SKIP_LIMIT=8192, RD_SCAN_BYTES=256 };
 typedef int (*RadioPcmSink)(void *, const int16_t *, unsigned, unsigned, unsigned);
 typedef struct {
     mp3dec_t decoder;
@@ -31,10 +31,24 @@ static inline void rd_begin(RadioDecoder *d,uint32_t epoch)
     memset(d,0,sizeof *d);mp3dec_init(&d->decoder);d->epoch=epoch;
 }
 static inline int rd_fail(RadioDecoder *d){d->pending=0;d->failed=1;return RD_ERROR;}
-static inline int rd_skip(RadioDecoder *d,RadioIngest *r,uint32_t epoch)
+/* The first header was rejected. Reuse this peek to skip a bounded
+ * run of impossible starts, preserving every plausible candidate and
+ * the last three bytes for a header split across feeds. The generation's
+ * consecutive skip limit counts bytes, never service calls. */
+static inline int rd_skip(RadioDecoder *d,RadioIngest *r,uint32_t epoch,size_t n)
 {
     if(d->synchronized){d->synchronized=0;mp3dec_init(&d->decoder);}
-    if(++d->skipped>RD_SKIP_LIMIT || !ri_consume(r,epoch,1))return rd_fail(d);
+    if(d->skipped>=RD_SKIP_LIMIT)return rd_fail(d);
+    size_t count=1,limit=n-3;
+    if(limit>RD_SCAN_BYTES)limit=RD_SCAN_BYTES;
+    if(limit>RD_SKIP_LIMIT-d->skipped)limit=RD_SKIP_LIMIT-d->skipped;
+    while(count<limit){
+        unsigned hz,channels;
+        if(d->input[count]==255&&rd_header(d->input+count,&hz,&channels))break;
+        ++count;
+    }
+    if(!ri_consume(r,epoch,count))return rd_fail(d);
+    d->skipped+=(uint32_t)count;
     return RD_PROGRESS;
 }
 static inline int rd_step(RadioDecoder *d,RadioIngest *r,uint32_t epoch,RadioPcmSink sink,void *ctx)
@@ -51,7 +65,7 @@ static inline int rd_step(RadioDecoder *d,RadioIngest *r,uint32_t epoch,RadioPcm
     if(n<4)return eof?rd_fail(d):RD_WAIT;
     unsigned hz,channels;
     unsigned bytes=rd_header(d->input,&hz,&channels);
-    if(!bytes||bytes>RD_MAX_FRAME)return rd_skip(d,r,epoch);
+    if(!bytes||bytes>RD_MAX_FRAME)return rd_skip(d,r,epoch,n);
     if(n<bytes)return eof?rd_fail(d):RD_WAIT;
     if(!d->synchronized){
         if(n<bytes+4){
@@ -60,7 +74,7 @@ static inline int rd_step(RadioDecoder *d,RadioIngest *r,uint32_t epoch,RadioPcm
         }else{
             unsigned next_hz,next_channels;
             if(!rd_header(d->input+bytes,&next_hz,&next_channels)||next_hz!=hz||next_channels!=channels)
-                return rd_skip(d,r,epoch);
+                return rd_skip(d,r,epoch,n);
         }
     }
     /* Changing sample format mid-generation is an explicit error; prevents

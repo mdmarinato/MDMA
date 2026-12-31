@@ -399,3 +399,29 @@ Baseline original main 2bf7e5d, exact 100th candidate follows previous99. New of
 
 ## Checkpoint 102 — consolidation correction from actual Chrome CI (Git checkpoint 101, candidate cycle not integrated)
 Original fixed 100th candidate 42bb772c / PR69 run52906787957: real Offline performance cockpit failed at raw unpainted FM-1 display alpha assertion, after popup and PNG transfer; metadata, storage, radio jobs passed; CodeQL run52906787810 passed. Actual cause: Live Visual's unconnected canvas clears transparent but cockpit promised opaque LCD PNG. Shared LCD PNG now composes original 720×720 source on explicit black temporary matte, mask PNG exports original alpha unchanged, standalone Live unchanged. Real Chrome test decodes downloaded PNG pixels (all LCD alpha255, mask retains both transparent and nonzero alpha) rather than wrongly expecting raw unpainted canvas opacity. Actual seven host suites including LCD matte→fill→draw→PNG geometry and source lifecycle, make check, syntax pass. Browser fix not executed locally; PR reruns actual Chrome on corrected SHA. Main/release untouched. Hold unrelated new runtime features until consolidation evidence recorded.
+
+## Native MP3 resynchronization under a foreground work limit
+
+At `cd17a102` the decoder copied up to 1,445 bytes from the compressed
+ring to discard one invalid byte. The synthetic 8,192-byte prefix needed
+8,192 decoder actions. With two actions per poll and a nominal four
+milliseconds between polls, that uses 4,096 polls (16.384 seconds of
+scheduling budget). A similar gap after priming could exceed the
+15-second media watchdog when the PCM sink is hungry.
+
+The decoder now reuses each peek for up to 256 impossible frame starts.
+It keeps the last three bytes for a fragmented header and stops on a
+plausible candidate for the existing full-frame and next-header checks.
+No additional buffer, allocation, interrupt work or watchdog change.
+The two fully supplied synthetic prefixes (0x78 and 0xff) now cost 32
+skip actions each, equivalent to 16 polls at the same budget. The byte
+limit still rejects a run of 8,193 invalid bytes before PCM delivery.
+
+Run `labs/native-radio/test.sh` for five synthesized mono/stereo inputs,
+split headers at ring wrap, an incomplete false sync, exact first-frame
+PCM, backpressure, retune and the complete decoded/resampled mixer
+reference. The skip count measures host decoder actions. Fragmentation,
+plausible false headers, and transport stalls can require more polls.
+Scanning more positions per action adds bounded foreground work and still
+requires FM-1 timing, stack, underrun and RF qualification. The native
+profile remains isolated from the published firmware.
