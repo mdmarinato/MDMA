@@ -145,8 +145,13 @@ static err_t accept_peer(void *arg,struct tcp_pcb *pcb,err_t err)
     (void)arg;assert(err==ERR_OK&&!server&&!server_held);
     server=pcb;tcp_recv(server,recv_peer);tcp_err(server,peer_error);
     uint8_t entropy[32];seed(entropy,sizeof entropy);
+#ifdef MDMA_TEST_TLS_RSA
+    br_ssl_server_init_full_rsa(&peer,CHAIN,CHAIN_LEN,&RSA);
+    const uint16_t suites[]={BR_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256};
+#else
     br_ssl_server_init_full_ec(&peer,CHAIN,CHAIN_LEN,BR_KEYTYPE_EC,&EC);
     const uint16_t suites[]={BR_TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256};
+#endif
     br_ssl_engine_set_versions(&peer.eng,BR_TLS12,BR_TLS12);
     br_ssl_engine_set_suites(&peer.eng,suites,1);
     br_ssl_engine_set_buffer(&peer.eng,server_buffer,sizeof server_buffer,1);
