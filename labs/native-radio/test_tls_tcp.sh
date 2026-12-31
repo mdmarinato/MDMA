@@ -20,8 +20,8 @@ make -C "$bear" -j4 >"$tmp/host-build.log" 2>&1 || { tail -30 "$tmp/host-build.l
 cd "$tmp"
 synth_chunk=${MDMA_NATIVE_SYNTH_CHUNK:-6}
 case "$synth_chunk" in 2|6) ;; *) exit 2;; esac
-recordflags=
-if [ "${MDMA_TLS_ICY_FIXTURE:-0}" = 1 ]; then recordflags=-DMDMA_TEST_TLS_ICY=1; fi
+recordflags=-DMDMA_NATIVE_NO_REDIRECT_LOCATION=1
+if [ "${MDMA_TLS_ICY_FIXTURE:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_TEST_TLS_ICY=1"; fi
 if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then recordflags="$recordflags -DMDMA_NATIVE_FULL_RECORD_LAB=1"; fi
 case "${MDMA_TLS_FIXTURE:-p256}" in
     p256) keyflags="-newkey ec -pkeyopt ec_paramgen_curve:P-256"; tlsflags=-DMDMA_TLS_P256_ONLY; keytag=EC_X;;

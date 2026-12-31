@@ -325,6 +325,21 @@ static void short_session(const char *audio,const char *reference,uint32_t days,
     printf("finite sub-prime HTTPS stream: %u exact frames drained after authenticated EOF\n",total);
     fclose(ref);peer_abort();rpos=wpos;
 }
+static void redirect_session(uint32_t days,uint32_t seconds)
+{
+    const char redirect[]="HTTP/1.1 302 Found\r\nLocation: https://should-not-contact.invalid/stream?token=synthetic\r\nContent-Length: 0\r\n\r\n";
+    memcpy(response,redirect,sizeof redirect-1);response_n=sizeof redirect-1;
+    unsigned before=real_retire;start_session(49162,days,seconds);uint32_t epoch=session.epoch;
+    for(unsigned loops=0;session.state!=NSS_FAILED;){
+        assert(++loops<5000);poll_observed();station_tick();
+    }
+    StationStatus report;NativePcmReport pcm;
+    assert(nss_report(&session,epoch,&report)&&report.error==NSE_TLS&&report.transport_error==TLE_REDIRECT&&report.tls_error==0);
+    assert(test_pcm_report(session.pcm,&pcm)&&!pcm.accepted&&!pcm.played&&!pcm.discarded);
+    assert(real_retire==before+1&&session.epoch==epoch&&!hub_native_active()&&!test_pcm_fill()&&requests==1);
+    peer_abort();rpos=wpos;control_len=0;
+    puts("authenticated redirect rejected distinctly; no second connection, no PCM owner leak");
+}
 int main(int argc,char **argv)
 {
     assert(argc==7);uint32_t days,seconds;
@@ -385,7 +400,7 @@ int main(int argc,char **argv)
         report.transport_error==TLE_TLS&&report.tls_error!=0&&!requests&&!test_pcm_fill()&&!hub_native_active());
     printf("station report retained BearSSL certificate error %d after cleanup\n",report.tls_error);
     peer_abort();rpos=wpos;
-    short_session(argv[5],argv[6],days,seconds);
+    short_session(argv[5],argv[6],days,seconds);redirect_session(days,seconds);
     if(listener)tcp_close(listener);
     assert(hub_open(LOCAL)==0);hub_close();
 }

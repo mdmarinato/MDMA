@@ -72,7 +72,12 @@ int main(void)
     bad("HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabcX");
     RadioHttp h;Buffer b={0};rh_init(&h);
     drive("HTTP/1.1 302 Found\r\nLocation: https://example.invalid/stream\r\n\r\n",2,&h,&b);
-    assert(h.state==RH_REDIRECT&&!strcmp(h.location,"https://example.invalid/stream")&&!b.size);
+    assert(h.state==RH_REDIRECT&&!b.size&&h.got_location);
+#ifndef MDMA_NATIVE_NO_REDIRECT_LOCATION
+    assert(!strcmp(h.location,"https://example.invalid/stream"));
+#else
+    for(size_t i=0;i+sizeof "example.invalid"-1<=sizeof h.line;i++)assert(memcmp(h.line+i,"example.invalid",sizeof "example.invalid"-1));
+#endif
     rh_init(&h);drive("HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: 5\r\n\r\n",1,&h,&b);
     b.blocked=1;assert(rh_feed(&h,(const uint8_t *)"abcde",5,sink,&b)==0&&h.remaining==5);
     b.blocked=0;assert(rh_feed(&h,(const uint8_t *)"abcde",5,sink,&b)==5&&h.state==RH_DONE&&b.size==5);

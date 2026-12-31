@@ -12,7 +12,10 @@ enum { RH_LINE_MAX=512, RH_HEADERS_MAX=4096, RH_CHUNK_MAX=1024*1024,RH_ICY_MAX=1
 typedef struct {
     uint32_t remaining, content_length, header_bytes,icy_interval,icy_audio_left,icy_meta_left;
     unsigned line_len, state, status, got_cr, got_type, got_length, chunked, got_location,got_icy;
-    char line[RH_LINE_MAX], location[RH_LINE_MAX];
+    char line[RH_LINE_MAX];
+#ifndef MDMA_NATIVE_NO_REDIRECT_LOCATION
+    char location[RH_LINE_MAX];
+#endif
 } RadioHttp;
 typedef int (*RadioHttpSink)(void *,const uint8_t *,size_t);
 static inline void rh_init(RadioHttp *h){memset(h,0,sizeof *h);}
@@ -89,7 +92,14 @@ static inline void rh_line(RadioHttp *h)
     char *end=v+strlen(v);while(end>v&&(end[-1]==' '||end[-1]=='\t'))*--end=0;
     if(rh_equal(s,"location")){
         if(h->got_location||!*v){rh_bad(h);return;}
-        memcpy(h->location,v,strlen(v)+1);h->got_location=1;
+#ifndef MDMA_NATIVE_NO_REDIRECT_LOCATION
+        memcpy(h->location,v,strlen(v)+1);
+#else
+        /* No redirect-follow feature in the native transport; retain
+         * presence only and discard the potentially credentialed URL. */
+        memset(v,0,strlen(v));
+#endif
+        h->got_location=1;
     }else if(rh_equal(s,"content-type")){
         if(h->got_type){rh_bad(h);return;}
         char *semi=rh_find(v,';');if(semi)*semi=0;

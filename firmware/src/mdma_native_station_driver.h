@@ -9,6 +9,7 @@
 #if !defined(MDMA_NATIVE_TCP_LAB) || !defined(MDMA_NATIVE_RADIO_LAB)
 #error Native station requires exclusive TCP and PCM lab gates
 #endif
+#define MDMA_NATIVE_NO_REDIRECT_LOCATION 1
 #define MINIMP3_IMPLEMENTATION
 #define MINIMP3_ONLY_MP3
 #define MINIMP3_NO_SIMD
