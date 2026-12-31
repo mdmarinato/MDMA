@@ -38,9 +38,33 @@ static uint16_t server_at;
 static br_ssl_client_context tls;
 static br_x509_minimal_context validator;
 static br_ssl_server_context peer;
-static uint8_t client_buffer[RADIO_TLS_SMALL],server_buffer[BR_SSL_BUFSIZE_BIDI];
+static uint8_t client_buffer[RADIO_TLS_SESSION_CAP],server_buffer[BR_SSL_BUFSIZE_BIDI];
 static unsigned rpos,wpos,routed,classified,drop,recv_holds,server_held_count;
 static unsigned requests,server_sent,server_closing,server_fin,retired,retired_fill,retired_capture;
+static uint8_t record_header[5];
+static unsigned record_at,record_left,record_max_app;
+static void observe_record(const uint8_t *p,size_t n)
+{
+    while(n){
+        if(record_left){
+            unsigned k=n<record_left?(unsigned)n:record_left;
+            record_left-=k;p+=k;n-=k;continue;
+        }
+        record_header[record_at++]=*p++;--n;
+        if(record_at==sizeof record_header){
+            record_at=0;record_left=(unsigned)record_header[3]*256u+record_header[4];
+            if(record_header[0]==23&&record_left>record_max_app)record_max_app=record_left;
+        }
+    }
+}
+static void assert_record_size(void)
+{
+#ifdef MDMA_NATIVE_FULL_RECORD_LAB
+    assert(record_max_app>=16000&&record_max_app<=16384+325);
+#else
+    assert(record_max_app>0&&record_max_app<=4096+325);
+#endif
+}
 static uint32_t now=1;
 static struct {uint8_t bytes[576];unsigned n;} wire[256];
 static uint8_t response[65536];
@@ -144,6 +168,7 @@ static err_t accept_peer(void *arg,struct tcp_pcb *pcb,err_t err)
 {
     (void)arg;assert(err==ERR_OK&&!server&&!server_held);
     server=pcb;tcp_recv(server,recv_peer);tcp_err(server,peer_error);
+    record_at=record_left=record_max_app=0;
     uint8_t entropy[32];seed(entropy,sizeof entropy);
 #ifdef MDMA_TEST_TLS_RSA
     br_ssl_server_init_full_rsa(&peer,CHAIN,CHAIN_LEN,&RSA);
@@ -180,7 +205,7 @@ static void peer_service(unsigned budget)
             size_t n;uint8_t *p=br_ssl_engine_sendrec_buf(&peer.eng,&n);
             if(n>480)n=480;if(n>tcp_sndbuf(server))n=tcp_sndbuf(server);
             if(n&&tcp_write(server,p,(u16_t)n,TCP_WRITE_FLAG_COPY)==ERR_OK){
-                br_ssl_engine_sendrec_ack(&peer.eng,n);tcp_output(server);progress=1;
+                observe_record(p,n);br_ssl_engine_sendrec_ack(&peer.eng,n);tcp_output(server);progress=1;
             }
         }
         st=br_ssl_engine_current_state(&peer.eng);
@@ -209,7 +234,9 @@ static void peer_service(unsigned budget)
             if(server_sent<response_n){
                 size_t room;uint8_t *p=br_ssl_engine_sendapp_buf(&peer.eng,&room);
                 size_t n=response_n-server_sent;if(n>room)n=room;
+#ifndef MDMA_NATIVE_FULL_RECORD_LAB
                 if(n>1024)n=1024;
+#endif
                 memcpy(p,response+server_sent,n);server_sent+=(unsigned)n;
                 br_ssl_engine_sendapp_ack(&peer.eng,n);br_ssl_engine_flush(&peer.eng,0);progress=1;
             }else if(!(st&BR_SSL_SENDREC)){
@@ -275,6 +302,8 @@ static void run_audio(const char *refpath,uint32_t days,uint32_t seconds)
     }
     assert(started&&blocks&&full&&recv_holds&&server_held_count&&total>100000&&fgetc(ref)==EOF&&!ferror(ref));
     assert(requests==1&&!client.wire.pcb&&!client.wire.held&&!retired);
+    assert_record_size();
+    printf("max actual encrypted server app record: %u bytes\n",record_max_app);
     printf("actual lwIP TCP443 -> TLS -> MP3 -> mixer: %u exact frames; %u full ingest steps, %u held ciphertext steps\n",total,full,recv_holds);
     assert(ttc_stop(&client,epoch)&&retired==1&&!test_pcm_fill());fclose(ref);(void)pcm;
     for(unsigned i=0;i<10;i++)tick();

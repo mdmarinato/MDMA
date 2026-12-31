@@ -22,12 +22,14 @@ PY
 tmp=$(mktemp -d);trap 'rm -rf "$tmp"' EXIT
 make -C "$bear" -j4 >"$tmp/host-build.log" 2>&1 || { tail -30 "$tmp/host-build.log"; exit 1; }
 cd "$tmp"
+recordflags=
+if [ "${MDMA_NATIVE_FULL_RECORD_LAB:-0}" = 1 ]; then recordflags=-DMDMA_NATIVE_FULL_RECORD_LAB=1; fi
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout root.key -out root.pem -days 2 -subj '/CN=MDMA lab CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' >/dev/null 2>&1
 openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout leaf.key -out leaf.csr -subj '/CN=radio.fixture' >/dev/null 2>&1
 printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:radio.fixture\n' >leaf.ext
 openssl x509 -req -in leaf.csr -CA root.pem -CAkey root.key -CAcreateserial -out leaf.pem -days 1 -extfile leaf.ext >/dev/null 2>&1
 "$bear/build/brssl" ta -q root.pem >anchors.h
-cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover -DMDMA_TLS_P256_ONLY \
+cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover -DMDMA_TLS_P256_ONLY $recordflags \
     -I "$bear/inc" -I "$tmp" "$here/test_tls_pump.c" "$bear/build/libbearssl.a" -o pump
 ASAN_OPTIONS=detect_leaks=0 python3 "$here/test_tls_ignoring_mfl.py" "$tmp"
 
@@ -51,5 +53,5 @@ root=$(CDPATH= cd -- "$here/../.." && pwd)
 cc -std=gnu11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMDMA_NATIVE_TCP_FIXTURE -Dmain=mdma_mixer_test_main \
     -I "$root/firmware/src" -c "$root/firmware/tests/test-network-native.c" -o mixer.o
 cc -std=c11 -O1 -fsanitize=undefined -fno-sanitize-recover -DMINIMP3_RADIO_SYNTH_CHUNK=6 -DMINIMP3_RADIO_FRAME_LIMIT=1441 -DMINIMP3_RADIO_EXACT_FRAME=1 \
-    -DMDMA_TLS_P256_ONLY -I "$bear/inc" -I "$tmp" "$here/test_tls_audio.c" mixer.o "$bear/build/libbearssl.a" -lm -o audio
+    -DMDMA_TLS_P256_ONLY $recordflags -I "$bear/inc" -I "$tmp" "$here/test_tls_audio.c" mixer.o "$bear/build/libbearssl.a" -lm -o audio
 python3 "$here/test_tls_audio.py" "$tmp"

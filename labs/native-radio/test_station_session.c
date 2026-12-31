@@ -212,6 +212,8 @@ static void session_audio(const char *refpath,uint32_t days,uint32_t seconds)
     }
     assert(arp_dns&&arp_peer&&dns_queries&&tx_tcp&&rx_tcp&&full&&blocked&&total>100000&&fgetc(ref)==EOF&&!ferror(ref));
     assert(real_retire==1&&!hub_native_active()&&!session.pcm_owned&&!test_pcm_fill());
+    assert_record_size();
+    printf("station max actual encrypted server app record: %u bytes\n",record_max_app);
     printf("station session ARP -> DNS -> ARP -> TCP443 -> TLS -> PCM: %u exact frames, %u full FIFO steps\n",total,full);
     StationStatus report;
     assert(nss_report(&session,session.epoch,&report)&&report.preset==UINT32_MAX&&report.phase==NSD_DONE&&report.polls==loops&&

@@ -8,6 +8,11 @@
 #define MDMA_NATIVE_TLS_PROFILE_H
 #include "bearssl.h"
 enum { RADIO_TLS_SMALL=4096+325 };
+#ifdef MDMA_NATIVE_FULL_RECORD_LAB
+enum { RADIO_TLS_SESSION_CAP=BR_SSL_BUFSIZE_MONO };
+#else
+enum { RADIO_TLS_SESSION_CAP=RADIO_TLS_SMALL };
+#endif
 static inline int radio_tls_anchors_valid(const br_x509_trust_anchor *anchors,size_t count)
 {
 #ifdef MDMA_TLS_P256_ONLY

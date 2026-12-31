@@ -4,7 +4,13 @@
 #ifndef MDMA_RADIO_INGEST_H
 #define MDMA_RADIO_INGEST_H
 #include "http_stream.h"
+#ifdef MDMA_NATIVE_FULL_RECORD_LAB
+/* A 4 KiB compressed FIFO still holds several complete bounded MP3
+ * frames. Reallocate 4 KiB to the 16 KiB TLS record path, not PCM. */
+enum { RI_CAP=4096, RI_SLICE=512 };
+#else
 enum { RI_CAP=8192, RI_SLICE=512 };
+#endif
 typedef struct {
     RadioHttp http;
     uint8_t data[RI_CAP];

@@ -30,7 +30,7 @@ typedef struct {
     RadioPipeline pipeline;
     br_ssl_client_context tls;
     br_x509_minimal_context validator;
-    uint8_t tls_buffer[RADIO_TLS_SMALL];
+    uint8_t tls_buffer[RADIO_TLS_SESSION_CAP];
     uint8_t control[NSS_FRAME_MAX];
     char path[NSS_PATH_MAX];
     NativeStationOps ops;
